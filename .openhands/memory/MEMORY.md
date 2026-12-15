@@ -263,3 +263,9 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 
 ## Pendente por decisão do utilizador (2026-12-15)
 - Interface fase 3 concluída. SQL pendente: apenas `025_site_stats.sql` e `026_site_video.sql` (001–024 aplicadas). O utilizador fornecerá um token com escrita para aplicar tudo de uma vez.
+
+## Auditoria funcional (2026-12-15)
+- 35 rotas desktop + 35 rotas mobile auditadas com base demo semeada: todas abrem, sem erros de consola; utilizador normal é redirecionado de `/admin/*` para `/app`.
+- 39 verificações de interação passam: modais abrem/fecham por Escape, X e fundo; RowActions; notificações; drawer do Shell; menu público; bottom tabs mobile.
+- Correções: `Modal` fecha ao clicar no fundo; `NotificationsBell` e menu público fecham com Escape/clique fora; `min-w-0` nos cartões/secções de `/admin/site` elimina overflow horizontal a 390 px.
+- Testes: 18 unit + 26 component; `npm run typecheck` e `npm run build` passam. Commit `217ce06`.
