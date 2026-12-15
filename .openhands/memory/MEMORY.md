@@ -175,3 +175,12 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `create_staff` tem de preencher os tokens de auth com `''` (senão GoTrue falha com "Database error querying schema") e não pode inserir `confirmed_at` (coluna gerada).
 - QA de produção limpa: sem lojas/anúncios/distribuições/audit; apenas a conta admin. Testes: 14 unit + 7 component + build.
 - Spec PDF em `docs/PUBLYX_7_Interface_Usuario_Loja_Admin.pdf`; commit `ef3acbb`.
+
+## PUBLYX QA de adesão e permissões (2026-12-15)
+- Migrações 010–015 aplicadas: grants de funções, destino do pagamento, revogação de grants de tabelas, endurecimento de eventos de anúncios, contas bancárias só para autenticados e `create_store_request` exige conta ativa para o país.
+- `create_store_request` continua executável apenas por `authenticated`; `admin_join_payments`, `public_join_bank_accounts` e `submit_join_proof` idem (anon negado).
+- Fluxo real testado: banco QA criado em `/admin/bancos` → loja criada → pagamento `proof_submitted` → confirmação admin → loja `active`. `admin_join_payments` devolve `bank_name`, `bank_account_number`, `bank_holder` e `bank_currency`; a tabela mostra a conta de destino.
+- Conta QA `qa.audit@example.com` foi removida; produção tem apenas `projectopublyx@gmail.com` (admin), 0 lojas, 0 pagamentos, 0 bancos e 0 audit. Não recriar conta QA sem limpar no fim.
+- Ao apagar um banco, `audit_logs` com `entity='platform_bank_accounts'` não é apagado em cascata; remover manualmente.
+- README corrigido: sem env não há demo automático; demo exige `VITE_DEMO_MODE=true`; bancos não vêm de seed.
+- `npm test` (14 unit + 7 component), `npm run typecheck`, build e smoke SQL (65/65) passam. Commit `e9e2b0e`; working tree limpo.
