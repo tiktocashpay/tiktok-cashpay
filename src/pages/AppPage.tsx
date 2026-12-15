@@ -23,11 +23,14 @@ export function AppPage() {
       <div className="border-b border-slate-200 bg-white">
         <div className="container-page py-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Aplicação móvel</p>
-          <h1 className="mt-2 text-2xl font-bold text-navy-900 sm:text-3xl">Leve a PUBLYX no telemóvel</h1>
+          <h1 className="mt-2 text-2xl font-bold text-navy-900 sm:text-3xl">O aplicativo é para operar</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
-            A mesma conta, as mesmas lojas e os mesmos anúncios. Instale a aplicação em segundos ou descarregue o
-            ficheiro Android (APK) para instalar manualmente.
+            O site apresenta a plataforma e o catálogo público. Entrar, criar loja, gerir anúncios, acompanhar
+            vendas, ver anúncios e administrar são operações do aplicativo PUBLYX.
           </p>
+          <div className="mt-4 rounded-lg border border-lime-300 bg-lime-50 px-4 py-3 text-sm text-navy-900">
+            Instale a aplicação no telemóvel. Depois de abrir o ícone PUBLYX, todas as operações ficam disponíveis.
+          </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <InstallButton />
             {appDownloadUrl ? (
@@ -50,7 +53,7 @@ export function AppPage() {
             <Smartphone className="h-5 w-5 text-navy-800" />
             <h2 className="mt-3 font-semibold text-navy-900">Instalação rápida (PWA)</h2>
             <p className="mt-1 text-sm text-slate-600">
-              Sem loja de aplicações e sem atualizações manuais. A aplicação usa sempre a versão mais recente do site.
+              Instale a versão web no telemóvel. Depois de aberta como aplicação, o acesso às operações é ativado.
             </p>
             <ol className="mt-3 space-y-2 text-sm text-slate-600">
               {STEPS_ANDROID.map((step) => (

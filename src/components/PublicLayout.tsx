@@ -2,11 +2,19 @@ import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { isAppRuntime } from '../lib/runtime';
 import { Brand } from './Brand';
 import { InstallButton } from './InstallButton';
 import { Button } from './ui';
 
-const NAV = [
+const NAV_SITE = [
+  { to: '/mercado', label: 'Marketplace' },
+  { to: '/lojas', label: 'Lojas' },
+  { to: '/como-funciona', label: 'Como funciona' },
+  { to: '/aplicativo', label: 'Aplicativo' },
+];
+
+const NAV_APP = [
   { to: '/mercado', label: 'Marketplace' },
   { to: '/lojas', label: 'Lojas' },
   { to: '/como-funciona', label: 'Como funciona' },
@@ -17,6 +25,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+
+  const nav = isAppRuntime ? NAV_APP : NAV_SITE;
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-md px-3 py-2 text-sm font-medium transition ${
@@ -29,15 +39,15 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Brand />
           <nav className="hidden items-center gap-1 md:flex" aria-label="Navegação principal">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <NavLink key={item.to} to={item.to} className={linkClass}>
                 {item.label}
               </NavLink>
             ))}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
-            <InstallButton />
-            {user ? (
+            {!isAppRuntime && <InstallButton />}
+            {isAppRuntime && user ? (
               <>
                 {user.isAdmin && (
                   <Link
@@ -61,7 +71,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                   <LogOut className="h-4 w-4" />
                 </button>
               </>
-            ) : (
+            ) : isAppRuntime ? (
               <>
                 <Link to="/entrar" className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:text-navy-900">
                   Entrar
@@ -70,6 +80,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                   <Button size="sm">Criar conta</Button>
                 </Link>
               </>
+            ) : (
+              <Link to="/aplicativo">
+                <Button size="sm">Abrir aplicativo</Button>
+              </Link>
             )}
           </div>
           <button
@@ -85,15 +99,15 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         {open && (
           <div className="border-t border-slate-200 bg-white px-4 pb-4 pt-2 md:hidden">
             <nav className="flex flex-col" aria-label="Navegação móvel">
-              {NAV.map((item) => (
+              {nav.map((item) => (
                 <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setOpen(false)}>
                   {item.label}
                 </NavLink>
               ))}
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3">
-              <InstallButton className="justify-center" />
-              {user ? (
+              {!isAppRuntime && <InstallButton className="justify-center" />}
+              {isAppRuntime && user ? (
                 <>
                   <Link to="/app" onClick={() => setOpen(false)}>
                     <Button className="w-full">Minha área</Button>
@@ -106,7 +120,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                     </Link>
                   )}
                 </>
-              ) : (
+              ) : isAppRuntime ? (
                 <>
                   <Link to="/entrar" onClick={() => setOpen(false)}>
                     <Button variant="secondary" className="w-full">
@@ -117,6 +131,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                     <Button className="w-full">Criar conta</Button>
                   </Link>
                 </>
+              ) : (
+                <Link to="/aplicativo" onClick={() => setOpen(false)}>
+                  <Button className="w-full">Abrir aplicativo</Button>
+                </Link>
               )}
             </div>
           </div>
@@ -143,9 +161,19 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <div>
             <p className="text-sm font-semibold text-white">Lojas</p>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><Link className="hover:text-white" to="/registar">Criar conta</Link></li>
-              <li><Link className="hover:text-white" to="/app/criar-loja">Aderir com loja</Link></li>
-              <li><Link className="hover:text-white" to="/entrar">Entrar</Link></li>
+              {isAppRuntime ? (
+                <>
+                  <li><Link className="hover:text-white" to="/registar">Criar conta</Link></li>
+                  <li><Link className="hover:text-white" to="/app/criar-loja">Aderir com loja</Link></li>
+                  <li><Link className="hover:text-white" to="/entrar">Entrar</Link></li>
+                </>
+              ) : (
+                <>
+                  <li><Link className="hover:text-white" to="/aplicativo">Instalar aplicativo</Link></li>
+                  <li><Link className="hover:text-white" to="/aplicativo">Aderir com loja no app</Link></li>
+                  <li><Link className="hover:text-white" to="/mercado">Ver lojas</Link></li>
+                </>
+              )}
             </ul>
           </div>
           <div>

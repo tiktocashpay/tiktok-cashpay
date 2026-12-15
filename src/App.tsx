@@ -4,6 +4,7 @@ import { ToastProvider } from './lib/toast';
 import { isConfigured, isDemoMode } from './lib/config';
 import { resetDemoData } from './lib/localBackend';
 import { RequireAdmin, RequireAuth } from './components/RequireAuth';
+import { AppGate } from './components/AppGate';
 import { Button } from './components/ui';
 import { Landing } from './pages/Landing';
 import { Marketplace } from './pages/Marketplace';
@@ -104,179 +105,182 @@ export default function App() {
           <Route path="/anuncio/:id" element={<AdDetail />} />
           <Route path="/como-funciona" element={<HowItWorks />} />
           <Route path="/aplicativo" element={<AppPage />} />
-          <Route path="/entrar" element={<Login />} />
-          <Route path="/registar" element={<Register />} />
-          <Route path="/ver" element={<Audience />} />
+          <Route element={<AppGate />}>
+            <Route path="/entrar" element={<Login />} />
+            <Route path="/registar" element={<Register />} />
+            <Route path="/ver" element={<Audience />} />
 
-          <Route
-            path="/app"
-            element={
-              <RequireAuth>
-                <Overview />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/criar-loja"
-            element={
-              <RequireAuth>
-                <CreateStore />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/adesao"
-            element={
-              <RequireAuth>
-                <JoinPayment />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/atividade"
-            element={
-              <RequireAuth>
-                <Activity />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/perfil"
-            element={
-              <RequireAuth>
-                <ProfilePage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/loja"
-            element={
-              <RequireAuth>
-                <StoreDashboard />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/loja/anuncios"
-            element={
-              <RequireAuth>
-                <StoreAds />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/loja/vendas"
-            element={
-              <RequireAuth>
-                <StoreSales />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/loja/recebimentos"
-            element={
-              <RequireAuth>
-                <StorePayouts />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/app/loja/relatorios"
-            element={
-              <RequireAuth>
-                <StoreReports />
-              </RequireAuth>
-            }
-          />
+            <Route
+              path="/app"
+              element={
+                <RequireAuth>
+                  <Overview />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/criar-loja"
+              element={
+                <RequireAuth>
+                  <CreateStore />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/adesao"
+              element={
+                <RequireAuth>
+                  <JoinPayment />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/atividade"
+              element={
+                <RequireAuth>
+                  <Activity />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/perfil"
+              element={
+                <RequireAuth>
+                  <ProfilePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/loja"
+              element={
+                <RequireAuth>
+                  <StoreDashboard />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/loja/anuncios"
+              element={
+                <RequireAuth>
+                  <StoreAds />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/loja/vendas"
+              element={
+                <RequireAuth>
+                  <StoreSales />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/loja/recebimentos"
+              element={
+                <RequireAuth>
+                  <StorePayouts />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/loja/relatorios"
+              element={
+                <RequireAuth>
+                  <StoreReports />
+                </RequireAuth>
+              }
+            />
 
-          <Route
-            path="/admin"
-            element={
-              <RequireAdmin>
-                <AdminOverview />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/lojas"
-            element={
-              <RequireAdmin>
-                <AdminStores />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/pagamentos"
-            element={
-              <RequireAdmin>
-                <AdminPayments />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/bancos"
-            element={
-              <RequireAdmin>
-                <AdminBanks />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/moderacao"
-            element={
-              <RequireAdmin>
-                <AdminModeration />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/distribuicao"
-            element={
-              <RequireAdmin>
-                <AdminDistribution />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/qualidade"
-            element={
-              <RequireAdmin>
-                <AdminQuality />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/auditoria"
-            element={
-              <RequireAdmin>
-                <AdminAudit />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/recebimentos"
-            element={
-              <RequireAdmin>
-                <AdminPayouts />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/relatorios"
-            element={
-              <RequireAdmin>
-                <AdminReports />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/admin/utilizadores"
-            element={
-              <RequireAdmin>
-                <AdminUsers />
-              </RequireAdmin>
-            }
-          />
+            <Route
+              path="/admin"
+              element={
+                <RequireAdmin>
+                  <AdminOverview />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/lojas"
+              element={
+                <RequireAdmin>
+                  <AdminStores />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/pagamentos"
+              element={
+                <RequireAdmin>
+                  <AdminPayments />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/bancos"
+              element={
+                <RequireAdmin>
+                  <AdminBanks />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/moderacao"
+              element={
+                <RequireAdmin>
+                  <AdminModeration />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/distribuicao"
+              element={
+                <RequireAdmin>
+                  <AdminDistribution />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/qualidade"
+              element={
+                <RequireAdmin>
+                  <AdminQuality />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/auditoria"
+              element={
+                <RequireAdmin>
+                  <AdminAudit />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/recebimentos"
+              element={
+                <RequireAdmin>
+                  <AdminPayouts />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/relatorios"
+              element={
+                <RequireAdmin>
+                  <AdminReports />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/utilizadores"
+              element={
+                <RequireAdmin>
+                  <AdminUsers />
+                </RequireAdmin>
+              }
+            />
+
+          </Route>
 
           <Route path="*" element={<NotFound />} />
         </Routes>

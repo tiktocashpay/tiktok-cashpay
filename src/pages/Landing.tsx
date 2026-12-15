@@ -5,6 +5,7 @@ import type { Ad, Store as StoreModel } from '../types';
 import { api } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { PublicLayout } from '../components/PublicLayout';
+import { isAppRuntime, isPublicSite } from '../lib/runtime';
 import { Badge, Button, Spinner } from '../components/ui';
 import { VideoThumbnail } from '../components/VideoEmbed';
 
@@ -82,12 +83,17 @@ export function Landing() {
                   Explorar marketplace <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <Link to="/registar">
+              <Link to={isAppRuntime ? '/app/criar-loja' : '/aplicativo'}>
                 <Button variant="ghost" className="border border-white/30 text-white hover:bg-white/10">
-                  Abrir uma loja
+                  {isAppRuntime ? 'Abrir uma loja' : 'Abrir uma loja no app'}
                 </Button>
               </Link>
             </div>
+            {isPublicSite && (
+              <p className="mt-4 text-xs leading-relaxed text-slate-400">
+                Este site é informativo. Entrar, criar loja e gerir anúncios são operações do aplicativo.
+              </p>
+            )}
             <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-white/10 pt-6">
               <div>
                 <dt className="text-xs uppercase tracking-wide text-slate-400">Lojas ativas</dt>

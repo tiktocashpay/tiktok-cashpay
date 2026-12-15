@@ -4,16 +4,26 @@ Marketplace de publicidade para Angola. Lojas independentes anunciam, a PUBLYX v
 modera e distribui. A venda é fechada e paga **diretamente à loja**; a plataforma cobra
 apenas a adesão de **25 USD**.
 
+O **site no browser é informativo**: apresenta a plataforma, o catálogo público e a
+aplicação. Entrar, criar loja, gerir anúncios, vendas, audiência e administração são
+operações do **aplicativo** (APK Android ou PWA instalada).
+
 ## Áreas
 
-| Área | Rotas | Quem usa |
-| --- | --- | --- |
-| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Qualquer visitante |
-| Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Qualquer conta autenticada |
-| Área da loja | `/app/criar-loja`, `/app/adesao`, `/app/loja/*` | Conta proprietária ou membro da loja |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Equipa PUBLYX |
-| Segurança e acessos | `/admin/utilizadores` | Apenas `admin` |
-| Audiência | `/ver` | Público que consome anúncios |
+| Área | Rotas | Onde | Quem usa |
+| --- | --- | --- | --- |
+| Site informativo | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
+| Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Aplicativo | Qualquer conta autenticada |
+| Área da loja | `/app/criar-loja`, `/app/adesao`, `/app/loja/*` | Aplicativo | Conta proprietária ou membro da loja |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Aplicativo | Equipa PUBLYX |
+| Segurança e acessos | `/admin/utilizadores` | Aplicativo | Apenas `admin` |
+| Audiência | `/ver` | Aplicativo | Público que consome anúncios |
+
+O catálogo público é só de leitura: não cria conta, não abre loja e não altera dados. As
+rotas operacionais abertas num browser normal mostram a página **“Este site é informativo”**
+com instruções para instalar o aplicativo. O aplicativo é reconhecido por
+`Capacitor.isNativePlatform()` (APK) ou por `display-mode: standalone` /
+`navigator.standalone` (PWA instalada).
 
 ## Regras de negócio
 
@@ -41,7 +51,7 @@ apenas a adesão de **25 USD**.
 
 ```
 src/
-  pages/            site público, área da loja, admin, audiência
+  pages/            site informativo, área da loja, admin, audiência
   components/       UI partilhada
   lib/              cliente Supabase, backend tipado, config
 supabase/
@@ -69,6 +79,8 @@ VITE_PUBLIC_URL=https://<dominio>
 
 Sem URL e chave a aplicação mostra um aviso de configuração em falta. Para desenvolvimento
 sem Supabase, defina `VITE_DEMO_MODE=true`; o modo local guarda dados apenas no navegador.
+Para testar as operações num browser normal, defina `VITE_FORCE_APP=true` apenas no ambiente
+de desenvolvimento. Em produção deve ficar `false`.
 
 ### Base de dados
 
@@ -108,10 +120,12 @@ DOCKER="sudo docker" bash supabase/tests/run.sh   # migrações + smoke SQL
 O smoke SQL aplica todas as migrações por ordem, testa permissões, adesão, moderação,
 distribuição e isolamento entre lojas, e termina com `PUBLYX SQL SMOKE: OK`.
 
-## Deploy web
+## Deploy do site e da PWA
 
-O site é uma SPA (BrowserRouter): o servidor tem de devolver `index.html` em rotas
-desconhecidas.
+O site e a PWA usam a mesma SPA (BrowserRouter): o servidor tem de devolver `index.html` em
+rotas desconhecidas. No browser normal o site fica informativo; instalado como PWA
+(`start_url: /app`, `display: standalone`) abre a aplicação e liberta as operações.
+`VITE_FORCE_APP` deve ficar `false` em produção.
 
 - **Vercel**: `vercel.json` já inclui o rewrite.
 - **Netlify**: `public/_redirects` é copiado para o build.

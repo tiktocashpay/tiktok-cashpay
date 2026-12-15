@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { CheckCircle2, CircleDollarSign, Eye, ShieldCheck } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout';
+import { isAppRuntime } from '../lib/runtime';
 import { Button } from '../components/ui';
 
 const FLOW = [
@@ -97,12 +98,14 @@ export function HowItWorks() {
           <div>
             <h2 className="text-xl font-bold">Pronto para abrir a sua loja?</h2>
             <p className="mt-1 text-sm text-slate-300">
-              Crie a conta, submeta o pedido e acompanhe a verificação do pagamento na sua área.
+              {isAppRuntime
+                ? 'Crie a conta, submeta o pedido e acompanhe a verificação do pagamento na sua área.'
+                : 'Instale o aplicativo para criar a conta, submeter o pedido e acompanhar a verificação.'}
             </p>
           </div>
           <div className="flex gap-2">
-            <Link to="/registar">
-              <Button>Criar conta</Button>
+            <Link to={isAppRuntime ? '/registar' : '/aplicativo'}>
+              <Button>{isAppRuntime ? 'Criar conta' : 'Instalar aplicativo'}</Button>
             </Link>
             <Link to="/mercado">
               <Button variant="secondary" className="border-white/30 bg-transparent text-white hover:bg-white/10">
