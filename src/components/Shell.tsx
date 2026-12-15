@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
@@ -47,6 +47,23 @@ interface Notice {
 function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Store | null; isAdmin: boolean; canFinance: boolean; userId: string }) {
   const [open, setOpen] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 
   useEffect(() => {
     let active = true;
@@ -146,7 +163,7 @@ function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Stor
   }, [canFinance, isAdmin, store, userId]);
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         aria-label="Notificações"

@@ -143,7 +143,7 @@ export function AdminSiteVideo() {
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="truncate text-sm font-semibold text-navy-900">{row.title || 'Vídeo do YouTube'}</p>
+                      <p className="min-w-0 truncate text-sm font-semibold text-navy-900">{row.title || 'Vídeo do YouTube'}</p>
                       <Badge label={row.is_active ? 'Ativo' : 'Oculto'} tone={row.is_active ? 'success' : 'neutral'} />
                     </div>
                     <p className="mt-1 truncate text-xs text-slate-500">{row.youtube_url}</p>

@@ -161,7 +161,7 @@ export function AdminSiteContent() {
       />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section>
+        <section className="min-w-0">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-navy-900">Imagem principal</h2>
@@ -182,7 +182,7 @@ export function AdminSiteContent() {
           </div>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-navy-900">Carrossel</h2>
@@ -322,7 +322,7 @@ function MediaCard({
         <img src={row.image_url} alt="" className="h-20 w-28 shrink-0 rounded-md object-cover" />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <p className="truncate text-sm font-semibold text-navy-900">{row.title || 'Sem título'}</p>
+            <p className="min-w-0 truncate text-sm font-semibold text-navy-900">{row.title || 'Sem título'}</p>
             <Badge label={row.is_active ? 'Ativo' : 'Oculto'} tone={row.is_active ? 'success' : 'neutral'} />
           </div>
           <p className="mt-1 line-clamp-2 text-xs text-slate-500">{row.subtitle}</p>
