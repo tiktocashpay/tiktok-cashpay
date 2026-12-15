@@ -19,6 +19,7 @@ import { Overview } from './pages/user/Overview';
 import { CreateStore } from './pages/user/CreateStore';
 import { JoinPayment } from './pages/user/JoinPayment';
 import { ProfilePage } from './pages/user/ProfilePage';
+import { Activity } from './pages/user/Activity';
 import { StoreDashboard } from './pages/store/StoreDashboard';
 import { StoreAds } from './pages/store/StoreAds';
 import { StoreSales } from './pages/store/StoreSales';
@@ -33,6 +34,8 @@ import { AdminDistribution } from './pages/admin/AdminDistribution';
 import { AdminQuality } from './pages/admin/AdminQuality';
 import { AdminAudit } from './pages/admin/AdminAudit';
 import { AdminPayouts } from './pages/admin/AdminPayouts';
+import { AdminReports } from './pages/admin/AdminReports';
+import { AdminUsers } from './pages/admin/AdminUsers';
 
 function NotFound() {
   return (
@@ -111,6 +114,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <JoinPayment />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/atividade"
+            element={
+              <RequireAuth>
+                <Activity />
               </RequireAuth>
             }
           />
@@ -232,6 +243,22 @@ export default function App() {
             element={
               <RequireAdmin>
                 <AdminPayouts />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/relatorios"
+            element={
+              <RequireAdmin>
+                <AdminReports />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/utilizadores"
+            element={
+              <RequireAdmin>
+                <AdminUsers />
               </RequireAdmin>
             }
           />

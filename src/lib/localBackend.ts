@@ -1,8 +1,10 @@
 import type {
+  ActivityEvent,
   Ad,
   AdMetrics,
   AdReview,
   AdminOverview,
+  AdminReports,
   AuditLog,
   DistributionEvent,
   DistributionEventRow,
@@ -14,6 +16,7 @@ import type {
   Role,
   Sale,
   SessionUser,
+  StaffMember,
   Store,
   StoreDashboard,
   StoreMetrics,
@@ -477,6 +480,27 @@ function writeSessionId(id: string | null) {
   try {
     if (id) localStorage.setItem(SESSION_KEY, id);
     else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* ignora */
+  }
+}
+
+
+const VIEWER_LINK_KEY = 'publyx.demo.viewerlink';
+
+function readViewerLinks(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(VIEWER_LINK_KEY) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function writeViewerLink(profileId: string, ref: string) {
+  try {
+    const links = readViewerLinks();
+    links[profileId] = ref;
+    localStorage.setItem(VIEWER_LINK_KEY, JSON.stringify(links));
   } catch {
     /* ignora */
   }
@@ -1224,6 +1248,113 @@ export class LocalBackend implements PublyxApi {
       status: decision,
     });
     writeDb(db);
+  }
+
+  async linkViewerRef(ref: string): Promise<void> {
+    const db = readDb();
+    const user = requireUser(db);
+    if (ref.trim().length < 8) return;
+    writeViewerLink(user.id, ref.trim());
+  }
+
+  async myActivity(limit = 50): Promise<ActivityEvent[]> {
+    const db = readDb();
+    const user = requireUser(db);
+    const ref = readViewerLinks()[user.id];
+    if (!ref) return [];
+    return db.distributions
+      .filter((row) => row.viewer_ref === ref)
+      .slice(0, Math.max(1, Math.min(limit, 200)))
+      .map((row) => ({
+        id: row.id,
+        ad_id: row.ad_id,
+        ad_title: row.ad_title,
+        store_name: row.store_name,
+        event: row.event,
+        watched_seconds: row.watched_seconds,
+        created_at: row.created_at,
+      }));
+  }
+
+  async adminStaff(): Promise<StaffMember[]> {
+    const db = readDb();
+    requireAdmin(db);
+    return db.profiles
+      .filter((profile) => (db.roles[profile.id] ?? []).length > 0)
+      .map((profile) => ({ ...profile, roles: [...(db.roles[profile.id] ?? [])] }));
+  }
+
+  async grantStaffRole(email: string, role: Role): Promise<void> {
+    const db = readDb();
+    const admin = requireAdmin(db);
+    const profile = db.profiles.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
+    if (!profile) throw new ApiError('Não existe conta com esse email.', 'not_found');
+    const roles = db.roles[profile.id] ?? [];
+    if (!roles.includes(role)) {
+      db.roles[profile.id] = [...roles, role];
+      audit(db, admin.full_name, 'staff.role_granted', 'user_roles', profile.id, 'Acesso concedido', null, {
+        role,
+        email: profile.email,
+      });
+      writeDb(db);
+    }
+  }
+
+  async revokeStaffRole(userId: string, role: Role): Promise<void> {
+    const db = readDb();
+    const admin = requireAdmin(db);
+    if (userId === admin.id && role === 'admin') {
+      throw new ApiError('Não pode remover o seu próprio acesso de administrador.', 'forbidden');
+    }
+    const roles = db.roles[userId] ?? [];
+    db.roles[userId] = roles.filter((item) => item !== role);
+    audit(db, admin.full_name, 'staff.role_revoked', 'user_roles', userId, 'Acesso removido', null, { role });
+    writeDb(db);
+  }
+
+  async adminReports(): Promise<AdminReports> {
+    const db = readDb();
+    requireAdmin(db);
+    const last24h = Date.now() - 24 * 60 * 60 * 1000;
+    const last7d = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const since = (row: DistributionEventRow, from: number) => new Date(row.created_at).getTime() > from;
+    const events24 = db.distributions.filter((row) => since(row, last24h));
+    const count = (event: DistributionEvent, rows = events24) => rows.filter((row) => row.event === event).length;
+    const watched = events24.reduce((sum, row) => sum + row.watched_seconds, 0);
+    return {
+      stores: {
+        total: db.stores.length,
+        active: db.stores.filter((store) => store.status === 'active').length,
+        pending: db.stores.filter((store) => ['draft', 'payment_pending', 'under_review'].includes(store.status)).length,
+        suspended: db.stores.filter((store) => store.status === 'suspended').length,
+        rejected: db.stores.filter((store) => store.status === 'rejected').length,
+      },
+      joins: {
+        confirmed_count: db.joinPayments.filter((row) => row.status === 'confirmed').length,
+        confirmed_usd: db.joinPayments.filter((row) => row.status === 'confirmed').reduce((sum, row) => sum + row.amount_usd, 0),
+        pending_count: db.joinPayments.filter((row) => ['initiated', 'proof_submitted', 'under_review'].includes(row.status)).length,
+        rejected_count: db.joinPayments.filter((row) => row.status === 'rejected').length,
+      },
+      ads: {
+        in_review: db.ads.filter((ad) => ['submitted', 'under_review'].includes(ad.status)).length,
+        approved: db.ads.filter((ad) => ad.status === 'approved').length,
+        active: db.ads.filter((ad) => ad.status === 'active').length,
+        paused: db.ads.filter((ad) => ad.status === 'paused').length,
+        rejected: db.ads.filter((ad) => ad.status === 'rejected').length,
+      },
+      distribution: {
+        starts_24h: count('start'),
+        completes_24h: count('complete'),
+        abandons_24h: count('abandon'),
+        complaints_24h: count('complaint'),
+        starts_7d: db.distributions.filter((row) => row.event === 'start' && since(row, last7d)).length,
+        avg_watched_seconds_24h: events24.length ? Math.round(watched / events24.length) : 0,
+      },
+      payouts: {
+        verified: db.payoutAccounts.filter((row) => row.status === 'verified').length,
+        pending: db.payoutAccounts.filter((row) => ['submitted', 'under_review'].includes(row.status)).length,
+      },
+    };
   }
 
   async nextAd(viewerRef: string): Promise<Ad | null> {

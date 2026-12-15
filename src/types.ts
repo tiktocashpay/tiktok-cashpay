@@ -234,3 +234,37 @@ export interface StoreDashboard {
   currency: string;
   payout_status: PayoutStatus | null;
 }
+
+export interface ActivityEvent {
+  id: string;
+  ad_id: string;
+  ad_title: string;
+  store_name: string;
+  event: DistributionEvent;
+  watched_seconds: number;
+  created_at: string;
+}
+
+export interface StaffMember {
+  id: string;
+  full_name: string;
+  email: string;
+  country: string;
+  roles: Role[];
+  created_at: string;
+}
+
+export interface AdminReports {
+  stores: { total: number; active: number; pending: number; suspended: number; rejected: number };
+  joins: { confirmed_count: number; confirmed_usd: number; pending_count: number; rejected_count: number };
+  ads: { in_review: number; approved: number; active: number; paused: number; rejected: number };
+  distribution: {
+    starts_24h: number;
+    completes_24h: number;
+    abandons_24h: number;
+    complaints_24h: number;
+    starts_7d: number;
+    avg_watched_seconds_24h: number;
+  };
+  payouts: { verified: number; pending: number };
+}

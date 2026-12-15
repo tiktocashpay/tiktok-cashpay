@@ -16,7 +16,9 @@ import {
   SlidersHorizontal,
   Store as StoreIcon,
   UserRound,
+  Users,
   Wallet,
+  History,
 } from 'lucide-react';
 import type { Store } from '../types';
 import { api } from '../lib/api';
@@ -56,7 +58,8 @@ export function Shell({ children }: { children: ReactNode }) {
       section: 'Conta',
       links: [
         { to: '/app', label: 'Visão geral', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-        { to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> },
+        { to: '/app/atividade', label: 'Atividade', icon: <History className="h-4 w-4" /> },
+        ...(store ? [] : [{ to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> }]),
         { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-4 w-4" /> },
       ],
     },
@@ -88,6 +91,10 @@ export function Shell({ children }: { children: ReactNode }) {
         { to: '/admin/qualidade', label: 'Qualidade', icon: <Flag className="h-4 w-4" /> },
         { to: '/admin/auditoria', label: 'Auditoria', icon: <ScrollText className="h-4 w-4" /> },
         { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
+        { to: '/admin/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
+        ...(user.roles.includes('admin')
+          ? [{ to: '/admin/utilizadores', label: 'Utilizadores', icon: <Users className="h-4 w-4" /> }]
+          : []),
       ],
     });
   }

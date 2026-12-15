@@ -1,9 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
+  ActivityEvent,
   Ad,
   AdMetrics,
   AdReview,
   AdminOverview,
+  AdminReports,
   AuditLog,
   DistributionEvent,
   DistributionEventRow,
@@ -15,6 +17,7 @@ import type {
   Role,
   Sale,
   SessionUser,
+  StaffMember,
   Store,
   StoreDashboard,
   StoreMetrics,
@@ -537,6 +540,39 @@ export class SupabaseBackend implements PublyxApi {
       p_reason: reason,
     });
     if (error) fail(error);
+  }
+
+  async linkViewerRef(ref: string): Promise<void> {
+    const { error } = await this.client.rpc('link_viewer_ref', { p_ref: ref });
+    if (error) fail(error);
+  }
+
+  async myActivity(limit = 50): Promise<ActivityEvent[]> {
+    const { data, error } = await this.client.rpc('my_activity', { p_limit: limit });
+    if (error) fail(error);
+    return (data ?? []) as ActivityEvent[];
+  }
+
+  async adminStaff(): Promise<StaffMember[]> {
+    const { data, error } = await this.client.rpc('admin_staff');
+    if (error) fail(error);
+    return (data ?? []) as StaffMember[];
+  }
+
+  async grantStaffRole(email: string, role: Role): Promise<void> {
+    const { error } = await this.client.rpc('admin_grant_role', { p_email: email, p_role: role });
+    if (error) fail(error);
+  }
+
+  async revokeStaffRole(userId: string, role: Role): Promise<void> {
+    const { error } = await this.client.rpc('admin_revoke_role', { p_user_id: userId, p_role: role });
+    if (error) fail(error);
+  }
+
+  async adminReports(): Promise<AdminReports> {
+    const { data, error } = await this.client.rpc('admin_reports');
+    if (error) fail(error);
+    return data as AdminReports;
   }
 
   async nextAd(viewerRef: string): Promise<Ad | null> {

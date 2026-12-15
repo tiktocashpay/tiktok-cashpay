@@ -31,12 +31,15 @@ begin
     insert into auth.users (
       id, instance_id, aud, role, email, encrypted_password,
       email_confirmed_at, created_at, updated_at,
+      confirmation_token, recovery_token, email_change, email_change_token_new,
+      email_change_token_current, phone_change, phone_change_token, reauthentication_token,
       raw_app_meta_data, raw_user_meta_data
     )
     values (
       v_user, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
       lower(trim(p_email)), crypt(p_password, gen_salt('bf')),
       now(), now(), now(),
+      '', '', '', '', '', '', '', '',
       '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
     );
 

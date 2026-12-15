@@ -9,8 +9,10 @@ apenas a adesão de **25 USD**.
 | Área | Rotas | Quem usa |
 | --- | --- | --- |
 | Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Qualquer visitante |
-| Área da loja | `/app`, `/app/criar-loja`, `/app/adesao`, `/app/loja/*` | Lojista autenticado |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos` | Equipa PUBLYX |
+| Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Qualquer conta autenticada |
+| Área da loja | `/app/criar-loja`, `/app/adesao`, `/app/loja/*` | Conta proprietária ou membro da loja |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Equipa PUBLYX |
+| Segurança e acessos | `/admin/utilizadores` | Apenas `admin` |
 | Audiência | `/ver` | Público que consome anúncios |
 
 ## Regras de negócio
@@ -80,7 +82,13 @@ Aplicar as migrações por ordem em `supabase/migrations/` (SQL Editor ou `supab
 select public.create_staff('equipa@exemplo.com', 'palavra-passe-forte', 'admin');
 ```
 
-Perfis em `user_roles` (`admin`, `finance`, `moderator`, `support`) vêem `/admin`.
+Perfis em `user_roles` (`admin`, `finance`, `moderator`, `support`) vêem `/admin`. A gestão de
+acessos (`/admin/utilizadores`) exige o papel `admin` e é validada no servidor; os restantes
+perfis consultam apenas relatórios operacionais. A área `/app` só mostra lojas onde a conta é
+proprietária ou membro (`v_my_stores`), mesmo para contas de equipa.
+
+O histórico em `/app/atividade` lê `my_activity`, que devolve apenas eventos do `viewer_ref`
+associado à conta em `profiles.viewer_ref` (ligado pelo player quando há sessão iniciada).
 
 ## Testes
 

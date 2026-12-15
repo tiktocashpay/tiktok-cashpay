@@ -1,8 +1,10 @@
 import type {
+  ActivityEvent,
   Ad,
   AdMetrics,
   AdReview,
   AdminOverview,
+  AdminReports,
   AuditLog,
   DistributionEvent,
   DistributionEventRow,
@@ -10,8 +12,10 @@ import type {
   JoinPayment,
   PlatformBankAccount,
   PayoutAccount,
+  Role,
   Sale,
   SessionUser,
+  StaffMember,
   Store,
   StoreDashboard,
   StoreMetrics,
@@ -130,6 +134,14 @@ export interface PublyxApi {
   adminAudit(): Promise<AuditLog[]>;
   adminPayouts(): Promise<PayoutAccount[]>;
   reviewPayoutAccount(id: string, decision: 'verified' | 'rejected', reason: string): Promise<void>;
+
+  linkViewerRef(ref: string): Promise<void>;
+  myActivity(limit?: number): Promise<ActivityEvent[]>;
+
+  adminStaff(): Promise<StaffMember[]>;
+  grantStaffRole(email: string, role: Role): Promise<void>;
+  revokeStaffRole(userId: string, role: Role): Promise<void>;
+  adminReports(): Promise<AdminReports>;
 
   nextAd(viewerRef: string): Promise<Ad | null>;
   recordAdEvent(adId: string, event: DistributionEvent, watchedSeconds: number, viewerRef: string): Promise<void>;

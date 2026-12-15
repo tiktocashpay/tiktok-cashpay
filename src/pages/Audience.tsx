@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Flag, Play, RotateCcw, SkipForward, Store } from 'lucide-react';
 import type { Ad } from '../types';
 import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { formatMoney } from '../lib/format';
 import { PublicLayout } from '../components/PublicLayout';
 import { VideoEmbed } from '../components/VideoEmbed';
@@ -24,11 +25,16 @@ function viewerRef() {
 type Phase = 'idle' | 'loading' | 'playing' | 'done' | 'empty';
 
 export function Audience() {
+  const { user } = useAuth();
   const [phase, setPhase] = useState<Phase>('idle');
   const [ad, setAd] = useState<Ad | null>(null);
   const [message, setMessage] = useState('');
   const watched = useRef(0);
   const finished = useRef(false);
+
+  useEffect(() => {
+    if (user) void api.linkViewerRef(viewerRef()).catch(() => undefined);
+  }, [user]);
 
   async function load() {
     setPhase('loading');
@@ -128,9 +134,16 @@ export function Audience() {
           {phase === 'done' && (
             <Card className="mt-6 p-6 text-center">
               <p className="text-sm font-medium text-navy-900">{message}</p>
-              <Button className="mt-4" onClick={load}>
-                <Play className="h-4 w-4" /> Ver outro anúncio
-              </Button>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Button onClick={load}>
+                  <Play className="h-4 w-4" /> Ver outro anúncio
+                </Button>
+                {user && (
+                  <Link to="/app/atividade">
+                    <Button variant="secondary">Ver a minha atividade</Button>
+                  </Link>
+                )}
+              </div>
             </Card>
           )}
 
