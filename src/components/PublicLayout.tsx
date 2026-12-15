@@ -137,6 +137,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <li><Link className="hover:text-white" to="/mercado">Marketplace</Link></li>
               <li><Link className="hover:text-white" to="/lojas">Lojas</Link></li>
               <li><Link className="hover:text-white" to="/como-funciona">Como funciona</Link></li>
+              <li><Link className="hover:text-white" to="/aplicativo">Aplicação móvel</Link></li>
             </ul>
           </div>
           <div>

@@ -1,0 +1,126 @@
+# PUBLYX
+
+Marketplace de publicidade para Angola. Lojas independentes anunciam, a PUBLYX verifica,
+modera e distribui. A venda é fechada e paga **diretamente à loja**; a plataforma cobra
+apenas a adesão de **25 USD**.
+
+## Áreas
+
+| Área | Rotas | Quem usa |
+| --- | --- | --- |
+| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Qualquer visitante |
+| Área da loja | `/app`, `/app/criar-loja`, `/app/adesao`, `/app/loja/*` | Lojista autenticado |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos` | Equipa PUBLYX |
+| Audiência | `/ver` | Público que consome anúncios |
+
+## Regras de negócio
+
+1. **Adesão**: o lojista cria a loja, recebe os dados bancários da PUBLYX, transfere 25 USD e
+   envia o comprovativo. A loja só fica `active` depois de um administrador confirmar a
+   evidência no painel. O comprovativo nunca equivale a pagamento confirmado.
+2. **Anúncios**: criados em `draft` pela loja, submetidos para `submitted`, revistos pelo
+   administrador (`approved` / `changes_requested` / `rejected`). Só depois da aprovação a loja
+   ativa o anúncio (`active`), respeitando o limite da loja.
+3. **Distribuição**: `next_ad` escolhe anúncios aprovados e ativos de lojas ativas, com
+   controlo de frequência por espectador e prioridade por qualidade/menos exposição. Cada
+   entrega fica registada em `ad_distributions` com evento e tempo visto.
+4. **Qualidade**: impressões, conclusões, abandonos e reclamações alimentam o score usado na
+   distribuição e nas páginas de moderação.
+5. **Vendas**: registadas pela loja (`store_create_sale`) com estado próprio; a PUBLYX não
+   intermedeia o pagamento.
+
+## Stack
+
+- React 18 + TypeScript + Vite + Tailwind, React Router.
+- Supabase (Postgres + RLS + RPC `security definer`, Auth, Storage).
+- Capacitor 9 para o APK Android (`ao.publyx.app`).
+
+## Estrutura
+
+```
+src/
+  pages/            site público, área da loja, admin, audiência
+  components/       UI partilhada
+  lib/              cliente Supabase, backend tipado, config
+supabase/
+  migrations/       esquema, RLS, funções RPC, seed, auto-confirmação
+  admin/            criação de contas de equipa
+  functions/site/   edge function que serve o site estático
+tests/              vitest (componentes) e node:test (unidades)
+android/            projeto Capacitor Android
+```
+
+## Desenvolvimento
+
+```bash
+npm install
+cp .env.example .env      # preencher as variáveis
+npm run dev
+```
+
+Variáveis (Vite):
+
+```
+VITE_SUPABASE_URL=https://<projeto>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=<chave publicável>
+VITE_PUBLIC_URL=https://<dominio>
+```
+
+Sem variáveis a aplicação arranca em **modo demonstração** com dados locais.
+
+### Base de dados
+
+Aplicar as migrações por ordem em `supabase/migrations/` (SQL Editor ou `supabase db push`).
+`005_seed.sql` cria as regras de distribuição e as contas bancárias da plataforma;
+`007_auto_confirm_signup.sql` confirma o email no registo (fluxo sem servidor de email).
+
+### Conta de administração
+
+```sql
+-- supabase/admin/create_staff.sql
+select public.create_staff('equipa@exemplo.com', 'palavra-passe-forte', 'admin');
+```
+
+Perfis em `user_roles` (`admin`, `finance`, `moderator`, `support`) vêem `/admin`.
+
+## Testes
+
+```bash
+npm run typecheck
+npm run test:unit
+npm run test:component
+npm run test          # tudo
+```
+
+## Deploy web
+
+O site é uma SPA (BrowserRouter): o servidor tem de devolver `index.html` em rotas
+desconhecidas.
+
+- **Vercel**: `vercel.json` já inclui o rewrite.
+- **Netlify**: `public/_redirects` é copiado para o build.
+- **Nginx**: `try_files $uri $uri/ /index.html;`
+
+Função `site` (opcional): serve o conteúdo do bucket `site` com os MIME corretos para alojar
+o build no próprio Supabase Storage.
+
+## App Android
+
+```bash
+npm run android:sync     # build web + cap sync
+npm run android:apk      # gera app-debug.apk
+```
+
+O APK de debug sai em `android/app/build/outputs/apk/debug/app-debug.apk`. Para publicar,
+criar um keystore, configurar `android/key.properties` e correr `npm run android:aab`.
+
+O ficheiro servido em `/aplicativo` vem de `appDownloadUrl`
+(`<SUPABASE_URL>/storage/v1/object/public/downloads/publyx.apk`). Substituir o objeto no bucket
+`downloads` sempre que sair uma versão nova.
+
+## Segurança
+
+- Toda a lógica sensível está em funções `security definer` com verificação de permissões e
+  `search_path` fixo; RLS activo em todas as tabelas de negócio.
+- Decisões de adesão, moderação e recebimentos ficam em `audit_logs` com autor, motivo e data.
+- O painel nunca pede credenciais bancárias: apenas dados públicos de transferência.

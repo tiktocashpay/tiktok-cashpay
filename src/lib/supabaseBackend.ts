@@ -134,8 +134,17 @@ export class SupabaseBackend implements PublyxApi {
       options: { data: { full_name: fullName.trim(), country } },
     });
     if (error) fail(error);
-    if (!data.user) throw new ApiError('Confirme o email para ativar a conta.', 'confirm_email');
-    if (!data.session) throw new ApiError('Conta criada. Confirme o email antes de entrar.', 'confirm_email');
+    if (!data.user) throw new ApiError('Não foi possível criar a conta.', 'signup_failed');
+    if (!data.session) {
+      const { data: signedIn, error: signInError } = await this.client.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (signInError || !signedIn.session) {
+        throw new ApiError('Conta criada. Confirme o email antes de entrar.', 'confirm_email');
+      }
+      return this.loadUser(signedIn.user.id);
+    }
     return this.loadUser(data.user.id);
   }
 

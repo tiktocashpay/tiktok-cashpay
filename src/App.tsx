@@ -11,6 +11,7 @@ import { StoresPage } from './pages/StoresPage';
 import { StorePublic } from './pages/StorePublic';
 import { AdDetail } from './pages/AdDetail';
 import { HowItWorks } from './pages/HowItWorks';
+import { AppPage } from './pages/AppPage';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Audience } from './pages/Audience';
@@ -84,6 +85,7 @@ export default function App() {
           <Route path="/loja/:slug" element={<StorePublic />} />
           <Route path="/anuncio/:id" element={<AdDetail />} />
           <Route path="/como-funciona" element={<HowItWorks />} />
+          <Route path="/aplicativo" element={<AppPage />} />
           <Route path="/entrar" element={<Login />} />
           <Route path="/registar" element={<Register />} />
           <Route path="/ver" element={<Audience />} />
