@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 import { PAYOUT_STATUS, formatDateTime } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { PageHeader, Badge, Button, Card, Field, Modal, Spinner, TextArea } from '../../components/ui';
+import { Badge, Button, Card, Field, Modal, PageHeader, TableSkeleton, TextArea } from '../../components/ui';
 
 export function AdminPayouts() {
   const { push } = useToast();
@@ -49,7 +49,7 @@ export function AdminPayouts() {
   if (accounts === null) {
     return (
       <Shell>
-        <Spinner />
+        <TableSkeleton columns={6} rows={5} />
       </Shell>
     );
   }

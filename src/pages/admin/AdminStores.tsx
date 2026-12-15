@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Ban, CheckCircle2, CreditCard, Gauge, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
 import type { Store } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -8,7 +8,20 @@ import { STORE_STATUS, formatDate } from '../../lib/format';
 import { COUNTRIES } from '../../lib/config';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { PageHeader, Badge, Button, Card, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  Modal,
+  PageHeader,
+  RowAction,
+  RowActions,
+  Select,
+  TableSkeleton,
+  TextArea,
+  TextInput,
+} from '../../components/ui';
 
 type Dialog =
   | { type: 'status'; store: Store; next: 'active' | 'suspended' | 'closed' }
@@ -130,7 +143,7 @@ export function AdminStores() {
   if (stores === null) {
     return (
       <Shell>
-        <Spinner />
+        <TableSkeleton columns={8} rows={6} />
       </Shell>
     );
   }
@@ -232,42 +245,44 @@ export function AdminStores() {
                   </td>
                   <td className="td text-slate-500">{formatDate(store.created_at)}</td>
                   <td className="td">
-                    <div className="flex flex-wrap gap-1">
+                    <RowActions label={`Ações de ${store.name}`}>
                       {isAdminRole && store.status === 'active' && (
-                        <Button size="sm" variant="secondary" onClick={() => openStatus(store, 'suspended')}>
+                        <RowAction tone="danger" icon={<Ban className="h-4 w-4" />} onSelect={() => openStatus(store, 'suspended')}>
                           Suspender
-                        </Button>
+                        </RowAction>
                       )}
                       {isAdminRole && store.status === 'suspended' && (
-                        <Button size="sm" variant="secondary" onClick={() => openStatus(store, 'active')}>
+                        <RowAction icon={<CheckCircle2 className="h-4 w-4" />} onSelect={() => openStatus(store, 'active')}>
                           Reativar
-                        </Button>
+                        </RowAction>
                       )}
                       {canFinance && ['draft', 'payment_pending', 'under_review'].includes(store.status) && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => navigate(`/admin/pagamentos?loja=${store.id}`)}
+                        <RowAction
+                          icon={<CreditCard className="h-4 w-4" />}
+                          onSelect={() => navigate(`/admin/pagamentos?loja=${store.id}`)}
                         >
                           Ver assinatura
-                        </Button>
+                        </RowAction>
                       )}
                       {isAdminRole && (
-                        <Button size="sm" variant="ghost" onClick={() => openLimit(store)}>
-                          Limite
-                        </Button>
+                        <RowAction icon={<Gauge className="h-4 w-4" />} onSelect={() => openLimit(store)}>
+                          Limite de anúncios
+                        </RowAction>
                       )}
                       {canFinance && !store.is_house && (
-                        <Button size="sm" variant="secondary" onClick={() => openRenew(store)}>
-                          Renovar
-                        </Button>
+                        <RowAction icon={<RefreshCw className="h-4 w-4" />} onSelect={() => openRenew(store)}>
+                          Renovar assinatura
+                        </RowAction>
                       )}
                       {isAdminRole && (
-                        <Button size="sm" variant="ghost" onClick={() => openDistribution(store)}>
+                        <RowAction
+                          icon={<SlidersHorizontal className="h-4 w-4" />}
+                          onSelect={() => openDistribution(store)}
+                        >
                           Distribuição
-                        </Button>
+                        </RowAction>
                       )}
-                    </div>
+                    </RowActions>
                   </td>
                 </tr>
               ))}

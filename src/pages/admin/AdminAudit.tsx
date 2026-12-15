@@ -4,7 +4,7 @@ import type { AuditLog } from '../../types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { PageHeader, Badge, Card, Select, Spinner, TextInput } from '../../components/ui';
+import { Badge, Card, PageHeader, Select, TableSkeleton, TextInput } from '../../components/ui';
 
 export function AdminAudit() {
   const [logs, setLogs] = useState<AuditLog[] | null>(null);
@@ -29,7 +29,7 @@ export function AdminAudit() {
   if (logs === null) {
     return (
       <Shell>
-        <Spinner />
+        <TableSkeleton columns={7} rows={5} />
       </Shell>
     );
   }

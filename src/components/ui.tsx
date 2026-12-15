@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
-import { useEffect, useId } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { MoreHorizontal, X } from 'lucide-react';
 import { toneClass } from '../lib/format';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -186,6 +187,145 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-2 text-2xl font-bold text-navy-900">{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
+export function RowActions({ label = 'Ações', children }: { label?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<{ top?: number; bottom?: number; left: number }>({ left: 0 });
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onScroll = () => setOpen(false);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onScroll);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [open]);
+
+  function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = 192;
+    const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
+    const above = rect.bottom > window.innerHeight * 0.62;
+    setPosition(
+      above
+        ? { bottom: window.innerHeight - rect.top + 6, left }
+        : { top: rect.bottom + 6, left },
+    );
+    setOpen(true);
+  }
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={toggle}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500"
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            aria-label={label}
+            style={position}
+            className="fixed z-[60] max-h-72 w-48 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-pop"
+          >
+            <div onClick={() => setOpen(false)}>{children}</div>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+export function RowAction({
+  children,
+  onSelect,
+  icon,
+  tone = 'default',
+}: {
+  children: ReactNode;
+  onSelect: () => void;
+  icon?: ReactNode;
+  tone?: 'default' | 'danger';
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onSelect}
+      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
+        tone === 'danger' ? 'text-rose-700 hover:bg-rose-50' : 'text-navy-800 hover:bg-slate-50'
+      }`}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+export function TableSkeleton({ rows = 6, columns = 6 }: { rows?: number; columns?: number }) {
+  return (
+    <div className="card mt-4 overflow-hidden" aria-hidden="true">
+      <div className="table-wrap">
+        <table className="w-full min-w-[720px]">
+          <thead>
+            <tr>
+              {Array.from({ length: columns }).map((_, index) => (
+                <th key={index} className="th">
+                  <Skeleton className="h-3 w-20" />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: rows }).map((_, row) => (
+              <tr key={row}>
+                {Array.from({ length: columns }).map((__, column) => (
+                  <td key={column} className="td">
+                    <Skeleton className={`h-4 ${column === 0 ? 'w-32' : 'w-20'}`} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

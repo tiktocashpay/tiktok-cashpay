@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { qualityFromCounts } from '../../lib/domain';
 import { formatDateTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { PageHeader, Alert, Badge, Button, Card, EmptyState, SectionTitle, Spinner, Stat } from '../../components/ui';
+import { Alert, Badge, Button, Card, EmptyState, PageHeader, SectionTitle, Stat, TableSkeleton } from '../../components/ui';
 
 interface Aggregated {
   ad_id: string;
@@ -37,7 +37,7 @@ export function AdminQuality() {
   if (events === null) {
     return (
       <Shell>
-        <Spinner />
+        <TableSkeleton columns={6} rows={5} />
       </Shell>
     );
   }

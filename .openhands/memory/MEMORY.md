@@ -246,3 +246,8 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `Shell.tsx`: admin agrupado em Operação/Financeiro/Conteúdo/Sistema e drawer mobile (substituiu pills horizontais); skip-link.
 - `PageHeader` em todas as páginas admin; marketplace vazio com CTAs. Typecheck, 17 testes e build OK.
 - Quirk: alterar `tailwind.config.js` exige reiniciar o Vite dev server, senão o PostCSS mantém cache e falha `bg-canvas`/classes novas.
+
+## Interface fase 2 — tabelas (2026-12-15)
+- `RowActions`/`RowAction`: menu kebab em portal (evita clipping do `overflow-x-auto`), fecha com Escape/scroll/outside; `TableSkeleton` com `aria-hidden`.
+- AdminStores: ações por linha em menu (Suspender/Reativar, assinatura, limite, renovar, distribuição); loading skeleton.
+- Payments/Payouts/Audit/Quality também usam skeleton. Teste `RowActions.test.tsx`; suite 19 testes.
