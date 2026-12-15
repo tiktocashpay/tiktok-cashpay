@@ -91,6 +91,8 @@ def main() -> None:
 
     base_env = os.environ.copy()
     base_env['VITE_PUBLIC_URL'] = ''
+    base_env['VITE_DEMO_MODE'] = 'false'
+    base_env['VITE_FORCE_APP'] = 'false'
 
     web_stage = OUT / '_web'
     html_stage = OUT / '_htmltoapp'
