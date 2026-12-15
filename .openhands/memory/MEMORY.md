@@ -226,3 +226,4 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Apenas utilizadores normais pedem levantamento: lojas/membros, admin e finance são rejeitados no SQL e no local backend; `can_request` também os exclui na UI.
 - Rotas `/app/carteira` e `/admin/levantamentos`; `AdminFinance` agrupa cofres por código e permite transferir em qualquer moeda. `Wallet.tsx` mostra disponível/pendente/reservado/pago.
 - `npm test` = 14 unit + 17 component; typecheck e build OK. `999_smoke.sql` ganhou secção 14 (receita AOA → reserva → earning → pedido → aprovação → pagamento → compra). Migração 023 ainda **não aplicada à produção** (sem token de escrita); validada com `pglast`.
+- Entrega regenerada em `entrega/` (18:48): fonte, htmltoapp, Vercel/PWA e `PUBLYX_Completo.zip` com os PDFs 6/7. SHA-256: fonte `579f5197…e107`, htmltoapp `e9e1e40e…31d2`, Vercel `cc939110…a87f`, completo `316a520d…effd`.
