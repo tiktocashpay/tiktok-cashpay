@@ -233,7 +233,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 ## Site público, i18n e verificação (2026-12-15)
 - Migração `024_site_media_verificacao.sql` **aplicada à produção**: `site_media` (hero/carousel), bucket público `site-media` (5 MB, jpeg/png/webp) com escrita só para admin, e RPC `account_verification_state()`.
 - Verificação automática: conta 10 min (`created_at`), anunciante 5 min (`advertiser_verification_until`, definido na criação da primeira loja). Triggers `enforce_store_verification`/`enforce_ad_verification` bloqueiam no servidor; UI mostra contagem e redireciona.
-- Landing editorial com 4 imagens em `public/media/`; `site_media` alimenta hero e carrossel. Admin em `/admin/conteudo` (`AdminSiteContent`) edita texto, link, ordem, ativo e faz upload.
+- Landing editorial com 4 imagens em `public/media/`; `site_media` alimenta hero e carrossel. Admin em `/admin/site` (`AdminSiteContent`) edita texto, link, ordem, ativo e faz upload.
 - i18n PT/EN/FR (`src/lib/i18n.tsx`) cobre site público (landing, como funciona, marketplace, lojas, anúncio, app, login/registo). Área operacional continua em português. `LanguageSwitcher` no header público.
 - Acesso pelo browser é o caminho principal; app/PWA é opcional. `CreateStore` faz `refresh()` após criar loja para ativar imediatamente a verificação de anunciante.
 - Testes: typecheck, 17 component tests e build OK. Teste SQL dos triggers em transação com rollback: conta bloqueada, loja criada, anúncio bloqueado aos 5 min; sem dados QA deixados.
