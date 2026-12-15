@@ -6,7 +6,7 @@ import { formatDate, formatMoney } from '../../lib/format';
 import { parseVideoUrl } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, Field, Modal, Spinner, TextArea } from '../../components/ui';
+import { PageHeader, Alert, Badge, Button, Card, EmptyState, Field, Modal, Spinner, TextArea } from '../../components/ui';
 import { VideoEmbed } from '../../components/VideoEmbed';
 
 type Decision = 'approved' | 'rejected' | 'changes_requested';
@@ -62,11 +62,11 @@ export function AdminModeration() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Moderação de anúncios</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Verifique loja, link, título, descrição, categoria e direitos de utilização. Teste a reprodução incorporada
-        quando possível.
-      </p>
+      <PageHeader
+        eyebrow="Operação"
+        title="Moderação de anúncios"
+        description="Verifique loja, link, título, descrição, categoria e direitos de utilização. Teste a reprodução incorporada quando possível."
+      />
 
       {queue.length === 0 ? (
         <div className="mt-6">

@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { JOIN_STATUS, formatUsd, relativeTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Badge, Button, Card, SectionTitle, Spinner, Stat } from '../../components/ui';
+import { Badge, Button, Card, PageHeader, SectionTitle, Spinner, Stat } from '../../components/ui';
 
 export function AdminOverview() {
   const { user } = useAuth();
@@ -44,8 +44,11 @@ export function AdminOverview() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Resumo da plataforma</h1>
-      <p className="mt-1 text-sm text-slate-600">Lojas, assinaturas, moderação e distribuição num só lugar.</p>
+      <PageHeader
+        eyebrow="Administração"
+        title="Resumo da plataforma"
+        description="Lojas, assinaturas, moderação e distribuição num só lugar."
+      />
 
       <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${canFinance ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         <Stat label="Lojas ativas" value={data.active_stores} hint={`${data.pending_stores} pedidos pendentes`} />

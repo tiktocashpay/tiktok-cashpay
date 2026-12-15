@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatUsd } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Alert, Button, Card, SectionTitle, Spinner, Stat } from '../../components/ui';
+import { PageHeader, Alert, Button, Card, SectionTitle, Spinner, Stat } from '../../components/ui';
 
 function Row({ label, value }: { label: string; value: string | number }) {
   return (
@@ -50,17 +50,16 @@ export function AdminReports() {
 
   return (
     <Shell>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">Relatórios</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Indicadores operacionais calculados a partir de registos observáveis. Sem estimativas.
-          </p>
-        </div>
-        <Button variant="secondary" size="sm" onClick={load} loading={loading}>
-          <RefreshCw className="h-4 w-4" /> Atualizar
-        </Button>
-      </div>
+      <PageHeader
+        eyebrow="Sistema"
+        title="Relatórios"
+        description="Indicadores operacionais calculados a partir de registos observáveis. Sem estimativas."
+        actions={
+          <Button variant="secondary" size="sm" onClick={load} loading={loading}>
+            <RefreshCw className="h-4 w-4" /> Atualizar
+          </Button>
+        }
+      />
 
       {error && (
         <div className="mt-4">

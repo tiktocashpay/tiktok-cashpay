@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Badge, Button, Card, Field, SectionTitle, Spinner, Stat, TextInput } from '../../components/ui';
+import { PageHeader, Badge, Button, Card, Field, SectionTitle, Spinner, Stat, TextInput } from '../../components/ui';
 
 const EVENT_LABEL: Record<string, { label: string; tone: 'info' | 'success' | 'warning' | 'danger' }> = {
   start: { label: 'Início', tone: 'info' },
@@ -76,10 +76,11 @@ export function AdminDistribution() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Distribuição</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Regras aplicadas pelo motor: frequência, qualidade mínima, equilíbrio entre lojas e quota de inventário próprio.
-      </p>
+      <PageHeader
+        eyebrow="Operação"
+        title="Distribuição"
+        description="Regras aplicadas pelo motor: frequência, qualidade mínima, equilíbrio entre lojas e quota de inventário próprio."
+      />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Eventos recentes" value={events.length} hint="Últimos registos" />

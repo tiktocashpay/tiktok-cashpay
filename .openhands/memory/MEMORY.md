@@ -239,3 +239,10 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Testes: typecheck, 17 component tests e build OK. Teste SQL dos triggers em transação com rollback: conta bloqueada, loja criada, anúncio bloqueado aos 5 min; sem dados QA deixados.
 - Commit local `feat: renovar site público, i18n e verificação temporizada`.
 - Carteira/levantamentos e finanças administrativas removidas da UI, rotas e navegação (commit `refactor: retirar carteira e finanças administrativas`). Backend/tabelas históricas ficam dormentes; testes de moeda do perfil mantidos em `ProfileCurrency.test.tsx`. Suite atual: 14 testes + build OK.
+
+## Interface fase 1 (2026-12-15)
+- Design tokens: `canvas`, `ink`, `line`, `shadow-card`, `shadow-pop`; `styles.css` com cartões 2xl, inputs 44 px e tabelas mais densas.
+- `ui.tsx`: `PageHeader`, `Skeleton`, botões/modais refinados (modal mobile é bottom sheet com footer fixo).
+- `Shell.tsx`: admin agrupado em Operação/Financeiro/Conteúdo/Sistema e drawer mobile (substituiu pills horizontais); skip-link.
+- `PageHeader` em todas as páginas admin; marketplace vazio com CTAs. Typecheck, 17 testes e build OK.
+- Quirk: alterar `tailwind.config.js` exige reiniciar o Vite dev server, senão o PostCSS mantém cache e falha `bg-canvas`/classes novas.

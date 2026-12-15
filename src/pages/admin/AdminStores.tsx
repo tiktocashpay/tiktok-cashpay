@@ -8,7 +8,7 @@ import { STORE_STATUS, formatDate } from '../../lib/format';
 import { COUNTRIES } from '../../lib/config';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Badge, Button, Card, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+import { PageHeader, Badge, Button, Card, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 type Dialog =
   | { type: 'status'; store: Store; next: 'active' | 'suspended' | 'closed' }
@@ -137,19 +137,18 @@ export function AdminStores() {
 
   return (
     <Shell>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">Lojas</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Assinaturas, suspensão e limites. Todas as ações exigem motivo e ficam auditadas.
-          </p>
-        </div>
-        {isAdminRole && (
-          <Button size="sm" variant="secondary" onClick={openHouse}>
-            Nova loja da plataforma
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Operação"
+        title="Lojas"
+        description="Assinaturas, suspensão e limites. Todas as ações exigem motivo e ficam auditadas."
+        actions={
+          isAdminRole ? (
+            <Button size="sm" variant="secondary" onClick={openHouse}>
+              Nova loja da plataforma
+            </Button>
+          ) : undefined
+        }
+      />
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
         <div className="relative">

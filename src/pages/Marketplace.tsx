@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import type { Ad, Store } from '../types';
 import { api } from '../lib/api';
 import { CATEGORIES, COUNTRIES } from '../lib/config';
 import { PublicLayout } from '../components/PublicLayout';
 import { AdCard } from '../components/AdCard';
-import { EmptyState, Select, Spinner, TextInput } from '../components/ui';
+import { Button, EmptyState, Select, Spinner, TextInput } from '../components/ui';
 import { useI18n } from '../lib/i18n';
 
 export function Marketplace() {
@@ -130,7 +131,16 @@ export function Marketplace() {
                 <button type="button" onClick={clear} className="text-sm font-semibold text-navy-800 underline">
                   {t('market.clear')}
                 </button>
-              ) : undefined
+              ) : (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link to="/registar">
+                    <Button>{t('market.emptyCta')}</Button>
+                  </Link>
+                  <Link to="/como-funciona">
+                    <Button variant="secondary">{t('market.emptyCtaSecondary')}</Button>
+                  </Link>
+                </div>
+              )
             }
           />
         ) : (

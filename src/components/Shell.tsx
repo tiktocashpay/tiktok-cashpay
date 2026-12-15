@@ -10,6 +10,7 @@ import {
   Landmark,
   LayoutDashboard,
   LogOut,
+  Menu,
   Megaphone,
   Receipt,
   ScrollText,
@@ -21,6 +22,7 @@ import {
   Wallet,
   History,
   ImagePlus,
+  X,
 } from 'lucide-react';
 import type { Store } from '../types';
 import { api } from '../lib/api';
@@ -189,6 +191,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [stores, setStores] = useState<Store[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -203,6 +206,28 @@ export function Shell({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMenuOpen(false);
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
 
   const store = stores[0] ?? null;
 
@@ -235,78 +260,139 @@ export function Shell({ children }: { children: ReactNode }) {
   if (user?.isAdmin) {
     const canFinance = user.roles.includes('admin') || user.roles.includes('finance');
     const canModerate = user.roles.includes('admin') || user.roles.includes('moderator');
+    const isAdmin = user.roles.includes('admin');
+
     groups.push({
-      section: 'Administração',
+      section: 'Operação',
       links: [
         { to: '/admin', label: 'Resumo', icon: <ShieldCheck className="h-4 w-4" />, end: true },
-        ...(user.roles.includes('admin')
-          ? [{ to: '/admin/site', label: 'Site', icon: <ImagePlus className="h-4 w-4" /> }]
-          : []),
         { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-4 w-4" /> },
-        ...(canFinance
-          ? [
-              { to: '/admin/pagamentos', label: 'Assinaturas', icon: <CreditCard className="h-4 w-4" /> },
-              { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
-              { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
-            ]
-          : []),
         ...(canModerate
           ? [{ to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-4 w-4" /> }]
           : []),
-        ...(user.roles.includes('admin')
+        ...(isAdmin
           ? [{ to: '/admin/distribuicao', label: 'Distribuição', icon: <SlidersHorizontal className="h-4 w-4" /> }]
           : []),
         { to: '/admin/qualidade', label: 'Qualidade', icon: <Flag className="h-4 w-4" /> },
+      ],
+    });
+
+    if (canFinance) {
+      groups.push({
+        section: 'Financeiro',
+        links: [
+          { to: '/admin/pagamentos', label: 'Assinaturas', icon: <CreditCard className="h-4 w-4" /> },
+          { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
+          { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
+        ],
+      });
+    }
+
+    if (isAdmin) {
+      groups.push({
+        section: 'Conteúdo',
+        links: [{ to: '/admin/site', label: 'Site e vídeo', icon: <ImagePlus className="h-4 w-4" /> }],
+      });
+    }
+
+    groups.push({
+      section: 'Sistema',
+      links: [
         { to: '/admin/auditoria', label: 'Auditoria', icon: <ScrollText className="h-4 w-4" /> },
         { to: '/admin/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
-        ...(user.roles.includes('admin')
+        ...(isAdmin
           ? [{ to: '/admin/utilizadores', label: 'Utilizadores', icon: <Users className="h-4 w-4" /> }]
           : []),
       ],
     });
   }
 
-  const flatLinks = groups.flatMap((g) => g.links);
-
   const navLink = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
       isActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'
     }`;
 
+  const renderNav = (onNavigate?: () => void) => (
+    <nav className="mt-6 flex-1 space-y-6" aria-label="Navegação da área reservada">
+      {groups.map((group) => (
+        <div key={group.section}>
+          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{group.section}</p>
+          <div className="mt-2 space-y-1">
+            {group.links.map((link) => (
+              <NavLink key={link.to} to={link.to} end={link.end} onClick={onNavigate} className={navLink}>
+                {link.icon}
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+
+  const accountFooter = (onNavigate?: () => void) => (
+    <div className="mt-6 border-t border-white/10 pt-4">
+      <p className="truncate text-sm font-medium text-white">{user?.full_name || user?.email}</p>
+      <p className="truncate text-xs text-slate-400">{user?.email}</p>
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate?.();
+          void signOut().then(() => navigate('/'));
+        }}
+        className="mt-3 flex items-center gap-2 text-sm text-slate-300 hover:text-white"
+      >
+        <LogOut className="h-4 w-4" /> Terminar sessão
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-canvas">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Saltar para o conteúdo
+      </a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-navy-950 px-4 py-5 lg:flex">
         <Brand light to="/" />
         <p className="mt-1 pl-10 text-[11px] uppercase tracking-widest text-slate-500">Plataforma</p>
-        <nav className="mt-6 flex-1 space-y-6" aria-label="Navegação da área reservada">
-          {groups.map((group) => (
-            <div key={group.section}>
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{group.section}</p>
-              <div className="mt-2 space-y-1">
-                {group.links.map((link) => (
-                  <NavLink key={link.to} to={link.to} end={link.end} className={navLink}>
-                    {link.icon}
-                    {link.label}
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-          ))}
-        </nav>
-        <div className="mt-6 border-t border-white/10 pt-4">
-          <p className="truncate text-sm font-medium text-white">{user?.full_name || user?.email}</p>
-          <p className="truncate text-xs text-slate-400">{user?.email}</p>
+        {renderNav()}
+        {accountFooter()}
+      </aside>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
           <button
             type="button"
-            onClick={() => {
-              void signOut().then(() => navigate('/'));
-            }}
-            className="mt-3 flex items-center gap-2 text-sm text-slate-300 hover:text-white"
+            aria-label="Fechar menu"
+            className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm"
+            onClick={() => setMenuOpen(false)}
+          />
+          <aside
+            id="mobile-nav"
+            className="absolute inset-y-0 left-0 flex w-[min(86vw,20rem)] flex-col overflow-y-auto bg-navy-950 px-4 py-5 shadow-pop"
           >
-            <LogOut className="h-4 w-4" /> Terminar sessão
-          </button>
+            <div className="flex items-center justify-between">
+              <div onClick={() => setMenuOpen(false)}>
+                <Brand light to="/" />
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar menu"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-1 pl-10 text-[11px] uppercase tracking-widest text-slate-500">Plataforma</p>
+            {renderNav(() => setMenuOpen(false))}
+            {accountFooter(() => setMenuOpen(false))}
+          </aside>
         </div>
-      </aside>
+      )}
 
       <div className="lg:pl-64">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -339,34 +425,18 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
               <button
                 type="button"
-                aria-label="Terminar sessão"
-                onClick={() => {
-                  void signOut().then(() => navigate('/'));
-                }}
-                className="rounded-md p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
+                aria-label="Abrir menu"
+                aria-expanded={menuOpen}
+                aria-controls="mobile-nav"
+                onClick={() => setMenuOpen(true)}
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
               >
-                <LogOut className="h-4 w-4" />
+                <Menu className="h-5 w-5" />
               </button>
             </div>
           </div>
-          <div className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 lg:hidden">
-            {flatLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.end}
-                className={({ isActive }) =>
-                  `whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${
-                    isActive ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600'
-                  }`
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
           <VerificationBanner />
           {children}
         </main>

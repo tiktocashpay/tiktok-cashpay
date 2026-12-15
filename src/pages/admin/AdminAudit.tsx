@@ -4,7 +4,7 @@ import type { AuditLog } from '../../types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Badge, Card, Select, Spinner, TextInput } from '../../components/ui';
+import { PageHeader, Badge, Card, Select, Spinner, TextInput } from '../../components/ui';
 
 export function AdminAudit() {
   const [logs, setLogs] = useState<AuditLog[] | null>(null);
@@ -52,10 +52,11 @@ export function AdminAudit() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Auditoria</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Registo de operações sensíveis: ator, ação, entidade, motivo e antes/depois.
-      </p>
+      <PageHeader
+        eyebrow="Sistema"
+        title="Auditoria"
+        description="Registo de operações sensíveis: ator, ação, entidade, motivo e antes/depois."
+      />
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div className="relative">

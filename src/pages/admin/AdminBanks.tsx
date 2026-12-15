@@ -5,7 +5,7 @@ import { api } from '../../lib/api';
 import { COUNTRIES, CURRENCIES } from '../../lib/config';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+import { PageHeader, Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 const EMPTY = {
   country: 'Angola',
@@ -96,18 +96,16 @@ export function AdminBanks() {
 
   return (
     <Shell>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">Contas bancárias PUBLYX</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Contas para receber assinaturas. Várias contas por país e moeda; apenas uma preferencial por combinação.
-            Os novos pedidos recebem uma conta por rotação diária.
-          </p>
-        </div>
-        <Button onClick={startCreate}>
-          <Plus className="h-4 w-4" /> Nova conta
-        </Button>
-      </div>
+      <PageHeader
+        eyebrow="Financeiro"
+        title="Contas bancárias PUBLYX"
+        description="Contas para receber assinaturas. Várias contas por país e moeda; apenas uma preferencial por combinação. Os novos pedidos recebem uma conta por rotação diária."
+        actions={
+          <Button onClick={startCreate}>
+            <Plus className="h-4 w-4" /> Nova conta
+          </Button>
+        }
+      />
 
       {accounts.length === 0 ? (
         <div className="mt-6">

@@ -7,11 +7,11 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'bg-lime-500 text-navy-950 hover:bg-lime-400 active:bg-lime-600 disabled:bg-slate-200 disabled:text-slate-500',
+    'bg-lime-500 text-navy-950 shadow-sm hover:bg-lime-400 active:bg-lime-600 disabled:bg-slate-200 disabled:text-slate-500',
   secondary:
-    'border border-navy-800 bg-white text-navy-900 hover:bg-slate-50 disabled:border-slate-200 disabled:text-slate-400',
+    'border border-slate-300 bg-white text-navy-900 shadow-sm hover:border-slate-400 hover:bg-slate-50 disabled:border-slate-200 disabled:text-slate-400',
   ghost: 'text-navy-800 hover:bg-slate-100 disabled:text-slate-400',
-  danger: 'bg-rose-600 text-white hover:bg-rose-500 disabled:bg-slate-200 disabled:text-slate-500',
+  danger: 'bg-rose-600 text-white shadow-sm hover:bg-rose-500 active:bg-rose-700 disabled:bg-slate-200 disabled:text-slate-500',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -25,8 +25,8 @@ export function Button({ variant = 'primary', size = 'md', loading, className = 
     <button
       {...rest}
       disabled={rest.disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition disabled:cursor-not-allowed ${
-        size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-sm'
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed ${
+        size === 'sm' ? 'min-h-8 px-3 text-xs' : 'min-h-10 px-4 py-2.5 text-sm'
       } ${VARIANTS[variant]} ${className}`}
     >
       {loading && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
@@ -75,6 +75,35 @@ export function SectionTitle({
       {action}
     </div>
   );
+}
+
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  actions,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
+      <div className="min-w-0">
+        {eyebrow && (
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">{eyebrow}</p>
+        )}
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-navy-900 sm:text-[1.7rem]">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`animate-pulse rounded-lg bg-slate-200/80 ${className}`} aria-hidden="true" />;
 }
 
 export function Field({
@@ -129,8 +158,12 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      {icon && <div className="mb-3 text-slate-400">{icon}</div>}
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-card">
+      {icon && (
+        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+          {icon}
+        </div>
+      )}
       <h3 className="text-base font-semibold text-navy-900">{title}</h3>
       <p className="mt-1 max-w-md text-sm text-slate-600">{description}</p>
       {action && <div className="mt-4">{action}</div>}
@@ -186,23 +219,32 @@ export function Modal({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/50 p-0 sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+        className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-pop sm:rounded-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
           <h2 id={titleId} className="text-base font-bold text-navy-900">
             {title}
           </h2>
-          <button type="button" aria-label="Fechar" onClick={onClose} className="rounded p-1 hover:bg-slate-100">
+          <button
+            type="button"
+            aria-label="Fechar"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-navy-900"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">{footer}</div>}
+        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        {footer && (
+          <div className="flex shrink-0 justify-end gap-2 border-t border-line bg-white/95 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:pb-4">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

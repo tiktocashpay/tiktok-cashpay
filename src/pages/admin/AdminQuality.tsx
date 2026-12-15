@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { qualityFromCounts } from '../../lib/domain';
 import { formatDateTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, SectionTitle, Spinner, Stat } from '../../components/ui';
+import { PageHeader, Alert, Badge, Button, Card, EmptyState, SectionTitle, Spinner, Stat } from '../../components/ui';
 
 interface Aggregated {
   ad_id: string;
@@ -68,10 +68,11 @@ export function AdminQuality() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Qualidade</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Retenção e reclamações observáveis. Anúncios abaixo da qualidade mínima perdem prioridade na distribuição.
-      </p>
+      <PageHeader
+        eyebrow="Operação"
+        title="Qualidade"
+        description="Retenção e reclamações observáveis. Anúncios abaixo da qualidade mínima perdem prioridade na distribuição."
+      />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Stat label="Inícios observados" value={totalStarts} />

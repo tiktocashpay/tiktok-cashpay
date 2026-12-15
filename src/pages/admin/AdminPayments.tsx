@@ -5,7 +5,7 @@ import { api } from '../../lib/api';
 import { JOIN_STATUS, formatDate, formatDateTime, formatUsd } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, Field, Modal, Spinner, TextArea } from '../../components/ui';
+import { PageHeader, Alert, Badge, Button, Card, EmptyState, Field, Modal, Spinner, TextArea } from '../../components/ui';
 
 export function AdminPayments() {
   const { push } = useToast();
@@ -73,11 +73,11 @@ export function AdminPayments() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Assinaturas</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Verificação de pagamentos. Confirme apenas com evidência verificável — o comprovativo enviado não equivale a
-        pagamento confirmado.
-      </p>
+      <PageHeader
+        eyebrow="Financeiro"
+        title="Assinaturas"
+        description="Verificação de pagamentos. Confirme apenas com evidência verificável — o comprovativo enviado não equivale a pagamento confirmado."
+      />
 
       {pending.length > 0 && (
         <div className="mt-4">

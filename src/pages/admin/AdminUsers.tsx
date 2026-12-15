@@ -6,7 +6,7 @@ import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { formatDate } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, Field, Modal, SectionTitle, Select, Spinner, TextInput } from '../../components/ui';
+import { PageHeader, Alert, Badge, Button, Card, Field, Modal, SectionTitle, Select, Spinner, TextInput } from '../../components/ui';
 
 const ROLE_LABEL: Record<Role, string> = {
   admin: 'Administração',
@@ -82,11 +82,11 @@ export function AdminUsers() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Utilizadores e segurança</h1>
-      <p className="mt-1 max-w-2xl text-sm text-slate-600">
-        Contas com acesso ao painel. Cada função vê apenas os módulos autorizados. As alterações ficam registadas na
-        auditoria.
-      </p>
+      <PageHeader
+        eyebrow="Sistema"
+        title="Utilizadores e segurança"
+        description="Contas com acesso ao painel. Cada função vê apenas os módulos autorizados. As alterações ficam registadas na auditoria."
+      />
 
       {error && (
         <div className="mt-4">

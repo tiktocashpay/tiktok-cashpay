@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 import { PAYOUT_STATUS, formatDateTime } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Badge, Button, Card, Field, Modal, Spinner, TextArea } from '../../components/ui';
+import { PageHeader, Badge, Button, Card, Field, Modal, Spinner, TextArea } from '../../components/ui';
 
 export function AdminPayouts() {
   const { push } = useToast();
@@ -56,10 +56,11 @@ export function AdminPayouts() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Recebimentos das lojas</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Verificação das contas onde as lojas recebem as vendas. Nunca confirme sem verificar a titularidade.
-      </p>
+      <PageHeader
+        eyebrow="Financeiro"
+        title="Recebimentos das lojas"
+        description="Verificação das contas onde as lojas recebem as vendas. Nunca confirme sem verificar a titularidade."
+      />
 
       <Card className="mt-6 overflow-hidden">
         <div className="table-wrap">
