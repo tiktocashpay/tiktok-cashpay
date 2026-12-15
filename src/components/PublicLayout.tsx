@@ -166,43 +166,45 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         )}
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="mt-16 border-t border-slate-200 bg-navy-950 py-10 text-slate-300">
-        <div className="container-page grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <Brand light />
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-400">{t('footer.tagline')}</p>
+      {!isAppRuntime && (
+        <footer className="mt-16 border-t border-slate-200 bg-navy-950 py-10 text-slate-300">
+          <div className="container-page grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Brand light />
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-400">{t('footer.tagline')}</p>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-white">{t('footer.platform')}</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li><Link className="hover:text-white" to="/mercado">{t('footer.marketplace')}</Link></li>
+                <li><Link className="hover:text-white" to="/lojas">{t('footer.stores')}</Link></li>
+                <li><Link className="hover:text-white" to="/como-funciona">{t('footer.how')}</Link></li>
+                <li><Link className="hover:text-white" to="/aplicativo">{t('footer.mobile')}</Link></li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-white">{t('footer.storesTitle')}</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li><Link className="hover:text-white" to="/registar">{t('nav.register')}</Link></li>
+                <li><Link className="hover:text-white" to="/app/criar-loja">{t('footer.join')}</Link></li>
+                <li><Link className="hover:text-white" to="/entrar">{t('nav.login')}</Link></li>
+                <li><Link className="hover:text-white" to="/mercado">{t('footer.viewStores')}</Link></li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-white">{t('footer.transparency')}</p>
+              <ul className="mt-3 space-y-2 text-sm text-slate-400">
+                <li>{t('footer.subscription')}</li>
+                <li>{t('footer.direct')}</li>
+                <li>{t('footer.approved')}</li>
+              </ul>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-semibold text-white">{t('footer.platform')}</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li><Link className="hover:text-white" to="/mercado">{t('footer.marketplace')}</Link></li>
-              <li><Link className="hover:text-white" to="/lojas">{t('footer.stores')}</Link></li>
-              <li><Link className="hover:text-white" to="/como-funciona">{t('footer.how')}</Link></li>
-              <li><Link className="hover:text-white" to="/aplicativo">{t('footer.mobile')}</Link></li>
-            </ul>
+          <div className="container-page mt-8 border-t border-white/10 pt-6 text-xs text-slate-500">
+            © {new Date().getFullYear()} PUBLYX. {t('footer.rights')}
           </div>
-          <div>
-            <p className="text-sm font-semibold text-white">{t('footer.storesTitle')}</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li><Link className="hover:text-white" to="/registar">{t('nav.register')}</Link></li>
-              <li><Link className="hover:text-white" to="/app/criar-loja">{t('footer.join')}</Link></li>
-              <li><Link className="hover:text-white" to="/entrar">{t('nav.login')}</Link></li>
-              <li><Link className="hover:text-white" to="/mercado">{t('footer.viewStores')}</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-white">{t('footer.transparency')}</p>
-            <ul className="mt-3 space-y-2 text-sm text-slate-400">
-              <li>{t('footer.subscription')}</li>
-              <li>{t('footer.direct')}</li>
-              <li>{t('footer.approved')}</li>
-            </ul>
-          </div>
-        </div>
-        <div className="container-page mt-8 border-t border-white/10 pt-6 text-xs text-slate-500">
-          © {new Date().getFullYear()} PUBLYX. {t('footer.rights')}
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

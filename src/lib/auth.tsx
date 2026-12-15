@@ -20,24 +20,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const session = await api.getSession();
-    setUser(session);
+    try {
+      setUser(await api.getSession());
+    } catch {
+      // Uma falha transitória de rede não deve encerrar a sessão local.
+    }
   }, []);
 
   useEffect(() => {
     let active = true;
+    const unsubscribe = api.onAuthStateChange((session) => {
+      if (active) setUser(session);
+    });
     api
       .getSession()
       .then((session) => {
         if (active) setUser(session);
+      })
+      .catch(() => {
+        if (active) setUser(null);
       })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [refresh]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

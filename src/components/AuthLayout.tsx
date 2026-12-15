@@ -1,0 +1,27 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { Brand } from './Brand';
+import { LanguageSwitcher } from './LanguageSwitcher';
+
+export function AuthLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <header className="brand-bar">
+        <div className="container-page flex h-16 items-center justify-between gap-3 sm:h-20">
+          <Brand light />
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher dark />
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" /> Site
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:py-14">{children}</main>
+    </div>
+  );
+}

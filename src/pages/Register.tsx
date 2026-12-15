@@ -1,14 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, UserPlus } from 'lucide-react';
 import { COUNTRIES, currencyForCountry } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
-import { PublicLayout } from '../components/PublicLayout';
+import { AuthLayout } from '../components/AuthLayout';
 import { Alert, Button, Field, Select, TextInput } from '../components/ui';
 
 export function Register() {
-  const { signUp } = useAuth();
+  const { signUp, user, loading: authLoading } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
@@ -16,24 +16,28 @@ export function Register() {
   const [password, setPassword] = useState('');
   const [country, setCountry] = useState('Angola');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && user) navigate(user.isAdmin ? '/admin' : '/app', { replace: true });
+  }, [authLoading, navigate, user]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    setLoading(true);
+    setSubmitting(true);
     try {
       await signUp(fullName, email, password, country);
       navigate('/app', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   }
 
   return (
-    <PublicLayout>
+    <AuthLayout>
       <div className="container-page grid gap-10 py-12 lg:grid-cols-2 lg:items-center">
         <div className="hidden lg:block">
           <h1 className="text-3xl font-extrabold text-navy-900">{t('auth.register.title')}</h1>
@@ -99,7 +103,7 @@ export function Register() {
                 placeholder="A sua palavra-passe"
               />
             </Field>
-            <Button type="submit" className="w-full" loading={loading}>
+            <Button type="submit" className="w-full" loading={submitting}>
               <UserPlus className="h-4 w-4" /> {t('auth.register.submit')}
             </Button>
           </form>
@@ -111,6 +115,6 @@ export function Register() {
           </p>
         </div>
       </div>
-    </PublicLayout>
+    </AuthLayout>
   );
 }

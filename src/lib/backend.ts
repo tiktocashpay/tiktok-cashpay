@@ -109,6 +109,7 @@ export interface PublyxApi {
   signUp(fullName: string, email: string, password: string, country: string): Promise<SessionUser>;
   signOut(): Promise<void>;
   getSession(): Promise<SessionUser | null>;
+  onAuthStateChange(callback: (user: SessionUser | null) => void): () => void;
   updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser>;
   verifyNow(): Promise<SessionUser>;
 

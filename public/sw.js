@@ -1,4 +1,4 @@
-const CACHE = 'publyx-v1';
+const CACHE = 'publyx-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

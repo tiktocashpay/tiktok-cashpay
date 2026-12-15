@@ -7,8 +7,8 @@
   "start_url": "/app",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#ffffff",
+  "orientation": "any",
+  "background_color": "#08111f",
   "theme_color": "#0b1f3a",
   "categories": ["business", "shopping", "productivity"],
   "icons": [

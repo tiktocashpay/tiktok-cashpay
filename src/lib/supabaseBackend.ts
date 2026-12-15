@@ -165,11 +165,34 @@ function mapSiteVideo(row: Row): SiteVideo {
 export class SupabaseBackend implements PublyxApi {
   readonly mode = 'supabase' as const;
   private client: SupabaseClient;
+  private authListeners = new Set<(user: SessionUser | null) => void>();
 
   constructor() {
     this.client = createClient(supabaseConfig.url, supabaseConfig.key, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
     });
+    this.client.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) {
+        this.emitAuth(null);
+        return;
+      }
+      void this.loadUser(session.user.id)
+        .then((user) => this.emitAuth(user))
+        .catch(() => undefined);
+    });
+  }
+
+  private emitAuth(user: SessionUser | null): void {
+    for (const listener of this.authListeners) listener(user);
+  }
+
+  onAuthStateChange(callback: (user: SessionUser | null) => void): () => void {
+    this.authListeners.add(callback);
+    return () => this.authListeners.delete(callback);
   }
 
   private async loadUser(userId: string): Promise<SessionUser> {
@@ -216,13 +239,10 @@ export class SupabaseBackend implements PublyxApi {
   }
 
   async getSession(): Promise<SessionUser | null> {
-    const { data } = await this.client.auth.getSession();
+    const { data, error } = await this.client.auth.getSession();
+    if (error) fail(error);
     if (!data.session?.user) return null;
-    try {
-      return await this.loadUser(data.session.user.id);
-    } catch {
-      return null;
-    }
+    return this.loadUser(data.session.user.id);
   }
 
   async updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser> {

@@ -1,39 +1,44 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, LogIn } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
-import { PublicLayout } from '../components/PublicLayout';
+import { AuthLayout } from '../components/AuthLayout';
 import { Alert, Button, Field, TextInput } from '../components/ui';
 
 export function Login() {
-  const { signIn } = useAuth();
+  const { signIn, user, loading: authLoading } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const next = params.get('next') ?? '/app';
+  const target = user?.isAdmin && next === '/app' ? '/admin' : next;
+
+  useEffect(() => {
+    if (!authLoading && user) navigate(target, { replace: true });
+  }, [authLoading, navigate, target, user]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    setLoading(true);
+    setSubmitting(true);
     try {
       const session = await signIn(email, password);
       navigate(session.isAdmin && next === '/app' ? '/admin' : next, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível entrar.');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   }
 
   return (
-    <PublicLayout>
+    <AuthLayout>
       <div className="container-page grid gap-10 py-12 lg:grid-cols-2 lg:items-center">
         <div className="hidden lg:block">
           <h1 className="text-3xl font-extrabold text-navy-900">{t('auth.login.title')}</h1>
@@ -76,10 +81,13 @@ export function Login() {
                 placeholder="A sua palavra-passe"
               />
             </Field>
-            <Button type="submit" className="w-full" loading={loading}>
+            <Button type="submit" className="w-full" loading={submitting}>
               <LogIn className="h-4 w-4" /> {t('auth.login.submit')}
             </Button>
           </form>
+          <p className="mt-3 text-center text-xs text-slate-500">
+            A sessão fica guardada neste dispositivo até terminar sessão.
+          </p>
           <p className="mt-4 text-center text-sm text-slate-600">
             {t('auth.login.noAccount')}{' '}
             <Link to="/registar" className="font-semibold text-navy-900 underline">
@@ -88,6 +96,6 @@ export function Login() {
           </p>
         </div>
       </div>
-    </PublicLayout>
+    </AuthLayout>
   );
 }

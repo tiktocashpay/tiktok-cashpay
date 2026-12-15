@@ -818,6 +818,10 @@ export class LocalBackend implements PublyxApi {
     return profile ? toSession(db, profile) : null;
   }
 
+  onAuthStateChange(_callback: (user: SessionUser | null) => void): () => void {
+    return () => undefined;
+  }
+
   async updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser> {
     const db = readDb();
     const user = requireUser(db);

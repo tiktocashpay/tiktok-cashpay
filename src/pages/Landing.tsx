@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -15,7 +15,9 @@ import {
 } from 'lucide-react';
 import type { Ad, SiteMedia, SiteStat, SiteVideo, Store as StoreModel } from '../types';
 import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { isAppRuntime } from '../lib/runtime';
 import { PublicLayout } from '../components/PublicLayout';
 import { YouTubeVideo } from '../components/YouTubeVideo';
 import { Button, Spinner } from '../components/ui';
@@ -74,6 +76,7 @@ const FALLBACK_MEDIA: SiteMedia[] = [
 const STEPS = ['1', '2', '3'] as const;
 
 export function Landing() {
+  const { user } = useAuth();
   const { t, lang } = useI18n();
   const [stores, setStores] = useState<StoreModel[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
@@ -139,6 +142,9 @@ export function Landing() {
         suffix: row.suffix,
       }))
     : fallbackStats;
+
+  if (isAppRuntime) return <Navigate to="/app" replace />;
+  if (user) return <Navigate to={user.isAdmin ? '/admin' : '/app'} replace />;
 
   return (
     <PublicLayout>
