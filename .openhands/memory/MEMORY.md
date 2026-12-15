@@ -186,3 +186,10 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Migração 016 restringe leitura de `platform_bank_accounts`, `store_join_payments` e `store_payout_accounts`, além de `admin_join_payments`, a `admin`/`finance`; smoke ganhou utilizadores finance/moderador e valida a separação.
 - Navegação admin esconde Adesões/Bancos/Recebimentos sem `finance` e Moderação sem `moderator`.
 - `npm test` (14 unit + 7 component), `npm run typecheck`, build e smoke SQL (65/65 + secção 11) passam. Commits `e9e2b0e` e `e1eca9f`; working tree limpo.
+
+## Site informativo vs aplicativo (2026-12-15)
+- O browser é site informativo; operações só em runtime de aplicação. `src/lib/runtime.ts` define `isAppRuntime` (Capacitor nativo, PWA `display-mode: standalone`/`navigator.standalone`, ou `VITE_FORCE_APP=true` só em dev).
+- `AppGate` envolve `/entrar`, `/registar`, `/ver`, `/app/*` e `/admin/*`; no browser mostram `OpenInApp` ("Este site é informativo"). Catálogo `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id` continua público e read-only.
+- `PublicLayout` esconde login/registo no site e mostra "Abrir aplicativo"; em app mostra a área de conta. Landing/HowItWorks apontam para `/aplicativo` no browser.
+- PWA `start_url` passou a `/app`; APK abre no root e mantém todas as rotas. Administração também ficou app-only (decisão por omissão; validar com o utilizador se quiser admin no browser).
+- Verificado com `VITE_FORCE_APP=true` numa segunda instância Vite: login e navegação operacional funcionam; no browser normal `/entrar` e `/admin` mostram o gate. `npm test` (14 unit + 7 component), typecheck e build passam. Commit `79c5fee`.
