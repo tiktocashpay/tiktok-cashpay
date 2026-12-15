@@ -1,9 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { CheckCircle2, Download, Smartphone, ShieldCheck, QrCode, MonitorDown } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout';
 import { InstallButton } from '../components/InstallButton';
 import { Button } from '../components/ui';
 import { appDownloadUrl, isDemoMode } from '../lib/config';
+import { isAppRuntime } from '../lib/runtime';
 
 const STEPS_ANDROID = [
   'Abra este site no Chrome do telemóvel.',
@@ -18,6 +19,8 @@ const STEPS_IOS = [
 ];
 
 export function AppPage() {
+  if (isAppRuntime) return <Navigate to="/app" replace />;
+
   return (
     <PublicLayout>
       <div className="border-b border-slate-200 bg-white">
