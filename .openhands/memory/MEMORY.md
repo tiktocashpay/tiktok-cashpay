@@ -238,3 +238,4 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Acesso pelo browser é o caminho principal; app/PWA é opcional. `CreateStore` faz `refresh()` após criar loja para ativar imediatamente a verificação de anunciante.
 - Testes: typecheck, 17 component tests e build OK. Teste SQL dos triggers em transação com rollback: conta bloqueada, loja criada, anúncio bloqueado aos 5 min; sem dados QA deixados.
 - Commit local `feat: renovar site público, i18n e verificação temporizada`.
+- Carteira/levantamentos e finanças administrativas removidas da UI, rotas e navegação (commit `refactor: retirar carteira e finanças administrativas`). Backend/tabelas históricas ficam dormentes; testes de moeda do perfil mantidos em `ProfileCurrency.test.tsx`. Suite atual: 14 testes + build OK.
