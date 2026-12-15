@@ -500,6 +500,92 @@ begin
 end
 $$;
 
+-- 14. Carteira, levantamentos e compras --------------------------------------
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+
+do $$
+declare
+  v_overview jsonb;
+begin
+  perform public.admin_record_company_revenue(
+    'Empresa Smoke', 1000, 'AOA', 'REF-SMOKE', 'Receita para financiar a carteira.');
+  perform public.admin_transfer_to_reserve(1000, 'Reserva AOA para o teste da carteira.', 'AOA');
+  perform public.admin_declare_user_earning(
+    '33333333-3333-3333-3333-333333333333', 50, 'AOA', 'Valor de teste da carteira.');
+
+  v_overview := public.admin_wallet_overview();
+  assert (v_overview ->> 'settings' ->> 'withdrawal_limit_usd')::numeric = 100, 'limite de 100 USD';
+  assert (v_overview ->> 'totals' ->> 'liability_usd')::numeric > 0, 'saldo devido registado';
+end
+$$;
+
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+
+do $$
+declare
+  v_wallet jsonb;
+  v_id uuid;
+begin
+  v_wallet := public.my_wallet();
+  assert (v_wallet ->> 'currency') = 'AOA', 'moeda do utilizador derivada do país';
+  assert (v_wallet -> 'balance' ->> 'available')::numeric = 50, 'saldo disponível';
+  assert (v_wallet ->> 'can_request')::boolean, 'utilizador normal pode pedir';
+
+  v_id := public.request_user_withdrawal(
+    50, 'Transferência bancária', 'AO00 0000 0000 0000 0000 0');
+  perform set_config('test.withdrawal_id', v_id::text, false);
+
+  v_wallet := public.my_wallet();
+  assert (v_wallet -> 'balance' ->> 'reserved')::numeric = 50, 'valor reservado';
+  assert (v_wallet -> 'balance' ->> 'available')::numeric = 0, 'saldo disponível após reserva';
+end
+$$;
+
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+
+do $$
+declare
+  v_overview jsonb;
+begin
+  v_overview := public.admin_wallet_overview();
+  assert (v_overview ->> 'totals' ->> 'pending_withdrawals_usd')::numeric > 0, 'pedido pendente listado';
+
+  perform public.admin_review_user_withdrawal(
+    current_setting('test.withdrawal_id')::uuid, 'approved', 'Aprovado no teste de fumo.');
+  perform public.admin_pay_user_withdrawal(
+    current_setting('test.withdrawal_id')::uuid, 'TRF-SMOKE', 'Pago no teste de fumo.');
+end
+$$;
+
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+
+do $$
+declare
+  v_wallet jsonb;
+begin
+  v_wallet := public.my_wallet();
+  assert (v_wallet -> 'balance' ->> 'paid')::numeric = 50, 'levantamento pago';
+  assert (v_wallet -> 'balance' ->> 'available')::numeric = 0, 'sem saldo após pagamento';
+end
+$$;
+
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+
+do $$
+declare
+  v_id uuid;
+  v_overview jsonb;
+begin
+  v_id := public.admin_record_purchase(
+    '33333333-3333-3333-3333-333333333333', 'ad', 20, 'AOA', 'COMPRA-SMOKE', 'Compra de teste.');
+  assert v_id is not null, 'compra registada';
+
+  v_overview := public.admin_wallet_overview();
+  assert (v_overview ->> 'totals' ->> 'purchases_usd')::numeric > 0, 'compra somada';
+  assert (v_overview ->> 'totals' ->> 'paid_withdrawals_usd')::numeric > 0, 'levantamento pago somado';
+end
+$$;
+
 reset role;
 
 select 'PUBLYX SQL SMOKE: OK' as resultado;

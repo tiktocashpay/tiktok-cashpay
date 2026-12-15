@@ -13,9 +13,9 @@ operações do **aplicativo** (APK Android ou PWA instalada).
 | Área | Rotas | Onde | Quem usa |
 | --- | --- | --- | --- |
 | Site informativo | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
-| Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Aplicativo | Qualquer conta autenticada |
+| Área do utilizador | `/app`, `/app/atividade`, `/app/carteira`, `/app/perfil` | Aplicativo | Qualquer conta autenticada |
 | Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Aplicativo | Conta proprietária ou membro da loja |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/financas`, `/admin/relatorios` | Aplicativo | Equipa PUBLYX |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/financas`, `/admin/levantamentos`, `/admin/relatorios` | Aplicativo | Equipa PUBLYX |
 | Segurança e acessos | `/admin/utilizadores` | Aplicativo | Apenas `admin` |
 | Audiência | `/ver` | Aplicativo | Público que consome anúncios |
 
@@ -49,6 +49,13 @@ com instruções para instalar o aplicativo. O aplicativo é reconhecido por
    reserva e registar obrigações por loja. Os saldos são sempre derivados dos lançamentos, nunca
    editados manualmente. A loja consulta as suas vendas, assinaturas e obrigações em
    `/app/loja/financas`.
+7. **Carteira e levantamentos**: utilizadores normais consultam o saldo em `/app/carteira`
+   (moeda definida no registo), pedem levantamentos até 100 USD por pedido, sem taxa, com
+   decisão em 48 horas. Pedidos ficam reservados enquanto estão em processamento. O
+   administrador financeiro analisa, aprova e paga em `/admin/levantamentos`, com referência
+   bancária obrigatória. A receita de empresas e as compras de anúncios/assinaturas entram no
+   lucro da plataforma; os pagamentos a utilizadores saem da reserva. Apenas contas normais
+   podem pedir levantamento; lojas, administradores e financeiros não.
 
 ## Stack
 
@@ -101,7 +108,9 @@ atribuir-lhe uma assinatura; `019_resumo_financeiro_restrito.sql` retira os valo
 para perfis que não sejam administradores ou financeiros; `020_limites_fora_das_vistas_da_loja.sql`
 reforça essa remoção nas respostas já criadas por migrações anteriores; `021_relatorios_auditoria_financeiros.sql`
 retira valores de assinaturas e recebimentos dos relatórios e da auditoria para moderadores;
-`022_financas_base.sql` cria o razão financeiro, os dois cofres e as obrigações por loja.
+`022_financas_base.sql` cria o razão financeiro, os dois cofres e as obrigações por loja;
+`023_carteira_utilizadores.sql` acrescenta a moeda do perfil, a carteira, os levantamentos,
+as compras e as receitas de empresas, com RPCs auditadas e RLS.
 Os limites diários e a quota de inventário próprio ficam apenas nas vistas administrativas,
 nunca nas vistas da loja ou públicas. As contas bancárias da
 plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes

@@ -23,6 +23,8 @@ import type {
   StoreMetrics,
   FinancialObligationKind,
   FinancialObligationStatus,
+  UserWallet,
+  AdminWalletOverview,
 } from '../types';
 
 export interface StoreFilters {
@@ -162,7 +164,7 @@ export interface PublyxApi {
   adminReports(): Promise<AdminReports>;
 
   adminFinanceSummary(): Promise<FinanceSummary>;
-  transferToReserve(amount: number, reason: string): Promise<void>;
+  transferToReserve(amount: number, reason: string, currency?: string): Promise<void>;
   createStoreObligation(payload: StoreObligationPayload): Promise<void>;
   setStoreObligationStatus(
     id: string,
@@ -170,6 +172,34 @@ export interface PublyxApi {
     reason: string,
   ): Promise<void>;
   storeFinance(storeId: string): Promise<StoreFinance>;
+
+  myWallet(): Promise<UserWallet>;
+  requestWithdrawal(amount: number, method: string, details: string): Promise<void>;
+  adminWalletOverview(): Promise<AdminWalletOverview>;
+  reviewWithdrawal(
+    id: string,
+    status: 'under_review' | 'approved' | 'rejected',
+    reason: string,
+  ): Promise<void>;
+  payWithdrawal(id: string, reference: string, reason: string): Promise<void>;
+  declareUserEarning(userId: string, amount: number, currency: string, description: string): Promise<void>;
+  recordCompanyRevenue(
+    companyName: string,
+    amount: number,
+    currency: string,
+    reference: string,
+    notes: string,
+  ): Promise<void>;
+  recordPurchase(
+    buyerId: string,
+    kind: 'ad' | 'subscription',
+    amount: number,
+    currency: string,
+    reference: string,
+    notes: string,
+  ): Promise<void>;
+  setCurrencyRate(currency: string, unitsPerUsd: number): Promise<void>;
+  updateFinanceSettings(limitUsd: number, feePct: number, slaHours: number): Promise<void>;
 
   nextAd(viewerRef: string): Promise<Ad | null>;
   recordAdEvent(adId: string, event: DistributionEvent, watchedSeconds: number, viewerRef: string): Promise<void>;

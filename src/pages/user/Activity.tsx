@@ -120,9 +120,12 @@ export function Activity() {
               <Gift className="h-4 w-4" /> Recompensas
             </p>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Ainda não estão disponíveis. As regras de recompensa, validação e levantamento dependem de decisão
-              comercial antes de serem apresentadas na plataforma.
+              Os valores validados pela equipa são declarados na carteira. Pode pedir levantamento até 100 USD por
+              pedido, sem taxa, com decisão em até 48 horas.
             </p>
+            <Link to="/app/carteira" className="mt-3 inline-block text-xs font-semibold text-navy-900 underline">
+              Abrir carteira
+            </Link>
             <p className="mt-3 text-xs text-slate-500">
               Não é prometida qualquer recompensa por visualizações que a plataforma não consiga medir.
             </p>

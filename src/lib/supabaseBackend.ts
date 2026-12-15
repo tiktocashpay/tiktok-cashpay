@@ -23,6 +23,8 @@ import type {
   StoreDashboard,
   StoreFinance,
   StoreMetrics,
+  UserWallet,
+  AdminWalletOverview,
 } from '../types';
 import {
   ApiError,
@@ -634,10 +636,11 @@ export class SupabaseBackend implements PublyxApi {
     return data as FinanceSummary;
   }
 
-  async transferToReserve(amount: number, reason: string): Promise<void> {
+  async transferToReserve(amount: number, reason: string, currency = 'USD'): Promise<void> {
     const { error } = await this.client.rpc('admin_transfer_to_reserve', {
       p_amount: amount,
       p_reason: reason,
+      p_currency: currency,
     });
     if (error) fail(error);
   }
@@ -671,6 +674,112 @@ export class SupabaseBackend implements PublyxApi {
     const { data, error } = await this.client.rpc('store_finance', { p_store_id: storeId });
     if (error) fail(error);
     return data as StoreFinance;
+  }
+
+  async myWallet(): Promise<UserWallet> {
+    const { data, error } = await this.client.rpc('my_wallet');
+    if (error) fail(error);
+    return data as UserWallet;
+  }
+
+  async requestWithdrawal(amount: number, method: string, details: string): Promise<void> {
+    const { error } = await this.client.rpc('request_user_withdrawal', {
+      p_amount: amount,
+      p_method: method,
+      p_details: details,
+    });
+    if (error) fail(error);
+  }
+
+  async adminWalletOverview(): Promise<AdminWalletOverview> {
+    const { data, error } = await this.client.rpc('admin_wallet_overview');
+    if (error) fail(error);
+    return data as AdminWalletOverview;
+  }
+
+  async reviewWithdrawal(
+    id: string,
+    status: 'under_review' | 'approved' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_user_withdrawal', {
+      p_id: id,
+      p_status: status,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async payWithdrawal(id: string, reference: string, reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_pay_user_withdrawal', {
+      p_id: id,
+      p_reference: reference,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async declareUserEarning(userId: string, amount: number, currency: string, description: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_declare_user_earning', {
+      p_user_id: userId,
+      p_amount: amount,
+      p_currency: currency,
+      p_description: description,
+    });
+    if (error) fail(error);
+  }
+
+  async recordCompanyRevenue(
+    companyName: string,
+    amount: number,
+    currency: string,
+    reference: string,
+    notes: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_record_company_revenue', {
+      p_company_name: companyName,
+      p_amount: amount,
+      p_currency: currency,
+      p_reference: reference,
+      p_notes: notes,
+    });
+    if (error) fail(error);
+  }
+
+  async recordPurchase(
+    buyerId: string,
+    kind: 'ad' | 'subscription',
+    amount: number,
+    currency: string,
+    reference: string,
+    notes: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_record_purchase', {
+      p_buyer_id: buyerId,
+      p_kind: kind,
+      p_amount: amount,
+      p_currency: currency,
+      p_reference: reference,
+      p_notes: notes,
+    });
+    if (error) fail(error);
+  }
+
+  async setCurrencyRate(currency: string, unitsPerUsd: number): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_currency_rate', {
+      p_currency: currency,
+      p_units_per_usd: unitsPerUsd,
+    });
+    if (error) fail(error);
+  }
+
+  async updateFinanceSettings(limitUsd: number, feePct: number, slaHours: number): Promise<void> {
+    const { error } = await this.client.rpc('admin_update_finance_settings', {
+      p_limit_usd: limitUsd,
+      p_fee_pct: feePct,
+      p_sla_hours: slaHours,
+    });
+    if (error) fail(error);
   }
 
   async nextAd(viewerRef: string): Promise<Ad | null> {

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, UserPlus } from 'lucide-react';
-import { COUNTRIES } from '../lib/config';
+import { COUNTRIES, currencyForCountry } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { PublicLayout } from '../components/PublicLayout';
 import { Alert, Button, Field, Select, TextInput } from '../components/ui';
@@ -82,6 +82,9 @@ export function Register() {
                   </option>
                 ))}
               </Select>
+              <p className="mt-1 text-xs text-slate-500">
+                Moeda da conta: <strong>{currencyForCountry(country)}</strong>. Definida pela localidade no registo.
+              </p>
             </Field>
             <Field label="Palavra-passe" htmlFor="password" hint="Mínimo de 8 caracteres.">
               <TextInput

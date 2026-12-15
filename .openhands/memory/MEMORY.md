@@ -219,3 +219,10 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Local backend espelha o ledger, assinatura e obrigações; testes `tests/component/FinanceFoundation.test.tsx` cobrem cofres, receita, transferência, obrigações e bloqueio sem permissão.
 - `npm run test` = 14 unit + 13 component; `npm run build` OK. Migração validada com `pglast` (61 statements), mas **não aplicada à produção** nesta sessão por falta de token Supabase de escrita.
 - Entrega regenerada em `entrega/` (3 pacotes + `PUBLYX_Completo.zip`), com nota de que a migração 022 falta aplicar.
+
+## Carteira de utilizadores (2026-12-15)
+- `023_carteira_utilizadores.sql`: moeda do perfil derivada do país no registo (`currency_for_country`), `finance_settings` (limite 100 USD, taxa 0, SLA 48h), `currency_rates`, `user_earnings`, `user_withdrawals`, `company_revenues`, `platform_purchases`, conta `user_wallet_liability`.
+- RPCs: `my_wallet`, `request_user_withdrawal` (bloqueia perfil com `for update`), `admin_wallet_overview`, `admin_review_user_withdrawal`, `admin_pay_user_withdrawal` (paga da reserva e exige referência), `admin_declare_user_earning`, `admin_record_company_revenue`, `admin_record_purchase`, `admin_set_currency_rate`, `admin_update_finance_settings`.
+- Apenas utilizadores normais pedem levantamento: lojas/membros, admin e finance são rejeitados no SQL e no local backend; `can_request` também os exclui na UI.
+- Rotas `/app/carteira` e `/admin/levantamentos`; `AdminFinance` agrupa cofres por código e permite transferir em qualquer moeda. `Wallet.tsx` mostra disponível/pendente/reservado/pago.
+- `npm test` = 14 unit + 17 component; typecheck e build OK. `999_smoke.sql` ganhou secção 14 (receita AOA → reserva → earning → pedido → aprovação → pagamento → compra). Migração 023 ainda **não aplicada à produção** (sem token de escrita); validada com `pglast`.

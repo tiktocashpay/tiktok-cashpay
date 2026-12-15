@@ -46,6 +46,7 @@ export interface Profile {
   full_name: string;
   email: string;
   country: string;
+  currency: string;
   phone: string | null;
   created_at: string;
 }
@@ -367,4 +368,131 @@ export interface StoreFinance {
     payments: Pick<JoinPayment, 'id' | 'amount_usd' | 'currency' | 'reference' | 'paid_on' | 'status' | 'period_start' | 'period_end' | 'created_at'>[];
   };
   obligations: StoreFinancialObligation[];
+}
+
+
+export type WithdrawalStatus = 'requested' | 'under_review' | 'approved' | 'paid' | 'rejected' | 'cancelled';
+
+export interface WalletBalance {
+  currency: string;
+  pending: number;
+  approved: number;
+  reserved: number;
+  paid: number;
+  available: number;
+}
+
+export interface WalletEarning {
+  id: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'approved' | 'cancelled';
+  description: string;
+  source_type: string;
+  created_at: string;
+}
+
+export interface UserWithdrawal {
+  id: string;
+  amount: number;
+  currency: string;
+  amount_usd: number;
+  fee_amount: number;
+  status: WithdrawalStatus;
+  payout_method: string;
+  payout_details: string;
+  requested_at: string;
+  due_at: string;
+  paid_at: string | null;
+  payment_reference: string | null;
+  decision_reason: string | null;
+}
+
+export interface UserWallet {
+  currency: string;
+  limit_usd: number;
+  fee_pct: number;
+  sla_hours: number;
+  units_per_usd: number;
+  can_request: boolean;
+  balance: WalletBalance;
+  earnings: WalletEarning[];
+  withdrawals: UserWithdrawal[];
+}
+
+export interface WalletUser {
+  user_id: string;
+  full_name: string;
+  email: string;
+  country: string;
+  currency: string;
+  is_store: boolean;
+  balance: WalletBalance;
+  starts: number;
+  completes: number;
+}
+
+export interface AdminWithdrawal extends UserWithdrawal {
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  overdue: boolean;
+  suspicion: boolean;
+  suspicion_notes: string | null;
+  starts: number;
+  completes: number;
+}
+
+export interface CompanyRevenue {
+  id: string;
+  company_name: string;
+  amount: number;
+  currency: string;
+  amount_usd: number;
+  reference: string;
+  received_on: string;
+  notes: string;
+  created_at: string;
+}
+
+export interface PlatformPurchase {
+  id: string;
+  buyer_id: string;
+  buyer_name: string;
+  buyer_email: string;
+  kind: 'ad' | 'subscription';
+  amount: number;
+  currency: string;
+  amount_usd: number;
+  status: 'pending' | 'confirmed' | 'cancelled';
+  reference: string;
+  notes: string;
+  created_at: string;
+}
+
+export interface CurrencyRate {
+  currency: string;
+  units_per_usd: number;
+}
+
+export interface WalletSettings {
+  withdrawal_limit_usd: number;
+  withdrawal_fee_pct: number;
+  withdrawal_sla_hours: number;
+}
+
+export interface AdminWalletOverview {
+  settings: WalletSettings;
+  rates: CurrencyRate[];
+  users: WalletUser[];
+  withdrawals: AdminWithdrawal[];
+  revenues: CompanyRevenue[];
+  purchases: PlatformPurchase[];
+  totals: {
+    liability_usd: number;
+    pending_withdrawals_usd: number;
+    paid_withdrawals_usd: number;
+    company_revenue_usd: number;
+    purchases_usd: number;
+  };
 }

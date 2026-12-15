@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, Building2, CheckCircle2, Clock, FileText, History, Megaphone, Play, UserRound } from 'lucide-react';
+import { ArrowRight, Bell, Building2, CheckCircle2, Clock, FileText, History, Megaphone, Play, UserRound, Wallet } from 'lucide-react';
 import type { JoinPayment, Store } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -193,7 +193,7 @@ export function Overview() {
 
       <Card className="mt-6 p-5">
         <SectionTitle title="A sua conta" description="Descubra anúncios e acompanhe o que a plataforma registou." />
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Link to="/mercado" className="rounded-lg border border-slate-200 p-3 text-sm hover:border-navy-300">
             <Play className="h-4 w-4 text-navy-700" />
             <p className="mt-2 font-medium text-navy-900">Explorar anúncios</p>
@@ -208,6 +208,11 @@ export function Overview() {
             <UserRound className="h-4 w-4 text-navy-700" />
             <p className="mt-2 font-medium text-navy-900">Perfil e suporte</p>
             <p className="text-xs text-slate-500">Dados da conta e sessão</p>
+          </Link>
+          <Link to="/app/carteira" className="rounded-lg border border-slate-200 p-3 text-sm hover:border-navy-300">
+            <Wallet className="h-4 w-4 text-navy-700" />
+            <p className="mt-2 font-medium text-navy-900">Carteira</p>
+            <p className="text-xs text-slate-500">Saldo e levantamentos</p>
           </Link>
         </div>
       </Card>

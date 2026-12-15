@@ -46,7 +46,11 @@ export function ProfilePage() {
             <Field label="Email" htmlFor="profile-email" hint="O email de acesso não pode ser alterado aqui.">
               <TextInput id="profile-email" value={user?.email ?? ''} disabled />
             </Field>
-            <Field label="País" htmlFor="profile-country">
+            <Field
+              label="País"
+              htmlFor="profile-country"
+              hint={`Moeda da conta: ${user?.currency ?? 'definida no registo'}. A moeda não é alterada por aqui.`}
+            >
               <Select id="profile-country" value={country} onChange={(event) => setCountry(event.target.value)}>
                 {COUNTRIES.map((item) => (
                   <option key={item} value={item}>

@@ -28,6 +28,17 @@ import type {
   StoreFinance,
   StoreFinancialObligation,
   StoreMetrics,
+  UserWallet,
+  AdminWalletOverview,
+  WalletEarning,
+  UserWithdrawal,
+  WalletBalance,
+  WalletUser,
+  AdminWithdrawal,
+  CompanyRevenue,
+  PlatformPurchase,
+  CurrencyRate,
+  WalletSettings,
 } from '../types';
 import {
   ApiError,
@@ -44,6 +55,7 @@ import {
 } from './backend';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
+import { CURRENCIES, currencyForCountry } from './config';
 
 const STORAGE_KEY = 'publyx.demo.v1';
 const SESSION_KEY = 'publyx.demo.session';
@@ -52,7 +64,7 @@ interface DemoFinancialAccount {
   id: string;
   code: string;
   name: string;
-  kind: 'vault' | 'revenue' | 'expense' | 'clearing';
+  kind: 'vault' | 'revenue' | 'expense' | 'clearing' | 'liability';
   currency: string;
   is_active: boolean;
 }
@@ -79,6 +91,16 @@ interface DemoFinancialEntry {
   created_at: string;
 }
 
+interface DemoEarning extends WalletEarning {
+  user_id: string;
+}
+
+interface DemoWithdrawal extends UserWithdrawal {
+  user_id: string;
+  suspicion: boolean;
+  suspicion_notes: string | null;
+}
+
 interface DemoDb {
   profiles: Profile[];
   passwords: Record<string, string>;
@@ -97,6 +119,12 @@ interface DemoDb {
   financialTransactions: DemoFinancialTransaction[];
   financialEntries: DemoFinancialEntry[];
   obligations: StoreFinancialObligation[];
+  currencyRates: CurrencyRate[];
+  financeSettings: WalletSettings;
+  earnings: DemoEarning[];
+  withdrawals: DemoWithdrawal[];
+  companyRevenues: CompanyRevenue[];
+  purchases: PlatformPurchase[];
 }
 
 function uid() {
@@ -141,16 +169,44 @@ function buildSeed(): DemoDb {
     financialTransactions: [],
     financialEntries: [],
     obligations: [],
+    currencyRates: demoCurrencyRates(),
+    financeSettings: { withdrawal_limit_usd: 100, withdrawal_fee_pct: 0, withdrawal_sla_hours: 48 },
+    earnings: [],
+    withdrawals: [],
+    companyRevenues: [],
+    purchases: [],
   };
 }
 
-function demoFinancialAccounts(): DemoFinancialAccount[] {
+function demoCurrencyRates(): CurrencyRate[] {
   return [
-    { id: 'account-profit', code: 'platform_profit', name: 'Lucro da plataforma', kind: 'vault', currency: 'USD', is_active: true },
-    { id: 'account-reserve', code: 'payment_reserve', name: 'Reserva para pagamentos', kind: 'vault', currency: 'USD', is_active: true },
-    { id: 'account-revenue', code: 'platform_revenue', name: 'Receita de assinaturas', kind: 'revenue', currency: 'USD', is_active: true },
-    { id: 'account-expense', code: 'platform_expense', name: 'Despesas da plataforma', kind: 'expense', currency: 'USD', is_active: true },
+    { currency: 'USD', units_per_usd: 1 },
+    { currency: 'AOA', units_per_usd: 920 },
+    { currency: 'EUR', units_per_usd: 0.92 },
+    { currency: 'BRL', units_per_usd: 5.45 },
+    { currency: 'MZN', units_per_usd: 63.9 },
+    { currency: 'CVE', units_per_usd: 92.5 },
   ];
+}
+
+function demoFinancialAccounts(): DemoFinancialAccount[] {
+  const rows: { code: string; name: string; kind: DemoFinancialAccount['kind'] }[] = [
+    { code: 'platform_profit', name: 'Lucro da plataforma', kind: 'vault' },
+    { code: 'payment_reserve', name: 'Reserva para pagamentos', kind: 'vault' },
+    { code: 'platform_revenue', name: 'Receita da plataforma', kind: 'revenue' },
+    { code: 'platform_expense', name: 'Despesas da plataforma', kind: 'expense' },
+    { code: 'user_wallet_liability', name: 'Valores devidos a utilizadores', kind: 'liability' },
+  ];
+  return ['USD', ...CURRENCIES.filter((currency) => currency !== 'USD')].flatMap((currency) =>
+    rows.map((row) => ({
+      id: `account-${row.code}-${currency}`,
+      code: row.code,
+      name: row.name,
+      kind: row.kind,
+      currency,
+      is_active: true,
+    })),
+  );
 }
 
 function demoBankAccounts(): PlatformBankAccount[] {
@@ -184,9 +240,24 @@ function readDb(): DemoDb {
     if (raw) {
       const db = JSON.parse(raw) as DemoDb;
       db.financialAccounts ??= demoFinancialAccounts();
+      for (const account of demoFinancialAccounts()) {
+        if (!db.financialAccounts.some((row) => row.code === account.code && row.currency === account.currency)) {
+          db.financialAccounts.push(account);
+        }
+      }
       db.financialTransactions ??= [];
       db.financialEntries ??= [];
       db.obligations ??= [];
+      db.currencyRates ??= demoCurrencyRates();
+      db.financeSettings ??= { withdrawal_limit_usd: 100, withdrawal_fee_pct: 0, withdrawal_sla_hours: 48 };
+      db.earnings ??= [];
+      db.withdrawals ??= [];
+      db.companyRevenues ??= [];
+      db.purchases ??= [];
+      db.profiles = db.profiles.map((profile) => ({
+        ...profile,
+        currency: profile.currency || currencyForCountry(profile.country),
+      }));
       return db;
     }
   } catch {
@@ -484,6 +555,72 @@ function financeMovements(db: DemoDb): FinanceMovement[] {
   });
 }
 
+function unitsPerUsd(db: DemoDb, currency: string) {
+  const rate = db.currencyRates.find((row) => row.currency === currency);
+  if (!rate || rate.units_per_usd <= 0) throw new ApiError(`Câmbio não configurado para ${currency}.`, 'not_found');
+  return rate.units_per_usd;
+}
+
+function amountToUsd(db: DemoDb, amount: number, currency: string) {
+  return Math.round((amount / unitsPerUsd(db, currency)) * 100) / 100;
+}
+
+function walletBalance(db: DemoDb, profile: Profile): WalletBalance {
+  const currency = profile.currency;
+  const pending = db.earnings
+    .filter((row) => row.user_id === profile.id && row.currency === currency && row.status === 'pending')
+    .reduce((sum, row) => sum + row.amount, 0);
+  const approved = db.earnings
+    .filter((row) => row.user_id === profile.id && row.currency === currency && row.status === 'approved')
+    .reduce((sum, row) => sum + row.amount, 0);
+  const reserved = db.withdrawals
+    .filter((row) => row.user_id === profile.id && row.currency === currency && ['requested', 'under_review', 'approved'].includes(row.status))
+    .reduce((sum, row) => sum + row.amount, 0);
+  const paid = db.withdrawals
+    .filter((row) => row.user_id === profile.id && row.currency === currency && row.status === 'paid')
+    .reduce((sum, row) => sum + row.amount, 0);
+  return { currency, pending, approved, reserved, paid, available: Math.max(0, approved - reserved - paid) };
+}
+
+function activityCounts(db: DemoDb, profile: Profile) {
+  const ref = readViewerLinks()[profile.id];
+  if (!ref) return { starts: 0, completes: 0 };
+  return {
+    starts: db.distributions.filter((row) => row.viewer_ref === ref && row.event === 'start').length,
+    completes: db.distributions.filter((row) => row.viewer_ref === ref && row.event === 'complete').length,
+  };
+}
+
+function walletUser(db: DemoDb, profile: Profile): WalletUser {
+  const counts = activityCounts(db, profile);
+  return {
+    user_id: profile.id,
+    full_name: profile.full_name,
+    email: profile.email,
+    country: profile.country,
+    currency: profile.currency,
+    is_store: db.stores.some((store) => store.owner_id === profile.id),
+    balance: walletBalance(db, profile),
+    starts: counts.starts,
+    completes: counts.completes,
+  };
+}
+
+function adminWithdrawal(db: DemoDb, withdrawal: DemoWithdrawal): AdminWithdrawal {
+  const profile = db.profiles.find((row) => row.id === withdrawal.user_id);
+  const counts = profile ? activityCounts(db, profile) : { starts: 0, completes: 0 };
+  return {
+    ...withdrawal,
+    user_name: profile?.full_name ?? '',
+    user_email: profile?.email ?? '',
+    overdue: ['requested', 'under_review', 'approved'].includes(withdrawal.status) && new Date(withdrawal.due_at).getTime() < Date.now(),
+    suspicion: withdrawal.suspicion,
+    suspicion_notes: withdrawal.suspicion_notes,
+    starts: counts.starts,
+    completes: counts.completes,
+  };
+}
+
 function hydrateAd(db: DemoDb, ad: Ad): Ad {
   const store = db.stores.find((s) => s.id === ad.store_id);
   return { ...ad, store_name: store?.name ?? ad.store_name, store_slug: store?.slug ?? ad.store_slug };
@@ -532,6 +669,7 @@ export class LocalBackend implements PublyxApi {
       full_name: fullName.trim(),
       email: normalized,
       country,
+      currency: currencyForCountry(country),
       phone: null,
       created_at: new Date().toISOString(),
     };
@@ -1431,12 +1569,12 @@ export class LocalBackend implements PublyxApi {
     };
   }
 
-  async transferToReserve(amount: number, reason: string): Promise<void> {
+  async transferToReserve(amount: number, reason: string, currency = 'USD'): Promise<void> {
     const db = readDb();
     const admin = requireFinance(db);
     if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');
     if (!reason.trim()) throw new ApiError('Indique o motivo da transferência.', 'reason_required');
-    const profit = db.financialAccounts.find((row) => row.code === 'platform_profit' && row.currency === 'USD');
+    const profit = db.financialAccounts.find((row) => row.code === 'platform_profit' && row.currency === currency);
     if (!profit || accountBalance(db, profit.id) < amount) {
       throw new ApiError('Saldo insuficiente no cofre de lucro.', 'insufficient_funds');
     }
@@ -1445,7 +1583,7 @@ export class LocalBackend implements PublyxApi {
       referenceType: 'manual',
       referenceId: null,
       description: reason.trim(),
-      currency: 'USD',
+      currency,
       idempotencyKey: `reserve_transfer:${uid()}`,
       debitCode: 'payment_reserve',
       creditCode: 'platform_profit',
@@ -1454,7 +1592,7 @@ export class LocalBackend implements PublyxApi {
     });
     audit(db, admin.full_name, 'finance.reserve_transfer', 'financial_transactions', transaction?.id ?? null, reason.trim(), null, {
       amount,
-      currency: 'USD',
+      currency,
     });
     writeDb(db);
   }
@@ -1572,6 +1710,341 @@ export class LocalBackend implements PublyxApi {
         .filter((row) => row.store_id === store.id)
         .sort((a, b) => b.created_at.localeCompare(a.created_at)),
     };
+  }
+
+  async myWallet(): Promise<UserWallet> {
+    const db = readDb();
+    const user = requireUser(db);
+    const profile = db.profiles.find((row) => row.id === user.id)!;
+    const settings = db.financeSettings;
+    const isStore = db.stores.some((store) => store.owner_id === profile.id);
+    return {
+      currency: profile.currency,
+      limit_usd: settings.withdrawal_limit_usd,
+      fee_pct: settings.withdrawal_fee_pct,
+      sla_hours: settings.withdrawal_sla_hours,
+      units_per_usd: unitsPerUsd(db, profile.currency),
+      can_request: !isStore && !user.isAdmin && !user.roles.some((role) => role === 'finance'),
+      balance: walletBalance(db, profile),
+      earnings: db.earnings
+        .filter((row) => row.user_id === profile.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+      withdrawals: db.withdrawals
+        .filter((row) => row.user_id === profile.id)
+        .sort((a, b) => b.requested_at.localeCompare(a.requested_at)),
+    };
+  }
+
+  async requestWithdrawal(amount: number, method: string, details: string): Promise<void> {
+    const db = readDb();
+    const user = requireUser(db);
+    const profile = db.profiles.find((row) => row.id === user.id)!;
+    if (user.isAdmin || user.roles.some((role) => role === 'finance')) {
+      throw new ApiError('Apenas utilizadores normais podem pedir levantamento.', 'forbidden');
+    }
+    if (db.stores.some((store) => store.owner_id === profile.id)) {
+      throw new ApiError('Apenas utilizadores normais podem pedir levantamento.', 'forbidden');
+    }
+    if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');
+    if (method.trim().length < 3) throw new ApiError('Indique o método de pagamento.', 'invalid_input');
+    if (details.trim().length < 5) throw new ApiError('Indique os dados de pagamento.', 'invalid_input');
+    if (db.withdrawals.some((row) => row.user_id === profile.id && ['requested', 'under_review', 'approved'].includes(row.status))) {
+      throw new ApiError('Já existe um levantamento em processamento.', 'invalid_state');
+    }
+    const amountUsd = amountToUsd(db, amount, profile.currency);
+    if (amountUsd > db.financeSettings.withdrawal_limit_usd) {
+      throw new ApiError(`O limite por levantamento é de ${db.financeSettings.withdrawal_limit_usd} USD.`, 'limit_exceeded');
+    }
+    if (amount > walletBalance(db, profile).available) {
+      throw new ApiError('Saldo disponível insuficiente.', 'insufficient_funds');
+    }
+    const counts = activityCounts(db, profile);
+    const suspicion = counts.completes === 0;
+    const now = new Date();
+    const withdrawal: DemoWithdrawal = {
+      id: uid(),
+      user_id: profile.id,
+      amount,
+      currency: profile.currency,
+      amount_usd: amountUsd,
+      fee_amount: 0,
+      status: 'requested',
+      payout_method: method.trim(),
+      payout_details: details.trim(),
+      requested_at: now.toISOString(),
+      due_at: new Date(now.getTime() + db.financeSettings.withdrawal_sla_hours * 3600_000).toISOString(),
+      paid_at: null,
+      payment_reference: null,
+      decision_reason: null,
+      suspicion,
+      suspicion_notes: suspicion ? 'Sem visualizações concluídas associadas ao utilizador.' : null,
+    };
+    db.withdrawals.unshift(withdrawal);
+    audit(db, profile.full_name, 'wallet.withdrawal_requested', 'user_withdrawals', withdrawal.id, 'Pedido de levantamento', null, {
+      amount,
+      currency: profile.currency,
+      amount_usd: amountUsd,
+    });
+    writeDb(db);
+  }
+
+  async adminWalletOverview(): Promise<AdminWalletOverview> {
+    const db = readDb();
+    requireFinance(db);
+    const totals = { liability_usd: 0, pending_withdrawals_usd: 0, paid_withdrawals_usd: 0, company_revenue_usd: 0, purchases_usd: 0 };
+    for (const profile of db.profiles) {
+      const balance = walletBalance(db, profile);
+      totals.liability_usd += (balance.approved - balance.paid) / unitsPerUsd(db, profile.currency);
+    }
+    totals.pending_withdrawals_usd = db.withdrawals
+      .filter((row) => ['requested', 'under_review', 'approved'].includes(row.status))
+      .reduce((sum, row) => sum + row.amount_usd, 0);
+    totals.paid_withdrawals_usd = db.withdrawals
+      .filter((row) => row.status === 'paid')
+      .reduce((sum, row) => sum + row.amount_usd, 0);
+    totals.company_revenue_usd = db.companyRevenues.reduce((sum, row) => sum + row.amount_usd, 0);
+    totals.purchases_usd = db.purchases
+      .filter((row) => row.status === 'confirmed')
+      .reduce((sum, row) => sum + row.amount_usd, 0);
+    return {
+      settings: db.financeSettings,
+      rates: db.currencyRates,
+      users: db.profiles.map((profile) => walletUser(db, profile)).sort((a, b) => a.full_name.localeCompare(b.full_name)),
+      withdrawals: db.withdrawals.map((row) => adminWithdrawal(db, row)).sort((a, b) => b.requested_at.localeCompare(a.requested_at)),
+      revenues: db.companyRevenues,
+      purchases: db.purchases,
+      totals,
+    };
+  }
+
+  async reviewWithdrawal(
+    id: string,
+    status: 'under_review' | 'approved' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const withdrawal = db.withdrawals.find((row) => row.id === id);
+    if (!withdrawal) throw new ApiError('Levantamento não encontrado.', 'not_found');
+    if (reason.trim().length < 3) throw new ApiError('Indique o motivo da decisão.', 'reason_required');
+    if (['paid', 'rejected', 'cancelled'].includes(withdrawal.status)) {
+      throw new ApiError('Este levantamento já está fechado.', 'invalid_state');
+    }
+    if (status === 'under_review' && withdrawal.status !== 'requested') {
+      throw new ApiError('Só um pedido novo pode entrar em análise.', 'invalid_state');
+    }
+    if (status === 'approved' && !['requested', 'under_review'].includes(withdrawal.status)) {
+      throw new ApiError('O pedido tem de estar em análise para ser aprovado.', 'invalid_state');
+    }
+    const before = { status: withdrawal.status };
+    withdrawal.status = status;
+    withdrawal.decision_reason = reason.trim();
+    audit(db, admin.full_name, `wallet.withdrawal_${status}`, 'user_withdrawals', id, reason.trim(), before, { status });
+    writeDb(db);
+  }
+
+  async payWithdrawal(id: string, reference: string, reason: string): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const withdrawal = db.withdrawals.find((row) => row.id === id);
+    if (!withdrawal) throw new ApiError('Levantamento não encontrado.', 'not_found');
+    if (withdrawal.status !== 'approved') throw new ApiError('O levantamento tem de ser aprovado antes do pagamento.', 'invalid_state');
+    if (reference.trim().length < 3) throw new ApiError('Indique a referência do pagamento.', 'invalid_input');
+    if (reason.trim().length < 3) throw new ApiError('Indique o motivo/observação.', 'invalid_input');
+    const reserve = db.financialAccounts.find(
+      (row) => row.code === 'payment_reserve' && row.currency === withdrawal.currency && row.is_active,
+    );
+    if (!reserve || accountBalance(db, reserve.id) < withdrawal.amount) {
+      throw new ApiError('Reserva insuficiente para pagar este levantamento.', 'insufficient_funds');
+    }
+    postFinancialTransaction(db, {
+      kind: 'withdrawal_paid',
+      referenceType: 'user_withdrawals',
+      referenceId: withdrawal.id,
+      description: 'Levantamento de utilizador pago',
+      currency: withdrawal.currency,
+      idempotencyKey: `withdrawal:${withdrawal.id}:paid`,
+      debitCode: 'user_wallet_liability',
+      creditCode: 'payment_reserve',
+      amount: withdrawal.amount,
+      actorId: admin.id,
+    });
+    const before = { status: withdrawal.status };
+    withdrawal.status = 'paid';
+    withdrawal.paid_at = new Date().toISOString();
+    withdrawal.payment_reference = reference.trim();
+    withdrawal.decision_reason = reason.trim();
+    audit(db, admin.full_name, 'wallet.withdrawal_paid', 'user_withdrawals', id, reason.trim(), before, {
+      status: 'paid',
+      reference: reference.trim(),
+    });
+    writeDb(db);
+  }
+
+  async declareUserEarning(userId: string, amount: number, currency: string, description: string): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const profile = db.profiles.find((row) => row.id === userId);
+    if (!profile) throw new ApiError('Utilizador não encontrado.', 'not_found');
+    if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');
+    if (description.trim().length < 3) throw new ApiError('Descreva a origem do valor.', 'invalid_input');
+    const normalized = (currency || profile.currency).toUpperCase();
+    if (normalized !== profile.currency) throw new ApiError(`A moeda do utilizador é ${profile.currency}.`, 'invalid_input');
+    const earning: DemoEarning = {
+      id: uid(),
+      user_id: profile.id,
+      amount,
+      currency: normalized,
+      status: 'approved',
+      source_type: 'manual',
+      description: description.trim(),
+      created_at: new Date().toISOString(),
+    };
+    db.earnings.unshift(earning);
+    postFinancialTransaction(db, {
+      kind: 'user_earning',
+      referenceType: 'user_earnings',
+      referenceId: earning.id,
+      description: earning.description,
+      currency: normalized,
+      idempotencyKey: `user_earning:${earning.id}:liability`,
+      debitCode: 'platform_expense',
+      creditCode: 'user_wallet_liability',
+      amount,
+      actorId: admin.id,
+    });
+    audit(db, admin.full_name, 'wallet.earning_declared', 'user_earnings', earning.id, earning.description, null, {
+      user_id: profile.id,
+      amount,
+      currency: normalized,
+    });
+    writeDb(db);
+  }
+
+  async recordCompanyRevenue(
+    companyName: string,
+    amount: number,
+    currency: string,
+    reference: string,
+    notes: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (companyName.trim().length < 2) throw new ApiError('Indique a empresa.', 'invalid_input');
+    if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');
+    const normalized = (currency || 'USD').toUpperCase();
+    const amountUsd = amountToUsd(db, amount, normalized);
+    const revenue: CompanyRevenue = {
+      id: uid(),
+      company_name: companyName.trim(),
+      amount,
+      currency: normalized,
+      amount_usd: amountUsd,
+      reference: reference.trim(),
+      received_on: new Date().toISOString().slice(0, 10),
+      notes: notes.trim(),
+      created_at: new Date().toISOString(),
+    };
+    db.companyRevenues.unshift(revenue);
+    postFinancialTransaction(db, {
+      kind: 'company_revenue',
+      referenceType: 'company_revenues',
+      referenceId: revenue.id,
+      description: `Receita de empresa: ${revenue.company_name}`,
+      currency: normalized,
+      idempotencyKey: `company_revenue:${revenue.id}:profit`,
+      debitCode: 'platform_profit',
+      creditCode: 'platform_revenue',
+      amount,
+      actorId: admin.id,
+    });
+    audit(db, admin.full_name, 'wallet.company_revenue', 'company_revenues', revenue.id, revenue.company_name, null, {
+      amount,
+      currency: normalized,
+      amount_usd: amountUsd,
+    });
+    writeDb(db);
+  }
+
+  async recordPurchase(
+    buyerId: string,
+    kind: 'ad' | 'subscription',
+    amount: number,
+    currency: string,
+    reference: string,
+    notes: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const buyer = db.profiles.find((row) => row.id === buyerId);
+    if (!buyer) throw new ApiError('Comprador não encontrado.', 'not_found');
+    if (!['ad', 'subscription'].includes(kind)) throw new ApiError('Tipo de compra inválido.', 'invalid_input');
+    if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');
+    const normalized = (currency || 'USD').toUpperCase();
+    const purchase: PlatformPurchase = {
+      id: uid(),
+      buyer_id: buyer.id,
+      buyer_name: buyer.full_name,
+      buyer_email: buyer.email,
+      kind,
+      amount,
+      currency: normalized,
+      amount_usd: amountToUsd(db, amount, normalized),
+      status: 'confirmed',
+      reference: reference.trim(),
+      notes: notes.trim(),
+      created_at: new Date().toISOString(),
+    };
+    db.purchases.unshift(purchase);
+    postFinancialTransaction(db, {
+      kind: 'purchase_confirmed',
+      referenceType: 'platform_purchases',
+      referenceId: purchase.id,
+      description: kind === 'ad' ? 'Compra de anúncio' : 'Compra de assinatura',
+      currency: normalized,
+      idempotencyKey: `purchase:${purchase.id}:profit`,
+      debitCode: 'platform_profit',
+      creditCode: 'platform_revenue',
+      amount,
+      actorId: admin.id,
+    });
+    audit(db, admin.full_name, 'wallet.purchase_confirmed', 'platform_purchases', purchase.id, kind === 'ad' ? 'Compra de anúncio' : 'Compra de assinatura', null, {
+      buyer_id: buyer.id,
+      amount,
+      currency: normalized,
+    });
+    writeDb(db);
+  }
+
+  async setCurrencyRate(currency: string, unitsPerUsd: number): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const normalized = currency.trim().toUpperCase();
+    if (!normalized) throw new ApiError('Indique a moeda.', 'invalid_input');
+    if (!Number.isFinite(unitsPerUsd) || unitsPerUsd <= 0) throw new ApiError('A taxa tem de ser positiva.', 'invalid_input');
+    const existing = db.currencyRates.find((row) => row.currency === normalized);
+    if (existing) existing.units_per_usd = unitsPerUsd;
+    else db.currencyRates.push({ currency: normalized, units_per_usd: unitsPerUsd });
+    audit(db, admin.full_name, 'wallet.currency_rate', 'currency_rates', null, 'Taxa de câmbio atualizada', null, {
+      currency: normalized,
+      units_per_usd: unitsPerUsd,
+    });
+    writeDb(db);
+  }
+
+  async updateFinanceSettings(limitUsd: number, feePct: number, slaHours: number): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (!Number.isFinite(limitUsd) || limitUsd <= 0) throw new ApiError('O limite tem de ser positivo.', 'invalid_input');
+    if (!Number.isFinite(feePct) || feePct < 0 || feePct > 100) throw new ApiError('A taxa tem de estar entre 0 e 100.', 'invalid_input');
+    if (!Number.isFinite(slaHours) || slaHours < 1 || slaHours > 720) throw new ApiError('O prazo tem de estar entre 1 e 720 horas.', 'invalid_input');
+    db.financeSettings = { withdrawal_limit_usd: limitUsd, withdrawal_fee_pct: feePct, withdrawal_sla_hours: slaHours };
+    audit(db, admin.full_name, 'wallet.finance_settings', 'finance_settings', null, 'Configuração de levantamentos atualizada', null, {
+      limit_usd: limitUsd,
+      fee_pct: feePct,
+      sla_hours: slaHours,
+    });
+    writeDb(db);
   }
 
   async nextAd(viewerRef: string): Promise<Ad | null> {

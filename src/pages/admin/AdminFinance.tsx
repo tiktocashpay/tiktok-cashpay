@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRightLeft, Check, Landmark, Plus, RefreshCw, Wallet, X } from 'lucide-react';
 import type {
   FinanceSummary,
@@ -46,6 +47,10 @@ const MOVEMENT_KIND: Record<string, string> = {
   reserve_transfer: 'Transferência para reserva',
   obligation_paid: 'Obrigação paga',
   adjustment: 'Ajuste',
+  company_revenue: 'Receita de empresa',
+  purchase_confirmed: 'Compra de anúncio/assinatura',
+  user_earning: 'Valor declarado a utilizador',
+  withdrawal_paid: 'Levantamento pago',
 };
 
 const EMPTY_OBLIGATION = {
@@ -73,6 +78,7 @@ export function AdminFinance() {
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferAmount, setTransferAmount] = useState('');
   const [transferReason, setTransferReason] = useState('');
+  const [transferCurrency, setTransferCurrency] = useState('USD');
   const [transferSaving, setTransferSaving] = useState(false);
 
   const [obligationOpen, setObligationOpen] = useState(false);
@@ -114,11 +120,12 @@ export function AdminFinance() {
     }
     setTransferSaving(true);
     try {
-      await api.transferToReserve(amount, transferReason.trim());
+      await api.transferToReserve(amount, transferReason.trim(), transferCurrency);
       push('Transferência registada.', 'success');
       setTransferOpen(false);
       setTransferAmount('');
       setTransferReason('');
+      setTransferCurrency('USD');
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível transferir.');
@@ -217,6 +224,11 @@ export function AdminFinance() {
           <Button variant="secondary" size="sm" onClick={() => setTransferOpen(true)}>
             <ArrowRightLeft className="h-4 w-4" /> Transferir para reserva
           </Button>
+          <Link to="/admin/levantamentos">
+            <Button variant="secondary" size="sm">
+              <Wallet className="h-4 w-4" /> Levantamentos
+            </Button>
+          </Link>
           <Button size="sm" onClick={() => setObligationOpen(true)}>
             <Plus className="h-4 w-4" /> Nova obrigação
           </Button>
@@ -232,12 +244,19 @@ export function AdminFinance() {
       {summary && (
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {summary.vaults.map((vault) => (
+            {Array.from(
+              summary.vaults.reduce((groups, vault) => {
+                const current = groups.get(vault.code) ?? { name: vault.name, rows: [] as typeof summary.vaults };
+                current.rows.push(vault);
+                groups.set(vault.code, current);
+                return groups;
+              }, new Map<string, { name: string; rows: typeof summary.vaults }>()),
+            ).map(([code, group]) => (
               <Stat
-                key={`${vault.code}-${vault.currency}`}
-                label={vault.name}
-                value={formatMoney(vault.balance, vault.currency)}
-                hint={`Cofre ${vault.code} · ${vault.currency}`}
+                key={code}
+                label={group.name}
+                value={group.rows.map((row) => formatMoney(row.balance, row.currency)).join(' · ')}
+                hint={`Cofre ${code} · todas as moedas`}
               />
             ))}
             <Stat
@@ -436,17 +455,33 @@ export function AdminFinance() {
             Move lucro já registado para o cofre de reserva. A operação cria um lançamento equilibrado e fica
             auditada.
           </p>
-          <Field label="Valor (USD)" htmlFor="transfer-amount">
-            <TextInput
-              id="transfer-amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={transferAmount}
-              onChange={(event) => setTransferAmount(event.target.value)}
-              placeholder="0.00"
-            />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Valor" htmlFor="transfer-amount">
+              <TextInput
+                id="transfer-amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={transferAmount}
+                onChange={(event) => setTransferAmount(event.target.value)}
+                placeholder="0.00"
+              />
+            </Field>
+            <Field label="Moeda" htmlFor="transfer-currency">
+              <Select
+                id="transfer-currency"
+                value={transferCurrency}
+                onChange={(event) => setTransferCurrency(event.target.value)}
+              >
+                <option value="USD">USD</option>
+                <option value="AOA">AOA</option>
+                <option value="EUR">EUR</option>
+                <option value="BRL">BRL</option>
+                <option value="MZN">MZN</option>
+                <option value="CVE">CVE</option>
+              </Select>
+            </Field>
+          </div>
           <Field label="Motivo" htmlFor="transfer-reason">
             <TextArea
               id="transfer-reason"

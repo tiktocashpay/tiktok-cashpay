@@ -15,7 +15,17 @@ export const DEFAULT_DAILY_START_CAP = 50;
 export const JOIN_FEE_USD = SUBSCRIPTION_FEE_USD;
 export const DEFAULT_CURRENCY = 'AOA';
 export const COUNTRIES = ['Angola', 'Moçambique', 'Portugal', 'Brasil', 'Cabo Verde'] as const;
-export const CURRENCIES = ['AOA', 'USD', 'EUR', 'MZN'] as const;
+export const CURRENCIES = ['AOA', 'USD', 'EUR', 'BRL', 'MZN', 'CVE'] as const;
+const COUNTRY_CURRENCY: Record<string, string> = {
+  Angola: 'AOA',
+  'Moçambique': 'MZN',
+  Portugal: 'EUR',
+  Brasil: 'BRL',
+  'Cabo Verde': 'CVE',
+};
+export function currencyForCountry(country: string) {
+  return COUNTRY_CURRENCY[country] ?? DEFAULT_CURRENCY;
+}
 export const CATEGORIES = [
   'Comércio',
   'Serviços',
