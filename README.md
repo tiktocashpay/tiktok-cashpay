@@ -45,7 +45,6 @@ src/
 supabase/
   migrations/       esquema, RLS, funções RPC, seed, auto-confirmação
   admin/            criação de contas de equipa
-  functions/site/   edge function que serve o site estático
 tests/              vitest (componentes) e node:test (unidades)
 android/            projeto Capacitor Android
 ```
@@ -101,8 +100,8 @@ desconhecidas.
 - **Netlify**: `public/_redirects` é copiado para o build.
 - **Nginx**: `try_files $uri $uri/ /index.html;`
 
-Função `site` (opcional): serve o conteúdo do bucket `site` com os MIME corretos para alojar
-o build no próprio Supabase Storage.
+Para alojar no Supabase Storage é necessário um servidor/edge function que devolva os MIME
+corretos; Vercel, Netlify ou Nginx são mais simples.
 
 ## App Android
 
