@@ -259,4 +259,4 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Validação inline em perfil, banco, venda, anúncio, assinatura e loja; botões primários full-width no mobile.
 - `Shell` ganhou bottom tab bar mobile (Início, Loja/Criar, Atividade, Admin/Perfil, Menu) com safe-area; `main` tem `pb-28` e toasts sobem para `bottom-24`.
 - Suite: 18 unit + 21 component; typecheck e build OK. Commit `2938920`.
-- **Bloqueio de migrações:** o token `sbp_...` autentica no Management API mas o role de query é `supabase_read_only_user`; 024 está aplicada, 025/026 continuam em falta. É preciso `database_migrations_write` ou `DATABASE_URL`/password.
+- **Bloqueio de migrações:** o token `sbp_...` autentica no Management API mas o role de query é `supabase_read_only_user`; 024 está aplicada, 025/026 continuam em falta. É preciso `database_migrations_write` ou `DATABASE_URL`/password. A password fornecida em 2026-12-15 falhou no pooler (parece ser da conta, não da BD); o login no dashboard exige hCaptcha.
