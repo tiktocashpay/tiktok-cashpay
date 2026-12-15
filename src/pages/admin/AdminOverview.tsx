@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ClipboardCheck, CreditCard, Store, Wallet } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, CreditCard, Store } from 'lucide-react';
 import type { AdminOverview as OverviewData, Ad, JoinPayment } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -132,13 +132,6 @@ export function AdminOverview() {
           <Link to="/admin/pagamentos" className="card flex items-center gap-3 p-4 hover:border-navy-300">
             <CreditCard className="h-5 w-5 text-navy-800" />
             <span className="text-sm font-medium text-navy-900">Verificar assinaturas</span>
-            <ArrowRight className="ml-auto h-4 w-4 text-slate-400" />
-          </Link>
-        )}
-        {canFinance && (
-          <Link to="/admin/financas" className="card flex items-center gap-3 p-4 hover:border-navy-300">
-            <Wallet className="h-5 w-5 text-navy-800" />
-            <span className="text-sm font-medium text-navy-900">Abrir finanças</span>
             <ArrowRight className="ml-auto h-4 w-4 text-slate-400" />
           </Link>
         )}

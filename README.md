@@ -4,26 +4,25 @@ Marketplace de publicidade para Angola. A PUBLYX tem inventário próprio e loja
 anunciam, com exposição diária limitada. A venda é fechada e paga **diretamente à loja**; a
 plataforma cobra uma **assinatura semestral de 25 USD** por loja.
 
-O **site no browser é informativo**: apresenta a plataforma, o catálogo público e a
-aplicação. Entrar, criar loja, gerir anúncios, vendas, audiência e administração são
-operações do **aplicativo** (APK Android ou PWA instalada).
+O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar
+conta e gerir a loja. A aplicação (APK Android ou PWA instalada) é opcional: usa a mesma conta
+e as mesmas operações.
 
 ## Áreas
 
 | Área | Rotas | Onde | Quem usa |
 | --- | --- | --- | --- |
 | Site informativo | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
-| Área do utilizador | `/app`, `/app/atividade`, `/app/carteira`, `/app/perfil` | Aplicativo | Qualquer conta autenticada |
-| Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Aplicativo | Conta proprietária ou membro da loja |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/financas`, `/admin/levantamentos`, `/admin/relatorios` | Aplicativo | Equipa PUBLYX |
-| Segurança e acessos | `/admin/utilizadores` | Aplicativo | Apenas `admin` |
-| Audiência | `/ver` | Aplicativo | Público que consome anúncios |
+| Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Browser ou aplicativo | Qualquer conta autenticada |
+| Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Browser ou aplicativo | Conta proprietária ou membro da loja |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa PUBLYX |
+| Segurança e acessos | `/admin/utilizadores` | Browser ou aplicativo | Apenas `admin` |
+| Audiência | `/ver` | Browser ou aplicativo | Público que consome anúncios |
 
 O catálogo público é só de leitura: não cria conta, não abre loja e não altera dados. As
-rotas operacionais abertas num browser normal mostram a página **“Este site é informativo”**
-com instruções para instalar o aplicativo. O aplicativo é reconhecido por
+rotas operacionais funcionam no browser; o aplicativo é reconhecido por
 `Capacitor.isNativePlatform()` (APK) ou por `display-mode: standalone` /
-`navigator.standalone` (PWA instalada).
+`navigator.standalone` (PWA instalada) e apenas ajusta a navegação.
 
 ## Regras de negócio
 
@@ -49,13 +48,10 @@ com instruções para instalar o aplicativo. O aplicativo é reconhecido por
    reserva e registar obrigações por loja. Os saldos são sempre derivados dos lançamentos, nunca
    editados manualmente. A loja consulta as suas vendas, assinaturas e obrigações em
    `/app/loja/financas`.
-7. **Carteira e levantamentos**: utilizadores normais consultam o saldo em `/app/carteira`
-   (moeda definida no registo), pedem levantamentos até 100 USD por pedido, sem taxa, com
-   decisão em 48 horas. Pedidos ficam reservados enquanto estão em processamento. O
-   administrador financeiro analisa, aprova e paga em `/admin/levantamentos`, com referência
-   bancária obrigatória. A receita de empresas e as compras de anúncios/assinaturas entram no
-   lucro da plataforma; os pagamentos a utilizadores saem da reserva. Apenas contas normais
-   podem pedir levantamento; lojas, administradores e financeiros não.
+7. **Verificação automática**: a conta fica 10 minutos em verificação interna e o perfil de
+   anunciante 5 minutos após a criação da primeira loja. Os limites são aplicados por gatilhos
+   no servidor; a UI mostra a contagem e não permite contornar o bloqueio.
+
 
 ## Stack
 
@@ -109,8 +105,9 @@ para perfis que não sejam administradores ou financeiros; `020_limites_fora_das
 reforça essa remoção nas respostas já criadas por migrações anteriores; `021_relatorios_auditoria_financeiros.sql`
 retira valores de assinaturas e recebimentos dos relatórios e da auditoria para moderadores;
 `022_financas_base.sql` cria o razão financeiro, os dois cofres e as obrigações por loja;
-`023_carteira_utilizadores.sql` acrescenta a moeda do perfil, a carteira, os levantamentos,
-as compras e as receitas de empresas, com RPCs auditadas e RLS.
+`023_carteira_utilizadores.sql` mantém a moeda do perfil e as estruturas financeiras históricas;
+`024_site_media_verificacao.sql` acrescenta o conteúdo editável do site, o bucket `site-media`
+e a verificação temporizada. A carteira e os levantamentos foram retirados da interface.
 Os limites diários e a quota de inventário próprio ficam apenas nas vistas administrativas,
 nunca nas vistas da loja ou públicas. As contas bancárias da
 plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes
@@ -151,8 +148,8 @@ distribuição e isolamento entre lojas, e termina com `PUBLYX SQL SMOKE: OK`.
 ## Deploy do site e da PWA
 
 O site e a PWA usam a mesma SPA (BrowserRouter): o servidor tem de devolver `index.html` em
-rotas desconhecidas. No browser normal o site fica informativo; instalado como PWA
-(`start_url: /app`, `display: standalone`) abre a aplicação e liberta as operações.
+rotas desconhecidas. O browser dá acesso completo à conta e à loja; a PWA
+(`start_url: /app`, `display: standalone`) é opcional e acrescenta o ícone no ecrã inicial.
 `VITE_FORCE_APP` deve ficar `false` em produção.
 
 - **Vercel**: `vercel.json` já inclui o rewrite.

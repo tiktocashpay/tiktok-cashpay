@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Gift, Play } from 'lucide-react';
+import { Clock, Play } from 'lucide-react';
 import type { ActivityEvent, DistributionEvent } from '../../types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
@@ -115,21 +115,6 @@ export function Activity() {
         </Card>
 
         <div className="space-y-4">
-          <Card className="p-5">
-            <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-              <Gift className="h-4 w-4" /> Recompensas
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Os valores validados pela equipa são declarados na carteira. Pode pedir levantamento até 100 USD por
-              pedido, sem taxa, com decisão em até 48 horas.
-            </p>
-            <Link to="/app/carteira" className="mt-3 inline-block text-xs font-semibold text-navy-900 underline">
-              Abrir carteira
-            </Link>
-            <p className="mt-3 text-xs text-slate-500">
-              Não é prometida qualquer recompensa por visualizações que a plataforma não consiga medir.
-            </p>
-          </Card>
           <Card className="p-5">
             <p className="text-sm font-semibold text-navy-900">Atividade em validação</p>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">

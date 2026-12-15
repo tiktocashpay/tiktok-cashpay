@@ -22,7 +22,6 @@ import { CreateStore } from './pages/user/CreateStore';
 import { JoinPayment } from './pages/user/JoinPayment';
 import { ProfilePage } from './pages/user/ProfilePage';
 import { Activity } from './pages/user/Activity';
-import { Wallet } from './pages/user/Wallet';
 import { StoreDashboard } from './pages/store/StoreDashboard';
 import { StoreAds } from './pages/store/StoreAds';
 import { StoreSales } from './pages/store/StoreSales';
@@ -40,8 +39,6 @@ import { AdminAudit } from './pages/admin/AdminAudit';
 import { AdminPayouts } from './pages/admin/AdminPayouts';
 import { AdminReports } from './pages/admin/AdminReports';
 import { AdminUsers } from './pages/admin/AdminUsers';
-import { AdminFinance } from './pages/admin/AdminFinance';
-import { AdminWithdrawals } from './pages/admin/AdminWithdrawals';
 import { AdminSiteContent } from './pages/admin/AdminSiteContent';
 
 function NotFound() {
@@ -223,17 +220,6 @@ export default function App() {
             />
 
             <Route
-              path="/app/carteira"
-              element={
-                <RequireAuth>
-                  <RequireVerified>
-                    <Wallet />
-                  </RequireVerified>
-                </RequireAuth>
-              }
-            />
-
-            <Route
               path="/admin"
               element={
                 <RequireAdmin>
@@ -310,23 +296,6 @@ export default function App() {
               element={
                 <RequireFinance>
                   <AdminPayouts />
-                </RequireFinance>
-              }
-            />
-            <Route
-              path="/admin/financas"
-              element={
-                <RequireFinance>
-                  <AdminFinance />
-                </RequireFinance>
-              }
-            />
-
-            <Route
-              path="/admin/levantamentos"
-              element={
-                <RequireFinance>
-                  <AdminWithdrawals />
                 </RequireFinance>
               }
             />
