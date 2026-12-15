@@ -209,3 +209,13 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `daily_start_cap` e `is_house` nunca aparecem em `v_my_stores`/`_store_json`; `v_admin_stores` é a única vista com esses campos. `join_payment_bank_account` só devolve conta ativa atribuída ao pedido.
 - Separação de papéis: pagamentos/bancos/recebimentos = admin ou finance; distribuição/utilizadores = admin; lojas/qualidade/auditoria = staff. UI e RPCs alinhados.
 - Suite: `npm run test` 25 testes, build OK, smoke SQL OK.
+
+## PUBLYX fundação financeira (2026-12-15)
+- Decisão do utilizador: opção **A** — manter marketplace PUBLYX e adicionar finanças.
+- Migração `022_financas_base.sql`: `financial_accounts` (cofres `platform_profit`/`payment_reserve` + contas de receita/despesa), `financial_transactions`, `financial_ledger_entries` imutáveis e equilibrados, `store_financial_obligations`; RLS e RPCs `admin_finance_summary`, `admin_transfer_to_reserve`, `admin_create_store_obligation`, `admin_set_store_obligation_status`, `store_finance`.
+- Receita de assinatura confirmada é lançada automaticamente pelo trigger `post_subscription_revenue` (idempotency `join_payment:<id>:revenue`). Transferências de lucro para reserva só por `admin`/`finance`.
+- Obrigações seguem `pending -> approved -> paid`; `paid` direto é rejeitado, e `cancelled` só a partir de pending/approved.
+- Rotas: `/admin/financas` (cofres, movimentos, obrigações, lojas) e `/app/loja/financas` (vendas, assinaturas e obrigações da loja); links em `Shell.tsx` e atalho no resumo admin.
+- Local backend espelha o ledger, assinatura e obrigações; testes `tests/component/FinanceFoundation.test.tsx` cobrem cofres, receita, transferência, obrigações e bloqueio sem permissão.
+- `npm run test` = 14 unit + 13 component; `npm run build` OK. Migração validada com `pglast` (61 statements), mas **não aplicada à produção** nesta sessão por falta de token Supabase de escrita.
+- Entrega regenerada em `entrega/` (3 pacotes + `PUBLYX_Completo.zip`), com nota de que a migração 022 falta aplicar.
