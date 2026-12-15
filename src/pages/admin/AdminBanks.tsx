@@ -1,0 +1,237 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
+import type { PlatformBankAccount } from '../../types';
+import { api } from '../../lib/api';
+import { COUNTRIES, CURRENCIES } from '../../lib/config';
+import { useToast } from '../../lib/toast';
+import { Shell } from '../../components/Shell';
+import { Badge, Button, Card, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+
+const EMPTY = {
+  country: 'Angola',
+  bank_name: '',
+  account_holder: 'PUBLYX — Serviços Digitais',
+  currency: 'AOA',
+  account_number: '',
+  instructions: 'Transferência interbancária. Indique a referência no descritivo.',
+  is_preferred: false,
+};
+
+export function AdminBanks() {
+  const { push } = useToast();
+  const [accounts, setAccounts] = useState<PlatformBankAccount[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [form, setForm] = useState({ ...EMPTY });
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function reload() {
+    setAccounts(await api.adminBankAccounts());
+  }
+
+  useEffect(() => {
+    reload().catch(() => setAccounts([]));
+  }, []);
+
+  function startCreate() {
+    setEditingId(undefined);
+    setForm({ ...EMPTY });
+    setError('');
+    setOpen(true);
+  }
+
+  function startEdit(account: PlatformBankAccount) {
+    setEditingId(account.id);
+    setForm({
+      country: account.country,
+      bank_name: account.bank_name,
+      account_holder: account.account_holder,
+      currency: account.currency,
+      account_number: account.account_number,
+      instructions: account.instructions,
+      is_preferred: account.is_preferred,
+    });
+    setError('');
+    setOpen(true);
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError('');
+    if (form.bank_name.trim().length < 3 || form.account_number.trim().length < 8) {
+      setError('Indique o banco e um número de conta válido.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.saveBankAccount({ ...form, id: editingId });
+      push(editingId ? 'Conta atualizada.' : 'Conta criada.', 'success');
+      setOpen(false);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível guardar.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggle(account: PlatformBankAccount) {
+    try {
+      await api.setBankAccountStatus(account.id, account.status === 'active' ? 'inactive' : 'active');
+      push('Estado da conta atualizado.', 'success');
+      await reload();
+    } catch (err) {
+      push(err instanceof Error ? err.message : 'Operação não concluída.', 'error');
+    }
+  }
+
+  if (accounts === null) {
+    return (
+      <Shell>
+        <Spinner />
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-navy-900">Contas bancárias PUBLYX</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Contas para receber adesões. Várias contas por país e moeda; apenas uma preferencial por combinação.
+          </p>
+        </div>
+        <Button onClick={startCreate}>
+          <Plus className="h-4 w-4" /> Nova conta
+        </Button>
+      </div>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {accounts.map((account) => (
+          <Card key={account.id} className="p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="font-semibold text-navy-900">
+                  {account.bank_name} · {account.currency}
+                </p>
+                <p className="text-xs text-slate-500">{account.country}</p>
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <Badge
+                  label={account.status === 'active' ? 'Ativa' : 'Inativa'}
+                  tone={account.status === 'active' ? 'success' : 'neutral'}
+                />
+                {account.is_preferred && <Badge label="Preferencial" tone="info" />}
+              </div>
+            </div>
+            <p className="mt-3 text-sm text-slate-700">{account.account_holder}</p>
+            <p className="mt-1 break-all font-mono text-xs text-slate-600">{account.account_number}</p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">{account.instructions}</p>
+            <div className="mt-4 flex gap-2">
+              <Button size="sm" variant="secondary" onClick={() => startEdit(account)}>
+                Editar
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => toggle(account)}>
+                {account.status === 'active' ? 'Desativar' : 'Ativar'}
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <p className="mt-4 text-xs text-slate-500">
+        Desativar não apaga o histórico de pagamentos. Os dados são visíveis apenas no fluxo de adesão e para
+        administradores autorizados.
+      </p>
+
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={editingId ? 'Editar conta' : 'Nova conta bancária'}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="bank-form" loading={saving}>
+              Guardar
+            </Button>
+          </>
+        }
+      >
+        <form id="bank-form" className="space-y-4" onSubmit={onSubmit}>
+          {error && <p className="text-sm font-medium text-rose-700">{error}</p>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="País" htmlFor="bank-country">
+              <Select
+                id="bank-country"
+                value={form.country}
+                onChange={(event) => setForm({ ...form, country: event.target.value })}
+              >
+                {COUNTRIES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Moeda" htmlFor="bank-currency">
+              <Select
+                id="bank-currency"
+                value={form.currency}
+                onChange={(event) => setForm({ ...form, currency: event.target.value })}
+              >
+                {CURRENCIES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <Field label="Banco" htmlFor="bank-name">
+            <TextInput
+              id="bank-name"
+              value={form.bank_name}
+              onChange={(event) => setForm({ ...form, bank_name: event.target.value })}
+              placeholder="Ex.: BAI"
+            />
+          </Field>
+          <Field label="Titular" htmlFor="bank-holder">
+            <TextInput
+              id="bank-holder"
+              value={form.account_holder}
+              onChange={(event) => setForm({ ...form, account_holder: event.target.value })}
+            />
+          </Field>
+          <Field label="IBAN / número de conta" htmlFor="bank-number">
+            <TextInput
+              id="bank-number"
+              value={form.account_number}
+              onChange={(event) => setForm({ ...form, account_number: event.target.value })}
+              placeholder="0040 0000 0000 0000 0000 0"
+            />
+          </Field>
+          <Field label="Instruções para a loja" htmlFor="bank-instructions">
+            <TextArea
+              id="bank-instructions"
+              value={form.instructions}
+              onChange={(event) => setForm({ ...form, instructions: event.target.value })}
+            />
+          </Field>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={form.is_preferred}
+              onChange={(event) => setForm({ ...form, is_preferred: event.target.checked })}
+              className="h-4 w-4 rounded border-slate-300"
+            />
+            Conta preferencial para {form.country} / {form.currency}
+          </label>
+        </form>
+      </Modal>
+    </Shell>
+  );
+}

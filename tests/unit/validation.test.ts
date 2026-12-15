@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  isEmbeddable,
+  parseVideoUrl,
+  validateAdInput,
+  validateJoinProof,
+  validateProofFile,
+  validateStoreInput,
+} from '../../src/lib/validation.ts';
+
+test('reconhece links do YouTube', () => {
+  const watch = parseVideoUrl('https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+  assert.equal(watch?.provider, 'youtube');
+  assert.equal(watch?.id, 'aqz-KE-bpKQ');
+  assert.equal(watch?.embedUrl, 'https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ');
+
+  assert.equal(parseVideoUrl('https://youtu.be/aqz-KE-bpKQ')?.id, 'aqz-KE-bpKQ');
+  assert.equal(parseVideoUrl('https://www.youtube.com/shorts/aqz-KE-bpKQ')?.id, 'aqz-KE-bpKQ');
+  assert.equal(parseVideoUrl('https://m.youtube.com/watch?v=aqz-KE-bpKQ')?.provider, 'youtube');
+});
+
+test('reconhece Vimeo e ficheiros diretos', () => {
+  const vimeo = parseVideoUrl('https://vimeo.com/76979871');
+  assert.equal(vimeo?.provider, 'vimeo');
+  assert.equal(vimeo?.embedUrl, 'https://player.vimeo.com/video/76979871');
+
+  const file = parseVideoUrl('https://cdn.exemplo.ao/video/campanha.mp4');
+  assert.equal(file?.provider, 'file');
+});
+
+test('rejeita links não suportados ou perigosos', () => {
+  assert.equal(parseVideoUrl('https://exemplo.com/pagina'), null);
+  assert.equal(parseVideoUrl('javascript:alert(1)'), null);
+  assert.equal(parseVideoUrl('ftp://exemplo.com/video.mp4'), null);
+  assert.equal(parseVideoUrl(''), null);
+  assert.equal(isEmbeddable('https://exemplo.com/video'), false);
+  assert.equal(isEmbeddable('https://youtu.be/aqz-KE-bpKQ'), true);
+});
+
+test('valida o pedido de loja', () => {
+  assert.deepEqual(validateStoreInput({ name: 'Loja X', description: 'Descrição suficientemente longa para passar.', country: 'Angola' }), {});
+  const errors = validateStoreInput({ name: 'ab', description: 'curta', country: '' });
+  assert.ok(errors.name);
+  assert.ok(errors.description);
+  assert.ok(errors.country);
+});
+
+test('valida o comprovativo de adesão', () => {
+  assert.deepEqual(
+    validateJoinProof({ reference: 'TRX-99213', paid_on: '2026-01-01', proof_name: 'comprovativo.pdf' }),
+    {},
+  );
+  const errors = validateJoinProof({ reference: 'x', paid_on: '', proof_name: '' });
+  assert.ok(errors.reference);
+  assert.ok(errors.paid_on);
+  assert.ok(errors.proof_name);
+
+  const future = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  assert.ok(validateJoinProof({ reference: 'TRX-1', paid_on: future, proof_name: 'a.pdf' }).paid_on);
+});
+
+test('valida o anúncio e o link de vídeo', () => {
+  const valid = {
+    title: 'Campanha de lançamento',
+    description: 'Descrição com detalhe suficiente para a oferta.',
+    video_url: 'https://youtu.be/aqz-KE-bpKQ',
+    category: 'Comércio',
+    price: 45000,
+    currency: 'AOA',
+  };
+  assert.deepEqual(validateAdInput(valid), {});
+  assert.ok(validateAdInput({ ...valid, video_url: 'https://exemplo.com/x' }).video_url);
+  assert.ok(validateAdInput({ ...valid, title: 'ab' }).title);
+  assert.ok(validateAdInput({ ...valid, price: -1 }).price);
+});
+
+test('valida o ficheiro de comprovativo', () => {
+  assert.equal(validateProofFile({ name: 'a.pdf', size: 1000, type: 'application/pdf' }), null);
+  assert.ok(validateProofFile({ name: 'a.exe', size: 1000, type: 'application/octet-stream' }));
+  assert.ok(validateProofFile({ name: 'a.pdf', size: 6 * 1024 * 1024, type: 'application/pdf' }));
+  assert.ok(validateProofFile({ name: 'a.pdf', size: 1000, type: 'text/html' }));
+});

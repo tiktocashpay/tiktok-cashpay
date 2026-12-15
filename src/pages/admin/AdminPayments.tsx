@@ -1,0 +1,180 @@
+import { useEffect, useState } from 'react';
+import { FileText } from 'lucide-react';
+import type { JoinPayment as Payment } from '../../types';
+import { api } from '../../lib/api';
+import { JOIN_STATUS, formatDate, formatDateTime, formatUsd } from '../../lib/format';
+import { useToast } from '../../lib/toast';
+import { Shell } from '../../components/Shell';
+import { Alert, Badge, Button, Card, Field, Modal, Spinner, TextArea } from '../../components/ui';
+
+export function AdminPayments() {
+  const { push } = useToast();
+  const [payments, setPayments] = useState<Payment[] | null>(null);
+  const [selected, setSelected] = useState<Payment | null>(null);
+  const [decision, setDecision] = useState<'confirmed' | 'rejected'>('confirmed');
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function reload() {
+    setPayments(await api.adminJoinPayments());
+  }
+
+  useEffect(() => {
+    reload().catch(() => setPayments([]));
+  }, []);
+
+  function open(payment: Payment, next: 'confirmed' | 'rejected') {
+    setSelected(payment);
+    setDecision(next);
+    setReason('');
+    setError('');
+  }
+
+  async function confirm() {
+    if (!selected) return;
+    setError('');
+    setSaving(true);
+    try {
+      await api.reviewJoinPayment(selected.id, decision, reason);
+      push(decision === 'confirmed' ? 'Pagamento confirmado e loja ativada.' : 'Pedido rejeitado.', 'success');
+      setSelected(null);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Operação não concluída.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (payments === null) {
+    return (
+      <Shell>
+        <Spinner />
+      </Shell>
+    );
+  }
+
+  const pending = payments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status));
+
+  return (
+    <Shell>
+      <h1 className="text-2xl font-bold text-navy-900">Adesões</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Verificação de pagamentos. Confirme apenas com evidência verificável — o comprovativo enviado não equivale a
+        pagamento confirmado.
+      </p>
+
+      {pending.length > 0 && (
+        <div className="mt-4">
+          <Alert tone="warning">{pending.length} pedido(s) à espera de verificação.</Alert>
+        </div>
+      )}
+
+      <Card className="mt-6 overflow-hidden">
+        <div className="table-wrap">
+          <table className="w-full min-w-[780px]">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="th">Loja</th>
+                <th className="th">Montante</th>
+                <th className="th">Referência</th>
+                <th className="th">Comprovativo</th>
+                <th className="th">Estado</th>
+                <th className="th">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.map((payment) => (
+                <tr key={payment.id}>
+                  <td className="td font-medium">{payment.store_name}</td>
+                  <td className="td font-semibold">{formatUsd(payment.amount_usd)}</td>
+                  <td className="td whitespace-nowrap">
+                    <p>{payment.reference || '—'}</p>
+                    <p className="text-xs text-slate-500">{formatDate(payment.paid_on)}</p>
+                  </td>
+                  <td className="td">
+                    {payment.proof_path ? (
+                      <span className="flex max-w-[160px] items-center gap-1 text-xs text-slate-600">
+                        <FileText className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{payment.proof_path.split('/').pop()}</span>
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td className="td">
+                    <Badge label={JOIN_STATUS[payment.status].label} tone={JOIN_STATUS[payment.status].tone} />
+                  </td>
+                  <td className="td">
+                    {['proof_submitted', 'under_review'].includes(payment.status) ? (
+                      <div className="flex flex-col gap-1">
+                        <Button size="sm" onClick={() => open(payment, 'confirmed')}>
+                          Confirmar
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => open(payment, 'rejected')}>
+                          Rejeitar
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-400">
+                        {payment.reviewed_by ? `${payment.reviewed_by} · ${formatDate(payment.reviewed_at)}` : '—'}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Modal
+        open={selected !== null}
+        onClose={() => setSelected(null)}
+        title={decision === 'confirmed' ? 'Confirmar adesão' : 'Rejeitar adesão'}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setSelected(null)}>
+              Cancelar
+            </Button>
+            <Button onClick={confirm} loading={saving} variant={decision === 'rejected' ? 'danger' : 'primary'}>
+              {decision === 'confirmed' ? 'Confirmar e ativar loja' : 'Rejeitar pedido'}
+            </Button>
+          </>
+        }
+      >
+        {selected && (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-lg bg-slate-50 p-3">
+              <p className="font-semibold text-navy-900">{selected.store_name}</p>
+              <p className="mt-1 text-xs text-slate-600">
+                {formatUsd(selected.amount_usd)} · Ref. {selected.reference || '—'} ·{' '}
+                {formatDate(selected.paid_on)} · Submetido {formatDateTime(selected.created_at)}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Comprovativo: {selected.proof_path ? selected.proof_path.split('/').pop() : 'não enviado'}
+              </p>
+            </div>
+            {error && <p className="font-medium text-rose-700">{error}</p>}
+            <Field label="Motivo da decisão (obrigatório)" htmlFor="review-reason">
+              <TextArea
+                id="review-reason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder={
+                  decision === 'confirmed'
+                    ? 'Ex.: montante e referência confirmados no extrato da conta PUBLYX.'
+                    : 'Ex.: comprovativo ilegível ou montante divergente.'
+                }
+              />
+            </Field>
+            <p className="text-xs text-slate-500">
+              A decisão fica registada na auditoria com o seu utilizador, data e motivo.
+            </p>
+          </div>
+        )}
+      </Modal>
+    </Shell>
+  );
+}

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Executa o esquema PUBLYX num Postgres local (Docker) e corre o teste de fumo.
+# Uso: bash supabase/tests/run.sh
+# Em ambientes onde o Docker exige sudo: DOCKER="sudo docker" bash supabase/tests/run.sh
+set -euo pipefail
+
+DOCKER=${DOCKER:-docker}
+CONTAINER=${CONTAINER:-publyx-sql-test}
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+
+cleanup() {
+  $DOCKER rm -f "$CONTAINER" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+$DOCKER run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=postgres postgres:16-alpine >/dev/null
+
+for _ in $(seq 1 30); do
+  if $DOCKER exec "$CONTAINER" pg_isready -U postgres >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+
+$DOCKER cp "$ROOT/supabase/tests/000_bootstrap.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/migrations/." "$CONTAINER":/tmp/migrations/
+$DOCKER cp "$ROOT/supabase/tests/999_smoke.sql" "$CONTAINER":/tmp/
+
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
+
+for file in 001_schema.sql 002_rls.sql 003_store_functions.sql 004_admin_functions.sql 005_seed.sql; do
+  echo "→ $file"
+  $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f "/tmp/migrations/$file"
+done
+
+echo "→ teste de fumo"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/999_smoke.sql

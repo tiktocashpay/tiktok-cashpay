@@ -1,0 +1,158 @@
+# Project Memory — ADXmoney v3
+
+React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/RLS, Storage, Edge Functions). Source is the audited v1.1.0 package (2026-12-12). Project ref: `iywspmutcvgppvtybbhm`.
+
+## Commands
+- `npm run typecheck` — tsc, expect exit 0.
+- `npm run test:unit` — `node --test tests/*.test.ts`, 51 pass (incl. social-link normalization and task navigation).
+- `npm run test:component` — Vitest, 8 files / 21 tests.
+- `npm run test:sql` — PGlite; `teste-automacao` 201/201 (includes 4-user exchange flow, campaign owner and affiliate referral checks), `teste-instalacao` 65/65 `99_VERIFY`; migrations 01→51 idempotent. No live Supabase needed.
+- `npx --yes deno check supabase/functions/_shared/*.ts supabase/functions/*/index.ts` — no local Deno; use npx. Expect exit 0.
+- `npm run lint` — 0 errors, warnings only (`no-explicit-any` etc.).
+- `npm run build` — Vite build. **Succeeds without env but the bundle throws at runtime** (`client.ts` checks `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY`).
+- `npm run build:apkforge` — needs the same env; outputs `dist-apk/` + `ADXmoney-apkforge.zip`.
+- No Android SDK/export templates here: cannot compile APK or validate Kotlin by compiler.
+
+## Architecture facts
+- `src/App.tsx`: BrowserRouter web / HashRouter `IS_APK_BUILD`; lazy routes for UserApp, AdminDashboard, PublicProfile, Empresas.
+- `src/pages/UserApp.tsx`: user shell, tabs, profile settings dialog, store modal; `getInviteCode()` = custom → `referral_code` → `ADX`+UUID8; renders `AffiliateStoreSection` in the affiliate tab.
+- `src/components/store/StorePage.tsx`: marketplace hub/detail/create/my-listings/my-deals/deal/affiliate. Root is `fixed inset-0 z-40` with own scroll; category loads use `loadSeq` to ignore stale responses; service detail uses Prestador/Contratar/Pedir orçamento.
+- `src/lib/marketplace.ts`: typed RPC wrapper; `setMyLocation(lat|null, lng|null, province?, municipality?, source)`.
+- Migration `43_LOCALIZACAO_BUSCA_AFILIADO_MARKETPLACE_V3.sql`: profile location columns, `set_my_location`, distance search, 12% affiliate commission (PENDING until seller settlement approved).
+- Migration `46_REFERRAL_CODE_BACKFILL_V3.sql`: backfills `profiles.referral_code`; `handle_new_user` inserts it on signup. Wired into all three install/test scripts.
+- `src/lib/locations.ts`: shared 18-province list + `formatDistanceKm`.
+- Admin subscription switch (ON) is documented in `docs/MANUAL_ADMIN.md` as a **full-screen gate**: non-subscribers only see plan/refresh/sign-out.
+- Live `app_settings` key is `subscriptions_enabled` (not `subscriptions_required`); it was `false` (free access) on 2026-12-12.
+- Production live DB: migrations **01–51 applied** (51 applied 2026-12-15); `99_VERIFY` 65/65 in production. All profiles have referral codes and affiliate profiles. Test listings/QA accounts removed.
+
+## Live project (verified 2026-12-12)
+- DB already installed; `99_VERIFY` 59/59. Do **not** run `01_CLEAN_INSTALL` on production.
+- 19 Edge Functions ACTIVE (incl. `delete-account` deployed 2026-12-14); 15 cron jobs. Admin profile active, role=admin, first_login=false.
+- `.env` exists locally (gitignored) with the real URL + publishable key. Never commit or package it.
+- The Supabase `sbp_` personal access token is the designated credential for Management API migrations/DB edits only. Never put it in the frontend, `.env` for Vite, or delivery packages.
+- Preview: `npm run preview -- --host 0.0.0.0 --port 12000` (work URL port 12000).
+- Delivery packages in `entrega/`: source, static Vercel build, htmltoapp, native Android, supabase, audit, SHA256SUMS. None contains the Supabase access token.
+- Vercel publication still pending (no Vercel token). Push/AI/PayYetu still blocked by missing server secrets.
+
+## Hard-won facts / fixes
+- Two frontend components existed but were never wired: `src/components/user/SubscriptionGate.tsx` and `src/hooks/useBackHandler.ts`. Wired both (gate in UserApp; hardware-back in StorePage).
+- Web `Permissions-Policy` had `geolocation=()` in `vercel.json` + `public/_headers`, blocking the Store GPS. Changed to `geolocation=(self)`.
+- Android shell had only `INTERNET`; added coarse/fine location and a `WebChromeClient.onGeolocationPermissionsShowPrompt` runtime-permission flow in `MainActivity.kt`.
+- Profile settings now edits province/municipality and can mark GPS, calling `set_my_location`; profile save still succeeds if the RPC fails.
+- Native `window.confirm`/`window.prompt` in new financial/store screens replaced with `useDialog()` (required reason, audited).
+- `StorePage` affiliate copy said "Sem comissão nesta fase"; corrected to 12% pending admin settlement.
+- CSP `script-src 'self'` means no inline scripts; `index.html` uses `public/splash.js`. `tests/securityHeaders.test.ts` enforces this.
+- `teste-automacao` cleanup must reject extra pending deposits through `admin_process_wallet_deposit`, not delete them: the financial-history trigger blocks deletes. It also avoids creating more than the 5-pending limit by rejecting before the next create.
+- `security-check` helper params typed as `ReturnType<typeof createClient>` failed `deno check` (`SupabaseClient<any,"public",any>` mismatch). Use `type DbClient = SupabaseClient<any, "public", any>` for helpers.
+
+## Frontend UX fixes (2026-12-12, final phase)
+- `src/lib/geolocation.ts` (new): network/low-accuracy attempt first, then high-accuracy GPS; typed `GeoError` codes (`unsupported`, `insecure`, `denied`, `unavailable`); never prompts without secure context. Wired in `StorePage` and `UserApp`.
+- `tests/geolocation.test.ts` (new): 7 cases (unsupported, insecure, denied, network→GPS fallback, unavailable, no repeat after denial).
+- `src/components/user/BusinessMascot.tsx` (new): vector human portrait (face volume, suit, tie, earpiece, shield pin, blink) used by the guide.
+- `src/components/user/AffiliateStoreSection.tsx` (new): lists up to 6 non-owned active listings; create/copy/share affiliate links; empty state.
+- `src/components/user/FirstLoginAgent.tsx`: redesigned 3-step guide ("Bem-vindo", "Mapa", "Começar"), 9-area map, trust checklist, security callout, mobile header.
+- Dark mode: `src/globals.css` + `src/styles/google-theme.css` text ramps for slate/gray and fixed hex colors; `--primary-foreground` dark in dark theme so primary buttons keep contrast.
+- `public/sw.js`: cache bumped to `adx-v3-offline-2026-12-12-gps`; otherwise an old PWA cache can keep serving the previous build after deploy. Rebuild `dist`/`dist-apk` and resync `native-android/app/src/main/assets/www` after any asset change.
+
+## Account deletion & exchange diagnosis (2026-12-14)
+- `supabase/functions/delete-account/index.ts` (new, verify_jwt): caller deletes own account after password re-auth; requires body `{confirm:"ELIMINAR"}`; blocks admins and any wallet balance / financial-history row (`FINANCIAL_TABLES`), then removes storage folders and calls `auth.admin.deleteUser`. `activity_logs` row is written with `user_id=null` so the audit survives.
+- Frontend `src/components/user/DeleteAccountDialog.tsx` wired in `UserApp` menu (scroll menu to bottom); tests in `tests/component/DeleteAccountDialog.test.tsx`.
+- Production test: new zero-balance user deleted 200, profile gone; user with a `wallet_transactions` row got 409 `FINANCIAL_HISTORY`. Financial-history trigger also blocks manual deletion of wallet transactions; clean QA rows with `set local session_replication_role = replica` in a transaction.
+- Exchange diagnosis: production had 4 profiles, all `visitor`, only 2 with a social link, both `tiktok='https://jean.com'` (invalid domain). `_sync_exchange_tasks` ignores invalid links, so 0 active EXCHANGE tasks / 0 queue rows. Valid links are required (`@handle` or tiktok/instagram/youtube URL); UI already shows "Corrija o link do seu perfil".
+- End-to-end UI verified with 3 QA users: Ana (`@qa_ui_ana`) saw Bruno's link; Bruno saw Ana's; scroll-to-top and simplified Leads rendered; Carla deleted her account from the dialog and was redirected to login. QA users/tasks cleaned afterward.
+- `scripts/teste-automacao.mjs` exchange block now creates 4 users (incl. `MULTI`), asserts each receives the other 3 links (never own), submits one proof per user, and verifies `SUBMITTED` status.
+
+## Public domains (2026-12-13)
+- `supabase/sql/45_DOMINIOS_PUBLICOS_V3.sql`: `public.app_domains` (normalized domain, unique primary), admin RPCs `admin_add_app_domain` / `admin_remove_app_domain` / `admin_set_primary_app_domain`, public RPC `public_app_domains()`; RLS read-only for anon/authenticated.
+- Admin → Definições → aba **Domínios** (`AdminDomainsPanel`) adds/removes/selects primary at runtime. Primary feeds invite/share links; `VITE_PUBLIC_URL` is fallback only.
+- `usePublicAppUrl` reads the primary at mount and refreshes on window focus/visibility; once a build contains it, changing the domain needs no rebuild. Old APKs still use the compiled fallback until updated.
+- Unit tests `tests/appDomains.test.ts` (5); SQL test `scripts/teste-instalacao.mjs` covers normalize, primary, repeated add, removal, anon read. Counts: unit 40, SQL 60/60.
+- Production `iywspmutcvgppvtybbhm`: migration 45 applied 2026-12-13, `99_VERIFY` 60/60. Domain list empty; add the real domain in the panel.
+- Supabase default privileges grant new tables/functions to `anon`/`authenticated`; `REVOKE ... FROM PUBLIC` is not enough. Migration 45 explicitly revokes `anon`/`authenticated` before granting only public SELECT/EXECUTE.
+
+## Delivery packaging
+- `entrega/` and `downloads/` hold six packages: fonte, vercel, htmltoapp, nativo, supabase, apkforge. Rebuild with a Python `zipfile` script; `unzip` is unavailable.
+- `Correção.zip` = the six packages + `LEIA-ME.txt` + GO/NO-GO audit + AI audit + `SHA256SUMS.txt` (≈11 MB after 2026-12-14 leads update). Root `SHA256_CORRECAO.txt` records its hash.
+- Source package includes `.github`, native assets, Supabase, docs, tests and tools; excludes `dist`, `dist-apk`, `downloads`, `entrega`, `node_modules`, `.git`, `.openhands`, `.env*` (except `.env.example`) and `*.zip`.
+- `ADXmoney-apkforge.zip` = ready apkForge/HTMLtoApp bundle (`index.html` at root, relative paths, ≈1.6 MB).
+- Never include `.env`, `.git`, `node_modules`, `entrega/`, `downloads/`, or any `*.zip` inside the source package.
+
+## AI provider
+- Edge Functions use `supabase/functions/_shared/ai.ts`: OpenRouter (`AI_BASE_URL`, `AI_API_KEY`, `AI_API_KEY_FALLBACK`, `AI_MODEL=openai/gpt-4o-mini`), with `GROQ_API_KEY` as legacy fallback.
+- Supabase project ref `iywspmutcvgppvtybbhm`; AI secrets applied 2026-12-13 and six AI functions redeployed.
+- No keys are stored in memory or packages. `supabase/.env.ai` is local-only and was removed after applying; `scripts/set-ai-secrets.sh` reads it when recreated from `.env.ai.example`.
+
+## AI audit (2026-12-12, hardened 2026-12-13)
+- Report: `docs/AUDITORIA_IA_2026-12-12.md`; applied corrections in §11.
+- Resolved: `deposit_auto_approve` now defaults to false (`14`, `19`, `44_AI_RISK_HARDENING.sql`); auto-approval requires completed OCR, readable doc, confidence >=0.85 and exact allowed recipient. `proof-intel` applies the same policy and hides `duplicate_of` from normal users.
+- Resolved: `security_ai` added to plan catalog (off by default); `content_tools` entitlement/UI mapping checked; `ai_quota_for` feature keys fixed.
+- Resolved: `security-check`/`proof-intel` use `_shared/ai.ts` (OpenRouter/Groq, key fallback, timeout, response_format); `admin-solvra` has `ai_rate_limit_check` (10/h, 30/day) and response normalization.
+- Resolved: `purge_ai_retention()` in `revenue-cron` (OCR >90d, analyses >365d).
+- Tests: `tests/proofPolicy.test.ts` (5) covers proof policy; `scripts/teste-automacao.mjs` asserts low-confidence/wrong-recipient deposits stay PENDING. Remaining open: prompt-injection suite, per-model fallback/cost dashboards, DPIA/legal review, key rotation.
+
+## Environment quirk
+- Work host mapping: `work-1-...` proxies port **12000** (Vite app preview); `work-2-...` proxies port **12001** (Python download server serving `downloads/`). Download links must use **work-2**; work-1 returns 502 for files.
+- `.env` exists locally (gitignored) with the real URL + publishable key. Never commit or package it.
+- `unzip` is unavailable; use Python `zipfile` (use `shutil.move`, not `Path.replace`, for `/tmp` → workspace).
+- Terminal heredocs mangle literal TAB indentation. Use the `file_editor` tool for source edits.
+
+## UI profissional v3 (2026-12-14)
+- `48_UI_PROFISSIONAL_V3.sql` adds store club (`store_profiles`, `store_benefits`, `store_customer_memberships`) + RPCs, campaign DIRECT admin-only trigger, scheduled operation mode (`admin_schedule/cancel/apply`) and a PostgREST `reload schema` notify. Automation has 185 checks; `99_VERIFY` has 64.
+- Frontend: `LeadsHub` (client/merchant tabs), `StoreCustomerSection`, `MerchantStoreSection` (also Store → Minha loja), `AdminAdvancedSettings` (Definições → Avançado, password-confirmed mode/schedule). In DIRECT, `UserCampaignsSection` blocks new campaigns with the referral message.
+- `StorePage` create-listing form auto-GPS and only asks a location reference; physical listings require coords. `scripts/teste-automacao.mjs` now includes migration 43 (was missing).
+- Delivery ZIPs regenerated: root `Correção.zip`, `entrega/*.zip`, `downloads/Correção.zip`; production migrations 48 and 49 not applied (no DDL credentials in env).
+
+## Leads comerciais v3 (2026-12-14)
+- `49_LEADS_COMERCIAIS_V3.sql`: `lead_contact_unlocks`; RPCs `lead_contact_config`, `business_lead_directory(text,text,integer)`, `business_store_customers()`, `business_lead_unlock(uuid)`. DIRECT = free contacts; GATEWAY = paid unlock from wallet at `economy_settings.lead_contact_price_kz` (default 500 Kz). Store membership does not imply marketing consent; no consent -> phone/email null.
+- `business_lead_unlock` inserts the unlock before debiting; insufficient balance raises and rolls back. Repeated unlock returns `already:true` without charging.
+- Frontend: `src/lib/leads.ts`, `src/lib/rpcError.ts` (maps PGRST202 / schema cache to migration guidance), `BusinessLeadsSection.tsx` with "Leads autorizados"/"Clientes da loja" tabs. `LeadsHub` refreshes business leads after `MerchantStoreSection` saves via `onStoreChanged` -> `refreshKey`.
+- Tasks→Leads transition bug (2026-12-14): old `UserApp` URL→state effect watched `tasksSubTab` and could re-apply the stale `sub=community` while `setSearchParams` was still committing, causing a flicker/double transition. Fixed with one guarded URL→state effect keyed by `tab|sub` (`lastUrlStateRef`) plus per-subtab scroll (`tasksSubScroll`).
+- `storeClub.ts` uses `friendlyRpcError` with migration-48 message; `leads.ts` uses migration-49 message. `StoreCustomerSection`/`MerchantStoreSection` show friendly load errors.
+- Legal/admin copy updated: `src/lib/legal.ts` §12, `docs/MANUAL_ADMIN.md` item 6, `LeadOptInSection`.
+- Migration 49 ends with `pg_notify('pgrst','reload schema')`; migration 48 now does too. If `store_list` is still missing in production, run `NOTIFY pgrst, 'reload schema';`.
+- Test counts after this work: typecheck 0, lint 0 errors/221 warnings, unit 51/51, component 18/18, automation 187/187, `99_VERIFY` 65/65, build + apkforge OK.
+- Delivery packages rebuilt with migrations 48/49/50 applied and the Tasks→Leads transition fix; `Correção.zip` SHA256 `a3e87fbeeeb817c668cb2a7688ad2a17c6db1ca9b684f92bc73c3314091198b4` (rebuild 2026-12-14 after migration 50; changes on every repackage).
+
+## Production apply (2026-12-14)
+- Used Supabase Management API `POST https://api.supabase.com/v1/projects/iywspmutcvgppvtybbhm/database/query` with a user-supplied `sbp_` token. Applied 48 then 49 inside `BEGIN/COMMIT`, ran `NOTIFY pgrst, 'reload schema'`, then `99_VERIFY` -> **65/65**.
+- Production RPCs now exist and are granted to `authenticated`: `store_list(text,double,double,double)`, `store_register(text,text,text,text,text,double,double,text,text)`, `lead_contact_config()`, `business_lead_directory`, `business_store_customers`, `business_lead_unlock`. Anon calls return 401 (expected).
+- Token was provided in chat; recommend rotation. Never store it in files, memory, or packages.
+- Clean packaging excludes `.temp`, `node_modules`, `dist`, `dist-apk`, `downloads`, `entrega`, `.git`, `.openhands`, `.env*` (except examples), `*.zip`, `*.log`, `*.db`, `*.pyc`, `SHA256*`, `build-log.txt`.
+
+## Troca de seguidores v3 (2026-12-14)
+- `50_TROCA_SEGUIDORES_V3.sql` replaces `fetch_or_assign_community_tasks()` and adds INSERT/UPDATE sync triggers + `trg_validate_profile_social_links`. It only returns EXCHANGE tasks when the caller has an active own EXCHANGE task (`v_has_link`); otherwise the UI shows "Adicione o seu link para receber tarefas".
+- Social links accept `@handle` or canonical TikTok/Instagram/YouTube URLs; invalid links raise friendly exceptions. `_sync_exchange_tasks` runs on INSERT too, so profiles created with links already get a task.
+- QA found that already-assigned exchange tasks remained visible after removing the own link; fixed by filtering in the RPC final SELECT (`AND (ct.source <> 'EXCHANGE' OR v_has_link)`). Reapplied migration 50 to production.
+- Production QA: invalid link rejected (400), valid task received, affiliate link copied. Temporary QA users/tasks removed; prod exchange_tasks=0, queue_rows=0, profiles=4.
+- `scripts/teste-automacao.mjs` now has two exchange checks (link present -> receives; link removed -> no exchange task). Totals: automation 187/187, 99_VERIFY 65/65, unit 51/51, component 18/18.
+- Delivery: `Correção.zip` SHA256 `a3e87fbeeeb817c668cb2a7688ad2a17c6db1ca9b684f92bc73c3314091198b4`; downloads landing page rebuilt at `downloads/index.html` (the old one was accidentally overwritten during packaging and recreated).
+
+## Campanhas e afiliados v3 (2026-12-15)
+- `51_CORRECOES_CAMPANHAS_AFILIADOS_V3.sql`: `_ensure_affiliate_profile`, `_complete_referral` increments `total_referrals`, `_pay_affiliate_commission` increments `total_earned`, `_fund_platform_campaign` resolves `_campaign_owner`, and `trg_sync_campaign_owner_from_request` fixes `campaign_funding.owner_id`/pending confirmations after the request is linked. Backfills existing rows.
+- Root cause of owner bug: autofund runs on `campaigns` INSERT before `admin_launch_campaign_from_request` updates `campaign_requests.campaign_id`, so `_campaign_owner` is still null and funding falls back to the admin. The AFTER trigger repairs it.
+- `UserCampaignsSection`: loads `campaign_participant_confirmations`; participant sees "Confirmada e paga ✓"/"a aguardar confirmação"/"não confirmada" and no duplicate "Concluí"; owner sees funded/closed status.
+- Production QA: campaign owner/funding now member-owned; participant confirmation CONFIRMED and 47.50 Kz paid; affiliate profile shows 1 member. QA users/campaign deleted, platform budget reset to 0/0.
+- Delivery `Correção.zip` source is older than this workspace (project has newer DeleteAccountDialog/currency persistence); do not overwrite project files from it.
+
+## Vercel / GitHub (2026-12-15)
+- Vercel project `adxmoney-v3` (team `adexpress-projects`) deployed at `https://adxmoney-v3.vercel.app`; app/PWA, not a marketing site. Build uses `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PUBLIC_URL=https://adxmoney-v3.vercel.app`.
+- Local branch `v3` has two commits with the full app; `.env`, `.vercel/`, `.openhands/`, `entrega/` and ZIPs are ignored.
+- GitHub token in this environment is read-only (`403 Resource not accessible by integration` for repo creation and git push). Vercel project is linked to existing `Djim-dog/adxmoney-app`, but auto-deploy is disabled to avoid deploying that repo's old `main`. To finish: create/push a repo with a write-capable token, then relink and enable deployments.
+
+## GitHub/Vercel final (2026-12-15)
+- Clean GitHub repo: `Djim-dog/Adxmoney` (private), branch `main`, commit `109d9a8`. Vercel project `adxmoney-v3` is linked to it, production branch `main`, auto-deploy enabled. Git deployment `dpl_6k4Y8MEmT8BVpfW9GBn2ADXmdMs1` is READY and serves https://adxmoney-v3.vercel.app.
+- Old repos `Djim-dog/ADXmoney.app` and temporary `Djim-dog/adxmoney-v3` could not be deleted: token lacks `delete_repo` scope (403 "Must have admin rights to Repository"). Add `delete_repo` or delete via GitHub settings.
+- Local branch renamed `main`, tracks `origin/main`; remote is clean URL `https://github.com/Djim-dog/Adxmoney.git`.
+
+## Negociação / Loja (verificado 2026-12-15)
+- Fluxo real testado no Supabase de produção com dois usuários temporários: anúncio digital → proposta → aceite → acordo → mensagens → comprovativo no Storage → confirmação do vendedor → confirmação de entrega → `completed` e anúncio `sold`. 19/19 verificações OK.
+- Casos negativos OK: comprar o próprio anúncio, proposta abaixo do mínimo, proposta duplicada pendente, comprador responder à própria proposta.
+- Dados de teste (usuários, anúncio, oferta, acordo, mensagens, comprovativo) foram apagados; contagens de marketplace voltaram a 0.
+- Bundle publicado contém a UI de negociação (`Meus acordos`); `npm run typecheck`, 51 unit, 21 component e build passam.
+
+## Firebase Android (2026-12-15)
+- `google-services.json` do projeto `adxmoney-9219e`, package `com.htmlapp.adxmoney.pe3v`; copiado para `native-android/app/`. O `applicationId` padrão foi alinhado com esse package (`namespace` continua `com.adxmoney.app`; override `-PadxApplicationId=...`).
+- Adicionados plugin `com.google.gms.google-services` 4.4.2, `firebase-messaging` (BOM 33.7.0), `POST_NOTIFICATIONS`, `AdxFirebaseMessagingService` e o bridge `window.AdxNativePush` no `MainActivity`.
+- `public/native-push-bridge.js` (script externo, compatível com CSP `script-src 'self'`) transforma o bridge em `window.FreeApp.push`; `index.html` e assets nativos referenciam-no. `src/lib/push.ts` tenta ler o token 6×700 ms.
+- Servidor ainda **não** configurado: `push_enabled=false`, sem `FIREBASE_SERVICE_ACCOUNT_JSON`; `push-send` ACTIVE com `verify_jwt=false`; `device_tokens=0`. `upsert_device_token` + `disable_device_token` testados com utilizador temporário (limpo).
+- `npm run typecheck`, 51 unit, 21 component, build e `build:apkforge` passam. Sem Java/Android SDK aqui, o Kotlin não foi compilado.

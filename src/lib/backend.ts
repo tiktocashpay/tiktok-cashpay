@@ -1,0 +1,148 @@
+import type {
+  Ad,
+  AdMetrics,
+  AdReview,
+  AdminOverview,
+  AuditLog,
+  DistributionEvent,
+  DistributionEventRow,
+  DistributionRules,
+  JoinPayment,
+  PlatformBankAccount,
+  PayoutAccount,
+  Sale,
+  SessionUser,
+  Store,
+  StoreDashboard,
+  StoreMetrics,
+} from '../types';
+
+export interface StoreFilters {
+  query?: string;
+  category?: string;
+  country?: string;
+  store?: string;
+}
+
+export interface AdFilters extends StoreFilters {
+  storeId?: string;
+  onlyActive?: boolean;
+}
+
+export interface NewStoreInput {
+  name: string;
+  description: string;
+  country: string;
+}
+
+export interface JoinProofPayload {
+  reference: string;
+  paid_on: string;
+  proof_name: string;
+  proof_file?: File | null;
+  bank_account_id: string | null;
+}
+
+export interface AdPayload {
+  title: string;
+  description: string;
+  video_url: string;
+  category: string;
+  price: number;
+  currency: string;
+}
+
+export interface PayoutPayload {
+  bank_name: string;
+  account_holder: string;
+  country: string;
+  currency: string;
+  account_number: string;
+}
+
+export interface SalePayload {
+  ad_id: string | null;
+  buyer_name: string;
+  buyer_contact: string;
+  amount: number;
+  currency: string;
+  note: string;
+}
+
+export interface BankAccountPayload {
+  id?: string;
+  country: string;
+  bank_name: string;
+  account_holder: string;
+  currency: string;
+  account_number: string;
+  instructions: string;
+  is_preferred: boolean;
+}
+
+export interface PublyxApi {
+  readonly mode: 'demo' | 'supabase';
+  signIn(email: string, password: string): Promise<SessionUser>;
+  signUp(fullName: string, email: string, password: string, country: string): Promise<SessionUser>;
+  signOut(): Promise<void>;
+  getSession(): Promise<SessionUser | null>;
+  updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser>;
+
+  listStores(filters?: StoreFilters): Promise<Store[]>;
+  getStoreBySlug(slug: string): Promise<Store | null>;
+  listAds(filters?: AdFilters): Promise<Ad[]>;
+  getAd(id: string): Promise<Ad | null>;
+
+  myStores(): Promise<Store[]>;
+  myJoinPayments(): Promise<JoinPayment[]>;
+  platformBankAccounts(country?: string, currency?: string): Promise<PlatformBankAccount[]>;
+  requestStore(input: NewStoreInput): Promise<Store>;
+  submitJoinProof(storeId: string, payload: JoinProofPayload): Promise<JoinPayment>;
+
+  storeDashboard(storeId: string): Promise<StoreDashboard>;
+  updateStore(storeId: string, patch: { name: string; description: string; country: string }): Promise<Store>;
+  listStoreAds(storeId: string): Promise<Ad[]>;
+  createAd(storeId: string, payload: AdPayload): Promise<Ad>;
+  updateAd(adId: string, payload: AdPayload): Promise<Ad>;
+  submitAd(adId: string): Promise<Ad>;
+  setAdStatus(adId: string, status: 'paused' | 'active' | 'archived' | 'draft'): Promise<Ad>;
+  listSales(storeId: string): Promise<Sale[]>;
+  createSale(storeId: string, payload: SalePayload): Promise<Sale>;
+  updateSaleStatus(saleId: string, status: Sale['status']): Promise<Sale>;
+  getPayoutAccount(storeId: string): Promise<PayoutAccount | null>;
+  submitPayoutAccount(storeId: string, payload: PayoutPayload): Promise<PayoutAccount>;
+  storeMetrics(storeId: string): Promise<StoreMetrics[]>;
+
+  adminOverview(): Promise<AdminOverview>;
+  adminStores(): Promise<Store[]>;
+  adminJoinPayments(): Promise<JoinPayment[]>;
+  reviewJoinPayment(paymentId: string, decision: 'confirmed' | 'rejected', reason: string): Promise<void>;
+  setStoreStatus(storeId: string, status: 'active' | 'suspended' | 'closed', reason: string): Promise<void>;
+  setStoreAdLimit(storeId: string, limit: number, reason: string): Promise<void>;
+  adminBankAccounts(): Promise<PlatformBankAccount[]>;
+  saveBankAccount(payload: BankAccountPayload): Promise<PlatformBankAccount>;
+  setBankAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void>;
+  adminModerationQueue(): Promise<Ad[]>;
+  reviewAd(adId: string, decision: 'approved' | 'rejected' | 'changes_requested', reason: string): Promise<void>;
+  getDistributionRules(): Promise<DistributionRules>;
+  saveDistributionRules(patch: Omit<DistributionRules, 'updated_at'>): Promise<DistributionRules>;
+  adminDistributions(limit?: number): Promise<DistributionEventRow[]>;
+  adminAudit(): Promise<AuditLog[]>;
+  adminPayouts(): Promise<PayoutAccount[]>;
+  reviewPayoutAccount(id: string, decision: 'verified' | 'rejected', reason: string): Promise<void>;
+
+  nextAd(viewerRef: string): Promise<Ad | null>;
+  recordAdEvent(adId: string, event: DistributionEvent, watchedSeconds: number, viewerRef: string): Promise<void>;
+  adMetrics(adId: string): Promise<AdMetrics>;
+  myReviews(storeId: string): Promise<AdReview[]>;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}

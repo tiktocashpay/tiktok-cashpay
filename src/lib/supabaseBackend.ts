@@ -1,0 +1,562 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type {
+  Ad,
+  AdMetrics,
+  AdReview,
+  AdminOverview,
+  AuditLog,
+  DistributionEvent,
+  DistributionEventRow,
+  DistributionRules,
+  JoinPayment,
+  PlatformBankAccount,
+  PayoutAccount,
+  Profile,
+  Role,
+  Sale,
+  SessionUser,
+  Store,
+  StoreDashboard,
+  StoreMetrics,
+} from '../types';
+import {
+  ApiError,
+  type AdFilters,
+  type AdPayload,
+  type BankAccountPayload,
+  type JoinProofPayload,
+  type NewStoreInput,
+  type PayoutPayload,
+  type PublyxApi,
+  type SalePayload,
+  type StoreFilters,
+} from './backend';
+import { supabaseConfig } from './config';
+
+const EMPTY_METRICS: AdMetrics = {
+  impressions: 0,
+  starts: 0,
+  completions: 0,
+  abandonments: 0,
+  complaints: 0,
+  avg_watched_seconds: 0,
+};
+
+type Row = Record<string, unknown>;
+
+function fail(error: { message: string; code?: string } | null): never {
+  const message = error?.message ?? 'Operação não concluída.';
+  throw new ApiError(message, error?.code);
+}
+
+function mapMetrics(value: unknown): AdMetrics {
+  if (!value || typeof value !== 'object') return { ...EMPTY_METRICS };
+  const m = value as Row;
+  return {
+    impressions: Number(m.impressions ?? 0),
+    starts: Number(m.starts ?? 0),
+    completions: Number(m.completions ?? 0),
+    abandonments: Number(m.abandonments ?? 0),
+    complaints: Number(m.complaints ?? 0),
+    avg_watched_seconds: Number(m.avg_watched_seconds ?? 0),
+  };
+}
+
+function mapAd(row: Row): Ad {
+  return {
+    id: String(row.id),
+    store_id: String(row.store_id),
+    store_name: String(row.store_name ?? ''),
+    store_slug: String(row.store_slug ?? ''),
+    title: String(row.title ?? ''),
+    description: String(row.description ?? ''),
+    video_url: String(row.video_url ?? ''),
+    category: String(row.category ?? ''),
+    price: Number(row.price ?? 0),
+    currency: String(row.currency ?? 'AOA'),
+    status: row.status as Ad['status'],
+    rejection_reason: (row.rejection_reason as string | null) ?? null,
+    created_at: String(row.created_at),
+    submitted_at: (row.submitted_at as string | null) ?? null,
+    approved_at: (row.approved_at as string | null) ?? null,
+    metrics: mapMetrics(row.metrics),
+  };
+}
+
+function mapStore(row: Row): Store {
+  return {
+    id: String(row.id),
+    owner_id: String(row.owner_id),
+    owner_name: String(row.owner_name ?? ''),
+    name: String(row.name ?? ''),
+    slug: String(row.slug ?? ''),
+    description: String(row.description ?? ''),
+    country: String(row.country ?? ''),
+    status: row.status as Store['status'],
+    ad_limit: Number(row.ad_limit ?? 0),
+    active_ads: Number(row.active_ads ?? 0),
+    created_at: String(row.created_at),
+  };
+}
+
+export class SupabaseBackend implements PublyxApi {
+  readonly mode = 'supabase' as const;
+  private client: SupabaseClient;
+
+  constructor() {
+    this.client = createClient(supabaseConfig.url, supabaseConfig.key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
+  }
+
+  private async loadUser(userId: string): Promise<SessionUser> {
+    const [{ data: profile, error }, { data: roles }] = await Promise.all([
+      this.client.from('profiles').select('*').eq('id', userId).single(),
+      this.client.from('user_roles').select('role').eq('user_id', userId),
+    ]);
+    if (error) fail(error);
+    const list = ((roles ?? []) as { role: Role }[]).map((r) => r.role);
+    const p = profile as Profile;
+    return { ...p, roles: list, isAdmin: list.length > 0 };
+  }
+
+  async signIn(email: string, password: string): Promise<SessionUser> {
+    const { data, error } = await this.client.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) fail(error);
+    if (!data.user) throw new ApiError('Sessão não criada.', 'unauthorized');
+    return this.loadUser(data.user.id);
+  }
+
+  async signUp(fullName: string, email: string, password: string, country: string): Promise<SessionUser> {
+    const { data, error } = await this.client.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: { full_name: fullName.trim(), country } },
+    });
+    if (error) fail(error);
+    if (!data.user) throw new ApiError('Confirme o email para ativar a conta.', 'confirm_email');
+    if (!data.session) throw new ApiError('Conta criada. Confirme o email antes de entrar.', 'confirm_email');
+    return this.loadUser(data.user.id);
+  }
+
+  async signOut(): Promise<void> {
+    await this.client.auth.signOut();
+  }
+
+  async getSession(): Promise<SessionUser | null> {
+    const { data } = await this.client.auth.getSession();
+    if (!data.session?.user) return null;
+    try {
+      return await this.loadUser(data.session.user.id);
+    } catch {
+      return null;
+    }
+  }
+
+  async updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser> {
+    const { data: auth } = await this.client.auth.getUser();
+    if (!auth.user) throw new ApiError('Sessão expirada.', 'unauthorized');
+    const { error } = await this.client.from('profiles').update(patch).eq('id', auth.user.id);
+    if (error) fail(error);
+    return this.loadUser(auth.user.id);
+  }
+
+  async listStores(filters: StoreFilters = {}): Promise<Store[]> {
+    let query = this.client.from('v_public_stores').select('*');
+    if (filters.country) query = query.eq('country', filters.country);
+    if (filters.query) query = query.or(`name.ilike.%${filters.query}%,description.ilike.%${filters.query}%`);
+    const { data, error } = await query.order('name');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapStore);
+  }
+
+  async getStoreBySlug(slug: string): Promise<Store | null> {
+    const { data, error } = await this.client.from('v_public_stores').select('*').eq('slug', slug).maybeSingle();
+    if (error) fail(error);
+    return data ? mapStore(data as Row) : null;
+  }
+
+  async listAds(filters: AdFilters = {}): Promise<Ad[]> {
+    let query = this.client.from('v_public_ads').select('*');
+    if (filters.category) query = query.eq('category', filters.category);
+    if (filters.country) query = query.eq('store_country', filters.country);
+    if (filters.storeId) query = query.eq('store_id', filters.storeId);
+    if (filters.store) query = query.eq('store_slug', filters.store);
+    if (filters.query) query = query.or(`title.ilike.%${filters.query}%,description.ilike.%${filters.query}%`);
+    const { data, error } = await query.order('created_at', { ascending: false });
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapAd);
+  }
+
+  async getAd(id: string): Promise<Ad | null> {
+    const { data, error } = await this.client.from('v_public_ads').select('*').eq('id', id).maybeSingle();
+    if (error) fail(error);
+    return data ? mapAd(data as Row) : null;
+  }
+
+  async myStores(): Promise<Store[]> {
+    const { data, error } = await this.client.from('v_my_stores').select('*').order('created_at', { ascending: false });
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapStore);
+  }
+
+  async myJoinPayments(): Promise<JoinPayment[]> {
+    const { data, error } = await this.client
+      .from('store_join_payments')
+      .select('*, stores(name)')
+      .order('created_at', { ascending: false });
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map((row) => ({
+      id: String(row.id),
+      store_id: String(row.store_id),
+      store_name: String((row.stores as Row | null)?.name ?? ''),
+      requested_by: String(row.requested_by),
+      amount_usd: Number(row.amount_usd ?? 0),
+      currency: String(row.currency ?? 'USD'),
+      reference: String(row.reference ?? ''),
+      paid_on: (row.paid_on as string | null) ?? null,
+      proof_path: (row.proof_path as string | null) ?? null,
+      bank_account_id: (row.bank_account_id as string | null) ?? null,
+      status: row.status as JoinPayment['status'],
+      review_reason: (row.review_reason as string | null) ?? null,
+      reviewed_by: (row.reviewed_by as string | null) ?? null,
+      reviewed_at: (row.reviewed_at as string | null) ?? null,
+      created_at: String(row.created_at),
+    }));
+  }
+
+  async platformBankAccounts(country?: string, currency?: string): Promise<PlatformBankAccount[]> {
+    const { data, error } = await this.client.rpc('public_join_bank_accounts', {
+      p_country: country ?? null,
+      p_currency: currency ?? null,
+    });
+    if (error) fail(error);
+    return (data ?? []) as PlatformBankAccount[];
+  }
+
+  async requestStore(input: NewStoreInput): Promise<Store> {
+    const { data, error } = await this.client.rpc('create_store_request', {
+      p_name: input.name,
+      p_description: input.description,
+      p_country: input.country,
+    });
+    if (error) fail(error);
+    return mapStore(data as Row);
+  }
+
+  async submitJoinProof(storeId: string, payload: JoinProofPayload): Promise<JoinPayment> {
+    let proofPath = `pending/${storeId}/${payload.proof_name}`;
+    if (payload.proof_file) {
+      const path = `${storeId}/${Date.now()}-${payload.proof_name.replace(/[^\w.-]+/g, '_')}`;
+      const { error: uploadError } = await this.client.storage
+        .from('join-proofs')
+        .upload(path, payload.proof_file, { upsert: false });
+      if (uploadError) fail(uploadError);
+      proofPath = path;
+    }
+    const { data, error } = await this.client.rpc('submit_join_proof', {
+      p_store_id: storeId,
+      p_reference: payload.reference,
+      p_paid_on: payload.paid_on,
+      p_proof_path: proofPath,
+      p_bank_account_id: payload.bank_account_id,
+    });
+    if (error) fail(error);
+    return data as JoinPayment;
+  }
+
+  async storeDashboard(storeId: string): Promise<StoreDashboard> {
+    const { data, error } = await this.client.rpc('store_dashboard', { p_store_id: storeId });
+    if (error) fail(error);
+    const payload = data as Row;
+    return {
+      store: mapStore(payload.store as Row),
+      ads_active: Number(payload.ads_active ?? 0),
+      ads_pending: Number(payload.ads_pending ?? 0),
+      sales_confirmed: Number(payload.sales_confirmed ?? 0),
+      sales_total: Number(payload.sales_total ?? 0),
+      currency: String(payload.currency ?? 'AOA'),
+      payout_status: (payload.payout_status as PayoutAccount['status'] | null) ?? null,
+    };
+  }
+
+  async updateStore(storeId: string, patch: { name: string; description: string; country: string }): Promise<Store> {
+    const { data, error } = await this.client.rpc('store_update', {
+      p_store_id: storeId,
+      p_name: patch.name,
+      p_description: patch.description,
+      p_country: patch.country,
+    });
+    if (error) fail(error);
+    return mapStore(data as Row);
+  }
+
+  async listStoreAds(storeId: string): Promise<Ad[]> {
+    const { data, error } = await this.client.rpc('store_ads', { p_store_id: storeId });
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapAd);
+  }
+
+  async createAd(storeId: string, payload: AdPayload): Promise<Ad> {
+    const { data, error } = await this.client.rpc('store_create_ad', {
+      p_store_id: storeId,
+      p_title: payload.title,
+      p_description: payload.description,
+      p_video_url: payload.video_url,
+      p_category: payload.category,
+      p_price: payload.price,
+      p_currency: payload.currency,
+    });
+    if (error) fail(error);
+    return mapAd(data as Row);
+  }
+
+  async updateAd(adId: string, payload: AdPayload): Promise<Ad> {
+    const { data, error } = await this.client.rpc('store_update_ad', {
+      p_ad_id: adId,
+      p_title: payload.title,
+      p_description: payload.description,
+      p_video_url: payload.video_url,
+      p_category: payload.category,
+      p_price: payload.price,
+      p_currency: payload.currency,
+    });
+    if (error) fail(error);
+    return mapAd(data as Row);
+  }
+
+  async submitAd(adId: string): Promise<Ad> {
+    const { data, error } = await this.client.rpc('store_submit_ad', { p_ad_id: adId });
+    if (error) fail(error);
+    return mapAd(data as Row);
+  }
+
+  async setAdStatus(adId: string, status: 'paused' | 'active' | 'archived' | 'draft'): Promise<Ad> {
+    const { data, error } = await this.client.rpc('store_set_ad_status', { p_ad_id: adId, p_status: status });
+    if (error) fail(error);
+    return mapAd(data as Row);
+  }
+
+  async listSales(storeId: string): Promise<Sale[]> {
+    const { data, error } = await this.client
+      .from('store_sales')
+      .select('*, ads(title)')
+      .eq('store_id', storeId)
+      .order('created_at', { ascending: false });
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map((row) => ({
+      id: String(row.id),
+      store_id: String(row.store_id),
+      ad_id: (row.ad_id as string | null) ?? null,
+      ad_title: (row.ads as Row | null)?.title ? String((row.ads as Row).title) : null,
+      buyer_name: String(row.buyer_name ?? ''),
+      buyer_contact: String(row.buyer_contact ?? ''),
+      amount: Number(row.amount ?? 0),
+      currency: String(row.currency ?? 'AOA'),
+      status: row.status as Sale['status'],
+      note: (row.note as string | null) ?? null,
+      created_at: String(row.created_at),
+      updated_at: String(row.updated_at),
+    }));
+  }
+
+  async createSale(storeId: string, payload: SalePayload): Promise<Sale> {
+    const { data, error } = await this.client.rpc('store_create_sale', {
+      p_store_id: storeId,
+      p_ad_id: payload.ad_id,
+      p_buyer_name: payload.buyer_name,
+      p_buyer_contact: payload.buyer_contact,
+      p_amount: payload.amount,
+      p_currency: payload.currency,
+      p_note: payload.note,
+    });
+    if (error) fail(error);
+    return data as Sale;
+  }
+
+  async updateSaleStatus(saleId: string, status: Sale['status']): Promise<Sale> {
+    const { data, error } = await this.client.rpc('store_set_sale_status', {
+      p_sale_id: saleId,
+      p_status: status,
+    });
+    if (error) fail(error);
+    return data as Sale;
+  }
+
+  async getPayoutAccount(storeId: string): Promise<PayoutAccount | null> {
+    const { data, error } = await this.client
+      .from('store_payout_accounts')
+      .select('*')
+      .eq('store_id', storeId)
+      .maybeSingle();
+    if (error) fail(error);
+    return (data as PayoutAccount | null) ?? null;
+  }
+
+  async submitPayoutAccount(storeId: string, payload: PayoutPayload): Promise<PayoutAccount> {
+    const { data, error } = await this.client.rpc('store_submit_payout_account', {
+      p_store_id: storeId,
+      p_bank_name: payload.bank_name,
+      p_account_holder: payload.account_holder,
+      p_country: payload.country,
+      p_currency: payload.currency,
+      p_account_number: payload.account_number,
+    });
+    if (error) fail(error);
+    return data as PayoutAccount;
+  }
+
+  async storeMetrics(storeId: string): Promise<StoreMetrics[]> {
+    const { data, error } = await this.client.rpc('store_metrics', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data ?? []) as StoreMetrics[];
+  }
+
+  async adminOverview(): Promise<AdminOverview> {
+    const { data, error } = await this.client.rpc('admin_overview');
+    if (error) fail(error);
+    return data as AdminOverview;
+  }
+
+  async adminStores(): Promise<Store[]> {
+    const { data, error } = await this.client.from('v_admin_stores').select('*').order('created_at', { ascending: false });
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapStore);
+  }
+
+  async adminJoinPayments(): Promise<JoinPayment[]> {
+    const { data, error } = await this.client.rpc('admin_join_payments');
+    if (error) fail(error);
+    return (data ?? []) as JoinPayment[];
+  }
+
+  async reviewJoinPayment(paymentId: string, decision: 'confirmed' | 'rejected', reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_join', {
+      p_payment_id: paymentId,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async setStoreStatus(storeId: string, status: 'active' | 'suspended' | 'closed', reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_store_status', {
+      p_store_id: storeId,
+      p_status: status,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async setStoreAdLimit(storeId: string, limit: number, reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_ad_limit', {
+      p_store_id: storeId,
+      p_limit: limit,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async adminBankAccounts(): Promise<PlatformBankAccount[]> {
+    const { data, error } = await this.client.from('platform_bank_accounts').select('*').order('country');
+    if (error) fail(error);
+    return (data ?? []) as PlatformBankAccount[];
+  }
+
+  async saveBankAccount(payload: BankAccountPayload): Promise<PlatformBankAccount> {
+    const { data, error } = await this.client.rpc('admin_save_bank_account', { p_payload: payload });
+    if (error) fail(error);
+    return data as PlatformBankAccount;
+  }
+
+  async setBankAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_bank_status', { p_id: id, p_status: status });
+    if (error) fail(error);
+  }
+
+  async adminModerationQueue(): Promise<Ad[]> {
+    const { data, error } = await this.client.rpc('admin_moderation_queue');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapAd);
+  }
+
+  async reviewAd(adId: string, decision: 'approved' | 'rejected' | 'changes_requested', reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_ad', {
+      p_ad_id: adId,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async getDistributionRules(): Promise<DistributionRules> {
+    const { data, error } = await this.client.from('distribution_rules').select('*').eq('id', 1).single();
+    if (error) fail(error);
+    return data as DistributionRules;
+  }
+
+  async saveDistributionRules(patch: Omit<DistributionRules, 'updated_at'>): Promise<DistributionRules> {
+    const { data, error } = await this.client.rpc('admin_save_distribution_rules', { p_payload: patch });
+    if (error) fail(error);
+    return data as DistributionRules;
+  }
+
+  async adminDistributions(limit = 100): Promise<DistributionEventRow[]> {
+    const { data, error } = await this.client.rpc('admin_distributions', { p_limit: limit });
+    if (error) fail(error);
+    return (data ?? []) as DistributionEventRow[];
+  }
+
+  async adminAudit(): Promise<AuditLog[]> {
+    const { data, error } = await this.client.rpc('admin_audit_logs', { p_limit: 200 });
+    if (error) fail(error);
+    return (data ?? []) as AuditLog[];
+  }
+
+  async adminPayouts(): Promise<PayoutAccount[]> {
+    const { data, error } = await this.client.from('store_payout_accounts').select('*').order('updated_at', {
+      ascending: false,
+    });
+    if (error) fail(error);
+    return (data ?? []) as PayoutAccount[];
+  }
+
+  async reviewPayoutAccount(id: string, decision: 'verified' | 'rejected', reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_payout_account', {
+      p_id: id,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async nextAd(viewerRef: string): Promise<Ad | null> {
+    const { data, error } = await this.client.rpc('next_ad', { p_viewer_ref: viewerRef });
+    if (error) fail(error);
+    if (!data) return null;
+    const payload = data as Row;
+    return payload.ad ? mapAd(payload.ad as Row) : null;
+  }
+
+  async recordAdEvent(adId: string, event: DistributionEvent, watchedSeconds: number, viewerRef: string): Promise<void> {
+    const { error } = await this.client.rpc('record_ad_event', {
+      p_ad_id: adId,
+      p_event: event,
+      p_watched_seconds: Math.round(watchedSeconds),
+      p_viewer_ref: viewerRef,
+    });
+    if (error) fail(error);
+  }
+
+  async adMetrics(adId: string): Promise<AdMetrics> {
+    const { data, error } = await this.client.from('ad_metrics').select('*').eq('ad_id', adId).maybeSingle();
+    if (error) fail(error);
+    return mapMetrics(data);
+  }
+
+  async myReviews(storeId: string): Promise<AdReview[]> {
+    const { data, error } = await this.client.rpc('store_ad_reviews', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data ?? []) as AdReview[];
+  }
+}

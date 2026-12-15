@@ -1,0 +1,172 @@
+export type VideoProvider = 'youtube' | 'vimeo' | 'file';
+
+export interface ParsedVideo {
+  provider: VideoProvider;
+  id: string;
+  embedUrl: string;
+}
+
+const YOUTUBE_HOSTS = new Set([
+  'youtube.com',
+  'www.youtube.com',
+  'm.youtube.com',
+  'youtu.be',
+  'www.youtu.be',
+]);
+
+function youtubeId(url: URL): string | null {
+  if (url.hostname === 'youtu.be' || url.hostname === 'www.youtu.be') {
+    return url.pathname.split('/').filter(Boolean)[0] ?? null;
+  }
+  const v = url.searchParams.get('v');
+  if (v) return v;
+  const match = url.pathname.match(/\/(embed|shorts|live)\/([A-Za-z0-9_-]{6,})/);
+  return match ? match[2] : null;
+}
+
+function vimeoId(url: URL): string | null {
+  const match = url.pathname.match(/\/(\d{6,})/);
+  return match ? match[1] : null;
+}
+
+export function parseVideoUrl(raw: string): ParsedVideo | null {
+  const value = raw.trim();
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+
+  const host = url.hostname.toLowerCase();
+  if (YOUTUBE_HOSTS.has(host)) {
+    const id = youtubeId(url);
+    if (!id || !/^[A-Za-z0-9_-]{6,}$/.test(id)) return null;
+    return { provider: 'youtube', id, embedUrl: `https://www.youtube-nocookie.com/embed/${id}` };
+  }
+  if (host === 'vimeo.com' || host === 'www.vimeo.com' || host === 'player.vimeo.com') {
+    const id = vimeoId(url);
+    if (!id) return null;
+    return { provider: 'vimeo', id, embedUrl: `https://player.vimeo.com/video/${id}` };
+  }
+  if (/\.(mp4|webm|ogv)$/i.test(url.pathname)) {
+    return { provider: 'file', id: url.pathname.split('/').pop() ?? 'video', embedUrl: url.toString() };
+  }
+  return null;
+}
+
+export function isEmbeddable(raw: string) {
+  return parseVideoUrl(raw) !== null;
+}
+
+export interface FieldErrors {
+  [field: string]: string;
+}
+
+export interface StoreInput {
+  name: string;
+  description: string;
+  country: string;
+}
+
+export function validateStoreInput(input: StoreInput): FieldErrors {
+  const errors: FieldErrors = {};
+  const name = input.name.trim();
+  if (name.length < 3) errors.name = 'Indique o nome da loja (mínimo 3 caracteres).';
+  if (name.length > 60) errors.name = 'O nome não pode exceder 60 caracteres.';
+  if (input.description.trim().length < 20)
+    errors.description = 'Descreva a loja com pelo menos 20 caracteres.';
+  if (!input.country) errors.country = 'Selecione o país.';
+  return errors;
+}
+
+export interface JoinProofInput {
+  reference: string;
+  paid_on: string;
+  proof_name: string;
+}
+
+export function validateJoinProof(input: JoinProofInput): FieldErrors {
+  const errors: FieldErrors = {};
+  if (input.reference.trim().length < 4) errors.reference = 'Indique a referência da transferência.';
+  if (!input.paid_on) {
+    errors.paid_on = 'Indique a data da transferência.';
+  } else if (new Date(input.paid_on).getTime() > Date.now()) {
+    errors.paid_on = 'A data não pode estar no futuro.';
+  }
+  if (!input.proof_name) errors.proof_name = 'Anexe o comprovativo (PDF, JPG ou PNG).';
+  return errors;
+}
+
+export interface AdInput {
+  title: string;
+  description: string;
+  video_url: string;
+  category: string;
+  price: number;
+  currency: string;
+}
+
+export function validateAdInput(input: AdInput): FieldErrors {
+  const errors: FieldErrors = {};
+  const title = input.title.trim();
+  if (title.length < 4) errors.title = 'Indique um título com pelo menos 4 caracteres.';
+  if (title.length > 80) errors.title = 'O título não pode exceder 80 caracteres.';
+  if (input.description.trim().length < 15)
+    errors.description = 'Descreva a oferta com pelo menos 15 caracteres.';
+  if (!input.video_url.trim()) {
+    errors.video_url = 'Cole o link do vídeo.';
+  } else if (!isEmbeddable(input.video_url)) {
+    errors.video_url =
+      'Link não suportado. Use YouTube, Vimeo ou um ficheiro MP4/WebM direto.';
+  }
+  if (!input.category) errors.category = 'Selecione uma categoria.';
+  if (!Number.isFinite(input.price) || input.price < 0)
+    errors.price = 'Indique um preço válido (0 para gratuito).';
+  if (!input.currency) errors.currency = 'Selecione a moeda.';
+  return errors;
+}
+
+export interface PayoutInput {
+  bank_name: string;
+  account_holder: string;
+  country: string;
+  currency: string;
+  account_number: string;
+}
+
+export function validatePayoutInput(input: PayoutInput): FieldErrors {
+  const errors: FieldErrors = {};
+  if (input.bank_name.trim().length < 3) errors.bank_name = 'Indique o banco.';
+  if (input.account_holder.trim().length < 3) errors.account_holder = 'Indique o titular da conta.';
+  if (!input.country) errors.country = 'Selecione o país.';
+  if (!input.currency) errors.currency = 'Selecione a moeda.';
+  const digits = input.account_number.replace(/\s+/g, '');
+  if (digits.length < 8) errors.account_number = 'Indique um IBAN ou número de conta válido.';
+  return errors;
+}
+
+export function hasErrors(errors: FieldErrors) {
+  return Object.keys(errors).length > 0;
+}
+
+export function normalizeReference(value: string) {
+  return value.trim().toUpperCase().replace(/\s+/g, '');
+}
+
+export const PROOF_ACCEPT = '.pdf,.jpg,.jpeg,.png';
+export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
+
+export function validateProofFile(file: { name: string; size: number; type: string }): string | null {
+  const extension = file.name.toLowerCase().split('.').pop() ?? '';
+  if (!['pdf', 'jpg', 'jpeg', 'png'].includes(extension)) {
+    return 'Formato não aceite. Envie PDF, JPG ou PNG.';
+  }
+  if (file.size > PROOF_MAX_BYTES) return 'O ficheiro excede 5 MB.';
+  if (file.type && !/^(application\/pdf|image\/(jpeg|png))$/.test(file.type)) {
+    return 'Tipo de ficheiro não aceite.';
+  }
+  return null;
+}

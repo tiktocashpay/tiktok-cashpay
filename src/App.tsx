@@ -1,0 +1,242 @@
+import { Link, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './lib/auth';
+import { ToastProvider } from './lib/toast';
+import { isDemoMode } from './lib/config';
+import { resetDemoData } from './lib/localBackend';
+import { RequireAdmin, RequireAuth } from './components/RequireAuth';
+import { Button } from './components/ui';
+import { Landing } from './pages/Landing';
+import { Marketplace } from './pages/Marketplace';
+import { StoresPage } from './pages/StoresPage';
+import { StorePublic } from './pages/StorePublic';
+import { AdDetail } from './pages/AdDetail';
+import { HowItWorks } from './pages/HowItWorks';
+import { Login } from './pages/Login';
+import { Register } from './pages/Register';
+import { Audience } from './pages/Audience';
+import { Overview } from './pages/user/Overview';
+import { CreateStore } from './pages/user/CreateStore';
+import { JoinPayment } from './pages/user/JoinPayment';
+import { ProfilePage } from './pages/user/ProfilePage';
+import { StoreDashboard } from './pages/store/StoreDashboard';
+import { StoreAds } from './pages/store/StoreAds';
+import { StoreSales } from './pages/store/StoreSales';
+import { StorePayouts } from './pages/store/StorePayouts';
+import { StoreReports } from './pages/store/StoreReports';
+import { AdminOverview } from './pages/admin/AdminOverview';
+import { AdminStores } from './pages/admin/AdminStores';
+import { AdminPayments } from './pages/admin/AdminPayments';
+import { AdminBanks } from './pages/admin/AdminBanks';
+import { AdminModeration } from './pages/admin/AdminModeration';
+import { AdminDistribution } from './pages/admin/AdminDistribution';
+import { AdminQuality } from './pages/admin/AdminQuality';
+import { AdminAudit } from './pages/admin/AdminAudit';
+import { AdminPayouts } from './pages/admin/AdminPayouts';
+
+function NotFound() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
+      <p className="text-sm font-semibold uppercase tracking-widest text-slate-500">Erro 404</p>
+      <h1 className="text-3xl font-bold text-navy-900">Página não encontrada</h1>
+      <p className="max-w-md text-sm text-slate-600">
+        O endereço não existe ou foi movido. Volte ao início ou explore o marketplace.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <Link to="/">
+          <Button>Voltar ao início</Button>
+        </Link>
+        <Link to="/mercado">
+          <Button variant="secondary">Marketplace</Button>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function DemoBanner() {
+  if (!isDemoMode) return null;
+  function reset() {
+    resetDemoData();
+    window.location.assign('/');
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
+      <span>
+        Modo demonstração com dados locais. Configure <code className="font-mono">VITE_SUPABASE_URL</code> e{' '}
+        <code className="font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> para ligar ao Supabase.
+      </span>
+      <button type="button" className="rounded border border-amber-400 px-2 py-0.5 font-semibold hover:bg-amber-200" onClick={reset}>
+        Repor demonstração
+      </button>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <DemoBanner />
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/mercado" element={<Marketplace />} />
+          <Route path="/lojas" element={<StoresPage />} />
+          <Route path="/loja/:slug" element={<StorePublic />} />
+          <Route path="/anuncio/:id" element={<AdDetail />} />
+          <Route path="/como-funciona" element={<HowItWorks />} />
+          <Route path="/entrar" element={<Login />} />
+          <Route path="/registar" element={<Register />} />
+          <Route path="/ver" element={<Audience />} />
+
+          <Route
+            path="/app"
+            element={
+              <RequireAuth>
+                <Overview />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/criar-loja"
+            element={
+              <RequireAuth>
+                <CreateStore />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/adesao"
+            element={
+              <RequireAuth>
+                <JoinPayment />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/perfil"
+            element={
+              <RequireAuth>
+                <ProfilePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/loja"
+            element={
+              <RequireAuth>
+                <StoreDashboard />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/loja/anuncios"
+            element={
+              <RequireAuth>
+                <StoreAds />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/loja/vendas"
+            element={
+              <RequireAuth>
+                <StoreSales />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/loja/recebimentos"
+            element={
+              <RequireAuth>
+                <StorePayouts />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/app/loja/relatorios"
+            element={
+              <RequireAuth>
+                <StoreReports />
+              </RequireAuth>
+            }
+          />
+
+          <Route
+            path="/admin"
+            element={
+              <RequireAdmin>
+                <AdminOverview />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/lojas"
+            element={
+              <RequireAdmin>
+                <AdminStores />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/pagamentos"
+            element={
+              <RequireAdmin>
+                <AdminPayments />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/bancos"
+            element={
+              <RequireAdmin>
+                <AdminBanks />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/moderacao"
+            element={
+              <RequireAdmin>
+                <AdminModeration />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/distribuicao"
+            element={
+              <RequireAdmin>
+                <AdminDistribution />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/qualidade"
+            element={
+              <RequireAdmin>
+                <AdminQuality />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/auditoria"
+            element={
+              <RequireAdmin>
+                <AdminAudit />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/recebimentos"
+            element={
+              <RequireAdmin>
+                <AdminPayouts />
+              </RequireAdmin>
+            }
+          />
+
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </ToastProvider>
+    </AuthProvider>
+  );
+}
