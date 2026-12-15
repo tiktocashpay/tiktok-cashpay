@@ -8,7 +8,11 @@ export const isConfigured = Boolean(url && key) || isDemoMode;
 export const appDownloadUrl = url ? `${url}/storage/v1/object/public/downloads/publyx.apk` : null;
 export const publicUrl = ((import.meta.env.VITE_PUBLIC_URL ?? '').trim() || window.location.origin).replace(/\/$/, '');
 
-export const JOIN_FEE_USD = 25;
+export const SUBSCRIPTION_FEE_USD = 25;
+export const SUBSCRIPTION_MONTHS = 6;
+export const DEFAULT_DAILY_START_CAP = 50;
+// Mantido para compatibilidade com integrações antigas.
+export const JOIN_FEE_USD = SUBSCRIPTION_FEE_USD;
 export const DEFAULT_CURRENCY = 'AOA';
 export const COUNTRIES = ['Angola', 'Moçambique', 'Portugal', 'Brasil', 'Cabo Verde'] as const;
 export const CURRENCIES = ['AOA', 'USD', 'EUR', 'MZN'] as const;

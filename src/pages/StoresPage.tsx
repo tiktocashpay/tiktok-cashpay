@@ -41,7 +41,7 @@ export function StoresPage() {
         ) : stores.length === 0 ? (
           <EmptyState
             title="Ainda não há lojas ativas"
-            description="As lojas aparecem aqui depois de o pagamento de adesão ser confirmado e a loja aprovada."
+            description="As lojas aparecem aqui depois de o pagamento de assinatura ser confirmado e a loja aprovada."
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

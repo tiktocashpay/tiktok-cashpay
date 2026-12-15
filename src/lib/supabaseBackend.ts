@@ -99,6 +99,11 @@ function mapStore(row: Row): Store {
     ad_limit: Number(row.ad_limit ?? 0),
     active_ads: Number(row.active_ads ?? 0),
     created_at: String(row.created_at),
+    plan_code: (row.plan_code as string | null) ?? null,
+    subscription_started_at: (row.subscription_started_at as string | null) ?? null,
+    subscription_expires_at: (row.subscription_expires_at as string | null) ?? null,
+    daily_start_cap: Number(row.daily_start_cap ?? 50),
+    ...(typeof row.is_house === 'boolean' ? { is_house: row.is_house } : {}),
   };
 }
 
@@ -234,6 +239,10 @@ export class SupabaseBackend implements PublyxApi {
       reviewed_by: (row.reviewed_by as string | null) ?? null,
       reviewed_at: (row.reviewed_at as string | null) ?? null,
       created_at: String(row.created_at),
+      plan_code: (row.plan_code as string | null) ?? null,
+      period_months: Number(row.period_months ?? 6),
+      period_start: (row.period_start as string | null) ?? null,
+      period_end: (row.period_end as string | null) ?? null,
     }));
   }
 
@@ -243,13 +252,16 @@ export class SupabaseBackend implements PublyxApi {
     return data?.signedUrl ?? null;
   }
 
-  async platformBankAccounts(country?: string, currency?: string): Promise<PlatformBankAccount[]> {
-    const { data, error } = await this.client.rpc('public_join_bank_accounts', {
-      p_country: country ?? null,
-      p_currency: currency ?? null,
-    });
+  async joinBankAvailability(country: string): Promise<boolean> {
+    const { data, error } = await this.client.rpc('public_join_bank_availability', { p_country: country });
     if (error) fail(error);
-    return (data ?? []) as PlatformBankAccount[];
+    return Boolean(data);
+  }
+
+  async assignedJoinBankAccount(storeId: string): Promise<PlatformBankAccount | null> {
+    const { data, error } = await this.client.rpc('join_payment_bank_account', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data as PlatformBankAccount | null) ?? null;
   }
 
   async requestStore(input: NewStoreInput): Promise<Store> {
@@ -295,6 +307,9 @@ export class SupabaseBackend implements PublyxApi {
       sales_total: Number(payload.sales_total ?? 0),
       currency: String(payload.currency ?? 'AOA'),
       payout_status: (payload.payout_status as PayoutAccount['status'] | null) ?? null,
+      subscription_active: payload.subscription_active === undefined ? true : Boolean(payload.subscription_active),
+      subscription_started_at: (payload.subscription_started_at as string | null) ?? null,
+      subscription_expires_at: (payload.subscription_expires_at as string | null) ?? null,
     };
   }
 
@@ -452,6 +467,35 @@ export class SupabaseBackend implements PublyxApi {
     const { error } = await this.client.rpc('admin_review_join', {
       p_payment_id: paymentId,
       p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async renewSubscription(storeId: string, months: number, reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_renew_subscription', {
+      p_store_id: storeId,
+      p_months: months,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async createHouseStore(input: NewStoreInput): Promise<Store> {
+    const { data, error } = await this.client.rpc('admin_create_house_store', {
+      p_name: input.name,
+      p_description: input.description,
+      p_country: input.country,
+    });
+    if (error) fail(error);
+    return mapStore(data as Row);
+  }
+
+  async setStoreDistribution(storeId: string, dailyStartCap: number, isHouse: boolean, reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_store_distribution', {
+      p_store_id: storeId,
+      p_daily_start_cap: dailyStartCap,
+      p_is_house: isHouse,
       p_reason: reason,
     });
     if (error) fail(error);

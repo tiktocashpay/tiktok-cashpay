@@ -1,9 +1,9 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './lib/toast';
 import { isConfigured, isDemoMode } from './lib/config';
 import { resetDemoData } from './lib/localBackend';
-import { RequireAdmin, RequireAuth } from './components/RequireAuth';
+import { RequireAdmin, RequireAdminRole, RequireAuth, RequireFinance } from './components/RequireAuth';
 import { AppGate } from './components/AppGate';
 import { Button } from './components/ui';
 import { Landing } from './pages/Landing';
@@ -127,13 +127,14 @@ export default function App() {
               }
             />
             <Route
-              path="/app/adesao"
+              path="/app/assinatura"
               element={
                 <RequireAuth>
                   <JoinPayment />
                 </RequireAuth>
               }
             />
+            <Route path="/app/adesao" element={<Navigate to="/app/assinatura" replace />} />
             <Route
               path="/app/atividade"
               element={
@@ -210,17 +211,17 @@ export default function App() {
             <Route
               path="/admin/pagamentos"
               element={
-                <RequireAdmin>
+                <RequireFinance>
                   <AdminPayments />
-                </RequireAdmin>
+                </RequireFinance>
               }
             />
             <Route
               path="/admin/bancos"
               element={
-                <RequireAdmin>
+                <RequireFinance>
                   <AdminBanks />
-                </RequireAdmin>
+                </RequireFinance>
               }
             />
             <Route
@@ -234,9 +235,9 @@ export default function App() {
             <Route
               path="/admin/distribuicao"
               element={
-                <RequireAdmin>
+                <RequireAdminRole>
                   <AdminDistribution />
-                </RequireAdmin>
+                </RequireAdminRole>
               }
             />
             <Route
@@ -258,9 +259,9 @@ export default function App() {
             <Route
               path="/admin/recebimentos"
               element={
-                <RequireAdmin>
+                <RequireFinance>
                   <AdminPayouts />
-                </RequireAdmin>
+                </RequireFinance>
               }
             />
             <Route
@@ -274,9 +275,9 @@ export default function App() {
             <Route
               path="/admin/utilizadores"
               element={
-                <RequireAdmin>
+                <RequireAdminRole>
                   <AdminUsers />
-                </RequireAdmin>
+                </RequireAdminRole>
               }
             />
 

@@ -36,7 +36,7 @@ export function Register() {
         <div className="hidden lg:block">
           <h1 className="text-3xl font-extrabold text-navy-900">Crie a sua conta PUBLYX.</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600">
-            Depois de criar a conta pode solicitar a abertura de uma loja. A adesão custa 25 USD e só é
+            Depois de criar a conta pode solicitar a abertura de uma loja. A assinatura semestral custa 25 USD e só é
             ativada após confirmação do pagamento.
           </p>
           <ul className="mt-8 space-y-3 text-sm text-slate-600">

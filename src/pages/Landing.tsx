@@ -12,11 +12,11 @@ import { VideoThumbnail } from '../components/VideoEmbed';
 const STEPS_STORE = [
   {
     title: 'Crie a conta e a loja',
-    text: 'Indique nome, descrição e país. A plataforma mostra a taxa de adesão e os dados bancários ativos para o seu país.',
+    text: 'Indique nome, descrição e país. A plataforma atribui a conta de destino e o período da assinatura semestral.',
   },
   {
     title: 'Envie o comprovativo',
-    text: 'Registe a transferência de 25 USD com referência e data. A equipa verifica a evidência antes de ativar a loja.',
+    text: 'Registe a transferência de 25 USD (semestre) com referência e data. A equipa verifica a evidência antes de ativar a loja.',
   },
   {
     title: 'Publique e venda',
@@ -104,8 +104,8 @@ export function Landing() {
                 <dd className="mt-1 text-2xl font-bold">{loading ? '—' : ads.length}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wide text-slate-400">Adesão de loja</dt>
-                <dd className="mt-1 text-2xl font-bold">25 USD</dd>
+                <dt className="text-xs uppercase tracking-wide text-slate-400">Assinatura de loja</dt>
+                <dd className="mt-1 text-2xl font-bold">25 USD<span className="block text-xs font-normal text-slate-400">por semestre</span></dd>
               </div>
             </dl>
           </div>

@@ -22,8 +22,8 @@ export function toneClass(tone: Tone) {
 
 export const STORE_STATUS: Record<StoreStatus, { label: string; tone: Tone }> = {
   draft: { label: 'Rascunho', tone: 'neutral' },
-  payment_pending: { label: 'Pagamento pendente', tone: 'warning' },
-  under_review: { label: 'Em análise', tone: 'info' },
+  payment_pending: { label: 'Assinatura pendente', tone: 'warning' },
+  under_review: { label: 'Assinatura em análise', tone: 'info' },
   active: { label: 'Ativa', tone: 'success' },
   suspended: { label: 'Suspensa', tone: 'danger' },
   rejected: { label: 'Rejeitada', tone: 'danger' },
@@ -31,12 +31,12 @@ export const STORE_STATUS: Record<StoreStatus, { label: string; tone: Tone }> = 
 };
 
 export const JOIN_STATUS: Record<JoinStatus, { label: string; tone: Tone }> = {
-  initiated: { label: 'Iniciado', tone: 'neutral' },
+  initiated: { label: 'Assinatura iniciada', tone: 'neutral' },
   proof_submitted: { label: 'Comprovativo enviado', tone: 'warning' },
   under_review: { label: 'Em análise', tone: 'info' },
-  confirmed: { label: 'Confirmado', tone: 'success' },
-  rejected: { label: 'Rejeitado', tone: 'danger' },
-  refunded: { label: 'Reembolsado', tone: 'neutral' },
+  confirmed: { label: 'Assinatura ativa', tone: 'success' },
+  rejected: { label: 'Assinatura rejeitada', tone: 'danger' },
+  refunded: { label: 'Reembolsada', tone: 'neutral' },
 };
 
 export const AD_STATUS: Record<AdStatus, { label: string; tone: Tone }> = {

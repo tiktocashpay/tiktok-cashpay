@@ -40,7 +40,7 @@ interface Notice {
   to: string;
 }
 
-function NotificationsBell({ store, isAdmin, userId }: { store: Store | null; isAdmin: boolean; userId: string }) {
+function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Store | null; isAdmin: boolean; canFinance: boolean; userId: string }) {
   const [open, setOpen] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
 
@@ -56,8 +56,8 @@ function NotificationsBell({ store, isAdmin, userId }: { store: Store | null; is
         if (pending) {
           next.push({
             id: `join-${pending.id}`,
-            label: `Adesão ${JOIN_STATUS[pending.status].label.toLowerCase()}`,
-            to: '/app/adesao',
+            label: `Assinatura ${JOIN_STATUS[pending.status].label.toLowerCase()}`,
+            to: '/app/assinatura',
           });
         }
       } catch {
@@ -73,10 +73,10 @@ function NotificationsBell({ store, isAdmin, userId }: { store: Store | null; is
               to: '/admin/lojas',
             });
           }
-          if (overview.pending_payments > 0) {
+          if (canFinance && overview.pending_payments > 0) {
             next.push({
               id: 'pending-payments',
-              label: `${overview.pending_payments} adesão(ões) por verificar`,
+              label: `${overview.pending_payments} assinatura(ões) por verificar`,
               to: '/admin/pagamentos',
             });
           }
@@ -108,6 +108,13 @@ function NotificationsBell({ store, isAdmin, userId }: { store: Store | null; is
               to: '/app/loja',
             });
           }
+          if (!dashboard.subscription_active) {
+            next.push({
+              id: 'subscription-expired',
+              label: 'Assinatura expirada — renove para publicar',
+              to: '/app/loja',
+            });
+          }
           if (dashboard.ads_pending > 0) {
             next.push({
               id: 'ads-pending',
@@ -132,7 +139,7 @@ function NotificationsBell({ store, isAdmin, userId }: { store: Store | null; is
     return () => {
       active = false;
     };
-  }, [isAdmin, store, userId]);
+  }, [canFinance, isAdmin, store, userId]);
 
   return (
     <div className="relative">
@@ -232,7 +239,7 @@ export function Shell({ children }: { children: ReactNode }) {
         { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-4 w-4" /> },
         ...(canFinance
           ? [
-              { to: '/admin/pagamentos', label: 'Adesões', icon: <CreditCard className="h-4 w-4" /> },
+              { to: '/admin/pagamentos', label: 'Assinaturas', icon: <CreditCard className="h-4 w-4" /> },
               { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
               { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
             ]
@@ -240,7 +247,9 @@ export function Shell({ children }: { children: ReactNode }) {
         ...(canModerate
           ? [{ to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-4 w-4" /> }]
           : []),
-        { to: '/admin/distribuicao', label: 'Distribuição', icon: <SlidersHorizontal className="h-4 w-4" /> },
+        ...(user.roles.includes('admin')
+          ? [{ to: '/admin/distribuicao', label: 'Distribuição', icon: <SlidersHorizontal className="h-4 w-4" /> }]
+          : []),
         { to: '/admin/qualidade', label: 'Qualidade', icon: <Flag className="h-4 w-4" /> },
         { to: '/admin/auditoria', label: 'Auditoria', icon: <ScrollText className="h-4 w-4" /> },
         { to: '/admin/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
@@ -303,7 +312,12 @@ export function Shell({ children }: { children: ReactNode }) {
               Área reservada · {user?.isAdmin ? 'Administração' : 'Utilizador'}
             </p>
             <div className="flex items-center gap-2">
-              <NotificationsBell store={store} isAdmin={Boolean(user?.isAdmin)} userId={user?.id ?? ''} />
+              <NotificationsBell
+                store={store}
+                isAdmin={Boolean(user?.isAdmin)}
+                canFinance={Boolean(user?.roles.some((role) => role === 'admin' || role === 'finance'))}
+                userId={user?.id ?? ''}
+              />
               <Link
                 to="/app/perfil"
                 className="hidden items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 sm:flex"

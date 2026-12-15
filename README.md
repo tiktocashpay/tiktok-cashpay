@@ -1,8 +1,8 @@
 # PUBLYX
 
-Marketplace de publicidade para Angola. Lojas independentes anunciam, a PUBLYX verifica,
-modera e distribui. A venda é fechada e paga **diretamente à loja**; a plataforma cobra
-apenas a adesão de **25 USD**.
+Marketplace de publicidade para Angola. A PUBLYX tem inventário próprio e lojas independentes
+anunciam, com exposição diária limitada. A venda é fechada e paga **diretamente à loja**; a
+plataforma cobra uma **assinatura semestral de 25 USD** por loja.
 
 O **site no browser é informativo**: apresenta a plataforma, o catálogo público e a
 aplicação. Entrar, criar loja, gerir anúncios, vendas, audiência e administração são
@@ -14,7 +14,7 @@ operações do **aplicativo** (APK Android ou PWA instalada).
 | --- | --- | --- | --- |
 | Site informativo | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
 | Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Aplicativo | Qualquer conta autenticada |
-| Área da loja | `/app/criar-loja`, `/app/adesao`, `/app/loja/*` | Aplicativo | Conta proprietária ou membro da loja |
+| Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*` | Aplicativo | Conta proprietária ou membro da loja |
 | Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Aplicativo | Equipa PUBLYX |
 | Segurança e acessos | `/admin/utilizadores` | Aplicativo | Apenas `admin` |
 | Audiência | `/ver` | Aplicativo | Público que consome anúncios |
@@ -27,15 +27,18 @@ com instruções para instalar o aplicativo. O aplicativo é reconhecido por
 
 ## Regras de negócio
 
-1. **Adesão**: o lojista cria a loja, recebe os dados bancários da PUBLYX, transfere 25 USD e
-   envia o comprovativo. A loja só fica `active` depois de um administrador confirmar a
-   evidência no painel. O comprovativo nunca equivale a pagamento confirmado.
+1. **Assinatura semestral**: o lojista cria a loja, recebe uma conta de destino atribuída
+   automaticamente por rotação diária, transfere 25 USD e envia o comprovativo. A loja só fica
+   `active` depois de um administrador confirmar a evidência. A confirmação abre um período de
+   seis meses; a renovação é registada no histórico da loja.
 2. **Anúncios**: criados em `draft` pela loja, submetidos para `submitted`, revistos pelo
    administrador (`approved` / `changes_requested` / `rejected`). Só depois da aprovação a loja
-   ativa o anúncio (`active`), respeitando o limite da loja.
+   ativa o anúncio (`active`), respeitando o limite da loja e a assinatura válida.
 3. **Distribuição**: `next_ad` escolhe anúncios aprovados e ativos de lojas ativas, com
-   controlo de frequência por espectador e prioridade por qualidade/menos exposição. Cada
-   entrega fica registada em `ad_distributions` com evento e tempo visto.
+   controlo de frequência por espectador, limite diário de inícios por loja e prioridade por
+   qualidade/menos exposição. A plataforma reserva uma quota diária configurável entre 50% e
+   95% para o seu inventário próprio; essa quota e o marcador de loja interna nunca são expostos
+   nas vistas públicas.
 4. **Qualidade**: impressões, conclusões, abandonos e reclamações alimentam o score usado na
    distribuição e nas páginas de moderação.
 5. **Vendas**: registadas pela loja (`store_create_sale`) com estado próprio; a PUBLYX não
@@ -85,9 +88,18 @@ de desenvolvimento. Em produção deve ficar `false`.
 ### Base de dados
 
 Aplicar as migrações por ordem em `supabase/migrations/` (SQL Editor ou `supabase db push`).
-`005_seed.sql` cria apenas as regras de distribuição. As contas bancárias da plataforma
-**não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes de
-qualquer adesão. `007_auto_confirm_signup.sql` confirma o email no registo (fluxo sem
+`005_seed.sql` cria apenas as regras de distribuição. `017_assinaturas_rotacao_distribuicao.sql`
+introduz o plano semestral, a rotação de contas e os limites diários;
+`018_protecao_lojas_plataforma.sql` impede remover o marcador de loja interna, eliminá-la ou
+atribuir-lhe uma assinatura; `019_resumo_financeiro_restrito.sql` retira os valores financeiros do resumo
+para perfis que não sejam administradores ou financeiros; `020_limites_fora_das_vistas_da_loja.sql`
+reforça essa remoção nas respostas já criadas por migrações anteriores; `021_relatorios_auditoria_financeiros.sql`
+retira valores de assinaturas e recebimentos dos relatórios e da auditoria para moderadores.
+Os limites diários e a quota de inventário próprio ficam apenas nas vistas administrativas,
+nunca nas vistas da loja ou públicas. As contas bancárias da
+plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes
+de qualquer assinatura. A conta de destino de cada pedido é atribuída por rotação diária e só
+essa conta é devolvida ao lojista. `007_auto_confirm_signup.sql` confirma o email no registo (fluxo sem
 servidor de email).
 
 ### Conta de administração
@@ -117,7 +129,7 @@ npm run test          # typecheck + unit + componentes
 DOCKER="sudo docker" bash supabase/tests/run.sh   # migrações + smoke SQL
 ```
 
-O smoke SQL aplica todas as migrações por ordem, testa permissões, adesão, moderação,
+O smoke SQL aplica todas as migrações por ordem, testa permissões, assinatura, moderação,
 distribuição e isolamento entre lojas, e termina com `PUBLYX SQL SMOKE: OK`.
 
 ## Deploy do site e da PWA
@@ -177,5 +189,5 @@ O ficheiro servido em `/aplicativo` vem de `appDownloadUrl`
 
 - Toda a lógica sensível está em funções `security definer` com verificação de permissões e
   `search_path` fixo; RLS activo em todas as tabelas de negócio.
-- Decisões de adesão, moderação e recebimentos ficam em `audit_logs` com autor, motivo e data.
+- Decisões de assinatura, moderação, renovação e recebimentos ficam em `audit_logs` com autor, motivo e data.
 - O painel nunca pede credenciais bancárias: apenas dados públicos de transferência.

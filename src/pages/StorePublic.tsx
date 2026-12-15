@@ -49,7 +49,7 @@ export function StorePublic() {
         <div className="container-page py-12">
           <EmptyState
             title="Loja não encontrada"
-            description="A loja não existe ou não está ativa. Apenas lojas com adesão confirmada aparecem publicamente."
+            description="A loja não existe ou não está ativa. Apenas lojas com assinatura confirmada aparecem publicamente."
             action={
               <Link to="/lojas" className="text-sm font-semibold text-navy-800 underline">
                 Ver todas as lojas

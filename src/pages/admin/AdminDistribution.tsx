@@ -20,6 +20,7 @@ export function AdminDistribution() {
   const [frequency, setFrequency] = useState('3');
   const [quality, setQuality] = useState('0.35');
   const [share, setShare] = useState('45');
+  const [houseShare, setHouseShare] = useState('55');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,6 +31,7 @@ export function AdminDistribution() {
     setFrequency(String(ruleRow.frequency_cap_per_hour));
     setQuality(String(ruleRow.min_quality_score));
     setShare(String(ruleRow.max_share_per_store_pct));
+    setHouseShare(String(ruleRow.house_share_pct));
   }
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export function AdminDistribution() {
         frequency_cap_per_hour: Number(frequency),
         min_quality_score: Number(quality),
         max_share_per_store_pct: Number(share),
+        house_share_pct: Number(houseShare),
       });
       setRules(saved);
       push('Regras de distribuição guardadas.', 'success');
@@ -75,7 +78,7 @@ export function AdminDistribution() {
     <Shell>
       <h1 className="text-2xl font-bold text-navy-900">Distribuição</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Regras aplicadas pelo motor: frequência por utilizador, qualidade mínima e equilíbrio entre lojas.
+        Regras aplicadas pelo motor: frequência, qualidade mínima, equilíbrio entre lojas e quota de inventário próprio.
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -119,6 +122,20 @@ export function AdminDistribution() {
                 max={100}
                 value={share}
                 onChange={(event) => setShare(event.target.value)}
+              />
+            </Field>
+            <Field
+              label="Quota de inventário próprio (%)"
+              htmlFor="house-share"
+              hint="Percentagem diária reservada ao inventário da plataforma."
+            >
+              <TextInput
+                id="house-share"
+                type="number"
+                min={50}
+                max={95}
+                value={houseShare}
+                onChange={(event) => setHouseShare(event.target.value)}
               />
             </Field>
             <Button type="submit" loading={saving}>

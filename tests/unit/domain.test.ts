@@ -44,6 +44,7 @@ const RULES: DistributionRules = {
   frequency_cap_per_hour: 3,
   min_quality_score: 0.35,
   max_share_per_store_pct: 100,
+  house_share_pct: 55,
   updated_at: new Date().toISOString(),
 };
 

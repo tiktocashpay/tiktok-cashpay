@@ -73,7 +73,7 @@ export function AdminPayments() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Adesões</h1>
+      <h1 className="text-2xl font-bold text-navy-900">Assinaturas</h1>
       <p className="mt-1 text-sm text-slate-600">
         Verificação de pagamentos. Confirme apenas com evidência verificável — o comprovativo enviado não equivale a
         pagamento confirmado.
@@ -88,14 +88,14 @@ export function AdminPayments() {
       {payments.length === 0 ? (
         <div className="mt-6">
           <EmptyState
-            title="Sem adesões registadas"
+            title="Sem assinaturas registadas"
             description="Quando uma loja submeter o comprovativo, o pedido aparece aqui para verificação."
           />
         </div>
       ) : (
       <Card className="mt-6 overflow-hidden">
         <div className="table-wrap">
-          <table className="w-full min-w-[780px]">
+          <table className="w-full min-w-[980px]">
             <thead className="bg-slate-50">
               <tr>
                 <th className="th">Loja</th>
@@ -103,6 +103,7 @@ export function AdminPayments() {
                 <th className="th">Referência</th>
                 <th className="th">Comprovativo</th>
                 <th className="th">Conta</th>
+                <th className="th">Período</th>
                 <th className="th">Estado</th>
                 <th className="th">Ações</th>
               </tr>
@@ -137,6 +138,11 @@ export function AdminPayments() {
                       {payment.bank_account_number ? ` · ${payment.bank_account_number}` : ''}
                     </p>
                   </td>
+                  <td className="td text-xs text-slate-500">
+                    {payment.period_start && payment.period_end
+                      ? `${formatDate(payment.period_start)} — ${formatDate(payment.period_end)}`
+                      : `${payment.period_months ?? 6} meses`}
+                  </td>
                   <td className="td">
                     <Badge label={JOIN_STATUS[payment.status].label} tone={JOIN_STATUS[payment.status].tone} />
                   </td>
@@ -167,7 +173,7 @@ export function AdminPayments() {
       <Modal
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={decision === 'confirmed' ? 'Confirmar adesão' : 'Rejeitar adesão'}
+        title={decision === 'confirmed' ? 'Confirmar assinatura' : 'Rejeitar assinatura'}
         footer={
           <>
             <Button variant="ghost" onClick={() => setSelected(null)}>
@@ -186,6 +192,7 @@ export function AdminPayments() {
               <p className="mt-1 text-xs text-slate-600">
                 {formatUsd(selected.amount_usd)} · Ref. {selected.reference || '—'} ·{' '}
                 {formatDate(selected.paid_on)} · Submetido {formatDateTime(selected.created_at)}
+                {' '}· Período {selected.period_months ?? 6} meses
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 Conta de destino:{' '}

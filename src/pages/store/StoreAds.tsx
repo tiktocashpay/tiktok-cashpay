@@ -4,6 +4,7 @@ import { AlertTriangle, Pause, Pencil, Play, Plus, Send } from 'lucide-react';
 import type { Ad } from '../../types';
 import { api } from '../../lib/api';
 import { CATEGORIES, CURRENCIES } from '../../lib/config';
+import { isSubscriptionActive } from '../../lib/domain';
 import { AD_STATUS, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { validateAdInput, type FieldErrors } from '../../lib/validation';
@@ -138,7 +139,7 @@ export function StoreAds() {
   }
 
   const active = ads.filter((ad) => ad.status === 'active').length;
-  const canCreate = store.status === 'active';
+  const canCreate = store.status === 'active' && isSubscriptionActive(store);
 
   return (
     <Shell>
@@ -167,7 +168,9 @@ export function StoreAds() {
       {!canCreate && (
         <div className="mt-4">
           <Alert tone="warning">
-            A loja não está ativa. Só lojas ativas podem criar anúncios.
+            {store.status !== 'active'
+              ? 'A loja não está ativa. Só lojas ativas podem criar anúncios.'
+              : 'A assinatura expirou. Renove para voltar a criar e ativar anúncios.'}
           </Alert>
         </div>
       )}

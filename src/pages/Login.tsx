@@ -39,7 +39,7 @@ export function Login() {
             Aceda à sua conta para acompanhar pedidos de loja, gerir anúncios, vendas e recebimentos.
           </p>
           <ul className="mt-8 space-y-3 text-sm text-slate-600">
-            {['Acompanhe o estado da adesão da sua loja.', 'Submeta anúncios à revisão central.', 'Consulte métricas observáveis por anúncio.'].map((item) => (
+            {['Acompanhe o estado da assinatura da sua loja.', 'Submeta anúncios à revisão central.', 'Consulte métricas observáveis por anúncio.'].map((item) => (
               <li key={item} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 {item}

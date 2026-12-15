@@ -100,7 +100,8 @@ export function AdminBanks() {
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Contas bancárias PUBLYX</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Contas para receber adesões. Várias contas por país e moeda; apenas uma preferencial por combinação.
+            Contas para receber assinaturas. Várias contas por país e moeda; apenas uma preferencial por combinação.
+            Os novos pedidos recebem uma conta por rotação diária.
           </p>
         </div>
         <Button onClick={startCreate}>
@@ -112,7 +113,7 @@ export function AdminBanks() {
         <div className="mt-6">
           <EmptyState
             title="Sem contas bancárias"
-            description="Adicione a conta que vai receber as adesões de 25 USD. Sem uma conta ativa, o comprovativo não pode ser submetido."
+            description="Adicione a conta que vai receber as assinaturas semestrais de 25 USD. Sem uma conta ativa, o comprovativo não pode ser submetido."
             action={<Button onClick={startCreate}>Adicionar conta</Button>}
           />
         </div>
@@ -152,7 +153,7 @@ export function AdminBanks() {
       )}
 
       <p className="mt-4 text-xs text-slate-500">
-        Desativar não apaga o histórico de pagamentos. Os dados são visíveis apenas no fluxo de adesão e para
+        Desativar não apaga o histórico de pagamentos. Os dados são visíveis apenas no fluxo de assinatura e para
         administradores autorizados.
       </p>
 

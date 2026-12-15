@@ -1,4 +1,4 @@
-import type { Ad, AdStatus, DistributionRules, SaleStatus, StoreStatus } from '../types';
+import type { Ad, AdStatus, DistributionRules, SaleStatus, Store, StoreStatus } from '../types';
 
 export const AD_TRANSITIONS: Record<AdStatus, AdStatus[]> = {
   draft: ['submitted', 'archived'],
@@ -109,6 +109,12 @@ export function selectNextAd(
   });
 
   return { ad: ordered[0].ad, reason: 'Selecionado por qualidade, frequência e equilíbrio entre lojas.' };
+}
+
+export function isSubscriptionActive(store: Pick<Store, 'is_house' | 'subscription_expires_at'>) {
+  if (store.is_house) return true;
+  if (!store.subscription_expires_at) return true;
+  return new Date(store.subscription_expires_at).getTime() > Date.now();
 }
 
 export function capacityUsage(active: number, limit: number) {

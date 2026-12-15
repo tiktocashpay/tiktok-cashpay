@@ -18,7 +18,7 @@ values ('22222222-2222-2222-2222-222222222222', 'admin'),
 on conflict do nothing;
 
 -- 1. Pedido de loja ---------------------------------------------------------
--- Conta de teste para o destino da adesão (a migração 005 não cria contas reais).
+-- Conta de teste para o destino da assinatura (a migração 005 não cria contas reais).
 insert into public.platform_bank_accounts (country, bank_name, account_holder, currency, account_number, status)
 values ('Angola', 'Banco Teste', 'PUBLYX Teste', 'AOA', 'AO00 0000 0000 0000 0000 0', 'active')
 on conflict do nothing;
@@ -37,8 +37,10 @@ begin
 
   select * into v_payment from public.store_join_payments
   where store_id = (v_store ->> 'id')::uuid;
-  assert v_payment.status = 'initiated', 'adesão iniciada';
-  assert v_payment.amount_usd = 25, 'taxa de adesão';
+  assert v_payment.status = 'initiated', 'assinatura iniciada';
+  assert v_payment.amount_usd = 25, 'valor da assinatura';
+  assert v_payment.period_months = 6, 'período semestral';
+  assert v_payment.bank_account_id is not null, 'conta de destino atribuída';
 
   perform set_config('test.store_id', v_store ->> 'id', false);
   perform set_config('test.payment_id', v_payment.id::text, false);
@@ -57,6 +59,9 @@ begin
 
   select status into v_store_status from public.stores where id = current_setting('test.store_id')::uuid;
   assert v_store_status = 'under_review', 'loja em análise';
+
+  assert public.join_payment_bank_account(current_setting('test.store_id')::uuid) ->> 'bank_name' = 'Banco Teste',
+    'conta atribuída visível para a loja';
 end
 $$;
 
@@ -67,6 +72,8 @@ do $$
 declare
   v_status public.store_status;
   v_payment public.store_join_payments;
+  v_expiry timestamptz;
+  v_subscriptions integer;
 begin
   perform public.admin_review_join(
     current_setting('test.payment_id')::uuid, 'confirmed', 'Comprovativo validado no extrato BFA.');
@@ -76,8 +83,51 @@ begin
 
   select * into v_payment from public.store_join_payments where id = current_setting('test.payment_id')::uuid;
   assert v_payment.status = 'confirmed', 'pagamento confirmado';
+  assert v_payment.period_end = (current_date + interval '6 months')::date, 'fim do período semestral';
+
+  select subscription_expires_at into v_expiry from public.stores where id = current_setting('test.store_id')::uuid;
+  assert v_expiry is not null and v_expiry > now(), 'assinatura com validade';
+
+  select count(*) into v_subscriptions from public.store_subscriptions
+  where store_id = current_setting('test.store_id')::uuid;
+  assert v_subscriptions = 1, 'histórico de assinatura registado';
 end
 $$;
+
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+
+do $$
+declare
+  v_rules jsonb;
+begin
+  v_rules := public.admin_save_distribution_rules('{"house_share_pct": 60}'::jsonb);
+  assert (v_rules ->> 'house_share_pct')::numeric = 60, 'quota de inventário próprio guardada';
+end
+$$;
+
+do $$
+declare
+  v_before timestamptz;
+  v_after timestamptz;
+  v_count integer;
+begin
+  select subscription_expires_at into v_before from public.stores
+  where id = current_setting('test.store_id')::uuid;
+
+  perform public.admin_renew_subscription(
+    current_setting('test.store_id')::uuid, 6, 'Renovação semestral de teste.');
+
+  select subscription_expires_at into v_after from public.stores
+  where id = current_setting('test.store_id')::uuid;
+  assert v_after > v_before, 'renovação estende a assinatura';
+
+  select count(*) into v_count from public.store_subscriptions
+  where store_id = current_setting('test.store_id')::uuid;
+  assert v_count = 2, 'renovação registada no histórico';
+end
+$$;
+
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
 -- 4. Anúncio: criar, submeter, aprovar, ativar ------------------------------
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
@@ -222,7 +272,7 @@ begin
   assert v_visible = 1, 'vê a própria loja';
 
   select count(*) into v_visible from public.store_join_payments;
-  assert v_visible = 1, 'vê apenas a própria adesão';
+  assert v_visible = 1, 'vê apenas a própria assinatura';
 end
 $$;
 
@@ -277,6 +327,8 @@ do $$
 declare
   v_count integer;
   v_blocked boolean := false;
+  v_overview jsonb;
+  v_reports jsonb;
 begin
   begin
     perform public.admin_join_payments();
@@ -284,6 +336,20 @@ begin
     v_blocked := true;
   end;
   assert v_blocked, 'moderador não pode listar adesões';
+
+  v_overview := public.admin_overview();
+  assert (v_overview ->> 'pending_payments')::integer = 0, 'moderador não vê pagamentos no resumo';
+  assert (v_overview ->> 'join_confirmed_usd')::numeric = 0, 'moderador não vê receita no resumo';
+
+  v_reports := public.admin_reports();
+  assert (v_reports #>> '{joins,confirmed_usd}')::numeric = 0, 'moderador não vê receita nos relatórios';
+  assert (v_reports #>> '{joins,confirmed_count}')::integer = 0, 'moderador não vê assinaturas nos relatórios';
+  assert (v_reports #>> '{payouts,verified}')::integer = 0, 'moderador não vê recebimentos nos relatórios';
+
+  select count(*) into v_count
+  from jsonb_array_elements(public.admin_audit_logs(500)) item
+  where item ->> 'entity' = 'store_join_payments';
+  assert v_count = 0, 'moderador não vê auditoria de pagamentos';
 
   select count(*) into v_count from public.store_join_payments;
   assert v_count = 0, 'moderador não vê comprovativos';
@@ -299,12 +365,85 @@ select set_config('request.jwt.claim.sub', '44444444-4444-4444-4444-444444444444
 do $$
 declare
   v_queue jsonb;
+  v_reports jsonb;
+  v_count integer;
 begin
   v_queue := public.admin_join_payments();
   assert jsonb_array_length(v_queue) >= 1, 'financeiro vê a fila de adesões';
+
+  v_reports := public.admin_reports();
+  assert (v_reports #>> '{joins,confirmed_count}')::integer >= 1, 'financeiro vê assinaturas nos relatórios';
+
+  select count(*) into v_count
+  from jsonb_array_elements(public.admin_audit_logs(500)) item
+  where item ->> 'entity' = 'store_join_payments';
+  assert v_count >= 1, 'financeiro vê auditoria de pagamentos';
 end
 $$;
 
 reset role;
+
+-- 12. Rotação entre inventário próprio e lojas ------------------------------
+do $$
+declare
+  v_house_store uuid;
+  v_house_ad uuid;
+  v_partner uuid;
+  v_result jsonb;
+  v_house_json jsonb;
+  v_cap integer;
+begin
+  delete from public.ad_distributions;
+
+  perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+  v_house_json := public.admin_create_house_store(
+    'PUBLYX Teste', 'Inventário interno usado para validar a rotação diária.', 'Angola');
+  v_house_store := (v_house_json ->> 'id')::uuid;
+  assert not (v_house_json ? 'is_house'), 'marcador interno não é exposto';
+  assert not (v_house_json ? 'daily_start_cap'), 'limite diário não é exposto à loja';
+  begin
+    delete from public.stores where id = v_house_store;
+    assert false, 'loja da plataforma não pode ser eliminada';
+  exception when sqlstate 'P0001' then
+    null;
+  end;
+
+  perform public.admin_set_store_distribution(v_house_store, 90000, true, 'Limite de teste da plataforma.');
+  select daily_start_cap into v_cap from public.stores where id = v_house_store;
+  assert v_cap = 90000, 'limite diário da loja interna atualizado';
+
+  begin
+    perform public.admin_renew_subscription(v_house_store, 6, 'Não deve renovar plataforma.');
+    raise exception 'renovação de loja da plataforma devia falhar';
+  exception when others then
+    assert position('plataforma' in sqlerrm) > 0, 'renovação bloqueada: ' || sqlerrm;
+  end;
+
+  begin
+    perform public.admin_set_store_distribution(v_house_store, 90000, false, 'Não deve remover marcador.');
+    raise exception 'remoção do marcador devia falhar';
+  exception when others then
+    assert position('marcador' in sqlerrm) > 0, 'marcador bloqueado: ' || sqlerrm;
+  end;
+
+  insert into public.ads
+    (store_id, title, description, video_url, category, price, currency, status, approved_at)
+  values
+    (v_house_store, 'Casa teste', 'Anúncio interno para validar a quota de inventário próprio.',
+     'https://youtu.be/aqz-KE-bpKQ', 'Comércio', 0, 'AOA', 'active', now())
+  returning id into v_house_ad;
+
+  select id into v_partner from public.ads where id = current_setting('test.ad_id')::uuid;
+
+  v_result := public.next_ad('viewer-house-1');
+  assert (v_result -> 'ad' ->> 'store_id')::uuid = v_house_store, 'primeiro lugar para inventário próprio';
+
+  v_result := public.next_ad('viewer-house-2');
+  assert (v_result -> 'ad' ->> 'id')::uuid = v_partner, 'loja parceira entra depois da quota';
+
+  v_result := public.next_ad('viewer-house-3');
+  assert (v_result -> 'ad' ->> 'store_id')::uuid = v_house_store, 'inventário próprio volta a rodar';
+end
+$$;
 
 select 'PUBLYX SQL SMOKE: OK' as resultado;

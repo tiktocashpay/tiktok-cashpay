@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import type { Store } from '../../types';
 import { api } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 import { STORE_STATUS, formatDate } from '../../lib/format';
 import { COUNTRIES } from '../../lib/config';
 import { useToast } from '../../lib/toast';
@@ -12,15 +13,26 @@ import { Badge, Button, Card, Field, Modal, Select, Spinner, TextArea, TextInput
 type Dialog =
   | { type: 'status'; store: Store; next: 'active' | 'suspended' | 'closed' }
   | { type: 'limit'; store: Store }
+  | { type: 'renew'; store: Store }
+  | { type: 'distribution'; store: Store }
+  | { type: 'house' }
   | null;
 
 export function AdminStores() {
   const { push } = useToast();
+  const { user } = useAuth();
+  const isAdminRole = Boolean(user?.roles.includes('admin'));
+  const canFinance = Boolean(user?.roles.some((role) => role === 'admin' || role === 'finance'));
   const navigate = useNavigate();
   const [stores, setStores] = useState<Store[] | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [reason, setReason] = useState('');
   const [limit, setLimit] = useState('5');
+  const [months, setMonths] = useState('6');
+  const [dailyCap, setDailyCap] = useState('50');
+  const [houseName, setHouseName] = useState('');
+  const [houseDescription, setHouseDescription] = useState('');
+  const [houseCountry, setHouseCountry] = useState('Angola');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
@@ -48,6 +60,29 @@ export function AdminStores() {
     setError('');
   }
 
+  function openRenew(store: Store) {
+    setDialog({ type: 'renew', store });
+    setReason('');
+    setMonths('6');
+    setError('');
+  }
+
+  function openDistribution(store: Store) {
+    setDialog({ type: 'distribution', store });
+    setReason('');
+    setDailyCap(String(store.daily_start_cap ?? 50));
+    setError('');
+  }
+
+  function openHouse() {
+    setDialog({ type: 'house' });
+    setReason('');
+    setHouseName('');
+    setHouseDescription('');
+    setHouseCountry('Angola');
+    setError('');
+  }
+
   async function confirm() {
     if (!dialog) return;
     setError('');
@@ -56,9 +91,18 @@ export function AdminStores() {
       if (dialog.type === 'status') {
         await api.setStoreStatus(dialog.store.id, dialog.next, reason);
         push('Estado da loja atualizado.', 'success');
-      } else {
+      } else if (dialog.type === 'limit') {
         await api.setStoreAdLimit(dialog.store.id, Number(limit), reason);
         push('Limite de anúncios atualizado.', 'success');
+      } else if (dialog.type === 'renew') {
+        await api.renewSubscription(dialog.store.id, Number(months), reason);
+        push('Assinatura renovada.', 'success');
+      } else if (dialog.type === 'distribution') {
+        await api.setStoreDistribution(dialog.store.id, Number(dailyCap), Boolean(dialog.store.is_house), reason);
+        push('Distribuição atualizada.', 'success');
+      } else {
+        await api.createHouseStore({ name: houseName, description: houseDescription, country: houseCountry });
+        push('Loja da plataforma criada.', 'success');
       }
       setDialog(null);
       await reload();
@@ -93,10 +137,19 @@ export function AdminStores() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold text-navy-900">Lojas</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Aprovação, suspensão e limites. Todas as ações exigem motivo e ficam auditadas.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-navy-900">Lojas</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Assinaturas, suspensão e limites. Todas as ações exigem motivo e ficam auditadas.
+          </p>
+        </div>
+        {isAdminRole && (
+          <Button size="sm" variant="secondary" onClick={openHouse}>
+            Nova loja da plataforma
+          </Button>
+        )}
+      </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
         <div className="relative">
@@ -142,7 +195,7 @@ export function AdminStores() {
 
       <Card className="mt-4 overflow-hidden">
         <div className="table-wrap">
-          <table className="w-full min-w-[820px]">
+          <table className="w-full min-w-[980px]">
             <thead className="bg-slate-50">
               <tr>
                 <th className="th">Loja</th>
@@ -150,6 +203,7 @@ export function AdminStores() {
                 <th className="th">País</th>
                 <th className="th">Estado</th>
                 <th className="th">Capacidade</th>
+                <th className="th">Assinatura</th>
                 <th className="th">Criada</th>
                 <th className="th">Ações</th>
               </tr>
@@ -168,28 +222,52 @@ export function AdminStores() {
                   </td>
                   <td className="td">
                     {store.active_ads}/{store.ad_limit}
+                    <p className="text-xs text-slate-500">Diário: {store.daily_start_cap ?? 50}</p>
+                  </td>
+                  <td className="td text-xs text-slate-500">
+                    {store.is_house
+                      ? 'Plataforma'
+                      : store.subscription_expires_at
+                        ? `Até ${formatDate(store.subscription_expires_at)}`
+                        : 'Sem data'}
                   </td>
                   <td className="td text-slate-500">{formatDate(store.created_at)}</td>
                   <td className="td">
                     <div className="flex flex-wrap gap-1">
-                      {store.status === 'active' && (
+                      {isAdminRole && store.status === 'active' && (
                         <Button size="sm" variant="secondary" onClick={() => openStatus(store, 'suspended')}>
                           Suspender
                         </Button>
                       )}
-                      {store.status === 'suspended' && (
+                      {isAdminRole && store.status === 'suspended' && (
                         <Button size="sm" variant="secondary" onClick={() => openStatus(store, 'active')}>
                           Reativar
                         </Button>
                       )}
-                      {['draft', 'payment_pending', 'under_review'].includes(store.status) && (
-                        <Button size="sm" variant="secondary" onClick={() => navigate('/admin/pagamentos')}>
-                          Ver adesão
+                      {canFinance && ['draft', 'payment_pending', 'under_review'].includes(store.status) && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => navigate(`/admin/pagamentos?loja=${store.id}`)}
+                        >
+                          Ver assinatura
                         </Button>
                       )}
-                      <Button size="sm" variant="ghost" onClick={() => openLimit(store)}>
-                        Limite
-                      </Button>
+                      {isAdminRole && (
+                        <Button size="sm" variant="ghost" onClick={() => openLimit(store)}>
+                          Limite
+                        </Button>
+                      )}
+                      {canFinance && !store.is_house && (
+                        <Button size="sm" variant="secondary" onClick={() => openRenew(store)}>
+                          Renovar
+                        </Button>
+                      )}
+                      {isAdminRole && (
+                        <Button size="sm" variant="ghost" onClick={() => openDistribution(store)}>
+                          Distribuição
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -205,7 +283,17 @@ export function AdminStores() {
       <Modal
         open={dialog !== null}
         onClose={() => setDialog(null)}
-        title={dialog?.type === 'limit' ? 'Definir limite de anúncios' : 'Alterar estado da loja'}
+        title={
+          dialog?.type === 'limit'
+            ? 'Definir limite de anúncios'
+            : dialog?.type === 'renew'
+              ? 'Renovar assinatura'
+              : dialog?.type === 'distribution'
+                ? 'Distribuição da loja'
+                : dialog?.type === 'house'
+                  ? 'Nova loja da plataforma'
+                  : 'Alterar estado da loja'
+        }
         footer={
           <>
             <Button variant="ghost" onClick={() => setDialog(null)}>
@@ -219,15 +307,39 @@ export function AdminStores() {
       >
         {dialog && (
           <div className="space-y-4">
-            <p className="text-sm text-slate-600">
-              Loja <span className="font-semibold text-navy-900">{dialog.store.name}</span>
-              {dialog.type === 'status' && (
-                <>
-                  {' '}passa para{' '}
-                  <span className="font-semibold text-navy-900">{STORE_STATUS[dialog.next].label}</span>.
-                </>
-              )}
-            </p>
+            {dialog.type === 'house' ? (
+              <>
+                <Field label="Nome" htmlFor="house-name">
+                  <TextInput id="house-name" value={houseName} onChange={(event) => setHouseName(event.target.value)} />
+                </Field>
+                <Field label="Descrição" htmlFor="house-description">
+                  <TextArea
+                    id="house-description"
+                    value={houseDescription}
+                    onChange={(event) => setHouseDescription(event.target.value)}
+                  />
+                </Field>
+                <Field label="País" htmlFor="house-country">
+                  <Select id="house-country" value={houseCountry} onChange={(event) => setHouseCountry(event.target.value)}>
+                    {COUNTRIES.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </>
+            ) : (
+              <p className="text-sm text-slate-600">
+                Loja <span className="font-semibold text-navy-900">{dialog.store.name}</span>
+                {dialog.type === 'status' && (
+                  <>
+                    {' '}passa para{' '}
+                    <span className="font-semibold text-navy-900">{STORE_STATUS[dialog.next].label}</span>.
+                  </>
+                )}
+              </p>
+            )}
             {error && <p className="text-sm font-medium text-rose-700">{error}</p>}
             {dialog.type === 'limit' && (
               <Field label="Máximo de anúncios ativos" htmlFor="ad-limit" hint="Entre 1 e 100. Conta apenas anúncios ativos.">
@@ -241,14 +353,47 @@ export function AdminStores() {
                 />
               </Field>
             )}
-            <Field label="Motivo (obrigatório)" htmlFor="reason">
-              <TextArea
-                id="reason"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="Justificação registada na auditoria."
-              />
-            </Field>
+            {dialog.type === 'renew' && (
+              <Field label="Meses" htmlFor="renew-months" hint="O período é somado ao fim da assinatura atual.">
+                <TextInput
+                  id="renew-months"
+                  type="number"
+                  min={1}
+                  max={24}
+                  value={months}
+                  onChange={(event) => setMonths(event.target.value)}
+                />
+              </Field>
+            )}
+            {dialog.type === 'distribution' && (
+              <>
+                <Field label="Limite diário de inícios" htmlFor="daily-cap">
+                  <TextInput
+                    id="daily-cap"
+                    type="number"
+                    min={1}
+                    max={100000}
+                    value={dailyCap}
+                    onChange={(event) => setDailyCap(event.target.value)}
+                  />
+                </Field>
+                {dialog.store.is_house && (
+                  <p className="text-sm text-slate-600">
+                    Loja da plataforma <span className="text-xs text-slate-500">(marcador permanente)</span>
+                  </p>
+                )}
+              </>
+            )}
+            {dialog.type !== 'house' && (
+              <Field label="Motivo (obrigatório)" htmlFor="reason">
+                <TextArea
+                  id="reason"
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  placeholder="Justificação registada na auditoria."
+                />
+              </Field>
+            )}
           </div>
         )}
       </Modal>

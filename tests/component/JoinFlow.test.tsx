@@ -3,7 +3,7 @@ import { LocalBackend, resetDemoData } from '../../src/lib/localBackend';
 
 const NEW_STORE = {
   name: 'Loja Fluxo QA',
-  description: 'Loja usada no teste do fluxo de adesão e ativação.',
+  description: 'Loja usada no teste do fluxo de assinatura e ativação.',
   country: 'Angola',
 };
 
@@ -16,7 +16,7 @@ function promoteToAdmin(userId: string) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
 
-describe('Fluxo de adesão de loja', () => {
+describe('Fluxo de assinatura de loja', () => {
   const backend = new LocalBackend();
 
   beforeEach(() => {
@@ -75,7 +75,7 @@ describe('Fluxo de adesão de loja', () => {
     expect(submitted.status).toBe('submitted');
   });
 
-  it('rejeita o pedido de adesão com motivo obrigatório', async () => {
+  it('rejeita o pedido de assinatura com motivo obrigatório', async () => {
     await backend.signUp('Lojista QA', 'lojista.qa@example.com', PASSWORD, 'Angola');
     const store = await backend.requestStore(NEW_STORE);
     await backend.submitJoinProof(store.id, {

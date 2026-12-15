@@ -46,7 +46,7 @@ test('valida o pedido de loja', () => {
   assert.ok(errors.country);
 });
 
-test('valida o comprovativo de adesão', () => {
+test('valida o comprovativo de assinatura', () => {
   assert.deepEqual(
     validateJoinProof({ reference: 'TRX-99213', paid_on: '2026-01-01', proof_name: 'comprovativo.pdf' }),
     {},

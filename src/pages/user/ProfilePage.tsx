@@ -98,7 +98,7 @@ export function ProfilePage() {
               <Bell className="h-4 w-4" /> Notificações
             </p>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              O sino no cabeçalho mostra apenas situações reais da sua conta: adesão em verificação, anúncios em
+              O sino no cabeçalho mostra apenas situações reais da sua conta: assinatura em verificação, anúncios em
               revisão, conta de recepção por verificar e filas administrativas quando tem esse acesso.
             </p>
           </Card>
@@ -107,7 +107,7 @@ export function ProfilePage() {
               <HelpCircle className="h-4 w-4" /> Ajuda
             </p>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Consulte as regras de adesão, publicação e distribuição antes de abrir um pedido de suporte.
+              Consulte as regras de assinatura, publicação e distribuição antes de abrir um pedido de suporte.
             </p>
             <Link to="/como-funciona" className="mt-3 inline-block text-xs font-semibold text-navy-800 underline">
               Ver como funciona

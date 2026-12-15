@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Landmark, Store as StoreIcon } from 'lucide-react';
-import type { PlatformBankAccount, Store } from '../../types';
+import type { Store } from '../../types';
 import { api } from '../../lib/api';
 import { COUNTRIES, JOIN_FEE_USD } from '../../lib/config';
 import { STORE_STATUS, formatUsd } from '../../lib/format';
@@ -17,7 +17,7 @@ export function CreateStore() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [country, setCountry] = useState('Angola');
-  const [banks, setBanks] = useState<PlatformBankAccount[]>([]);
+  const [hasBanks, setHasBanks] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -29,22 +29,20 @@ export function CreateStore() {
   useEffect(() => {
     let active = true;
     api
-      .platformBankAccounts(country)
-      .then((rows) => {
-        if (active) setBanks(rows);
+      .joinBankAvailability(country)
+      .then((available) => {
+        if (active) setHasBanks(available);
       })
-      .catch(() => setBanks([]));
+      .catch(() => setHasBanks(false));
     return () => {
       active = false;
     };
   }, [country]);
 
-  const hasBanks = banks.length > 0;
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!hasBanks) {
-      setError(`Ainda não há conta bancária ativa para ${country}. A adesão fica indisponível até a equipa configurar os dados.`);
+      setError(`Ainda não há conta bancária ativa para ${country}. A assinatura fica indisponível até a equipa configurar os dados.`);
       return;
     }
     const found = validateStoreInput({ name, description, country });
@@ -54,8 +52,8 @@ export function CreateStore() {
     setLoading(true);
     try {
       await api.requestStore({ name, description, country });
-      push('Pedido de loja criado. Envie o comprovativo da adesão.', 'success');
-      navigate('/app/adesao');
+      push('Pedido de loja criado. Envie o comprovativo da assinatura.', 'success');
+      navigate('/app/assinatura');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível criar a loja.');
     } finally {
@@ -87,8 +85,8 @@ export function CreateStore() {
               </p>
             </div>
             <div className="flex gap-2">
-              <Link to="/app/adesao">
-                <Button variant="secondary">Ver adesão</Button>
+              <Link to="/app/assinatura">
+                <Button variant="secondary">Ver assinatura</Button>
               </Link>
               {existing.status === 'active' && (
                 <Link to="/app/loja">
@@ -109,8 +107,8 @@ export function CreateStore() {
       <h1 className="text-2xl font-bold text-navy-900">Criar loja</h1>
       <p className="mt-1 text-sm text-slate-600">
         {hasBanks
-          ? `Preencha os dados. Depois recebe os dados bancários e envia o comprovativo da adesão de ${formatUsd(JOIN_FEE_USD)}.`
-          : 'A adesão está temporariamente indisponível até a equipa configurar uma conta bancária para o país escolhido.'}
+          ? `Preencha os dados. Depois recebe os dados bancários e envia o comprovativo da assinatura de ${formatUsd(JOIN_FEE_USD)}.`
+          : 'A assinatura está temporariamente indisponível até a equipa configurar uma conta bancária para o país escolhido.'}
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
@@ -162,39 +160,23 @@ export function CreateStore() {
 
         <div className="space-y-4">
           <Card className="p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Taxa de adesão</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Assinatura semestral</p>
             <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(JOIN_FEE_USD)}</p>
             <p className="mt-1 text-xs text-slate-500">
-              Taxa única de 25 USD. A loja só é ativada após confirmação do pagamento e aprovação.
+              Assinatura semestral de 25 USD. A loja só é ativada após confirmação do pagamento.
             </p>
           </Card>
           <Card className="p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-              <Landmark className="h-4 w-4" /> Contas para {country}
+              <Landmark className="h-4 w-4" /> Pagamento por transferência
             </p>
-            {banks.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500">
-                Ainda não há conta ativa para este país. A equipa tem de configurar os dados bancários antes de a
-                adesão poder ser submetida.
-              </p>
-            ) : (
-              <ul className="mt-3 space-y-3 text-sm">
-                {banks.map((bank) => (
-                  <li key={bank.id} className="rounded-lg border border-slate-200 p-3">
-                    <p className="font-medium text-navy-900">
-                      {bank.bank_name} · {bank.currency}
-                    </p>
-                    <p className="text-xs text-slate-600">{bank.account_holder}</p>
-                    <p className="mt-1 font-mono text-xs text-slate-700">{bank.account_number}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {hasBanks && (
-              <p className="mt-3 text-xs text-slate-500">
-                Confirme os dados no passo do comprovativo antes de transferir.
-              </p>
-            )}
+            <p className="mt-2 text-sm text-slate-500">
+              A conta de destino é atribuída ao seu pedido depois de submeter os dados da loja. No passo seguinte
+              encontra o IBAN e a referência para a transferência.
+            </p>
+            <p className="mt-3 text-xs text-slate-500">
+              A assinatura é semestral. A loja é ativada depois da confirmação do pagamento.
+            </p>
           </Card>
         </div>
       </div>

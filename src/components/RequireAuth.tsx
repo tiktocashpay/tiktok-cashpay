@@ -19,3 +19,21 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   if (!user.isAdmin) return <Navigate to="/app" replace />;
   return <>{children}</>;
 }
+
+export function RequireFinance({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <Spinner label="A validar sessão…" />;
+  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user.roles.some((role) => role === 'admin' || role === 'finance')) return <Navigate to="/admin" replace />;
+  return <>{children}</>;
+}
+
+export function RequireAdminRole({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <Spinner label="A validar sessão…" />;
+  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user.roles.includes('admin')) return <Navigate to="/admin" replace />;
+  return <>{children}</>;
+}

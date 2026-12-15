@@ -33,7 +33,7 @@ import {
   type SalePayload,
   type StoreFilters,
 } from './backend';
-import { canActivateAd, canTransitionSale, selectNextAd } from './domain';
+import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
 
 const STORAGE_KEY = 'publyx.demo.v1';
@@ -79,7 +79,7 @@ function buildSeed(): DemoDb {
     roles: {},
     stores: [],
     joinPayments: [],
-    bankAccounts: [],
+    bankAccounts: demoBankAccounts(),
     payoutAccounts: [],
     ads: [],
     reviews: [],
@@ -88,11 +88,37 @@ function buildSeed(): DemoDb {
       frequency_cap_per_hour: 3,
       min_quality_score: 0.35,
       max_share_per_store_pct: 45,
+      house_share_pct: 55,
       updated_at: new Date().toISOString(),
     },
     distributions: [],
     audit: [],
   };
+}
+
+function demoBankAccounts(): PlatformBankAccount[] {
+  return Array.from({ length: 10 }, (_, index) => ({
+    id: `demo-bank-${index + 1}`,
+    country: 'Angola',
+    bank_name: `Banco Demo ${index + 1}`,
+    account_holder: 'PUBLYX Demo',
+    currency: 'AOA',
+    account_number: `AO00 0000 0000 0000 000${index + 1}`,
+    instructions: 'Transferência interbancária. Indique a referência no descritivo.',
+    is_preferred: index === 0,
+    status: 'active' as const,
+    created_at: new Date(2026, 0, index + 1).toISOString(),
+  }));
+}
+
+function dayNumber() {
+  return Math.floor(Date.now() / 86_400_000);
+}
+
+function demoAssignedBank(db: DemoDb, country: string) {
+  const accounts = db.bankAccounts.filter((b) => b.status === 'active' && b.country === country);
+  if (accounts.length === 0) return null;
+  return accounts[dayNumber() % accounts.length];
 }
 
 function readDb(): DemoDb {
@@ -188,6 +214,20 @@ function requireOwner(db: DemoDb, storeId: string): { user: SessionUser; store: 
 function requireAdmin(db: DemoDb): SessionUser {
   const user = requireUser(db);
   if (!user.isAdmin) throw new ApiError('Acesso restrito à administração.', 'forbidden');
+  return user;
+}
+
+function requireAdminRole(db: DemoDb): SessionUser {
+  const user = requireAdmin(db);
+  if (!user.roles.includes('admin')) throw new ApiError('Apenas administradores podem executar esta ação.', 'forbidden');
+  return user;
+}
+
+function requireFinance(db: DemoDb): SessionUser {
+  const user = requireAdmin(db);
+  if (!user.roles.some((role) => role === 'admin' || role === 'finance')) {
+    throw new ApiError('Sem permissão financeira.', 'forbidden');
+  }
   return user;
 }
 
@@ -382,13 +422,17 @@ export class LocalBackend implements PublyxApi {
     return null;
   }
 
-  async platformBankAccounts(country?: string, currency?: string): Promise<PlatformBankAccount[]> {
+  async joinBankAvailability(country: string): Promise<boolean> {
     const db = readDb();
-    return db.bankAccounts
-      .filter((b) => b.status === 'active')
-      .filter((b) => (country ? b.country === country : true))
-      .filter((b) => (currency ? b.currency === currency : true))
-      .sort((a, b) => Number(b.is_preferred) - Number(a.is_preferred));
+    return db.bankAccounts.some((b) => b.status === 'active' && b.country === country);
+  }
+
+  async assignedJoinBankAccount(storeId: string): Promise<PlatformBankAccount | null> {
+    const db = readDb();
+    requireOwner(db, storeId);
+    const payment = db.joinPayments.find((p) => p.store_id === storeId);
+    const bank = db.bankAccounts.find((b) => b.id === payment?.bank_account_id);
+    return bank?.status === 'active' ? bank : null;
   }
 
   async requestStore(input: NewStoreInput): Promise<Store> {
@@ -400,6 +444,10 @@ export class LocalBackend implements PublyxApi {
     }
     if (db.stores.some((s) => s.owner_id === user.id && s.status !== 'closed')) {
       throw new ApiError('Já tem uma loja em processo. Acompanhe o pedido na área de utilizador.', 'store_exists');
+    }
+    const bank = demoAssignedBank(db, input.country);
+    if (!bank) {
+      throw new ApiError(`Ainda não há conta bancária ativa para ${input.country}.`, 'bank_unavailable');
     }
     const store: Store = {
       id: uid(),
@@ -413,6 +461,8 @@ export class LocalBackend implements PublyxApi {
       ad_limit: 3,
       active_ads: 0,
       created_at: new Date().toISOString(),
+      plan_code: 'loja_semestral',
+      daily_start_cap: 50,
     };
     db.stores.push(store);
     const payment: JoinPayment = {
@@ -425,12 +475,14 @@ export class LocalBackend implements PublyxApi {
       reference: '',
       paid_on: null,
       proof_path: null,
-      bank_account_id: null,
+      bank_account_id: bank.id,
       status: 'initiated',
       review_reason: null,
       reviewed_by: null,
       reviewed_at: null,
       created_at: new Date().toISOString(),
+      plan_code: 'loja_semestral',
+      period_months: 6,
     };
     db.joinPayments.unshift(payment);
     audit(db, user.full_name, 'store.requested', 'stores', store.id, null, null, { status: store.status });
@@ -442,12 +494,19 @@ export class LocalBackend implements PublyxApi {
     const db = readDb();
     const { user, store } = requireOwner(db, storeId);
     const payment = db.joinPayments.find((p) => p.store_id === storeId);
-    if (!payment) throw new ApiError('Pedido de adesão não encontrado.', 'not_found');
+    if (!payment) throw new ApiError('Pedido de assinatura não encontrado.', 'not_found');
     if (payment.status === 'confirmed') throw new ApiError('O pagamento já está confirmado.', 'already_confirmed');
+    const bankId = payment.bank_account_id ?? payload.bank_account_id;
+    if (!bankId) throw new ApiError('A conta de destino não está definida.', 'bank_unavailable');
+    const bank = db.bankAccounts.find((b) => b.id === bankId);
+    if (!bank || bank.status !== 'active') throw new ApiError('A conta de destino não está ativa.', 'bank_unavailable');
+    if (payment.bank_account_id && payload.bank_account_id && payment.bank_account_id !== payload.bank_account_id) {
+      throw new ApiError('A conta de destino não corresponde à conta atribuída.', 'invalid_bank');
+    }
     payment.reference = payload.reference.trim();
     payment.paid_on = payload.paid_on;
     payment.proof_path = `demo/${payload.proof_name}`;
-    payment.bank_account_id = payload.bank_account_id;
+    payment.bank_account_id = bankId;
     payment.status = 'proof_submitted';
     payment.review_reason = null;
     store.status = 'under_review';
@@ -473,6 +532,9 @@ export class LocalBackend implements PublyxApi {
       sales_total: sales.filter((s) => s.status === 'confirmed').reduce((sum, s) => sum + s.amount, 0),
       currency: sales[0]?.currency ?? 'AOA',
       payout_status: payout?.status ?? null,
+      subscription_active: isSubscriptionActive(store),
+      subscription_started_at: store.subscription_started_at ?? null,
+      subscription_expires_at: store.subscription_expires_at ?? null,
     };
   }
 
@@ -501,6 +563,7 @@ export class LocalBackend implements PublyxApi {
     const db = readDb();
     const { user, store } = requireOwner(db, storeId);
     if (store.status !== 'active') throw new ApiError('A loja precisa de estar ativa para criar anúncios.', 'store_inactive');
+    if (!isSubscriptionActive(store)) throw new ApiError('A assinatura da loja expirou. Renove para voltar a publicar.', 'subscription_expired');
     const ad: Ad = {
       id: uid(),
       store_id: storeId,
@@ -580,6 +643,7 @@ export class LocalBackend implements PublyxApi {
         );
       }
       if (store.status !== 'active') throw new ApiError('A loja não está ativa.', 'store_inactive');
+      if (!isSubscriptionActive(store)) throw new ApiError('A assinatura da loja expirou. Renove para voltar a publicar.', 'subscription_expired');
     }
     ad.status = status;
     audit(db, user.full_name, `ad.${status}`, 'ads', adId, null, null, { status });
@@ -691,12 +755,15 @@ export class LocalBackend implements PublyxApi {
 
   async adminOverview(): Promise<AdminOverview> {
     const db = readDb();
-    requireAdmin(db);
-    const confirmed = db.joinPayments.filter((p) => p.status === 'confirmed');
+    const user = requireAdmin(db);
+    const finance = user.roles.some((role) => role === 'admin' || role === 'finance');
+    const confirmed = finance ? db.joinPayments.filter((p) => p.status === 'confirmed') : [];
     const since = Date.now() - 86_400_000;
     return {
       pending_stores: db.stores.filter((s) => ['payment_pending', 'under_review'].includes(s.status)).length,
-      pending_payments: db.joinPayments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status)).length,
+      pending_payments: finance
+        ? db.joinPayments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status)).length
+        : 0,
       ads_in_review: db.ads.filter((a) => ['submitted', 'under_review'].includes(a.status)).length,
       active_stores: db.stores.filter((s) => s.status === 'active').length,
       active_ads: db.ads.filter((a) => a.status === 'active').length,
@@ -714,7 +781,7 @@ export class LocalBackend implements PublyxApi {
 
   async adminJoinPayments(): Promise<JoinPayment[]> {
     const db = readDb();
-    requireAdmin(db);
+    requireFinance(db);
     return db.joinPayments
       .map((p) => hydratePayment(db, p))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -722,7 +789,7 @@ export class LocalBackend implements PublyxApi {
 
   async reviewJoinPayment(paymentId: string, decision: 'confirmed' | 'rejected', reason: string): Promise<void> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireFinance(db);
     const payment = db.joinPayments.find((p) => p.id === paymentId);
     if (!payment) throw new ApiError('Pagamento não encontrado.', 'not_found');
     if (payment.status === 'confirmed') throw new ApiError('Este pagamento já foi confirmado.', 'already_confirmed');
@@ -733,7 +800,20 @@ export class LocalBackend implements PublyxApi {
     payment.review_reason = reason.trim();
     payment.reviewed_by = admin.full_name;
     payment.reviewed_at = new Date().toISOString();
-    if (store) store.status = decision === 'confirmed' ? 'active' : 'rejected';
+    if (decision === 'confirmed') {
+      const start = new Date();
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + (payment.period_months ?? 6));
+      payment.period_start = start.toISOString().slice(0, 10);
+      payment.period_end = end.toISOString().slice(0, 10);
+      if (store) {
+        store.status = 'active';
+        store.subscription_started_at = start.toISOString();
+        store.subscription_expires_at = end.toISOString();
+      }
+    } else if (store) {
+      store.status = 'rejected';
+    }
     audit(
       db, admin.full_name, `join_payment.${decision}`, 'store_join_payments', paymentId, reason.trim(), before,
       { payment: decision, store: store?.status },
@@ -741,9 +821,81 @@ export class LocalBackend implements PublyxApi {
     writeDb(db);
   }
 
+  async renewSubscription(storeId: string, months: number, reason: string): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const store = db.stores.find((s) => s.id === storeId);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    if (store.is_house) throw new ApiError('A loja da plataforma não tem assinatura semestral.', 'not_applicable');
+    if (!Number.isInteger(months) || months < 1 || months > 24) throw new ApiError('Período inválido (1 a 24 meses).', 'invalid_input');
+    if (!reason.trim()) throw new ApiError('Indique o motivo da renovação.', 'reason_required');
+    const base = store.subscription_expires_at ? new Date(store.subscription_expires_at) : new Date();
+    const from = base.getTime() > Date.now() ? base : new Date();
+    const end = new Date(from);
+    end.setMonth(end.getMonth() + months);
+    const before = { subscription_expires_at: store.subscription_expires_at ?? null };
+    store.subscription_started_at = store.subscription_started_at ?? new Date().toISOString();
+    store.subscription_expires_at = end.toISOString();
+    if (['payment_pending', 'under_review', 'rejected'].includes(store.status)) store.status = 'active';
+    audit(db, admin.full_name, 'subscription.renewed', 'stores', storeId, reason.trim(), before, {
+      subscription_expires_at: store.subscription_expires_at,
+      months,
+    });
+    writeDb(db);
+  }
+
+  async createHouseStore(input: NewStoreInput): Promise<Store> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    if (input.name.trim().length < 3) throw new ApiError('Indique o nome da loja.', 'invalid_input');
+    if (input.description.trim().length < 20) throw new ApiError('Descreva a loja com pelo menos 20 caracteres.', 'invalid_input');
+    const slug = slugify(input.name);
+    if (db.stores.some((s) => s.slug === slug)) throw new ApiError('Já existe uma loja com este nome.', 'duplicate_slug');
+    const store: Store = {
+      id: uid(),
+      owner_id: admin.id,
+      owner_name: admin.full_name,
+      name: input.name.trim(),
+      slug,
+      description: input.description.trim(),
+      country: input.country,
+      status: 'active',
+      ad_limit: 100,
+      active_ads: 0,
+      created_at: new Date().toISOString(),
+      plan_code: null,
+      daily_start_cap: 100000,
+      is_house: true,
+    };
+    db.stores.push(store);
+    audit(db, admin.full_name, 'store.house_created', 'stores', store.id, null, null, { name: store.name });
+    writeDb(db);
+    return withActiveAds(db, store);
+  }
+
+  async setStoreDistribution(storeId: string, dailyStartCap: number, isHouse: boolean, reason: string): Promise<void> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const store = db.stores.find((s) => s.id === storeId);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    if (store.is_house && !isHouse) throw new ApiError('Não é possível remover o marcador de loja da plataforma.', 'not_applicable');
+    if (!Number.isInteger(dailyStartCap) || dailyStartCap < 1 || dailyStartCap > 100000) {
+      throw new ApiError('Limite diário inválido.', 'invalid_input');
+    }
+    if (!reason.trim()) throw new ApiError('Indique o motivo.', 'reason_required');
+    const before = { daily_start_cap: store.daily_start_cap ?? 50, is_house: store.is_house ?? false };
+    store.daily_start_cap = dailyStartCap;
+    store.is_house = isHouse;
+    audit(db, admin.full_name, 'store.distribution_updated', 'stores', storeId, reason.trim(), before, {
+      daily_start_cap: dailyStartCap,
+      is_house: isHouse,
+    });
+    writeDb(db);
+  }
+
   async setStoreStatus(storeId: string, status: 'active' | 'suspended' | 'closed', reason: string): Promise<void> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireAdminRole(db);
     const store = db.stores.find((s) => s.id === storeId);
     if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
     if (!reason.trim()) throw new ApiError('Indique o motivo.', 'reason_required');
@@ -760,7 +912,7 @@ export class LocalBackend implements PublyxApi {
 
   async setStoreAdLimit(storeId: string, limit: number, reason: string): Promise<void> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireAdminRole(db);
     const store = db.stores.find((s) => s.id === storeId);
     if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new ApiError('Limite inválido (1 a 100).', 'invalid_input');
@@ -773,13 +925,13 @@ export class LocalBackend implements PublyxApi {
 
   async adminBankAccounts(): Promise<PlatformBankAccount[]> {
     const db = readDb();
-    requireAdmin(db);
+    requireFinance(db);
     return [...db.bankAccounts].sort((a, b) => a.country.localeCompare(b.country) || a.currency.localeCompare(b.currency));
   }
 
   async saveBankAccount(payload: BankAccountPayload): Promise<PlatformBankAccount> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireFinance(db);
     let account = payload.id ? db.bankAccounts.find((b) => b.id === payload.id) : undefined;
     if (payload.is_preferred) {
       db.bankAccounts
@@ -858,7 +1010,7 @@ export class LocalBackend implements PublyxApi {
 
   async saveDistributionRules(patch: Omit<DistributionRules, 'updated_at'>): Promise<DistributionRules> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireAdminRole(db);
     if (patch.frequency_cap_per_hour < 1 || patch.frequency_cap_per_hour > 20) {
       throw new ApiError('Limite de frequência deve estar entre 1 e 20.', 'invalid_input');
     }
@@ -867,6 +1019,9 @@ export class LocalBackend implements PublyxApi {
     }
     if (patch.max_share_per_store_pct < 10 || patch.max_share_per_store_pct > 100) {
       throw new ApiError('Quota por loja deve estar entre 10% e 100%.', 'invalid_input');
+    }
+    if (patch.house_share_pct < 50 || patch.house_share_pct > 95) {
+      throw new ApiError('Quota de inventário próprio deve estar entre 50% e 95%.', 'invalid_input');
     }
     const before = { ...db.rules };
     db.rules = { ...patch, updated_at: new Date().toISOString() };
@@ -883,19 +1038,25 @@ export class LocalBackend implements PublyxApi {
 
   async adminAudit(): Promise<AuditLog[]> {
     const db = readDb();
-    requireAdmin(db);
-    return db.audit;
+    const user = requireAdmin(db);
+    const finance = user.roles.some((role) => role === 'admin' || role === 'finance');
+    if (finance) return db.audit;
+    const sensitiveEntities = new Set(['store_join_payments', 'platform_bank_accounts', 'store_payout_accounts']);
+    const sensitiveActions = ['join_payment.', 'bank_account.', 'payout_account.', 'subscription.renewed'];
+    return db.audit.filter(
+      (row) => !sensitiveEntities.has(row.entity) && !sensitiveActions.some((prefix) => row.action.startsWith(prefix)),
+    );
   }
 
   async adminPayouts(): Promise<PayoutAccount[]> {
     const db = readDb();
-    requireAdmin(db);
+    requireFinance(db);
     return [...db.payoutAccounts].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
 
   async reviewPayoutAccount(id: string, decision: 'verified' | 'rejected', reason: string): Promise<void> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireFinance(db);
     const account = db.payoutAccounts.find((p) => p.id === id);
     if (!account) throw new ApiError('Conta não encontrada.', 'not_found');
     if (!reason.trim()) throw new ApiError('Indique o motivo.', 'reason_required');
@@ -973,7 +1134,8 @@ export class LocalBackend implements PublyxApi {
 
   async adminReports(): Promise<AdminReports> {
     const db = readDb();
-    requireAdmin(db);
+    const user = requireAdmin(db);
+    const finance = user.roles.some((role) => role === 'admin' || role === 'finance');
     const last24h = Date.now() - 24 * 60 * 60 * 1000;
     const last7d = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const since = (row: DistributionEventRow, from: number) => new Date(row.created_at).getTime() > from;
@@ -989,10 +1151,14 @@ export class LocalBackend implements PublyxApi {
         rejected: db.stores.filter((store) => store.status === 'rejected').length,
       },
       joins: {
-        confirmed_count: db.joinPayments.filter((row) => row.status === 'confirmed').length,
-        confirmed_usd: db.joinPayments.filter((row) => row.status === 'confirmed').reduce((sum, row) => sum + row.amount_usd, 0),
-        pending_count: db.joinPayments.filter((row) => ['initiated', 'proof_submitted', 'under_review'].includes(row.status)).length,
-        rejected_count: db.joinPayments.filter((row) => row.status === 'rejected').length,
+        confirmed_count: finance ? db.joinPayments.filter((row) => row.status === 'confirmed').length : 0,
+        confirmed_usd: finance
+          ? db.joinPayments.filter((row) => row.status === 'confirmed').reduce((sum, row) => sum + row.amount_usd, 0)
+          : 0,
+        pending_count: finance
+          ? db.joinPayments.filter((row) => ['initiated', 'proof_submitted', 'under_review'].includes(row.status)).length
+          : 0,
+        rejected_count: finance ? db.joinPayments.filter((row) => row.status === 'rejected').length : 0,
       },
       ads: {
         in_review: db.ads.filter((ad) => ['submitted', 'under_review'].includes(ad.status)).length,
@@ -1010,8 +1176,8 @@ export class LocalBackend implements PublyxApi {
         avg_watched_seconds_24h: events24.length ? Math.round(watched / events24.length) : 0,
       },
       payouts: {
-        verified: db.payoutAccounts.filter((row) => row.status === 'verified').length,
-        pending: db.payoutAccounts.filter((row) => ['submitted', 'under_review'].includes(row.status)).length,
+        verified: finance ? db.payoutAccounts.filter((row) => row.status === 'verified').length : 0,
+        pending: finance ? db.payoutAccounts.filter((row) => ['submitted', 'under_review'].includes(row.status)).length : 0,
       },
     };
   }
@@ -1019,20 +1185,45 @@ export class LocalBackend implements PublyxApi {
   async nextAd(viewerRef: string): Promise<Ad | null> {
     const db = readDb();
     const rules = db.rules;
-    const activeStoreIds = new Set(db.stores.filter((s) => s.status === 'active').map((s) => s.id));
-    const candidates = db.ads
-      .filter((a) => a.status === 'active' && activeStoreIds.has(a.store_id))
-      .map((a) => {
-        const served = db.distributions.filter((d) => d.ad_id === a.id && d.viewer_ref === viewerRef && d.event === 'start');
-        const last = served[0]?.created_at ?? null;
-        return {
-          ad: hydrateAd(db, a),
-          storeImpressions: db.ads
-            .filter((x) => x.store_id === a.store_id)
-            .reduce((sum, x) => sum + x.metrics.impressions, 0),
-          lastServedAt: last ? new Date(last).getTime() : null,
-        };
-      });
+    const today = new Date().toDateString();
+    const startsToday = db.distributions.filter(
+      (row) => row.event === 'start' && new Date(row.created_at).toDateString() === today,
+    );
+    const storeForAd = (adId: string) => {
+      const ad = db.ads.find((item) => item.id === adId);
+      return db.stores.find((store) => store.id === ad?.store_id);
+    };
+    const startsForStore = (storeId: string) =>
+      startsToday.filter((row) => storeForAd(row.ad_id)?.id === storeId).length;
+    const totalToday = startsToday.length;
+    const houseToday = startsToday.filter((row) => storeForAd(row.ad_id)?.is_house).length;
+    const preferHouse = totalToday === 0 || (houseToday * 100) / totalToday < rules.house_share_pct;
+
+    const activeStores = new Map(
+      db.stores
+        .filter((store) => store.status === 'active' && isSubscriptionActive(store))
+        .filter((store) => startsForStore(store.id) < (store.daily_start_cap ?? 50))
+        .map((store) => [store.id, store]),
+    );
+
+    const available = db.ads
+      .filter((ad) => ad.status === 'active' && activeStores.has(ad.store_id))
+      .map((ad) => ({ ad, store: activeStores.get(ad.store_id)! }));
+    const preferred = available.filter((item) => Boolean(item.store.is_house) === preferHouse);
+    const pool = preferred.length > 0 ? preferred : available;
+
+    const candidates = pool.map(({ ad }) => {
+      const served = db.distributions.filter((d) => d.ad_id === ad.id && d.viewer_ref === viewerRef && d.event === 'start');
+      const last = served[0]?.created_at ?? null;
+      return {
+        ad: hydrateAd(db, ad),
+        storeImpressions: db.ads
+          .filter((x) => x.store_id === ad.store_id)
+          .reduce((sum, x) => sum + x.metrics.impressions, 0),
+        lastServedAt: last ? new Date(last).getTime() : null,
+      };
+    });
+
     const servedInLastHour = new Map<string, number[]>();
     for (const row of db.distributions) {
       if (row.viewer_ref !== viewerRef || row.event !== 'start') continue;

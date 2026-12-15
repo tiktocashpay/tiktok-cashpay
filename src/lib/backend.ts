@@ -99,7 +99,8 @@ export interface PublyxApi {
 
   myStores(): Promise<Store[]>;
   myJoinPayments(): Promise<JoinPayment[]>;
-  platformBankAccounts(country?: string, currency?: string): Promise<PlatformBankAccount[]>;
+  joinBankAvailability(country: string): Promise<boolean>;
+  assignedJoinBankAccount(storeId: string): Promise<PlatformBankAccount | null>;
   requestStore(input: NewStoreInput): Promise<Store>;
   submitJoinProof(storeId: string, payload: JoinProofPayload): Promise<JoinPayment>;
   proofUrl(path: string): Promise<string | null>;
@@ -122,6 +123,9 @@ export interface PublyxApi {
   adminStores(): Promise<Store[]>;
   adminJoinPayments(): Promise<JoinPayment[]>;
   reviewJoinPayment(paymentId: string, decision: 'confirmed' | 'rejected', reason: string): Promise<void>;
+  renewSubscription(storeId: string, months: number, reason: string): Promise<void>;
+  createHouseStore(input: NewStoreInput): Promise<Store>;
+  setStoreDistribution(storeId: string, dailyStartCap: number, isHouse: boolean, reason: string): Promise<void>;
   setStoreStatus(storeId: string, status: 'active' | 'suspended' | 'closed', reason: string): Promise<void>;
   setStoreAdLimit(storeId: string, limit: number, reason: string): Promise<void>;
   adminBankAccounts(): Promise<PlatformBankAccount[]>;

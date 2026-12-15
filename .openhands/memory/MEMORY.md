@@ -202,3 +202,10 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `publicUrl` agora usa `window.location.origin` quando `VITE_PUBLIC_URL` está vazio; builds não levam `localhost:12000`.
 - Hashes finais: fonte `501b338019919262385057e4144c1526e23412384026936467c69d3ac861ac58`, htmltoapp `10c46cec8b23fc4e00dda9b0755a79f92857f38114c5accdf265befd1cb5bce2`, vercel `128513dc1b1c1ca4d5fdc76712bbd37d40faf191d85da87e4cca2f9bba3cf31b`.
 - Vercel não foi publicado: falta chave/token; o utilizador fará o deploy.
+
+
+## Assinatura semestral PUBLYX (2026-12-15)
+- Migrações 017–021 implementam assinatura de 25 USD/6 meses, rotação de contas, quota de inventário próprio (50–95%), limites diários internos, proteção de lojas da plataforma e restrição de dados financeiros no resumo, relatórios e auditoria.
+- `daily_start_cap` e `is_house` nunca aparecem em `v_my_stores`/`_store_json`; `v_admin_stores` é a única vista com esses campos. `join_payment_bank_account` só devolve conta ativa atribuída ao pedido.
+- Separação de papéis: pagamentos/bancos/recebimentos = admin ou finance; distribuição/utilizadores = admin; lojas/qualidade/auditoria = staff. UI e RPCs alinhados.
+- Suite: `npm run test` 25 testes, build OK, smoke SQL OK.

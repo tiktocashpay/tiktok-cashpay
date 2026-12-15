@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { LocalBackend, resetDemoData } from '../../src/lib/localBackend';
+
+const PASSWORD = 'palavra-passe-forte';
+const STORAGE_KEY = 'publyx.demo.v1';
+
+function promoteToAdmin(userId: string) {
+  const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+  db.roles[userId] = ['admin'];
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+async function createActiveStore(backend: LocalBackend, email = 'loja.modelo@example.com') {
+  await backend.signUp('Lojista Modelo', email, PASSWORD, 'Angola');
+  const store = await backend.requestStore({
+    name: `Loja ${email}`,
+    description: 'Loja criada para validar o modelo de assinatura semestral.',
+    country: 'Angola',
+  });
+  await backend.submitJoinProof(store.id, {
+    reference: 'TRX-MODELO',
+    paid_on: '2026-12-15',
+    proof_name: 'comprovativo.pdf',
+    bank_account_id: null,
+  });
+  await backend.signOut();
+  const admin = await backend.signUp('Admin Modelo', 'admin.modelo@example.com', PASSWORD, 'Angola');
+  promoteToAdmin(admin.id);
+  const payment = (await backend.adminJoinPayments()).find((row) => row.store_id === store.id)!;
+  await backend.reviewJoinPayment(payment.id, 'confirmed', 'Comprovativo validado.');
+  return { store, payment };
+}
+
+describe('Modelo de assinatura e distribuição', () => {
+  const backend = new LocalBackend();
+
+  beforeEach(() => {
+    resetDemoData();
+  });
+
+  it('atribui uma conta de destino e um período semestral ao pedido', async () => {
+    await backend.signUp('Lojista Conta', 'loja.conta@example.com', PASSWORD, 'Angola');
+    const store = await backend.requestStore({
+      name: 'Loja Conta',
+      description: 'Loja usada para validar a rotação de contas bancárias.',
+      country: 'Angola',
+    });
+
+    expect(await backend.joinBankAvailability('Angola')).toBe(true);
+    const bank = await backend.assignedJoinBankAccount(store.id);
+    const payment = (await backend.myJoinPayments())[0];
+
+    expect(bank?.id).toBeTruthy();
+    expect(payment.bank_account_id).toBe(bank?.id);
+    expect(payment.period_months).toBe(6);
+  });
+
+  it('ativa a assinatura por seis meses e permite renovar', async () => {
+    const { store } = await createActiveStore(backend);
+    const active = (await backend.adminStores()).find((row) => row.id === store.id)!;
+    expect(active.status).toBe('active');
+    expect(active.subscription_expires_at).toBeTruthy();
+
+    const firstExpiry = new Date(active.subscription_expires_at!).getTime();
+
+    await backend.renewSubscription(store.id, 6, 'Renovação de teste.');
+    const renewed = (await backend.adminStores()).find((row) => row.id === store.id)!;
+    expect(new Date(renewed.subscription_expires_at!).getTime()).toBeGreaterThan(firstExpiry);
+  });
+
+  it('separa permissões administrativas das financeiras', async () => {
+    const finance = await backend.signUp('Financeiro Modelo', 'financeiro.modelo@example.com', PASSWORD, 'Angola');
+    const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+    db.roles[finance.id] = ['finance'];
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+    await expect(
+      backend.createHouseStore({
+        name: 'Loja Financeira',
+        description: 'Não deve ser criada por um perfil apenas financeiro.',
+        country: 'Angola',
+      }),
+    ).rejects.toThrow(/administradores/i);
+    await expect(
+      backend.saveDistributionRules({
+        frequency_cap_per_hour: 3,
+        min_quality_score: 0.35,
+        max_share_per_store_pct: 45,
+        house_share_pct: 60,
+      }),
+    ).rejects.toThrow(/administradores/i);
+    await expect(backend.adminJoinPayments()).resolves.toEqual([]);
+    await expect(backend.adminBankAccounts()).resolves.toHaveLength(10);
+    await expect(backend.adminPayouts()).resolves.toEqual([]);
+
+    const moderator = await backend.signUp('Moderador Modelo', 'moderador.modelo@example.com', PASSWORD, 'Angola');
+    const modDb = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+    modDb.roles[moderator.id] = ['moderator'];
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(modDb));
+    const overview = await backend.adminOverview();
+    expect(overview.pending_payments).toBe(0);
+    expect(overview.join_confirmed_usd).toBe(0);
+    const reports = await backend.adminReports();
+    expect(reports.joins.confirmed_usd).toBe(0);
+    expect(reports.joins.confirmed_count).toBe(0);
+    expect(reports.payouts.verified).toBe(0);
+    const audit = await backend.adminAudit();
+    expect(audit.some((row) => row.entity === 'store_join_payments')).toBe(false);
+    await expect(backend.adminJoinPayments()).rejects.toThrow(/financeira/i);
+    await expect(backend.adminBankAccounts()).rejects.toThrow(/financeira/i);
+  });
+
+  it('cria loja da plataforma e aplica limite diário', async () => {
+    const admin = await backend.signUp('Admin Loja', 'admin.loja@example.com', PASSWORD, 'Angola');
+    promoteToAdmin(admin.id);
+
+    const house = await backend.createHouseStore({
+      name: 'PUBLYX Seleção',
+      description: 'Inventário próprio da plataforma para campanhas internas.',
+      country: 'Angola',
+    });
+    expect(house.is_house).toBe(true);
+    expect(house.status).toBe('active');
+
+    await backend.setStoreDistribution(house.id, 1200, true, 'Ajuste de teste.');
+    const updated = (await backend.adminStores()).find((row) => row.id === house.id)!;
+    expect(updated.daily_start_cap).toBe(1200);
+    expect(updated.is_house).toBe(true);
+
+    await expect(backend.renewSubscription(house.id, 6, 'Não aplicável.')).rejects.toThrow(/plataforma/i);
+    await expect(backend.setStoreDistribution(house.id, 1200, false, 'Não aplicável.')).rejects.toThrow(/marcador/i);
+  });
+});

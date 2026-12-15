@@ -67,6 +67,11 @@ export interface Store {
   ad_limit: number;
   active_ads: number;
   created_at: string;
+  plan_code?: string | null;
+  subscription_started_at?: string | null;
+  subscription_expires_at?: string | null;
+  daily_start_cap?: number;
+  is_house?: boolean;
 }
 
 export interface StoreMember {
@@ -121,6 +126,10 @@ export interface JoinPayment {
   reviewed_by: string | null;
   reviewed_at: string | null;
   created_at: string;
+  plan_code?: string | null;
+  period_months?: number;
+  period_start?: string | null;
+  period_end?: string | null;
 }
 
 export interface Ad {
@@ -171,6 +180,7 @@ export interface DistributionRules {
   frequency_cap_per_hour: number;
   min_quality_score: number;
   max_share_per_store_pct: number;
+  house_share_pct: number;
   updated_at: string;
 }
 
@@ -237,6 +247,9 @@ export interface StoreDashboard {
   sales_total: number;
   currency: string;
   payout_status: PayoutStatus | null;
+  subscription_active: boolean;
+  subscription_started_at: string | null;
+  subscription_expires_at: string | null;
 }
 
 export interface ActivityEvent {

@@ -16,7 +16,7 @@ export function JoinPayment() {
   const { push } = useToast();
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
-  const [banks, setBanks] = useState<PlatformBankAccount[]>([]);
+  const [bank, setBank] = useState<PlatformBankAccount | null>(null);
   const [reference, setReference] = useState('');
   const [paidOn, setPaidOn] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -43,13 +43,15 @@ export function JoinPayment() {
     if (!store) return;
     let active = true;
     api
-      .platformBankAccounts(store.country)
-      .then((rows) => {
+      .assignedJoinBankAccount(store.id)
+      .then((row) => {
         if (!active) return;
-        setBanks(rows);
-        setBankId(rows.find((b) => b.is_preferred)?.id ?? rows[0]?.id ?? null);
+        setBank(row);
+        setBankId(row?.id ?? null);
       })
-      .catch(() => setBanks([]));
+      .catch(() => {
+        if (active) setBank(null);
+      });
     return () => {
       active = false;
     };
@@ -105,10 +107,10 @@ export function JoinPayment() {
   if (!payment) {
     return (
       <Shell>
-        <h1 className="text-2xl font-bold text-navy-900">Adesão da loja</h1>
+        <h1 className="text-2xl font-bold text-navy-900">Assinatura da loja</h1>
         <div className="mt-6">
           <EmptyState
-            title="Sem pedido de adesão"
+            title="Sem pedido de assinatura"
             description="Crie primeiro a sua loja para receber os dados bancários e enviar o comprovativo."
             action={
               <Link to="/app/criar-loja">
@@ -129,7 +131,7 @@ export function JoinPayment() {
     <Shell>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-navy-900">Adesão da loja</h1>
+          <h1 className="text-2xl font-bold text-navy-900">Assinatura da loja</h1>
           <p className="mt-1 text-sm text-slate-600">{payment.store_name}</p>
         </div>
         <Badge label={status.label} tone={status.tone} />
@@ -160,6 +162,14 @@ export function JoinPayment() {
               <div>
                 <dt className="text-slate-500">Data da transferência</dt>
                 <dd className="font-semibold text-navy-900">{formatDate(payment.paid_on)}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Período</dt>
+                <dd className="font-semibold text-navy-900">
+                  {payment.period_start && payment.period_end
+                    ? `${formatDate(payment.period_start)} — ${formatDate(payment.period_end)}`
+                    : `${payment.period_months ?? 6} meses`}
+                </dd>
               </div>
               <div>
                 <dt className="text-slate-500">Comprovativo</dt>
@@ -193,16 +203,16 @@ export function JoinPayment() {
             </div>
           </Card>
 
-          {canSubmit && banks.length === 0 && (
+          {canSubmit && !bank && (
             <Alert tone="warning">
-              <p className="font-semibold">Adesão temporariamente indisponível</p>
+              <p className="font-semibold">Assinatura temporariamente indisponível</p>
               <p className="mt-1">
                 A administração ainda não configurou uma conta bancária de destino para este país. Não efetue a
                 transferência até os dados oficiais estarem publicados.
               </p>
             </Alert>
           )}
-          {canSubmit && banks.length > 0 && (
+          {canSubmit && bank && (
             <Card className="p-5">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Enviar comprovativo</h2>
               <form className="mt-4 space-y-4" onSubmit={onSubmit}>
@@ -261,17 +271,14 @@ export function JoinPayment() {
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
             <Landmark className="h-4 w-4" /> Dados para transferência
           </h2>
-          <p className="mt-2 text-xs text-slate-500">Contas ativas para {store?.country ?? 'o seu país'}.</p>
+          <p className="mt-2 text-xs text-slate-500">Conta de destino atribuída ao pedido.</p>
           <div className="mt-3 space-y-3">
-            {banks.length === 0 && <p className="text-sm text-slate-500">Ainda não existem contas de destino configuradas para este país.</p>}
-            {banks.map((bank) => (
-              <div key={bank.id} className="rounded-lg border border-slate-200 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-navy-900">
-                    {bank.bank_name} · {bank.currency}
-                  </p>
-                  {bank.is_preferred && <Badge label="Preferencial" tone="success" />}
-                </div>
+            {!bank && <p className="text-sm text-slate-500">A conta de destino ainda não está disponível.</p>}
+            {bank && (
+              <div className="rounded-lg border border-slate-200 p-3">
+                <p className="text-sm font-semibold text-navy-900">
+                  {bank.bank_name} · {bank.currency}
+                </p>
                 <p className="mt-1 text-xs text-slate-600">{bank.account_holder}</p>
                 <button
                   type="button"
@@ -283,7 +290,7 @@ export function JoinPayment() {
                 </button>
                 <p className="mt-2 text-xs leading-relaxed text-slate-500">{bank.instructions}</p>
               </div>
-            ))}
+            )}
           </div>
           <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
             Nunca envie credenciais de acesso bancário. A PUBLYX não pede palavras-passe de homebanking.

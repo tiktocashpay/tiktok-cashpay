@@ -179,7 +179,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <div>
             <p className="text-sm font-semibold text-white">Transparência</p>
             <ul className="mt-3 space-y-2 text-sm text-slate-400">
-              <li>Adesão de loja: 25 USD</li>
+              <li>Assinatura de loja: 25 USD/semestre</li>
               <li>Vendas pagas diretamente à loja</li>
               <li>Apenas anúncios aprovados são distribuídos</li>
             </ul>

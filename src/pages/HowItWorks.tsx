@@ -6,8 +6,8 @@ import { Button } from '../components/ui';
 
 const FLOW = [
   {
-    title: '1. Adesão da loja',
-    text: 'O utilizador cria a loja, recebe os dados bancários ativos para o país e moeda e envia o comprovativo. A loja só é ativada depois de o administrador confirmar o pagamento e aprovar o pedido.',
+    title: '1. Assinatura da loja',
+    text: 'O utilizador cria a loja, recebe a conta de destino atribuída ao pedido e envia o comprovativo. A loja só é ativada depois de o administrador confirmar o pagamento e aprovar o pedido.',
   },
   {
     title: '2. Gestão da oferta',
@@ -58,9 +58,9 @@ export function HowItWorks() {
         <div className="mt-10 grid gap-6 lg:grid-cols-3">
           <div className="card p-5">
             <CircleDollarSign className="h-5 w-5 text-navy-800" />
-            <h3 className="mt-3 font-semibold text-navy-900">Adesão de 25 USD</h3>
+            <h3 className="mt-3 font-semibold text-navy-900">Assinatura semestral de 25 USD</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              Taxa única de 25 USD, paga por transferência para a conta indicada pela plataforma. Comprovativo enviado não
+              Assinatura semestral de 25 USD, paga por transferência para a conta indicada pela plataforma. Comprovativo enviado não
               equivale a pagamento confirmado.
             </p>
           </div>

@@ -64,12 +64,12 @@ export function Overview() {
               <Badge label="Próximo passo" tone="info" />
               <h2 className="mt-3 text-xl font-bold text-navy-900">Abra a sua loja no marketplace</h2>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-600">
-                Cada loja gere a sua oferta, os seus clientes e as suas vendas. A adesão custa 25 USD e só é ativada
+                Cada loja gere a sua oferta, os seus clientes e as suas vendas. A assinatura semestral custa 25 USD e só é ativada
                 depois de o pagamento ser confirmado pela equipa.
               </p>
               <ol className="mt-4 space-y-2 text-sm text-slate-600">
                 <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Preencha o pedido com nome, descrição e país.</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Transfira 25 USD para a conta indicada.</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Transfira 25 USD (semestre) para a conta indicada.</li>
                 <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Envie o comprovativo e acompanhe a verificação.</li>
               </ol>
               <Link to="/app/criar-loja" className="mt-5 inline-block">
@@ -79,9 +79,9 @@ export function Overview() {
               </Link>
             </div>
             <div className="rounded-xl bg-slate-50 p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Adesão</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Assinatura</p>
               <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(25)}</p>
-              <p className="mt-1 text-xs text-slate-500">Taxa única de 25 USD. Pagamento por transferência.</p>
+              <p className="mt-1 text-xs text-slate-500">Assinatura semestral de 25 USD. Pagamento por transferência.</p>
               <div className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-xs text-slate-600">
                 <p className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Loja própria com vitrine pública</p>
                 <p className="flex items-center gap-2"><Megaphone className="h-4 w-4" /> Anúncios com link de vídeo</p>
@@ -96,7 +96,7 @@ export function Overview() {
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Estado da loja" value={<Badge label={STORE_STATUS[store.status].label} tone={STORE_STATUS[store.status].tone} />} hint={store.name} />
           <Stat label="Anúncios ativos" value={`${store.active_ads}/${store.ad_limit}`} hint="Limite definido pela plataforma" />
-          <Stat label="Pedidos de adesão" value={payments.length} hint={payment ? JOIN_STATUS[payment.status].label : 'Sem pedidos'} />
+          <Stat label="Pedidos de assinatura" value={payments.length} hint={payment ? JOIN_STATUS[payment.status].label : 'Sem pedidos'} />
           <Stat label="Membro desde" value={formatDate(store.created_at)} hint={store.country} />
         </div>
       )}
@@ -153,7 +153,7 @@ export function Overview() {
                   <li key={item.id} className="flex items-start gap-3 text-sm">
                     <Clock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                     <div className="min-w-0">
-                      <p className="font-medium text-navy-900">Adesão — {JOIN_STATUS[item.status].label}</p>
+                      <p className="font-medium text-navy-900">Assinatura — {JOIN_STATUS[item.status].label}</p>
                       <p className="text-xs text-slate-500">
                         {item.reference || 'Sem referência'} · {relativeTime(item.created_at)}
                       </p>
@@ -162,8 +162,8 @@ export function Overview() {
                 ))}
               </ul>
             )}
-            <Link to="/app/adesao" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-navy-800 hover:underline">
-              Ver pedido de adesão <ArrowRight className="h-3.5 w-3.5" />
+            <Link to="/app/assinatura" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-navy-800 hover:underline">
+              Ver pedido de assinatura <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Card>
         </div>
@@ -173,7 +173,7 @@ export function Overview() {
         <div className="mt-6">
           <Alert tone={payment.status === 'rejected' ? 'danger' : 'warning'}>
             <p className="font-semibold">
-              Pedido de adesão: {JOIN_STATUS[payment.status].label}
+              Pedido de assinatura: {JOIN_STATUS[payment.status].label}
             </p>
             <p className="mt-1">
               {payment.status === 'initiated'
@@ -182,7 +182,7 @@ export function Overview() {
                   ? 'O comprovativo foi recebido e está em verificação pela equipa.'
                   : 'Consulte o motivo e reenvie o comprovativo corrigido.'}
             </p>
-            <Link to="/app/adesao" className="mt-2 inline-block">
+            <Link to="/app/assinatura" className="mt-2 inline-block">
               <Button size="sm" variant="secondary">
                 {payment.status === 'initiated' ? 'Enviar comprovativo' : 'Ver detalhes'}
               </Button>
@@ -217,7 +217,7 @@ export function Overview() {
           <EmptyState
             icon={<Bell className="h-6 w-6" />}
             title="Sem pedidos pendentes"
-            description="Quando criar uma loja, o estado da adesão aparece aqui com o próximo passo indicado."
+            description="Quando criar uma loja, o estado da assinatura aparece aqui com o próximo passo indicado."
           />
         </div>
       )}

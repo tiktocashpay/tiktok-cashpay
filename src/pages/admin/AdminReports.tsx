@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BarChart3, Clock3, PlayCircle, RefreshCw, Store as StoreIcon } from 'lucide-react';
 import type { AdminReports } from '../../types';
 import { api } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 import { formatUsd } from '../../lib/format';
 import { Shell } from '../../components/Shell';
 import { Alert, Button, Card, SectionTitle, Spinner, Stat } from '../../components/ui';
@@ -17,6 +18,8 @@ function Row({ label, value }: { label: string; value: string | number }) {
 }
 
 export function AdminReports() {
+  const { user } = useAuth();
+  const canFinance = Boolean(user?.roles.some((role) => role === 'admin' || role === 'finance'));
   const [reports, setReports] = useState<AdminReports | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -65,10 +68,12 @@ export function AdminReports() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${canFinance ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         <Stat label="Lojas ativas" value={reports.stores.active} hint={`${reports.stores.total} lojas no total`} />
         <Stat label="Pedidos de loja" value={reports.stores.pending} hint="À espera de decisão" />
-        <Stat label="Adesões confirmadas" value={formatUsd(reports.joins.confirmed_usd)} hint={`${reports.joins.confirmed_count} pagamentos`} />
+        {canFinance && (
+          <Stat label="Assinaturas confirmadas" value={formatUsd(reports.joins.confirmed_usd)} hint={`${reports.joins.confirmed_count} pagamentos`} />
+        )}
         <Stat label="Inícios de anúncio 24h" value={reports.distribution.starts_24h} hint={`${reports.distribution.starts_7d} nos últimos 7 dias`} />
       </div>
 
@@ -90,21 +95,23 @@ export function AdminReports() {
           <Row label="Total" value={reports.stores.total} />
         </Card>
 
-        <Card className="p-5">
-          <SectionTitle
-            title="Adesões"
-            description="Taxa única de 25 USD por loja."
-            action={
-              <Link to="/admin/pagamentos" className="text-sm font-semibold text-navy-800 hover:underline">
-                Verificar
-              </Link>
-            }
-          />
-          <Row label="Confirmadas" value={reports.joins.confirmed_count} />
-          <Row label="Valor confirmado" value={formatUsd(reports.joins.confirmed_usd)} />
-          <Row label="Por verificar" value={reports.joins.pending_count} />
-          <Row label="Rejeitadas" value={reports.joins.rejected_count} />
-        </Card>
+        {canFinance && (
+          <Card className="p-5">
+            <SectionTitle
+              title="Assinaturas"
+              description="Assinatura semestral de 25 USD por loja."
+              action={
+                <Link to="/admin/pagamentos" className="text-sm font-semibold text-navy-800 hover:underline">
+                  Verificar
+                </Link>
+              }
+            />
+            <Row label="Confirmadas" value={reports.joins.confirmed_count} />
+            <Row label="Valor confirmado" value={formatUsd(reports.joins.confirmed_usd)} />
+            <Row label="Por verificar" value={reports.joins.pending_count} />
+            <Row label="Rejeitadas" value={reports.joins.rejected_count} />
+          </Card>
+        )}
 
         <Card className="p-5">
           <SectionTitle
@@ -142,22 +149,29 @@ export function AdminReports() {
       </div>
 
       <Card className="mt-4 p-5">
-        <SectionTitle title="Qualidade e recebimentos" description="Verificações pendentes e contas validadas." />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
-            <StoreIcon className="h-5 w-5 text-navy-700" />
-            <div>
-              <p className="text-lg font-bold text-navy-900">{reports.payouts.verified}</p>
-              <p className="text-xs text-slate-500">Contas verificadas</p>
+        <SectionTitle
+          title={canFinance ? 'Qualidade e recebimentos' : 'Atividade'}
+          description={canFinance ? 'Verificações pendentes e contas validadas.' : 'Distribuição dos últimos dias.'}
+        />
+        <div className={`grid gap-4 ${canFinance ? 'sm:grid-cols-3' : 'sm:grid-cols-1'}`}>
+          {canFinance && (
+            <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
+              <StoreIcon className="h-5 w-5 text-navy-700" />
+              <div>
+                <p className="text-lg font-bold text-navy-900">{reports.payouts.verified}</p>
+                <p className="text-xs text-slate-500">Contas verificadas</p>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
-            <Clock3 className="h-5 w-5 text-navy-700" />
-            <div>
-              <p className="text-lg font-bold text-navy-900">{reports.payouts.pending}</p>
-              <p className="text-xs text-slate-500">Recebimentos em verificação</p>
+          )}
+          {canFinance && (
+            <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
+              <Clock3 className="h-5 w-5 text-navy-700" />
+              <div>
+                <p className="text-lg font-bold text-navy-900">{reports.payouts.pending}</p>
+                <p className="text-xs text-slate-500">Recebimentos em verificação</p>
+              </div>
             </div>
-          </div>
+          )}
           <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
             <PlayCircle className="h-5 w-5 text-navy-700" />
             <div>

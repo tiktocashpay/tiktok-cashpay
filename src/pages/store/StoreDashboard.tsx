@@ -86,8 +86,20 @@ export function StoreDashboard() {
             <p className="font-semibold">Loja não está ativa</p>
             <p className="mt-1">
               {store.status === 'under_review'
-                ? 'A adesão está em verificação. Só depois da confirmação poderá criar e ativar anúncios.'
+                ? 'A assinatura está em verificação. Só depois da confirmação poderá criar e ativar anúncios.'
                 : 'Regularize o estado da loja com a administração para voltar a publicar.'}
+            </p>
+          </Alert>
+        </div>
+      )}
+
+      {!dashboard.subscription_active && (
+        <div className="mt-4">
+          <Alert tone="danger">
+            <p className="font-semibold">Assinatura expirada</p>
+            <p className="mt-1">
+              A loja mantém o histórico, mas não pode ativar novos anúncios até a assinatura ser renovada.
+              Contacte a administração para renovar o semestre.
             </p>
           </Alert>
         </div>
@@ -114,7 +126,17 @@ export function StoreDashboard() {
         <Stat label="Anúncios ativos" value={`${dashboard.ads_active}/${store.ad_limit}`} hint={`${dashboard.ads_pending} em revisão`} />
         <Stat label="Vendas confirmadas" value={dashboard.sales_confirmed} hint={formatMoney(dashboard.sales_total, dashboard.currency)} />
         <Stat label="Conta de recepção" value={dashboard.payout_status ? PAYOUT_STATUS[dashboard.payout_status].label : 'Pendente'} hint="Verificação da plataforma" />
-        <Stat label="Limite de anúncios" value={store.ad_limit} hint="Definido pelo administrador" />
+        <Stat
+          label="Assinatura"
+          value={
+            dashboard.subscription_expires_at
+              ? dashboard.subscription_active
+                ? 'Ativa'
+                : 'Expirada'
+              : 'Não aplicável'
+          }
+          hint={dashboard.subscription_expires_at ? `Até ${formatDate(dashboard.subscription_expires_at)}` : 'Sem período definido'}
+        />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
