@@ -156,3 +156,15 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `public/native-push-bridge.js` (script externo, compatível com CSP `script-src 'self'`) transforma o bridge em `window.FreeApp.push`; `index.html` e assets nativos referenciam-no. `src/lib/push.ts` tenta ler o token 6×700 ms.
 - Servidor ainda **não** configurado: `push_enabled=false`, sem `FIREBASE_SERVICE_ACCOUNT_JSON`; `push-send` ACTIVE com `verify_jwt=false`; `device_tokens=0`. `upsert_device_token` + `disable_device_token` testados com utilizador temporário (limpo).
 - `npm run typecheck`, 51 unit, 21 component, build e `build:apkforge` passam. Sem Java/Android SDK aqui, o Kotlin não foi compilado.
+
+## PUBLYX (projeto novo, 2026-12-15)
+- App em `/workspace/project` (React+Vite+Tailwind, Supabase, Capacitor). Supabase ref `ojlnkhtclzqmgdhlrmhq`; chave publicável `sb_publishable_b5CxKjjOfR2gtPT77fNW8A_t8YZaC4P`; service key em `/tmp/e2e/svc.txt`; admin `projectopublyx@gmail.com`.
+- 4 áreas: site público, `/app` (loja), `/admin`, `/ver` (audiência). Adesão 25 USD por transferência com comprovativo; pagamento de vendas é direto à loja.
+- Estados: loja `payment_pending`→`active` só após `admin_review_join`; anúncio `draft`→`submitted`→`approved`, e só depois a loja ativa (`active`) para entrar na distribuição (`next_ad` com limite de frequência).
+- `submit_join_proof` exige `p_bank_account_id` (obter via `public_join_bank_accounts`); bucket de comprovativos é `join-proofs`, caminho `<store_id>/...`.
+- RLS impede DELETE direto em `storage.objects`; usar Storage API, com nome do objeto URL-encoded (slash cru dá 400).
+- `supabase/admin/create_staff.sql` cria conta de equipa (`public.create_staff`) e exige `profiles.email` (NOT NULL); testado e idempotente; função criada em produção.
+- APK debug em `android/app/build/outputs/apk/debug/app-debug.apk` (5.3 MB, `ao.publyx.app`, minSdk 26), servido em `downloads/publyx.apk` com MIME correto; página `/aplicativo`.
+- Router híbrido: `BrowserRouter` na web, `HashRouter` no nativo. Scripts npm: `android:sync`, `android:apk`, `android:aab`, `icons`.
+- Deploy SPA: `vercel.json` (rewrite) e `public/_redirects`. Edge function `site` e bucket `site` foram removidos (função já não existia no projeto).
+- Testes: typecheck + 14 unit + 7 component passam. Migração `007_auto_confirm_signup.sql` aplicada.
