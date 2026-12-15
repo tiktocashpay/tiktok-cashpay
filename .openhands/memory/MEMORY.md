@@ -266,3 +266,20 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - 39 verificações de interação passam: modais abrem/fecham por Escape, X e fundo; RowActions; notificações; drawer do Shell; menu público; bottom tabs mobile.
 - Correções: `Modal` fecha ao clicar no fundo; `NotificationsBell` e menu público fecham com Escape/clique fora; `min-w-0` nos cartões/secções de `/admin/site` elimina overflow horizontal a 390 px.
 - Testes: 18 unit + 26 component; `npm run typecheck` e `npm run build` passam. Commit `217ce06`.
+
+## Barra de marca e entrega go-live (2026-12-15)
+- `Brand.tsx` recriado em SVG (P branco com triângulo verde + wordmark PUBLYX), sempre em variante `light`. `styles.css` tem `.brand-bar` (navy-950, gradiente radial verde, linha inferior) sem `overflow-hidden` para não cortar o popover de notificações.
+- `PublicLayout` e o topo do `Shell` usam `brand-bar`; nav, idioma, instalar, login/minha área e hamburger ficam na mesma barra. Menu móvel é painel navy; `InstallButton` ganhou `dark`.
+- Auditoria final: 35 rotas desktop + 35 mobile, 39 interações, 9 rotas de utilizador; 18 unit + 27 component; typecheck/build OK. Preview de produção em 12001 sem banner demo e com estatísticas reais.
+- `scripts/package_releases.py` força `VITE_DEMO_MODE=false` e `VITE_FORCE_APP=false`. Entrega final em `entrega/`: fonte `d7eef30b…c282`, htmltoapp `88ad9411…f37dd`, Vercel `7b8c8cf5…92a1`, completo `e4af75e1…922d`; `AUDITORIA_GO_LIVE.txt` classifica como GO técnico com condições.
+- Pendência operacional: smoke test autenticado em produção (sem credenciais de admin nesta sessão); publicar o ZIP Vercel ou deploy do commit `fa4fd37` com env de produção.
+
+
+## App no browser e sessão persistente (2026-12-15)
+- É a mesma SPA: browser normal já usa `/app`; PWA instalada abre `start_url=/app`; `/` é a montra pública. Utilizador com sessão que abre `/` é enviado para `/app` ou `/admin`.
+- `AuthProvider` subscreve `onAuthStateChange`, atualiza ao voltar ao app e já não descarta a sessão por falha transitória no carregamento do perfil. `/entrar` e `/registar` encaminham sessões existentes. Supabase mantém `persistSession`/`autoRefreshToken`.
+- `AuthLayout` compacto para login/registo; `PublicLayout` esconde o rodapé em `isAppRuntime`. Manifest: `orientation=any`, fundo `#08111f`. Service worker em `publyx-v2` para invalidar cache antigo.
+- Auditoria: 18 unit + 27 component; 35 desktop + 35 mobile; 39 interações; typecheck/build OK. Modo app forçado (`VITE_FORCE_APP=true`) testado: `/` -> `/app`, footer 0, login -> `/app`.
+- Entrega final em `entrega/`: fonte `52ee1074…3aae`, htmltoapp `b369c9b2…a3f7`, Vercel `48d180bb…5009`, completo `cbbec613…f857`. Commit `ae96206` (app em `92fc442`).
+- Utilizadores com PWA antiga precisam de fechar/reabrir para ativar o service worker novo. Smoke test autenticado em produção continua pendente.
+
