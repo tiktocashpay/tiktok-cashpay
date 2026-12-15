@@ -27,6 +27,7 @@ import type {
   AdminWalletOverview,
   SiteMedia,
   SiteMediaSlot,
+  SiteStat,
 } from '../types';
 
 export interface StoreFilters {
@@ -124,6 +125,20 @@ export interface PublyxApi {
     is_active: boolean;
   }): Promise<SiteMedia>;
   deleteSiteMedia(id: string): Promise<void>;
+
+  listSiteStats(): Promise<SiteStat[]>;
+  adminSiteStats(): Promise<SiteStat[]>;
+  saveSiteStat(input: {
+    id?: string;
+    label_pt: string;
+    label_en: string;
+    label_fr: string;
+    value: string;
+    suffix: string;
+    sort_order: number;
+    is_active: boolean;
+  }): Promise<SiteStat>;
+  deleteSiteStat(id: string): Promise<void>;
 
   listStores(filters?: StoreFilters): Promise<Store[]>;
   getStoreBySlug(slug: string): Promise<Store | null>;

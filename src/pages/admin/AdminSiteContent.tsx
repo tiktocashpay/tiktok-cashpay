@@ -4,6 +4,7 @@ import type { SiteMedia, SiteMediaSlot } from '../../types';
 import { api } from '../../lib/api';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
+import { AdminSiteStats } from '../../components/AdminSiteStats';
 import { Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 const EMPTY = {
@@ -151,8 +152,8 @@ export function AdminSiteContent() {
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Conteúdo do site</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Imagem principal e carrossel da página pública. O upload é feito aqui; as imagens ficam no armazenamento
-            público da plataforma.
+            Imagem principal, carrossel e números da página pública. O upload é feito aqui; as imagens ficam no
+            armazenamento público da plataforma.
           </p>
         </div>
         <Button onClick={() => startCreate('carousel')}>
@@ -200,6 +201,8 @@ export function AdminSiteContent() {
           </div>
         </section>
       </div>
+
+      <AdminSiteStats />
 
       <Modal
         open={open}

@@ -12,7 +12,7 @@ import {
   UserPlus,
   Video,
 } from 'lucide-react';
-import type { Ad, SiteMedia, Store as StoreModel } from '../types';
+import type { Ad, SiteMedia, SiteStat, Store as StoreModel } from '../types';
 import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { PublicLayout } from '../components/PublicLayout';
@@ -72,10 +72,11 @@ const FALLBACK_MEDIA: SiteMedia[] = [
 const STEPS = ['1', '2', '3'] as const;
 
 export function Landing() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [stores, setStores] = useState<StoreModel[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
   const [media, setMedia] = useState<SiteMedia[]>(FALLBACK_MEDIA);
+  const [stats, setStats] = useState<SiteStat[]>([]);
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
 
@@ -92,6 +93,11 @@ export function Landing() {
       .finally(() => {
         if (active) setLoading(false);
       });
+    api.listSiteStats()
+      .then((statRows) => {
+        if (active) setStats(statRows);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -111,6 +117,20 @@ export function Landing() {
   }, [slides.length]);
 
   const featured = stores.slice(0, 3);
+
+  const fallbackStats = [
+    { id: 'fallback-stores', label: t('landing.stats.stores'), value: loading ? '—' : String(stores.length), suffix: '' },
+    { id: 'fallback-ads', label: t('landing.stats.ads'), value: loading ? '—' : String(ads.length), suffix: '' },
+    { id: 'fallback-subscription', label: t('landing.stats.subscription'), value: '25 USD', suffix: t('landing.stats.perSemester') },
+  ];
+  const displayStats = stats.length > 0
+    ? stats.map((row) => ({
+        id: row.id,
+        label: lang === 'en' ? row.label_en || row.label_pt : lang === 'fr' ? row.label_fr || row.label_pt : row.label_pt,
+        value: row.value,
+        suffix: row.suffix,
+      }))
+    : fallbackStats;
 
   return (
     <PublicLayout>
@@ -185,21 +205,16 @@ export function Landing() {
       </section>
 
       <section className="border-y border-white/10 bg-[#0b1626] text-white">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-1 divide-y divide-white/10 px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-8">
-          <div className="py-6 sm:pr-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{t('landing.stats.stores')}</p>
-            <p className="mt-2 text-3xl font-semibold">{loading ? '—' : stores.length}</p>
-          </div>
-          <div className="py-6 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{t('landing.stats.ads')}</p>
-            <p className="mt-2 text-3xl font-semibold">{loading ? '—' : ads.length}</p>
-          </div>
-          <div className="py-6 sm:pl-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{t('landing.stats.subscription')}</p>
-            <p className="mt-2 text-3xl font-semibold">
-              25 USD <span className="text-sm font-normal text-slate-400">{t('landing.stats.perSemester')}</span>
-            </p>
-          </div>
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-px bg-white/10 px-5 sm:flex-row sm:flex-wrap sm:px-8">
+          {displayStats.map((stat) => (
+            <div key={stat.id} className="min-w-[180px] flex-1 bg-[#0b1626] py-6 sm:px-8">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{stat.label}</p>
+              <p className="mt-2 break-words text-3xl font-semibold">
+                {stat.value}
+                {stat.suffix ? <span className="ml-2 text-sm font-normal text-slate-400">{stat.suffix}</span> : null}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 

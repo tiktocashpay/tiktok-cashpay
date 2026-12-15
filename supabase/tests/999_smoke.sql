@@ -586,6 +586,25 @@ begin
 end
 $$;
 
+-- 15. Números públicos editáveis -------------------------------------------
+do $$
+declare
+  v_count int;
+  v_value text;
+begin
+  select count(*) into v_count from public.site_stats where is_active;
+  assert v_count >= 4, 'números públicos semeados';
+
+  update public.site_stats set value = '99' where id = '8f5e2b0a-1c1a-4c1f-9b0a-000000000011';
+  select value into v_value from public.site_stats where id = '8f5e2b0a-1c1a-4c1f-9b0a-000000000011';
+  assert v_value = '99', 'número editável';
+
+  update public.site_stats set is_active = false where id = '8f5e2b0a-1c1a-4c1f-9b0a-000000000011';
+  select count(*) into v_count from public.site_stats where id = '8f5e2b0a-1c1a-4c1f-9b0a-000000000011' and is_active;
+  assert v_count = 0, 'número pode ser ocultado';
+end
+$$;
+
 reset role;
 
 select 'PUBLYX SQL SMOKE: OK' as resultado;

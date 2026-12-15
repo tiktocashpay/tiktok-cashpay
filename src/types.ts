@@ -73,6 +73,19 @@ export interface SiteMedia {
   updated_at: string;
 }
 
+export interface SiteStat {
+  id: string;
+  label_pt: string;
+  label_en: string;
+  label_fr: string;
+  value: string;
+  suffix: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Store {
   id: string;
   owner_id: string;

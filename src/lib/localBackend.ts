@@ -41,6 +41,7 @@ import type {
   WalletSettings,
   SiteMedia,
   SiteMediaSlot,
+  SiteStat,
 } from '../types';
 import {
   ApiError,
@@ -128,6 +129,7 @@ interface DemoDb {
   companyRevenues: CompanyRevenue[];
   purchases: PlatformPurchase[];
   siteMedia: SiteMedia[];
+  siteStats: SiteStat[];
 }
 
 function uid() {
@@ -202,6 +204,60 @@ function demoSiteMedia(): SiteMedia[] {
   ];
 }
 
+function demoSiteStats(): SiteStat[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'demo-stat-stores',
+      label_pt: 'Lojas ativas',
+      label_en: 'Active stores',
+      label_fr: 'Boutiques actives',
+      value: '0',
+      suffix: '',
+      sort_order: 1,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: 'demo-stat-ads',
+      label_pt: 'Anúncios ativos',
+      label_en: 'Active ads',
+      label_fr: 'Annonces actives',
+      value: '0',
+      suffix: '',
+      sort_order: 2,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: 'demo-stat-downloads',
+      label_pt: 'Downloads',
+      label_en: 'Downloads',
+      label_fr: 'Téléchargements',
+      value: '0',
+      suffix: '',
+      sort_order: 3,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: 'demo-stat-subscription',
+      label_pt: 'Assinatura de loja',
+      label_en: 'Store subscription',
+      label_fr: 'Abonnement boutique',
+      value: '25 USD',
+      suffix: 'por semestre',
+      sort_order: 4,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+  ];
+}
+
 function buildSeed(): DemoDb {
   return {
     profiles: [],
@@ -234,6 +290,7 @@ function buildSeed(): DemoDb {
     companyRevenues: [],
     purchases: [],
     siteMedia: demoSiteMedia(),
+    siteStats: demoSiteStats(),
   };
 }
 
@@ -309,6 +366,7 @@ function readDb(): DemoDb {
       db.obligations ??= [];
       db.currencyRates ??= demoCurrencyRates();
       db.siteMedia ??= demoSiteMedia();
+      db.siteStats ??= demoSiteStats();
       for (const profile of db.profiles) {
         profile.advertiser_verification_until ??= null;
       }
@@ -850,6 +908,74 @@ export class LocalBackend implements PublyxApi {
     if (!before) return;
     db.siteMedia = db.siteMedia.filter((row) => row.id !== id);
     audit(db, admin.full_name, 'site_media.deleted', 'site_media', id, null, before as unknown as Record<string, unknown>, null);
+    writeDb(db);
+  }
+
+  async listSiteStats(): Promise<SiteStat[]> {
+    const db = readDb();
+    return db.siteStats
+      .filter((row) => row.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  async adminSiteStats(): Promise<SiteStat[]> {
+    const db = readDb();
+    requireAdminRole(db);
+    return [...db.siteStats].sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  async saveSiteStat(input: {
+    id?: string;
+    label_pt: string;
+    label_en: string;
+    label_fr: string;
+    value: string;
+    suffix: string;
+    sort_order: number;
+    is_active: boolean;
+  }): Promise<SiteStat> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const now = new Date().toISOString();
+    if (input.id) {
+      const current = db.siteStats.find((row) => row.id === input.id);
+      if (!current) throw new ApiError('Número não encontrado.', 'not_found');
+      Object.assign(current, input, { updated_at: now });
+      audit(db, admin.full_name, 'site_stats.updated', 'site_stats', current.id, null, null, {
+        label: current.label_pt,
+        value: current.value,
+      });
+      writeDb(db);
+      return current;
+    }
+    const row: SiteStat = {
+      id: uid(),
+      label_pt: input.label_pt,
+      label_en: input.label_en,
+      label_fr: input.label_fr,
+      value: input.value,
+      suffix: input.suffix,
+      sort_order: input.sort_order,
+      is_active: input.is_active,
+      created_at: now,
+      updated_at: now,
+    };
+    db.siteStats.push(row);
+    audit(db, admin.full_name, 'site_stats.created', 'site_stats', row.id, null, null, {
+      label: row.label_pt,
+      value: row.value,
+    });
+    writeDb(db);
+    return row;
+  }
+
+  async deleteSiteStat(id: string): Promise<void> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const before = db.siteStats.find((row) => row.id === id);
+    if (!before) return;
+    db.siteStats = db.siteStats.filter((row) => row.id !== id);
+    audit(db, admin.full_name, 'site_stats.deleted', 'site_stats', id, null, before as unknown as Record<string, unknown>, null);
     writeDb(db);
   }
 

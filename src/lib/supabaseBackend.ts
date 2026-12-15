@@ -27,6 +27,7 @@ import type {
   AdminWalletOverview,
   SiteMedia,
   SiteMediaSlot,
+  SiteStat,
 } from '../types';
 import {
   ApiError,
@@ -123,6 +124,21 @@ function mapSiteMedia(row: Row): SiteMedia {
     subtitle: String(row.subtitle ?? ''),
     image_url: String(row.image_url ?? ''),
     link_url: row.link_url ? String(row.link_url) : null,
+    sort_order: Number(row.sort_order ?? 0),
+    is_active: Boolean(row.is_active),
+    created_at: String(row.created_at ?? ''),
+    updated_at: String(row.updated_at ?? ''),
+  };
+}
+
+function mapSiteStat(row: Row): SiteStat {
+  return {
+    id: String(row.id),
+    label_pt: String(row.label_pt ?? ''),
+    label_en: String(row.label_en ?? ''),
+    label_fr: String(row.label_fr ?? ''),
+    value: String(row.value ?? ''),
+    suffix: String(row.suffix ?? ''),
     sort_order: Number(row.sort_order ?? 0),
     is_active: Boolean(row.is_active),
     created_at: String(row.created_at ?? ''),
@@ -262,6 +278,54 @@ export class SupabaseBackend implements PublyxApi {
 
   async deleteSiteMedia(id: string): Promise<void> {
     const { error } = await this.client.from('site_media').delete().eq('id', id);
+    if (error) fail(error);
+  }
+
+  async listSiteStats(): Promise<SiteStat[]> {
+    const { data, error } = await this.client
+      .from('site_stats')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapSiteStat);
+  }
+
+  async adminSiteStats(): Promise<SiteStat[]> {
+    const { data, error } = await this.client.from('site_stats').select('*').order('sort_order');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapSiteStat);
+  }
+
+  async saveSiteStat(input: {
+    id?: string;
+    label_pt: string;
+    label_en: string;
+    label_fr: string;
+    value: string;
+    suffix: string;
+    sort_order: number;
+    is_active: boolean;
+  }): Promise<SiteStat> {
+    const payload = { ...input, updated_at: new Date().toISOString() };
+    if (input.id) {
+      const { data, error } = await this.client
+        .from('site_stats')
+        .update(payload)
+        .eq('id', input.id)
+        .select('*')
+        .single();
+      if (error) fail(error);
+      return mapSiteStat(data as Row);
+    }
+    const { id: _ignored, ...insert } = payload;
+    const { data, error } = await this.client.from('site_stats').insert(insert).select('*').single();
+    if (error) fail(error);
+    return mapSiteStat(data as Row);
+  }
+
+  async deleteSiteStat(id: string): Promise<void> {
+    const { error } = await this.client.from('site_stats').delete().eq('id', id);
     if (error) fail(error);
   }
 
