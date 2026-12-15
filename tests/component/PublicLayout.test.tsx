@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { PublicLayout } from '../../src/components/PublicLayout';
 import { AuthProvider } from '../../src/lib/auth';
@@ -20,6 +20,11 @@ function renderLayout() {
 }
 
 describe('PublicLayout', () => {
+  it('mostra o logotipo na barra de navegação', () => {
+    renderLayout();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'PUBLYX — início' })).toBeInTheDocument();
+  });
+
   it('abre e fecha o menu móvel com Escape', () => {
     renderLayout();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));

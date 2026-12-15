@@ -33,8 +33,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const nav = isAppRuntime ? NAV_APP : NAV_SITE;
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-md px-3 py-2 text-sm font-medium transition ${
-      isActive ? 'bg-slate-100 text-navy-900' : 'text-slate-600 hover:text-navy-900'
+    `flex w-full items-center rounded-full px-3.5 py-2 text-sm font-medium transition md:w-auto ${
+      isActive
+        ? 'bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+        : 'text-slate-300 hover:bg-white/5 hover:text-white'
     }`;
 
   useEffect(() => {
@@ -55,31 +57,33 @@ export function PublicLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header ref={headerRef} className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="container-page flex h-16 items-center justify-between gap-3">
-          <Brand />
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Navegação principal">
+      <header ref={headerRef} className="brand-bar sticky top-0 z-40">
+        <div className="container-page relative z-10 flex h-16 items-center justify-between gap-3 sm:h-20">
+          <Brand light />
+          <nav className="hidden flex-1 items-center justify-center gap-1 md:flex" aria-label="Navegação principal">
             {nav.map((item) => (
               <NavLink key={item.to} to={item.to} className={linkClass}>
                 {t(item.key)}
               </NavLink>
             ))}
           </nav>
-          <div className="hidden items-center gap-2 md:flex">
-            <LanguageSwitcher />
-            {!isAppRuntime && <InstallButton />}
+          <div className="hidden shrink-0 items-center gap-2 md:flex">
+            <LanguageSwitcher dark />
+            {!isAppRuntime && <InstallButton dark />}
             {user ? (
               <>
                 {user.isAdmin && (
                   <Link
                     to="/admin"
-                    className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:text-navy-900"
+                    className="rounded-full px-3.5 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
                   >
                     {t('nav.admin')}
                   </Link>
                 )}
                 <Link to="/app">
-                  <Button size="sm">{t('nav.myArea')}</Button>
+                  <Button size="sm" className="shadow-[0_10px_30px_-14px_rgba(179,230,53,0.9)]">
+                    {t('nav.myArea')}
+                  </Button>
                 </Link>
                 <button
                   type="button"
@@ -87,7 +91,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                   onClick={() => {
                     void signOut().then(() => navigate('/'));
                   }}
-                  className="rounded-md p-2 text-slate-500 hover:bg-slate-100"
+                  className="rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
@@ -96,21 +100,23 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <>
                 <Link
                   to="/entrar"
-                  className="rounded-md px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-slate-100"
+                  className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white"
                 >
                   {t('nav.login')}
                 </Link>
                 <Link to="/registar">
-                  <Button size="sm">{t('nav.register')}</Button>
+                  <Button size="sm" className="shadow-[0_10px_30px_-14px_rgba(179,230,53,0.9)]">
+                    {t('nav.register')}
+                  </Button>
                 </Link>
               </>
             )}
           </div>
           <div className="flex items-center gap-1 md:hidden">
-            <LanguageSwitcher />
+            <LanguageSwitcher dark />
             <button
               type="button"
-              className="rounded-md p-2 text-navy-900"
+              className="rounded-full p-2 text-white transition hover:bg-white/10"
               aria-label={open ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
@@ -120,16 +126,16 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         {open && (
-          <div className="border-t border-slate-200 bg-white px-4 pb-4 pt-2 md:hidden">
-            <nav className="flex flex-col" aria-label="Navegação móvel">
+          <div className="relative z-10 border-t border-white/10 bg-navy-950/95 px-4 pb-5 pt-3 backdrop-blur-xl md:hidden">
+            <nav className="flex flex-col gap-1" aria-label="Navegação móvel">
               {nav.map((item) => (
                 <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setOpen(false)}>
                   {t(item.key)}
                 </NavLink>
               ))}
             </nav>
-            <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3">
-              {!isAppRuntime && <InstallButton className="justify-center" />}
+            <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
+              {!isAppRuntime && <InstallButton dark className="justify-center" />}
               {user ? (
                 <>
                   <Link to="/app" onClick={() => setOpen(false)}>
