@@ -85,9 +85,11 @@ servidor de email).
 select public.create_staff('equipa@exemplo.com', 'palavra-passe-forte', 'admin');
 ```
 
-Perfis em `user_roles` (`admin`, `finance`, `moderator`, `support`) vêem `/admin`. A gestão de
-acessos (`/admin/utilizadores`) exige o papel `admin` e é validada no servidor; os restantes
-perfis consultam apenas relatórios operacionais. A área `/app` só mostra lojas onde a conta é
+Perfis em `user_roles` (`admin`, `finance`, `moderator`, `support`) vêem `/admin`. As áreas
+financeiras (`/admin/pagamentos`, `/admin/bancos`, `/admin/recebimentos`) exigem `admin` ou
+`finance`; a moderação exige `admin` ou `moderator`. A gestão de acessos
+(`/admin/utilizadores`) exige `admin`. Todas as restrições são aplicadas no servidor, não só
+na navegação. A área `/app` só mostra lojas onde a conta é
 proprietária ou membro (`v_my_stores`), mesmo para contas de equipa.
 
 O histórico em `/app/atividade` lê `my_activity`, que devolve apenas eventos do `viewer_ref`

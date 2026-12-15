@@ -223,18 +223,26 @@ export function Shell({ children }: { children: ReactNode }) {
   }
 
   if (user?.isAdmin) {
+    const canFinance = user.roles.includes('admin') || user.roles.includes('finance');
+    const canModerate = user.roles.includes('admin') || user.roles.includes('moderator');
     groups.push({
       section: 'Administração',
       links: [
         { to: '/admin', label: 'Resumo', icon: <ShieldCheck className="h-4 w-4" />, end: true },
         { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-4 w-4" /> },
-        { to: '/admin/pagamentos', label: 'Adesões', icon: <CreditCard className="h-4 w-4" /> },
-        { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
-        { to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-4 w-4" /> },
+        ...(canFinance
+          ? [
+              { to: '/admin/pagamentos', label: 'Adesões', icon: <CreditCard className="h-4 w-4" /> },
+              { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
+              { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
+            ]
+          : []),
+        ...(canModerate
+          ? [{ to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-4 w-4" /> }]
+          : []),
         { to: '/admin/distribuicao', label: 'Distribuição', icon: <SlidersHorizontal className="h-4 w-4" /> },
         { to: '/admin/qualidade', label: 'Qualidade', icon: <Flag className="h-4 w-4" /> },
         { to: '/admin/auditoria', label: 'Auditoria', icon: <ScrollText className="h-4 w-4" /> },
-        { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
         { to: '/admin/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
         ...(user.roles.includes('admin')
           ? [{ to: '/admin/utilizadores', label: 'Utilizadores', icon: <Users className="h-4 w-4" /> }]

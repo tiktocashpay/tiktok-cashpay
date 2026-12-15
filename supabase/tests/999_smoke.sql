@@ -6,11 +6,15 @@
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'owner@test.ao', '{"full_name":"Owner Teste","country":"Angola"}'),
   ('22222222-2222-2222-2222-222222222222', 'admin@test.ao', '{"full_name":"Admin Teste","country":"Angola"}'),
-  ('33333333-3333-3333-3333-333333333333', 'other@test.ao', '{"full_name":"Other Teste","country":"Angola"}')
+  ('33333333-3333-3333-3333-333333333333', 'other@test.ao', '{"full_name":"Other Teste","country":"Angola"}'),
+  ('44444444-4444-4444-4444-444444444444', 'finance@test.ao', '{"full_name":"Finance Teste","country":"Angola"}'),
+  ('55555555-5555-5555-5555-555555555555', 'moderator@test.ao', '{"full_name":"Moderator Teste","country":"Angola"}')
 on conflict (id) do nothing;
 
 insert into public.user_roles (user_id, role)
-values ('22222222-2222-2222-2222-222222222222', 'admin')
+values ('22222222-2222-2222-2222-222222222222', 'admin'),
+       ('44444444-4444-4444-4444-444444444444', 'finance'),
+       ('55555555-5555-5555-5555-555555555555', 'moderator')
 on conflict do nothing;
 
 -- 1. Pedido de loja ---------------------------------------------------------
@@ -264,5 +268,43 @@ begin
   assert v_count >= 6, 'ações auditadas (encontradas ' || v_count || ')';
 end
 $$;
+
+-- 11. Separação de funções financeiras -------------------------------------
+set role authenticated;
+select set_config('request.jwt.claim.sub', '55555555-5555-5555-5555-555555555555', false);
+
+do $$
+declare
+  v_count integer;
+  v_blocked boolean := false;
+begin
+  begin
+    perform public.admin_join_payments();
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  assert v_blocked, 'moderador não pode listar adesões';
+
+  select count(*) into v_count from public.store_join_payments;
+  assert v_count = 0, 'moderador não vê comprovativos';
+  select count(*) into v_count from public.platform_bank_accounts;
+  assert v_count = 0, 'moderador não vê contas PUBLYX';
+  select count(*) into v_count from public.store_payout_accounts;
+  assert v_count = 0, 'moderador não vê contas de recepção';
+end
+$$;
+
+select set_config('request.jwt.claim.sub', '44444444-4444-4444-4444-444444444444', false);
+
+do $$
+declare
+  v_queue jsonb;
+begin
+  v_queue := public.admin_join_payments();
+  assert jsonb_array_length(v_queue) >= 1, 'financeiro vê a fila de adesões';
+end
+$$;
+
+reset role;
 
 select 'PUBLYX SQL SMOKE: OK' as resultado;
