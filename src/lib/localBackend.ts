@@ -42,6 +42,7 @@ import type {
   SiteMedia,
   SiteMediaSlot,
   SiteStat,
+  SiteVideo,
 } from '../types';
 import {
   ApiError,
@@ -56,6 +57,7 @@ import {
   type StoreFilters,
   type StoreObligationPayload,
 } from './backend';
+import { youtubeId } from './youtube';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
 import { CURRENCIES, currencyForCountry } from './config';
@@ -130,6 +132,7 @@ interface DemoDb {
   purchases: PlatformPurchase[];
   siteMedia: SiteMedia[];
   siteStats: SiteStat[];
+  siteVideos: SiteVideo[];
 }
 
 function uid() {
@@ -291,6 +294,7 @@ function buildSeed(): DemoDb {
     purchases: [],
     siteMedia: demoSiteMedia(),
     siteStats: demoSiteStats(),
+    siteVideos: [],
   };
 }
 
@@ -367,6 +371,7 @@ function readDb(): DemoDb {
       db.currencyRates ??= demoCurrencyRates();
       db.siteMedia ??= demoSiteMedia();
       db.siteStats ??= demoSiteStats();
+      db.siteVideos ??= [];
       for (const profile of db.profiles) {
         profile.advertiser_verification_until ??= null;
       }
@@ -976,6 +981,73 @@ export class LocalBackend implements PublyxApi {
     if (!before) return;
     db.siteStats = db.siteStats.filter((row) => row.id !== id);
     audit(db, admin.full_name, 'site_stats.deleted', 'site_stats', id, null, before as unknown as Record<string, unknown>, null);
+    writeDb(db);
+  }
+
+  async listSiteVideos(): Promise<SiteVideo[]> {
+    const db = readDb();
+    return db.siteVideos
+      .filter((row) => row.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  async adminSiteVideos(): Promise<SiteVideo[]> {
+    const db = readDb();
+    requireAdminRole(db);
+    return [...db.siteVideos].sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  async saveSiteVideo(input: {
+    id?: string;
+    youtube_url: string;
+    title: string;
+    subtitle: string;
+    sort_order: number;
+    is_active: boolean;
+    autoplay: boolean;
+  }): Promise<SiteVideo> {
+    if (!youtubeId(input.youtube_url)) {
+      throw new ApiError('Link do YouTube inválido.', 'invalid_youtube_url');
+    }
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const now = new Date().toISOString();
+    if (input.id) {
+      const current = db.siteVideos.find((row) => row.id === input.id);
+      if (!current) throw new ApiError('Vídeo não encontrado.', 'not_found');
+      Object.assign(current, input, { updated_at: now });
+      audit(db, admin.full_name, 'site_videos.updated', 'site_videos', current.id, null, null, {
+        youtube_url: current.youtube_url,
+      });
+      writeDb(db);
+      return current;
+    }
+    const row: SiteVideo = {
+      id: uid(),
+      youtube_url: input.youtube_url,
+      title: input.title,
+      subtitle: input.subtitle,
+      sort_order: input.sort_order,
+      is_active: input.is_active,
+      autoplay: input.autoplay,
+      created_at: now,
+      updated_at: now,
+    };
+    db.siteVideos.push(row);
+    audit(db, admin.full_name, 'site_videos.created', 'site_videos', row.id, null, null, {
+      youtube_url: row.youtube_url,
+    });
+    writeDb(db);
+    return row;
+  }
+
+  async deleteSiteVideo(id: string): Promise<void> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const before = db.siteVideos.find((row) => row.id === id);
+    if (!before) return;
+    db.siteVideos = db.siteVideos.filter((row) => row.id !== id);
+    audit(db, admin.full_name, 'site_videos.deleted', 'site_videos', id, null, before as unknown as Record<string, unknown>, null);
     writeDb(db);
   }
 

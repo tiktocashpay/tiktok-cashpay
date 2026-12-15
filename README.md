@@ -108,7 +108,8 @@ retira valores de assinaturas e recebimentos dos relatórios e da auditoria para
 `023_carteira_utilizadores.sql` mantém a moeda do perfil e as estruturas financeiras históricas;
 `024_site_media_verificacao.sql` acrescenta o conteúdo editável do site, o bucket `site-media`
 e a verificação temporizada; `025_site_stats.sql` cria os números públicos editáveis
-(lojas, anúncios, downloads e assinatura). A carteira e os levantamentos foram retirados da interface.
+(lojas, anúncios, downloads e assinatura); `026_site_video.sql` permite ao administrador
+adicionar um vídeo do YouTube à página inicial. A carteira e os levantamentos foram retirados da interface.
 Os limites diários e a quota de inventário próprio ficam apenas nas vistas administrativas,
 nunca nas vistas da loja ou públicas. As contas bancárias da
 plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes

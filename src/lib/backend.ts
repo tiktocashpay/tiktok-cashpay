@@ -28,6 +28,7 @@ import type {
   SiteMedia,
   SiteMediaSlot,
   SiteStat,
+  SiteVideo,
 } from '../types';
 
 export interface StoreFilters {
@@ -139,6 +140,19 @@ export interface PublyxApi {
     is_active: boolean;
   }): Promise<SiteStat>;
   deleteSiteStat(id: string): Promise<void>;
+
+  listSiteVideos(): Promise<SiteVideo[]>;
+  adminSiteVideos(): Promise<SiteVideo[]>;
+  saveSiteVideo(input: {
+    id?: string;
+    youtube_url: string;
+    title: string;
+    subtitle: string;
+    sort_order: number;
+    is_active: boolean;
+    autoplay: boolean;
+  }): Promise<SiteVideo>;
+  deleteSiteVideo(id: string): Promise<void>;
 
   listStores(filters?: StoreFilters): Promise<Store[]>;
   getStoreBySlug(slug: string): Promise<Store | null>;

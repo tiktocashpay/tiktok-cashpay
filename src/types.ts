@@ -86,6 +86,18 @@ export interface SiteStat {
   updated_at: string;
 }
 
+export interface SiteVideo {
+  id: string;
+  youtube_url: string;
+  title: string;
+  subtitle: string;
+  sort_order: number;
+  is_active: boolean;
+  autoplay: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Store {
   id: string;
   owner_id: string;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowUpRight,
   BadgeCheck,
   Building2,
   ChartNoAxesCombined,
@@ -12,10 +13,11 @@ import {
   UserPlus,
   Video,
 } from 'lucide-react';
-import type { Ad, SiteMedia, SiteStat, Store as StoreModel } from '../types';
+import type { Ad, SiteMedia, SiteStat, SiteVideo, Store as StoreModel } from '../types';
 import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { PublicLayout } from '../components/PublicLayout';
+import { YouTubeVideo } from '../components/YouTubeVideo';
 import { Button, Spinner } from '../components/ui';
 
 const FALLBACK_MEDIA: SiteMedia[] = [
@@ -77,6 +79,7 @@ export function Landing() {
   const [ads, setAds] = useState<Ad[]>([]);
   const [media, setMedia] = useState<SiteMedia[]>(FALLBACK_MEDIA);
   const [stats, setStats] = useState<SiteStat[]>([]);
+  const [video, setVideo] = useState<SiteVideo | null>(null);
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
 
@@ -96,6 +99,11 @@ export function Landing() {
     api.listSiteStats()
       .then((statRows) => {
         if (active) setStats(statRows);
+      })
+      .catch(() => undefined);
+    api.listSiteVideos()
+      .then((videoRows) => {
+        if (active) setVideo(videoRows[0] ?? null);
       })
       .catch(() => undefined);
     return () => {
@@ -217,6 +225,39 @@ export function Landing() {
           ))}
         </div>
       </section>
+
+      {video && (
+        <section className="bg-[#08111f] py-12 text-white sm:py-16">
+          <div className="mx-auto max-w-5xl px-5 sm:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-6">
+              <div>
+                <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                  <span className="h-px w-8 bg-lime-400" />
+                  {t('landing.video.label')}
+                </div>
+                <h2 className="mt-4 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
+                  {video.title || t('landing.video.title')}
+                </h2>
+                <p className="mt-1 max-w-xl text-sm text-slate-400">
+                  {video.subtitle || t('landing.video.subtitle')}
+                </p>
+              </div>
+              <a
+                href={video.youtube_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-slate-300 underline decoration-white/30 underline-offset-4 hover:text-white"
+              >
+                {t('landing.video.open')} <ArrowUpRight className="h-4 w-4" />
+              </a>
+            </div>
+            <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl">
+              <YouTubeVideo video={video} />
+            </div>
+            {video.autoplay && <p className="mt-3 text-xs text-slate-500">{t('landing.video.note')}</p>}
+          </div>
+        </section>
+      )}
 
       <section className="bg-[#08111f] py-12 text-white sm:py-16">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8">

@@ -605,6 +605,26 @@ begin
 end
 $$;
 
+-- 16. Vídeo do YouTube ------------------------------------------------------
+insert into public.site_videos (id, youtube_url, title, subtitle, sort_order, is_active, autoplay)
+values ('8f5e2b0a-1c1a-4c1f-9b0a-000000000021', 'https://youtu.be/dQw4w9WgXcQ',
+        'Vídeo de teste', 'Descrição do vídeo de teste.', 1, true, true)
+on conflict (id) do nothing;
+
+do $$
+declare
+  v_count int;
+begin
+  select count(*) into v_count from public.site_videos where is_active;
+  assert v_count >= 1, 'vídeo ativo registado';
+
+  update public.site_videos set is_active = false where id = '8f5e2b0a-1c1a-4c1f-9b0a-000000000021';
+  select count(*) into v_count from public.site_videos
+  where id = '8f5e2b0a-1c1a-4c1f-9b0a-000000000021' and is_active;
+  assert v_count = 0, 'vídeo pode ser ocultado';
+end
+$$;
+
 reset role;
 
 select 'PUBLYX SQL SMOKE: OK' as resultado;

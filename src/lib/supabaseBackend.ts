@@ -28,6 +28,7 @@ import type {
   SiteMedia,
   SiteMediaSlot,
   SiteStat,
+  SiteVideo,
 } from '../types';
 import {
   ApiError,
@@ -43,6 +44,7 @@ import {
   type StoreObligationPayload,
 } from './backend';
 import { supabaseConfig } from './config';
+import { youtubeId } from './youtube';
 
 const EMPTY_METRICS: AdMetrics = {
   impressions: 0,
@@ -141,6 +143,20 @@ function mapSiteStat(row: Row): SiteStat {
     suffix: String(row.suffix ?? ''),
     sort_order: Number(row.sort_order ?? 0),
     is_active: Boolean(row.is_active),
+    created_at: String(row.created_at ?? ''),
+    updated_at: String(row.updated_at ?? ''),
+  };
+}
+
+function mapSiteVideo(row: Row): SiteVideo {
+  return {
+    id: String(row.id),
+    youtube_url: String(row.youtube_url ?? ''),
+    title: String(row.title ?? ''),
+    subtitle: String(row.subtitle ?? ''),
+    sort_order: Number(row.sort_order ?? 0),
+    is_active: Boolean(row.is_active),
+    autoplay: Boolean(row.autoplay),
     created_at: String(row.created_at ?? ''),
     updated_at: String(row.updated_at ?? ''),
   };
@@ -326,6 +342,56 @@ export class SupabaseBackend implements PublyxApi {
 
   async deleteSiteStat(id: string): Promise<void> {
     const { error } = await this.client.from('site_stats').delete().eq('id', id);
+    if (error) fail(error);
+  }
+
+  async listSiteVideos(): Promise<SiteVideo[]> {
+    const { data, error } = await this.client
+      .from('site_videos')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapSiteVideo);
+  }
+
+  async adminSiteVideos(): Promise<SiteVideo[]> {
+    const { data, error } = await this.client.from('site_videos').select('*').order('sort_order');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapSiteVideo);
+  }
+
+  async saveSiteVideo(input: {
+    id?: string;
+    youtube_url: string;
+    title: string;
+    subtitle: string;
+    sort_order: number;
+    is_active: boolean;
+    autoplay: boolean;
+  }): Promise<SiteVideo> {
+    if (!youtubeId(input.youtube_url)) {
+      throw new ApiError('Link do YouTube inválido.', 'invalid_youtube_url');
+    }
+    const payload = { ...input, updated_at: new Date().toISOString() };
+    if (input.id) {
+      const { data, error } = await this.client
+        .from('site_videos')
+        .update(payload)
+        .eq('id', input.id)
+        .select('*')
+        .single();
+      if (error) fail(error);
+      return mapSiteVideo(data as Row);
+    }
+    const { id: _ignored, ...insert } = payload;
+    const { data, error } = await this.client.from('site_videos').insert(insert).select('*').single();
+    if (error) fail(error);
+    return mapSiteVideo(data as Row);
+  }
+
+  async deleteSiteVideo(id: string): Promise<void> {
+    const { error } = await this.client.from('site_videos').delete().eq('id', id);
     if (error) fail(error);
   }
 
