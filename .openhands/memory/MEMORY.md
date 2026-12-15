@@ -283,3 +283,11 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Entrega final em `entrega/`: fonte `52ee1074…3aae`, htmltoapp `b369c9b2…a3f7`, Vercel `48d180bb…5009`, completo `cbbec613…f857`. Commit `ae96206` (app em `92fc442`).
 - Utilizadores com PWA antiga precisam de fechar/reabrir para ativar o service worker novo. Smoke test autenticado em produção continua pendente.
 
+
+## Home e painel da loja action-first (2026-12-15)
+- `AppWidgets.tsx` centraliza `QuickAction` e `Metric`. A home `/app` deixou o onboarding longo: saudação curta, 4 atalhos, métricas 2x2/4 e um único próximo passo (cartão escuro de ativação para quem não tem loja).
+- O painel `/app/loja` usa o mesmo padrão: cabeçalho com "Novo anúncio", 4 métricas, atalhos, capacidade e listas curtas de anúncios/vendas/moderação. Alertas passaram a uma linha com ação.
+- `Shell` removeu o texto "Área reservada · Utilizador" e o botão passou a "Marketplace"; topo fica só com conta/notificações/ações.
+- Auditoria: 18 unit + 27 component; 35 mobile, 39 interações; home e loja sem overflow a 390/1280; typecheck/build OK. Commit `f1651ab`.
+- Entrega final: fonte `1a46e32d…34ac`, htmltoapp `ce78a632…d1dd`, Vercel `5dd0b7e6…d43d`, completo `a1426026…1a94`.
+
