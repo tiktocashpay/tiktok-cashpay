@@ -21,12 +21,13 @@ HTML_README = """PUBLYX — pacote para HTML to App
    - Nome: PUBLYX
    - Package/Application ID: ao.publyx.app
    - Versão: 1.0.0
-   - Orientação: retrato
+   - Orientação: retrato no telemóvel; qualquer no desktop
 4. Ative JavaScript, armazenamento local e acesso à Internet.
 5. Ícone: icons/icon-512.png (ou icons/maskable-512.png).
 6. Este pacote já abre em modo aplicativo e usa rotas com # (ex.: index.html#/entrar).
    Não precisa de servidor nem de reescrita de rotas.
 7. Login, registo e dados precisam de Internet para chegar ao Supabase.
+8. A sessão fica guardada no armazenamento local do dispositivo e só termina ao usar "Terminar sessão".
 8. Se o serviço pedir um endereço inicial, use: index.html
 """
 
@@ -46,11 +47,11 @@ Opção A — Vercel Dashboard:
 Opção B — Vercel CLI:
   vercel --prod
 
-PWA:
-- O site é informativo no browser normal.
-- No Chrome/Edge (Windows/Android), use "Instalar app".
+Aplicação:
+- O browser normal já pode usar a aplicação completa em /app; o modo instalado usa o mesmo código.
+- No Chrome/Edge (Windows/Android), use "Instalar app" para uma janela própria.
 - No iPhone/iPad, abra no Safari e escolha "Adicionar ao ecrã principal".
-- A PWA instalada abre em /app e liberta as operações.
+- A sessão fica guardada no dispositivo; ao voltar, o utilizador entra diretamente em /app ou /admin.
 - HTTPS é obrigatório; a Vercel fornece.
 
 Notas:
