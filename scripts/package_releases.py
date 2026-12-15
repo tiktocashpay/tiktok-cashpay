@@ -75,11 +75,12 @@ def strip_zip(path: Path, prefixes: tuple[str, ...]) -> None:
     temporary.replace(path)
 
 
-def zip_dir(source: Path, destination: Path, prefix: str) -> None:
+def zip_dir(source: Path, destination: Path, prefix: str | None = None) -> None:
     with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(source.rglob('*')):
             if path.is_file():
-                archive.write(path, Path(prefix) / path.relative_to(source))
+                name = Path(prefix) / path.relative_to(source) if prefix else path.relative_to(source)
+                archive.write(path, name)
     print(f'  {destination.name}: {destination.stat().st_size / 1024 / 1024:.1f} MB')
 
 
@@ -122,8 +123,8 @@ def main() -> None:
     strip_zip(source_zip, ('PUBLYX/.openhands/',))
     print(f'  {source_zip.name}: {source_zip.stat().st_size / 1024 / 1024:.1f} MB')
 
-    zip_dir(html_stage, OUT / 'PUBLYX_2_HTMLTOAPP.zip', 'PUBLYX_HTMLTOAPP')
-    zip_dir(web_stage, OUT / 'PUBLYX_3_Vercel_PWA.zip', 'PUBLYX_VERCEL')
+    zip_dir(html_stage, OUT / 'PUBLYX_2_HTMLTOAPP.zip')
+    zip_dir(web_stage, OUT / 'PUBLYX_3_Vercel_PWA.zip')
 
     shutil.rmtree(web_stage)
     shutil.rmtree(html_stage)
