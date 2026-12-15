@@ -168,3 +168,10 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Router híbrido: `BrowserRouter` na web, `HashRouter` no nativo. Scripts npm: `android:sync`, `android:apk`, `android:aab`, `icons`.
 - Deploy SPA: `vercel.json` (rewrite) e `public/_redirects`. Edge function `site` e bucket `site` foram removidos (função já não existia no projeto).
 - Testes: typecheck + 14 unit + 7 component passam. Migração `007_auto_confirm_signup.sql` aplicada.
+
+## PUBLYX Documento 07 (2026-12-15)
+- Áreas novas: `/app/atividade` (`my_activity` via `profiles.viewer_ref` + `link_viewer_ref`), `/admin/relatorios` (`admin_reports`), `/admin/utilizadores` (`admin_staff`/`admin_grant_role`/`admin_revoke_role`, só papel `admin`, auditado).
+- `v_my_stores` foi redefinida (migração 009) para filtrar por proprietário/membro; sem isso, staff via política `stores_select_staff` via lojas alheias em `/app`.
+- `create_staff` tem de preencher os tokens de auth com `''` (senão GoTrue falha com "Database error querying schema") e não pode inserir `confirmed_at` (coluna gerada).
+- QA de produção limpa: sem lojas/anúncios/distribuições/audit; apenas a conta admin. Testes: 14 unit + 7 component + build.
+- Spec PDF em `docs/PUBLYX_7_Interface_Usuario_Loja_Admin.pdf`; commit `ef3acbb`.
