@@ -7,6 +7,15 @@ const NEW_STORE = {
   country: 'Angola',
 };
 
+const PASSWORD = 'palavra-passe-forte';
+const STORAGE_KEY = 'publyx.demo.v1';
+
+function promoteToAdmin(userId: string) {
+  const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+  db.roles[userId] = ['admin'];
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
 describe('Fluxo de adesão de loja', () => {
   const backend = new LocalBackend();
 
@@ -15,7 +24,7 @@ describe('Fluxo de adesão de loja', () => {
   });
 
   it('ativa a loja só depois da confirmação do pagamento pelo admin', async () => {
-    await backend.signIn('novo@publyx.app', 'publyx123');
+    await backend.signUp('Lojista QA', 'lojista.qa@example.com', PASSWORD, 'Angola');
     const store = await backend.requestStore(NEW_STORE);
     expect(store.status).toBe('payment_pending');
 
@@ -40,7 +49,8 @@ describe('Fluxo de adesão de loja', () => {
     ).rejects.toThrow('A loja precisa de estar ativa para criar anúncios.');
 
     await backend.signOut();
-    await backend.signIn('admin@publyx.app', 'publyx123');
+    const admin = await backend.signUp('Admin QA', 'admin.qa@example.com', PASSWORD, 'Angola');
+    promoteToAdmin(admin.id);
     const payments = await backend.adminJoinPayments();
     const target = payments.find((p) => p.store_id === store.id);
     expect(target?.status).toBe('proof_submitted');
@@ -48,7 +58,7 @@ describe('Fluxo de adesão de loja', () => {
     await backend.reviewJoinPayment(target!.id, 'confirmed', 'Comprovativo conferido no extrato.');
 
     await backend.signOut();
-    await backend.signIn('novo@publyx.app', 'publyx123');
+    await backend.signIn('lojista.qa@example.com', PASSWORD);
     const active = await backend.myStores();
     expect(active[0]?.status).toBe('active');
 
@@ -66,7 +76,7 @@ describe('Fluxo de adesão de loja', () => {
   });
 
   it('rejeita o pedido de adesão com motivo obrigatório', async () => {
-    await backend.signIn('novo@publyx.app', 'publyx123');
+    await backend.signUp('Lojista QA', 'lojista.qa@example.com', PASSWORD, 'Angola');
     const store = await backend.requestStore(NEW_STORE);
     await backend.submitJoinProof(store.id, {
       reference: 'TRX-00001',
@@ -76,14 +86,15 @@ describe('Fluxo de adesão de loja', () => {
     });
 
     await backend.signOut();
-    await backend.signIn('admin@publyx.app', 'publyx123');
+    const admin = await backend.signUp('Admin QA', 'admin.qa@example.com', PASSWORD, 'Angola');
+    promoteToAdmin(admin.id);
     const payment = (await backend.adminJoinPayments()).find((p) => p.store_id === store.id)!;
 
     await expect(backend.reviewJoinPayment(payment.id, 'rejected', '   ')).rejects.toThrow('Indique o motivo da decisão.');
     await backend.reviewJoinPayment(payment.id, 'rejected', 'Comprovativo ilegível.');
 
     await backend.signOut();
-    await backend.signIn('novo@publyx.app', 'publyx123');
+    await backend.signIn('lojista.qa@example.com', PASSWORD);
     const stores = await backend.myStores();
     expect(stores[0]?.status).toBe('rejected');
   });

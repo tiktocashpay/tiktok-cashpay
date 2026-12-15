@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { Check, UserPlus } from 'lucide-react';
 import { COUNTRIES } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { PublicLayout } from '../components/PublicLayout';
@@ -36,13 +36,16 @@ export function Register() {
         <div className="hidden lg:block">
           <h1 className="text-3xl font-extrabold text-navy-900">Crie a sua conta PUBLYX.</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600">
-            Depois de criar a conta pode solicitar a abertura de uma loja. A adesão custa 25 USD (taxa proposta) e só é
+            Depois de criar a conta pode solicitar a abertura de uma loja. A adesão custa 25 USD e só é
             ativada após confirmação do pagamento.
           </p>
           <ul className="mt-8 space-y-3 text-sm text-slate-600">
-            <li>• Dados bancários apresentados por país e moeda.</li>
-            <li>• Comprovativo enviado com referência e data.</li>
-            <li>• Verificação pela equipa antes da ativação.</li>
+            {['Dados bancários apresentados por país e moeda.', 'Comprovativo enviado com referência e data.', 'Verificação pela equipa antes da ativação.'].map((item) => (
+              <li key={item} className="flex items-start gap-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                {item}
+              </li>
+            ))}
           </ul>
         </div>
         <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
@@ -89,7 +92,7 @@ export function Register() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="••••••••"
+                placeholder="A sua palavra-passe"
               />
             </Field>
             <Button type="submit" className="w-full" loading={loading}>

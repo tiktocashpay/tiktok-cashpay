@@ -39,8 +39,14 @@ export function CreateStore() {
     };
   }, [country]);
 
+  const hasBanks = banks.length > 0;
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!hasBanks) {
+      setError(`Ainda não há conta bancária ativa para ${country}. A adesão fica indisponível até a equipa configurar os dados.`);
+      return;
+    }
     const found = validateStoreInput({ name, description, country });
     setErrors(found);
     setError('');
@@ -102,19 +108,27 @@ export function CreateStore() {
     <Shell>
       <h1 className="text-2xl font-bold text-navy-900">Criar loja</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Preencha os dados. Depois recebe os dados bancários e envia o comprovativo da adesão de {formatUsd(JOIN_FEE_USD)}.
+        {hasBanks
+          ? `Preencha os dados. Depois recebe os dados bancários e envia o comprovativo da adesão de ${formatUsd(JOIN_FEE_USD)}.`
+          : 'A adesão está temporariamente indisponível até a equipa configurar uma conta bancária para o país escolhido.'}
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
+            {!hasBanks && (
+              <Alert tone="warning">
+                Ainda não há conta bancária ativa para {country}. Pode preparar os dados, mas o pedido só pode ser
+                submetido depois de a equipa configurar a conta.
+              </Alert>
+            )}
             <Field label="Nome da loja" error={errors.name} htmlFor="store-name" hint="Será o endereço público da loja.">
               <TextInput
                 id="store-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Ex.: Ndala Media"
+                placeholder="Nome público da loja"
                 maxLength={60}
               />
             </Field>
@@ -140,7 +154,7 @@ export function CreateStore() {
                 ))}
               </Select>
             </Field>
-            <Button type="submit" loading={loading}>
+            <Button type="submit" loading={loading} disabled={!hasBanks}>
               <StoreIcon className="h-4 w-4" /> Submeter pedido de loja
             </Button>
           </form>
@@ -151,7 +165,7 @@ export function CreateStore() {
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Taxa de adesão</p>
             <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(JOIN_FEE_USD)}</p>
             <p className="mt-1 text-xs text-slate-500">
-              Taxa única proposta. A loja só é ativada após confirmação do pagamento e aprovação.
+              Taxa única de 25 USD. A loja só é ativada após confirmação do pagamento e aprovação.
             </p>
           </Card>
           <Card className="p-5">
@@ -160,7 +174,8 @@ export function CreateStore() {
             </p>
             {banks.length === 0 ? (
               <p className="mt-2 text-sm text-slate-500">
-                Sem contas ativas para este país. A equipa indica os dados no passo seguinte.
+                Ainda não há conta ativa para este país. A equipa tem de configurar os dados bancários antes de a
+                adesão poder ser submetida.
               </p>
             ) : (
               <ul className="mt-3 space-y-3 text-sm">
@@ -175,9 +190,11 @@ export function CreateStore() {
                 ))}
               </ul>
             )}
-            <p className="mt-3 text-xs text-slate-500">
-              Os dados definitivos aparecem no passo do comprovativo, depois de criar o pedido.
-            </p>
+            {hasBanks && (
+              <p className="mt-3 text-xs text-slate-500">
+                Confirme os dados no passo do comprovativo antes de transferir.
+              </p>
+            )}
           </Card>
         </div>
       </div>

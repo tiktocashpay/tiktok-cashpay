@@ -149,8 +149,8 @@ export function Landing() {
             <h2 className="text-2xl font-bold text-navy-900">Lojas em destaque</h2>
             <p className="mt-1 text-sm text-slate-600">Cada loja gere a sua oferta, os seus clientes e as suas vendas.</p>
           </div>
-          <Link to="/lojas" className="text-sm font-semibold text-navy-800 hover:text-navy-950">
-            Ver todas as lojas →
+          <Link to="/lojas" className="inline-flex items-center gap-1 text-sm font-semibold text-navy-800 hover:text-navy-950">
+            Ver todas as lojas <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
         {loading ? (

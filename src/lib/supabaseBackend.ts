@@ -237,6 +237,12 @@ export class SupabaseBackend implements PublyxApi {
     }));
   }
 
+  async proofUrl(path: string): Promise<string | null> {
+    const { data, error } = await this.client.storage.from('join-proofs').createSignedUrl(path, 300);
+    if (error) fail(error);
+    return data?.signedUrl ?? null;
+  }
+
   async platformBankAccounts(country?: string, currency?: string): Promise<PlatformBankAccount[]> {
     const { data, error } = await this.client.rpc('public_join_bank_accounts', {
       p_country: country ?? null,

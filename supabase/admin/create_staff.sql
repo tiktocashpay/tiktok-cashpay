@@ -69,4 +69,4 @@ begin
 end;
 $$;
 
-revoke execute on function public.create_staff(text, text, public.app_role) from anon, authenticated;
+revoke execute on function public.create_staff(text, text, public.app_role) from public, anon, authenticated;

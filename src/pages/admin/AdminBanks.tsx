@@ -5,12 +5,12 @@ import { api } from '../../lib/api';
 import { COUNTRIES, CURRENCIES } from '../../lib/config';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Badge, Button, Card, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+import { Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 const EMPTY = {
   country: 'Angola',
   bank_name: '',
-  account_holder: 'PUBLYX — Serviços Digitais',
+  account_holder: '',
   currency: 'AOA',
   account_number: '',
   instructions: 'Transferência interbancária. Indique a referência no descritivo.',
@@ -59,8 +59,8 @@ export function AdminBanks() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    if (form.bank_name.trim().length < 3 || form.account_number.trim().length < 8) {
-      setError('Indique o banco e um número de conta válido.');
+    if (form.bank_name.trim().length < 3 || form.account_holder.trim().length < 3 || form.account_number.trim().length < 8) {
+      setError('Indique o banco, o titular e um número de conta válido.');
       return;
     }
     setSaving(true);
@@ -108,6 +108,15 @@ export function AdminBanks() {
         </Button>
       </div>
 
+      {accounts.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            title="Sem contas bancárias"
+            description="Adicione a conta que vai receber as adesões de 25 USD. Sem uma conta ativa, o comprovativo não pode ser submetido."
+            action={<Button onClick={startCreate}>Adicionar conta</Button>}
+          />
+        </div>
+      ) : (
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {accounts.map((account) => (
           <Card key={account.id} className="p-5">
@@ -140,6 +149,7 @@ export function AdminBanks() {
           </Card>
         ))}
       </div>
+      )}
 
       <p className="mt-4 text-xs text-slate-500">
         Desativar não apaga o histórico de pagamentos. Os dados são visíveis apenas no fluxo de adesão e para
@@ -196,7 +206,7 @@ export function AdminBanks() {
               id="bank-name"
               value={form.bank_name}
               onChange={(event) => setForm({ ...form, bank_name: event.target.value })}
-              placeholder="Ex.: BAI"
+              placeholder="Nome do banco"
             />
           </Field>
           <Field label="Titular" htmlFor="bank-holder">
@@ -204,6 +214,7 @@ export function AdminBanks() {
               id="bank-holder"
               value={form.account_holder}
               onChange={(event) => setForm({ ...form, account_holder: event.target.value })}
+              placeholder="Titular da conta PUBLYX"
             />
           </Field>
           <Field label="IBAN / número de conta" htmlFor="bank-number">
@@ -211,7 +222,7 @@ export function AdminBanks() {
               id="bank-number"
               value={form.account_number}
               onChange={(event) => setForm({ ...form, account_number: event.target.value })}
-              placeholder="0040 0000 0000 0000 0000 0"
+              placeholder="Número da conta ou IBAN"
             />
           </Field>
           <Field label="Instruções para a loja" htmlFor="bank-instructions">

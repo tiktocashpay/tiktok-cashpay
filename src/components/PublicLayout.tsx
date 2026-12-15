@@ -151,14 +151,14 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <div>
             <p className="text-sm font-semibold text-white">Transparência</p>
             <ul className="mt-3 space-y-2 text-sm text-slate-400">
-              <li>Adesão de loja: 25 USD (proposta)</li>
+              <li>Adesão de loja: 25 USD</li>
               <li>Vendas pagas diretamente à loja</li>
               <li>Apenas anúncios aprovados são distribuídos</li>
             </ul>
           </div>
         </div>
         <div className="container-page mt-8 border-t border-white/10 pt-6 text-xs text-slate-500">
-          © {new Date().getFullYear()} PUBLYX. Mercado inicial previsto: Angola. Documento conceptual em validação.
+          © {new Date().getFullYear()} PUBLYX. Publicidade para lojas independentes em Angola.
         </div>
       </footer>
     </div>

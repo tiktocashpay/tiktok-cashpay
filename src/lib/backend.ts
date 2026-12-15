@@ -102,6 +102,7 @@ export interface PublyxApi {
   platformBankAccounts(country?: string, currency?: string): Promise<PlatformBankAccount[]>;
   requestStore(input: NewStoreInput): Promise<Store>;
   submitJoinProof(storeId: string, payload: JoinProofPayload): Promise<JoinPayment>;
+  proofUrl(path: string): Promise<string | null>;
 
   storeDashboard(storeId: string): Promise<StoreDashboard>;
   updateStore(storeId: string, patch: { name: string; description: string; country: string }): Promise<Store>;

@@ -4,11 +4,14 @@ import type { AuditLog } from '../../types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Badge, Card, Spinner, TextInput } from '../../components/ui';
+import { Badge, Card, Select, Spinner, TextInput } from '../../components/ui';
 
 export function AdminAudit() {
   const [logs, setLogs] = useState<AuditLog[] | null>(null);
   const [query, setQuery] = useState('');
+  const [entity, setEntity] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -32,12 +35,17 @@ export function AdminAudit() {
   }
 
   const term = query.trim().toLowerCase();
+  const entities = [...new Set(logs.map((log) => log.entity))].sort();
   const filtered = logs.filter((log) => {
+    if (entity && log.entity !== entity) return false;
+    if (from && log.created_at.slice(0, 10) < from) return false;
+    if (to && log.created_at.slice(0, 10) > to) return false;
     if (!term) return true;
     return (
       log.action.toLowerCase().includes(term) ||
       log.entity.toLowerCase().includes(term) ||
       log.actor_name.toLowerCase().includes(term) ||
+      (log.entity_id ?? '').toLowerCase().includes(term) ||
       (log.reason ?? '').toLowerCase().includes(term)
     );
   });
@@ -49,16 +57,47 @@ export function AdminAudit() {
         Registo de operações sensíveis: ator, ação, entidade, motivo e antes/depois.
       </p>
 
-      <div className="relative mt-5 max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <TextInput
+            className="pl-9"
+            placeholder="Ação, ator, motivo ou identificador"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Pesquisar auditoria"
+          />
+        </div>
+        <Select value={entity} onChange={(event) => setEntity(event.target.value)} aria-label="Entidade">
+          <option value="">Todas as entidades</option>
+          {entities.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </Select>
         <TextInput
-          className="pl-9"
-          placeholder="Pesquisar por ação, entidade, ator ou motivo"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          aria-label="Pesquisar auditoria"
+          type="date"
+          value={from}
+          onChange={(event) => setFrom(event.target.value)}
+          aria-label="Data inicial"
         />
+        <TextInput type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label="Data final" />
       </div>
+      {(query || entity || from || to) && (
+        <button
+          type="button"
+          onClick={() => {
+            setQuery('');
+            setEntity('');
+            setFrom('');
+            setTo('');
+          }}
+          className="mt-2 text-sm font-medium text-navy-800 hover:underline"
+        >
+          Limpar filtros
+        </button>
+      )}
 
       <Card className="mt-6 overflow-hidden">
         <div className="table-wrap">

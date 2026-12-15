@@ -129,7 +129,7 @@ export function StorePayouts() {
                 id="payout-bank"
                 value={form.bank_name}
                 onChange={(event) => setForm({ ...form, bank_name: event.target.value })}
-                placeholder="Ex.: BAI"
+                placeholder="Nome do banco"
               />
             </Field>
             <Field label="Titular da conta" error={errors.account_holder} htmlFor="payout-holder">

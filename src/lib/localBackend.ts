@@ -38,7 +38,6 @@ import { slugify } from './format';
 
 const STORAGE_KEY = 'publyx.demo.v1';
 const SESSION_KEY = 'publyx.demo.session';
-const DEMO_PASSWORD = 'publyx123';
 
 interface DemoDb {
   profiles: Profile[];
@@ -61,10 +60,6 @@ function uid() {
   return `id-${Math.random().toString(36).slice(2)}-${Date.now()}`;
 }
 
-function iso(daysAgo = 0, hoursAgo = 0) {
-  return new Date(Date.now() - daysAgo * 86_400_000 - hoursAgo * 3_600_000).toISOString();
-}
-
 function emptyMetrics(): AdMetrics {
   return {
     impressions: 0,
@@ -76,375 +71,27 @@ function emptyMetrics(): AdMetrics {
   };
 }
 
-function seededMetrics(seed: number): AdMetrics {
-  const impressions = 900 + (seed * 733) % 7200;
-  const completionRate = 0.45 + ((seed * 37) % 30) / 100;
-  const completions = Math.round(impressions * completionRate);
-  const abandonments = Math.round((impressions - completions) * 0.4);
-  return {
-    impressions,
-    starts: impressions,
-    completions,
-    abandonments,
-    complaints: seed % 5 === 0 ? 2 : 0,
-    avg_watched_seconds: 9 + (seed % 17),
-  };
-}
 
 function buildSeed(): DemoDb {
-  const profiles: Profile[] = [
-    { id: 'u-admin', full_name: 'Ana Miguel', email: 'admin@publyx.app', country: 'Angola', phone: '+244 923 000 001', created_at: iso(120) },
-    { id: 'u-ndala', full_name: 'Nzinga Ndala', email: 'loja@publyx.app', country: 'Angola', phone: '+244 923 000 002', created_at: iso(90) },
-    { id: 'u-palanca', full_name: 'Bruno Kiala', email: 'palanca@publyx.app', country: 'Angola', phone: '+244 923 000 003', created_at: iso(75) },
-    { id: 'u-kwanza', full_name: 'Diogo Mateus', email: 'kwanza@publyx.app', country: 'Angola', phone: '+244 923 000 004', created_at: iso(12) },
-    { id: 'u-zango', full_name: 'Eva Zango', email: 'zango@publyx.app', country: 'Angola', phone: '+244 923 000 005', created_at: iso(60) },
-    { id: 'u-muxima', full_name: 'Hélder Muxima', email: 'muxima@publyx.app', country: 'Angola', phone: '+244 923 000 006', created_at: iso(45) },
-    { id: 'u-novo', full_name: 'Carla Sousa', email: 'novo@publyx.app', country: 'Angola', phone: null, created_at: iso(3) },
-  ];
-
-  const roles: Record<string, Role[]> = {
-    'u-admin': ['admin', 'finance'],
-    'u-ndala': [],
-    'u-palanca': [],
-    'u-kwanza': [],
-    'u-zango': [],
-    'u-muxima': [],
-    'u-novo': [],
-  };
-
-  const stores: Store[] = [
-    {
-      id: 's-ndala', owner_id: 'u-ndala', owner_name: 'Nzinga Ndala', name: 'Ndala Media',
-      slug: 'ndala-media', description:
-        'Loja de publicidade digital focada em comércio, formação e serviços em Luanda. Produzimos campanhas com métricas observáveis.',
-      country: 'Angola', status: 'active', ad_limit: 8, active_ads: 0, created_at: iso(85),
-    },
-    {
-      id: 's-palanca', owner_id: 'u-palanca', owner_name: 'Bruno Kiala', name: 'Palanca Digital',
-      slug: 'palanca-digital', description:
-        'Agência de Benguela especializada em saúde, educação e imobiliário. Trabalhamos com criadores locais verificados.',
-      country: 'Angola', status: 'active', ad_limit: 5, active_ads: 0, created_at: iso(70),
-    },
-    {
-      id: 's-kwanza', owner_id: 'u-kwanza', owner_name: 'Diogo Mateus', name: 'Kwanza Ads',
-      slug: 'kwanza-ads', description:
-        'Nova loja de Luanda dedicada a electrónica e tecnologia, com campanhas de lançamento e comparativos de produto.',
-      country: 'Angola', status: 'under_review', ad_limit: 3, active_ads: 0, created_at: iso(10),
-    },
-    {
-      id: 's-zango', owner_id: 'u-zango', owner_name: 'Eva Zango', name: 'Zango Studio',
-      slug: 'zango-studio', description:
-        'Estúdio do Huambo com foco em entretenimento e eventos culturais. Suspensa por reclamações em revisão.',
-      country: 'Angola', status: 'suspended', ad_limit: 4, active_ads: 0, created_at: iso(55),
-    },
-    {
-      id: 's-muxima', owner_id: 'u-muxima', owner_name: 'Hélder Muxima', name: 'Muxima Criativa',
-      slug: 'muxima-criativa', description:
-        'Loja criativa de Luanda para viagens, moda e lifestyle. Campanhas com vídeo vertical e foco em retenção.',
-      country: 'Angola', status: 'active', ad_limit: 6, active_ads: 0, created_at: iso(40),
-    },
-  ];
-
-  const bankAccounts: PlatformBankAccount[] = [
-    {
-      id: 'b-aoa-bai', country: 'Angola', bank_name: 'BAI', account_holder: 'PUBLYX — Serviços Digitais',
-      currency: 'AOA', account_number: '0040 0000 1234 5678 9012 3',
-      instructions: 'Transferência interbancária. Indique a referência PUBLYX-<nome da loja> no descritivo.',
-      is_preferred: true, status: 'active', created_at: iso(110),
-    },
-    {
-      id: 'b-usd-bfa', country: 'Angola', bank_name: 'BFA', account_holder: 'PUBLYX — Serviços Digitais',
-      currency: 'USD', account_number: '0006 0000 9876 5432 1011 2',
-      instructions: 'Transferência em USD. Envie o comprovativo com referência e data.',
-      is_preferred: true, status: 'active', created_at: iso(110),
-    },
-    {
-      id: 'b-eur-mill', country: 'Portugal', bank_name: 'Millennium BCP', account_holder: 'PUBLYX Lda',
-      currency: 'EUR', account_number: 'PT50 0033 0000 1234 5678 9012 3',
-      instructions: 'Transferência SEPA. Indique o nome da loja na descrição.',
-      is_preferred: true, status: 'active', created_at: iso(80),
-    },
-  ];
-
-  const joinPayments: JoinPayment[] = [
-    {
-      id: 'j-ndala', store_id: 's-ndala', store_name: 'Ndala Media', requested_by: 'u-ndala',
-      amount_usd: 25, currency: 'USD', reference: 'PUBLYX-NDALA-001', paid_on: iso(84),
-      proof_path: 'demo/comprovativo-ndala.pdf', bank_account_id: 'b-usd-bfa', status: 'confirmed',
-      review_reason: null, reviewed_by: 'Ana Miguel', reviewed_at: iso(83), created_at: iso(85),
-    },
-    {
-      id: 'j-palanca', store_id: 's-palanca', store_name: 'Palanca Digital', requested_by: 'u-palanca',
-      amount_usd: 25, currency: 'USD', reference: 'PUBLYX-PALANCA-002', paid_on: iso(69),
-      proof_path: 'demo/comprovativo-palanca.pdf', bank_account_id: 'b-usd-bfa', status: 'confirmed',
-      review_reason: null, reviewed_by: 'Ana Miguel', reviewed_at: iso(68), created_at: iso(70),
-    },
-    {
-      id: 'j-kwanza', store_id: 's-kwanza', store_name: 'Kwanza Ads', requested_by: 'u-kwanza',
-      amount_usd: 25, currency: 'USD', reference: 'TRX-99213', paid_on: iso(1),
-      proof_path: 'demo/comprovativo-kwanza.pdf', bank_account_id: 'b-usd-bfa', status: 'proof_submitted',
-      review_reason: null, reviewed_by: null, reviewed_at: null, created_at: iso(10),
-    },
-    {
-      id: 'j-zango', store_id: 's-zango', store_name: 'Zango Studio', requested_by: 'u-zango',
-      amount_usd: 25, currency: 'USD', reference: 'PUBLYX-ZANGO-004', paid_on: iso(54),
-      proof_path: 'demo/comprovativo-zango.pdf', bank_account_id: 'b-usd-bfa', status: 'confirmed',
-      review_reason: null, reviewed_by: 'Ana Miguel', reviewed_at: iso(53), created_at: iso(55),
-    },
-    {
-      id: 'j-muxima', store_id: 's-muxima', store_name: 'Muxima Criativa', requested_by: 'u-muxima',
-      amount_usd: 25, currency: 'USD', reference: 'PUBLYX-MUXIMA-005', paid_on: iso(39),
-      proof_path: 'demo/comprovativo-muxima.pdf', bank_account_id: 'b-usd-bfa', status: 'confirmed',
-      review_reason: null, reviewed_by: 'Ana Miguel', reviewed_at: iso(38), created_at: iso(40),
-    },
-  ];
-
-  const ads: Ad[] = [
-    {
-      id: 'a-1', store_id: 's-ndala', store_name: 'Ndala Media', store_slug: 'ndala-media',
-      title: 'Campanha Lançamento — Loja Kudi', description:
-        'Vídeo de lançamento da nova loja Kudi em Talatona. Oferta de abertura com 20% em toda a loja.',
-      video_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', category: 'Comércio',
-      price: 45000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(30), submitted_at: iso(29), approved_at: iso(28), metrics: seededMetrics(3),
-    },
-    {
-      id: 'a-2', store_id: 's-ndala', store_name: 'Ndala Media', store_slug: 'ndala-media',
-      title: 'Formação Excel Avançado — Turma de Janeiro', description:
-        'Curso prático de Excel avançado com certificado. Inscrições abertas para profissionais de Luanda.',
-      video_url: 'https://www.youtube.com/watch?v=ScMzIvxBSi4', category: 'Formação',
-      price: 25000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(24), submitted_at: iso(23), approved_at: iso(22), metrics: seededMetrics(7),
-    },
-    {
-      id: 'a-3', store_id: 's-ndala', store_name: 'Ndala Media', store_slug: 'ndala-media',
-      title: 'Móveis Sob Medida — Talatona', description:
-        'Apresentação da linha de móveis planeados para salas e escritórios. Entrega em Luanda em 15 dias.',
-      video_url: 'https://www.youtube.com/watch?v=LXb3EKWsInQ', category: 'Imobiliário',
-      price: 60000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(20), submitted_at: iso(19), approved_at: iso(18), metrics: seededMetrics(11),
-    },
-    {
-      id: 'a-4', store_id: 's-ndala', store_name: 'Ndala Media', store_slug: 'ndala-media',
-      title: 'Consultoria Fiscal para PME', description:
-        'Sessão de consultoria fiscal para pequenas empresas. Inclui diagnóstico e plano de conformidade.',
-      video_url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', category: 'Serviços',
-      price: 35000, currency: 'AOA', status: 'paused', rejection_reason: null,
-      created_at: iso(18), submitted_at: iso(17), approved_at: iso(16), metrics: seededMetrics(5),
-    },
-    {
-      id: 'a-5', store_id: 's-ndala', store_name: 'Ndala Media', store_slug: 'ndala-media',
-      title: 'App de entregas Zippy', description:
-        'Campanha de instalação da app Zippy com entregas em 45 minutos. Válido nos municípios de Luanda.',
-      video_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', category: 'Tecnologia',
-      price: 80000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(14), submitted_at: iso(13), approved_at: iso(12), metrics: seededMetrics(13),
-    },
-    {
-      id: 'a-6', store_id: 's-ndala', store_name: 'Ndala Media', store_slug: 'ndala-media',
-      title: 'Jantar Executivo — Restaurante Mukua', description:
-        'Menu executivo de segunda a sexta no restaurante Mukua, Marginal de Luanda. Reservas pelo telefone.',
-      video_url: 'https://www.youtube.com/watch?v=ScMzIvxBSi4', category: 'Restauração',
-      price: 30000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(9), submitted_at: iso(8), approved_at: iso(7), metrics: seededMetrics(17),
-    },
-    {
-      id: 'a-7', store_id: 's-palanca', store_name: 'Palanca Digital', store_slug: 'palanca-digital',
-      title: 'Clínica Sagrada Esperança — Check-up', description:
-        'Campanha de check-up executivo com análises incluídas. Marcações na clínica de Benguela.',
-      video_url: 'https://www.youtube.com/watch?v=LXb3EKWsInQ', category: 'Saúde',
-      price: 40000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(26), submitted_at: iso(25), approved_at: iso(24), metrics: seededMetrics(19),
-    },
-    {
-      id: 'a-8', store_id: 's-palanca', store_name: 'Palanca Digital', store_slug: 'palanca-digital',
-      title: 'Curso de Inglês Intensivo — Benguela', description:
-        'Curso intensivo de inglês com professores certificados. Turmas de manhã e de tarde.',
-      video_url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', category: 'Formação',
-      price: 32000, currency: 'AOA', status: 'under_review', rejection_reason: null,
-      created_at: iso(4), submitted_at: iso(2), approved_at: null, metrics: emptyMetrics(),
-    },
-    {
-      id: 'a-9', store_id: 's-palanca', store_name: 'Palanca Digital', store_slug: 'palanca-digital',
-      title: 'Imóveis Benguela — T3 Nova', description:
-        'Tour em vídeo de apartamento T3 novo no centro de Benguela. Visitas agendadas com a imobiliária.',
-      video_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', category: 'Imobiliário',
-      price: 75000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(16), submitted_at: iso(15), approved_at: iso(14), metrics: seededMetrics(23),
-    },
-    {
-      id: 'a-10', store_id: 's-kwanza', store_name: 'Kwanza Ads', store_slug: 'kwanza-ads',
-      title: 'Loja de Electrónica Kilamba', description:
-        'Campanha de inauguração da loja de electrónica no Kilamba. Descontos em telefones e acessórios.',
-      video_url: 'https://www.youtube.com/watch?v=ScMzIvxBSi4', category: 'Tecnologia',
-      price: 55000, currency: 'AOA', status: 'approved', rejection_reason: null,
-      created_at: iso(6), submitted_at: iso(5), approved_at: iso(4), metrics: emptyMetrics(),
-    },
-    {
-      id: 'a-11', store_id: 's-kwanza', store_name: 'Kwanza Ads', store_slug: 'kwanza-ads',
-      title: 'Marketing Digital para Iniciantes', description:
-        'Formação introdutória de marketing digital para pequenos negócios. Conteúdo gravado e sessões ao vivo.',
-      video_url: 'https://www.youtube.com/watch?v=LXb3EKWsInQ', category: 'Formação',
-      price: 20000, currency: 'AOA', status: 'draft', rejection_reason: null,
-      created_at: iso(3), submitted_at: null, approved_at: null, metrics: emptyMetrics(),
-    },
-    {
-      id: 'a-12', store_id: 's-zango', store_name: 'Zango Studio', store_slug: 'zango-studio',
-      title: 'Festival Zango 2027', description:
-        'Divulgação do festival cultural do Huambo com artistas nacionais. Bilhetes à venda nos pontos oficiais.',
-      video_url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', category: 'Entretenimento',
-      price: 15000, currency: 'AOA', status: 'paused', rejection_reason: null,
-      created_at: iso(50), submitted_at: iso(49), approved_at: iso(48), metrics: seededMetrics(29),
-    },
-    {
-      id: 'a-13', store_id: 's-muxima', store_name: 'Muxima Criativa', store_slug: 'muxima-criativa',
-      title: 'Agência de Viagens Kwanza Tour', description:
-        'Pacotes de fim de semana para Cabo Ledo e Benguela. Transporte, estadia e pequeno-almoço incluídos.',
-      video_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', category: 'Serviços',
-      price: 90000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(12), submitted_at: iso(11), approved_at: iso(10), metrics: seededMetrics(31),
-    },
-    {
-      id: 'a-14', store_id: 's-muxima', store_name: 'Muxima Criativa', store_slug: 'muxima-criativa',
-      title: 'Boutique Afro Chic — Coleção Nova', description:
-        'Coleção de moda afro-contemporânea com peças limitadas. Envios para todo o país.',
-      video_url: 'https://www.youtube.com/watch?v=ScMzIvxBSi4', category: 'Comércio',
-      price: 22000, currency: 'AOA', status: 'active', rejection_reason: null,
-      created_at: iso(8), submitted_at: iso(7), approved_at: iso(6), metrics: seededMetrics(37),
-    },
-  ];
-
-  const reviews: AdReview[] = [
-    {
-      id: 'r-1', ad_id: 'a-1', ad_title: 'Campanha Lançamento — Loja Kudi', reviewer_name: 'Ana Miguel',
-      decision: 'approved', reason: 'Link reproduzível e conteúdo conforme.', created_at: iso(28),
-    },
-    {
-      id: 'r-2', ad_id: 'a-12', ad_title: 'Festival Zango 2027', reviewer_name: 'Ana Miguel',
-      decision: 'changes_requested', reason: 'Confirmar direitos de utilização da banda sonora.', created_at: iso(47),
-    },
-  ];
-
-  const sales: Sale[] = [
-    {
-      id: 'v-1', store_id: 's-ndala', ad_id: 'a-1', ad_title: 'Campanha Lançamento — Loja Kudi',
-      buyer_name: 'Loja Kudi', buyer_contact: '+244 924 111 222', amount: 45000, currency: 'AOA',
-      status: 'confirmed', note: 'Pagamento direto na conta da loja.', created_at: iso(21), updated_at: iso(20),
-    },
-    {
-      id: 'v-2', store_id: 's-ndala', ad_id: 'a-2', ad_title: 'Formação Excel Avançado — Turma de Janeiro',
-      buyer_name: 'Instituto Horizonte', buyer_contact: 'formacao@horizonte.ao', amount: 25000, currency: 'AOA',
-      status: 'payment_reported', note: 'Comprovativo recebido por email.', created_at: iso(12), updated_at: iso(11),
-    },
-    {
-      id: 'v-3', store_id: 's-ndala', ad_id: 'a-5', ad_title: 'App de entregas Zippy',
-      buyer_name: 'Zippy Angola', buyer_contact: '+244 926 333 444', amount: 80000, currency: 'AOA',
-      status: 'awaiting_payment', note: null, created_at: iso(5), updated_at: iso(5),
-    },
-    {
-      id: 'v-4', store_id: 's-palanca', ad_id: 'a-7', ad_title: 'Clínica Sagrada Esperança — Check-up',
-      buyer_name: 'Clínica Sagrada Esperança', buyer_contact: 'geral@clinica.ao', amount: 40000, currency: 'AOA',
-      status: 'confirmed', note: null, created_at: iso(19), updated_at: iso(18),
-    },
-    {
-      id: 'v-5', store_id: 's-palanca', ad_id: 'a-9', ad_title: 'Imóveis Benguela — T3 Nova',
-      buyer_name: 'Imobiliária Kalunga', buyer_contact: '+244 927 555 666', amount: 75000, currency: 'AOA',
-      status: 'disputed', note: 'Cliente alega atraso na entrega do vídeo final.', created_at: iso(10), updated_at: iso(6),
-    },
-    {
-      id: 'v-6', store_id: 's-muxima', ad_id: 'a-13', ad_title: 'Agência de Viagens Kwanza Tour',
-      buyer_name: 'Kwanza Tour', buyer_contact: 'reservas@kwanzatour.ao', amount: 90000, currency: 'AOA',
-      status: 'confirmed', note: null, created_at: iso(9), updated_at: iso(8),
-    },
-    {
-      id: 'v-7', store_id: 's-muxima', ad_id: 'a-14', ad_title: 'Boutique Afro Chic — Coleção Nova',
-      buyer_name: 'Afro Chic', buyer_contact: '+244 928 777 888', amount: 22000, currency: 'AOA',
-      status: 'created', note: null, created_at: iso(2), updated_at: iso(2),
-    },
-  ];
-
-  const payoutAccounts: PayoutAccount[] = [
-    {
-      id: 'p-ndala', store_id: 's-ndala', bank_name: 'BAI', account_holder: 'Ndala Media Lda',
-      country: 'Angola', currency: 'AOA', account_number: '0040 0000 5555 4444 3333 2',
-      status: 'verified', review_reason: null, updated_at: iso(80),
-    },
-    {
-      id: 'p-palanca', store_id: 's-palanca', bank_name: 'BFA', account_holder: 'Palanca Digital',
-      country: 'Angola', currency: 'AOA', account_number: '0006 0000 1111 2222 3333 4',
-      status: 'submitted', review_reason: null, updated_at: iso(3),
-    },
-  ];
-
-  const activeAds = ads.filter((a) => a.status === 'active');
-  const distributions: DistributionEventRow[] = [];
-  let eventIndex = 0;
-  activeAds.forEach((ad, adIndex) => {
-    const starts = 2 + (adIndex % 3);
-    const completes = Math.max(1, starts - (adIndex % 2));
-    const abandons = starts - completes;
-    const kinds: DistributionEvent[] = [
-      ...Array<DistributionEvent>(starts).fill('start'),
-      ...Array<DistributionEvent>(completes).fill('complete'),
-      ...Array<DistributionEvent>(abandons).fill('abandon'),
-    ];
-    kinds.forEach((kind) => {
-      const i = eventIndex++;
-      distributions.push({
-        id: `d-${i}`,
-        ad_id: ad.id,
-        ad_title: ad.title,
-        store_name: ad.store_name,
-        event: kind,
-        watched_seconds: kind === 'complete' ? 15 + (i % 12) : 3 + (i % 6),
-        viewer_ref: `demo-viewer-${(i % 5) + 1}`,
-        created_at: iso(0, ((i * 7) % 20) + 1),
-      });
-    });
-  });
-
-  const audit: AuditLog[] = [
-    {
-      id: 'l-1', actor_name: 'Ana Miguel', action: 'join_payment.confirmed', entity: 'store_join_payments',
-      entity_id: 'j-ndala', reason: 'Comprovativo validado no extrato BFA.', before: { status: 'under_review' },
-      after: { status: 'confirmed' }, created_at: iso(83),
-    },
-    {
-      id: 'l-2', actor_name: 'Ana Miguel', action: 'store.limit_updated', entity: 'stores', entity_id: 's-ndala',
-      reason: 'Ajuste após revisão trimestral de capacidade.', before: { ad_limit: 6 }, after: { ad_limit: 8 },
-      created_at: iso(30),
-    },
-    {
-      id: 'l-3', actor_name: 'Ana Miguel', action: 'store.suspended', entity: 'stores', entity_id: 's-zango',
-      reason: 'Reclamações graves em análise.', before: { status: 'active' }, after: { status: 'suspended' },
-      created_at: iso(20),
-    },
-    {
-      id: 'l-4', actor_name: 'Ana Miguel', action: 'ad.reviewed', entity: 'ads', entity_id: 'a-12',
-      reason: 'Confirmar direitos de utilização da banda sonora.', before: { status: 'under_review' },
-      after: { status: 'rejected' }, created_at: iso(47),
-    },
-  ];
-
   return {
-    profiles,
-    passwords: Object.fromEntries(profiles.map((p) => [p.id, DEMO_PASSWORD])),
-    roles,
-    stores,
-    joinPayments,
-    bankAccounts,
-    payoutAccounts,
-    ads,
-    reviews,
-    sales,
+    profiles: [],
+    passwords: {},
+    roles: {},
+    stores: [],
+    joinPayments: [],
+    bankAccounts: [],
+    payoutAccounts: [],
+    ads: [],
+    reviews: [],
+    sales: [],
     rules: {
       frequency_cap_per_hour: 3,
       min_quality_score: 0.35,
       max_share_per_store_pct: 45,
-      updated_at: iso(20),
+      updated_at: new Date().toISOString(),
     },
-    distributions,
-    audit,
+    distributions: [],
+    audit: [],
   };
 }
 
@@ -574,7 +221,15 @@ function hydrateAd(db: DemoDb, ad: Ad): Ad {
 
 function hydratePayment(db: DemoDb, payment: JoinPayment): JoinPayment {
   const store = db.stores.find((s) => s.id === payment.store_id);
-  return { ...payment, store_name: store?.name ?? payment.store_name };
+  const bank = db.bankAccounts.find((b) => b.id === payment.bank_account_id);
+  return {
+    ...payment,
+    store_name: store?.name ?? payment.store_name,
+    bank_name: bank?.bank_name ?? null,
+    bank_account_number: bank?.account_number ?? null,
+    bank_holder: bank?.account_holder ?? null,
+    bank_currency: bank?.currency ?? null,
+  };
 }
 
 export function resetDemoData(): void {
@@ -721,6 +376,10 @@ export class LocalBackend implements PublyxApi {
       .filter((p) => storeIds.has(p.store_id))
       .map((p) => hydratePayment(db, p))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  async proofUrl(_path: string): Promise<string | null> {
+    return null;
   }
 
   async platformBankAccounts(country?: string, currency?: string): Promise<PlatformBankAccount[]> {

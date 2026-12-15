@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { LogOut, Save } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell, HelpCircle, LogOut, Save, ShieldCheck } from 'lucide-react';
 import { COUNTRIES } from '../../lib/config';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
@@ -84,11 +84,34 @@ export function ProfilePage() {
             </Button>
           </Card>
           <Card className="p-5">
-            <p className="text-sm font-semibold text-navy-900">Privacidade</p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+              <ShieldCheck className="h-4 w-4" /> Segurança e privacidade
+            </p>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               Minimizamos dados pessoais e limitamos o acesso. Comprovativos ficam em armazenamento privado, acessível
-              apenas a quem tem finalidade legítima.
+              apenas a quem tem finalidade legítima. A palavra-passe é gerida pelo serviço de autenticação e não é
+              apresentada nesta interface.
             </p>
+          </Card>
+          <Card className="p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+              <Bell className="h-4 w-4" /> Notificações
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              O sino no cabeçalho mostra apenas situações reais da sua conta: adesão em verificação, anúncios em
+              revisão, conta de recepção por verificar e filas administrativas quando tem esse acesso.
+            </p>
+          </Card>
+          <Card className="p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+              <HelpCircle className="h-4 w-4" /> Ajuda
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              Consulte as regras de adesão, publicação e distribuição antes de abrir um pedido de suporte.
+            </p>
+            <Link to="/como-funciona" className="mt-3 inline-block text-xs font-semibold text-navy-800 underline">
+              Ver como funciona
+            </Link>
           </Card>
         </div>
       </div>

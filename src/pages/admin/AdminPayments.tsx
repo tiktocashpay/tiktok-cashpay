@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { FileText } from 'lucide-react';
+import { ExternalLink, FileText } from 'lucide-react';
 import type { JoinPayment as Payment } from '../../types';
 import { api } from '../../lib/api';
 import { JOIN_STATUS, formatDate, formatDateTime, formatUsd } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, Field, Modal, Spinner, TextArea } from '../../components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Field, Modal, Spinner, TextArea } from '../../components/ui';
 
 export function AdminPayments() {
   const { push } = useToast();
@@ -18,6 +18,20 @@ export function AdminPayments() {
 
   async function reload() {
     setPayments(await api.adminJoinPayments());
+  }
+
+  async function openProof(payment: Payment) {
+    if (!payment.proof_path) return;
+    try {
+      const url = await api.proofUrl(payment.proof_path);
+      if (!url) {
+        push('Pré-visualização disponível apenas com armazenamento configurado.', 'error');
+        return;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      push(err instanceof Error ? err.message : 'Não foi possível abrir o comprovativo.', 'error');
+    }
   }
 
   useEffect(() => {
@@ -71,6 +85,14 @@ export function AdminPayments() {
         </div>
       )}
 
+      {payments.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            title="Sem adesões registadas"
+            description="Quando uma loja submeter o comprovativo, o pedido aparece aqui para verificação."
+          />
+        </div>
+      ) : (
       <Card className="mt-6 overflow-hidden">
         <div className="table-wrap">
           <table className="w-full min-w-[780px]">
@@ -80,6 +102,7 @@ export function AdminPayments() {
                 <th className="th">Montante</th>
                 <th className="th">Referência</th>
                 <th className="th">Comprovativo</th>
+                <th className="th">Conta</th>
                 <th className="th">Estado</th>
                 <th className="th">Ações</th>
               </tr>
@@ -95,13 +118,24 @@ export function AdminPayments() {
                   </td>
                   <td className="td">
                     {payment.proof_path ? (
-                      <span className="flex max-w-[160px] items-center gap-1 text-xs text-slate-600">
+                      <button
+                        type="button"
+                        onClick={() => void openProof(payment)}
+                        className="flex max-w-[160px] items-center gap-1 text-xs text-navy-800 hover:underline"
+                      >
                         <FileText className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{payment.proof_path.split('/').pop()}</span>
-                      </span>
+                      </button>
                     ) : (
                       '—'
                     )}
+                  </td>
+                  <td className="td text-xs">
+                    <p className="font-medium text-navy-900">{payment.bank_name || '—'}</p>
+                    <p className="text-slate-500">
+                      {payment.bank_currency || '—'}
+                      {payment.bank_account_number ? ` · ${payment.bank_account_number}` : ''}
+                    </p>
                   </td>
                   <td className="td">
                     <Badge label={JOIN_STATUS[payment.status].label} tone={JOIN_STATUS[payment.status].tone} />
@@ -128,6 +162,7 @@ export function AdminPayments() {
           </table>
         </div>
       </Card>
+      )}
 
       <Modal
         open={selected !== null}
@@ -153,8 +188,26 @@ export function AdminPayments() {
                 {formatDate(selected.paid_on)} · Submetido {formatDateTime(selected.created_at)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
+                Conta de destino:{' '}
+                {selected.bank_name
+                  ? `${selected.bank_name} · ${selected.bank_currency ?? ''} · ${selected.bank_account_number ?? ''}`
+                  : 'não registada'}
+              </p>
+              {selected.bank_holder && (
+                <p className="mt-1 text-xs text-slate-500">Titular de destino: {selected.bank_holder}</p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">
                 Comprovativo: {selected.proof_path ? selected.proof_path.split('/').pop() : 'não enviado'}
               </p>
+              {selected.proof_path && (
+                <button
+                  type="button"
+                  onClick={() => void openProof(selected)}
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-navy-800 hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Abrir comprovativo
+                </button>
+              )}
             </div>
             {error && <p className="font-medium text-rose-700">{error}</p>}
             <Field label="Motivo da decisão (obrigatório)" htmlFor="review-reason">

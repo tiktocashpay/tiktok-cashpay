@@ -14,6 +14,11 @@ values ('22222222-2222-2222-2222-222222222222', 'admin')
 on conflict do nothing;
 
 -- 1. Pedido de loja ---------------------------------------------------------
+-- Conta de teste para o destino da adesão (a migração 005 não cria contas reais).
+insert into public.platform_bank_accounts (country, bank_name, account_holder, currency, account_number, status)
+values ('Angola', 'Banco Teste', 'PUBLYX Teste', 'AOA', 'AO00 0000 0000 0000 0000 0', 'active')
+on conflict do nothing;
+
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
 do $$

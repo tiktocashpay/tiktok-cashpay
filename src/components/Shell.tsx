@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
+  Bell,
   Building2,
   ClipboardCheck,
   CreditCard,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { Store } from '../types';
 import { api } from '../lib/api';
+import { JOIN_STATUS, STORE_STATUS } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import { Brand } from './Brand';
 
@@ -30,6 +32,148 @@ interface NavItem {
   label: string;
   icon: ReactNode;
   end?: boolean;
+}
+
+interface Notice {
+  id: string;
+  label: string;
+  to: string;
+}
+
+function NotificationsBell({ store, isAdmin, userId }: { store: Store | null; isAdmin: boolean; userId: string }) {
+  const [open, setOpen] = useState(false);
+  const [notices, setNotices] = useState<Notice[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const next: Notice[] = [];
+      try {
+        const payments = await api.myJoinPayments();
+        const pending = payments.find(
+          (item) => item.requested_by === userId && ['proof_submitted', 'under_review'].includes(item.status),
+        );
+        if (pending) {
+          next.push({
+            id: `join-${pending.id}`,
+            label: `Adesão ${JOIN_STATUS[pending.status].label.toLowerCase()}`,
+            to: '/app/adesao',
+          });
+        }
+      } catch {
+        /* sem sessão ou sem dados */
+      }
+      if (isAdmin) {
+        try {
+          const overview = await api.adminOverview();
+          if (overview.pending_stores > 0) {
+            next.push({
+              id: 'pending-stores',
+              label: `${overview.pending_stores} pedido(s) de loja por rever`,
+              to: '/admin/lojas',
+            });
+          }
+          if (overview.pending_payments > 0) {
+            next.push({
+              id: 'pending-payments',
+              label: `${overview.pending_payments} adesão(ões) por verificar`,
+              to: '/admin/pagamentos',
+            });
+          }
+          if (overview.ads_in_review > 0) {
+            next.push({
+              id: 'ads-review',
+              label: `${overview.ads_in_review} anúncio(s) em moderação`,
+              to: '/admin/moderacao',
+            });
+          }
+          if (overview.open_complaints > 0) {
+            next.push({
+              id: 'complaints',
+              label: `${overview.open_complaints} reclamação(ões) registadas`,
+              to: '/admin/qualidade',
+            });
+          }
+        } catch {
+          /* perfil sem acesso administrativo */
+        }
+      }
+      if (store) {
+        try {
+          const dashboard = await api.storeDashboard(store.id);
+          if (store.status !== 'active') {
+            next.push({
+              id: 'store-status',
+              label: `Loja ${STORE_STATUS[store.status].label.toLowerCase()}`,
+              to: '/app/loja',
+            });
+          }
+          if (dashboard.ads_pending > 0) {
+            next.push({
+              id: 'ads-pending',
+              label: `${dashboard.ads_pending} anúncio(s) em revisão`,
+              to: '/app/loja/anuncios',
+            });
+          }
+          if (dashboard.payout_status !== 'verified') {
+            next.push({
+              id: 'payout',
+              label: 'Conta de recepção por verificar',
+              to: '/app/loja/recebimentos',
+            });
+          }
+        } catch {
+          /* sem acesso à loja */
+        }
+      }
+      if (active) setNotices(next);
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, store, userId]);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label="Notificações"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="relative rounded-md p-2 text-slate-500 hover:bg-slate-100"
+      >
+        <Bell className="h-4 w-4" />
+        {notices.length > 0 && (
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+            {notices.length}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div className="absolute right-0 z-40 mt-2 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+          <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Notificações</p>
+          {notices.length === 0 ? (
+            <p className="px-2 py-3 text-sm text-slate-500">Sem notificações neste momento.</p>
+          ) : (
+            <ul className="mt-1 space-y-1">
+              {notices.map((notice) => (
+                <li key={notice.id}>
+                  <Link
+                    to={notice.to}
+                    onClick={() => setOpen(false)}
+                    className="block rounded-md px-2 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    {notice.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -151,6 +295,14 @@ export function Shell({ children }: { children: ReactNode }) {
               Área reservada · {user?.isAdmin ? 'Administração' : 'Utilizador'}
             </p>
             <div className="flex items-center gap-2">
+              <NotificationsBell store={store} isAdmin={Boolean(user?.isAdmin)} userId={user?.id ?? ''} />
+              <Link
+                to="/app/perfil"
+                className="hidden items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 sm:flex"
+              >
+                <UserRound className="h-4 w-4" />
+                {user?.full_name || 'Perfil'}
+              </Link>
               <Link
                 to="/mercado"
                 className="rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"

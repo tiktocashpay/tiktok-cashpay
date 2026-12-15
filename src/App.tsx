@@ -1,7 +1,7 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './lib/toast';
-import { isDemoMode } from './lib/config';
+import { isConfigured, isDemoMode } from './lib/config';
 import { resetDemoData } from './lib/localBackend';
 import { RequireAdmin, RequireAuth } from './components/RequireAuth';
 import { Button } from './components/ui';
@@ -66,17 +66,32 @@ function DemoBanner() {
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
       <span>
-        Modo demonstração com dados locais. Configure <code className="font-mono">VITE_SUPABASE_URL</code> e{' '}
-        <code className="font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> para ligar ao Supabase.
+        Modo local de desenvolvimento: os dados ficam neste navegador e não são enviados para a plataforma.
       </span>
       <button type="button" className="rounded border border-amber-400 px-2 py-0.5 font-semibold hover:bg-amber-200" onClick={reset}>
-        Repor demonstração
+        Limpar dados locais
       </button>
     </div>
   );
 }
 
+function ConfigurationError() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 px-4 text-center">
+      <p className="text-sm font-semibold uppercase tracking-widest text-rose-700">Configuração em falta</p>
+      <h1 className="text-3xl font-bold text-navy-900">Plataforma não configurada</h1>
+      <p className="max-w-lg text-sm leading-relaxed text-slate-600">
+        Esta instalação não tem ligação ao serviço de dados. Defina{' '}
+        <code className="font-mono">VITE_SUPABASE_URL</code> e{' '}
+        <code className="font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> no ambiente de construção e volte a publicar.
+        Nenhum dado é apresentado enquanto a configuração estiver incompleta.
+      </p>
+    </div>
+  );
+}
+
 export default function App() {
+  if (!isConfigured) return <ConfigurationError />;
   return (
     <AuthProvider>
       <ToastProvider>

@@ -57,6 +57,8 @@ export function Marketplace() {
     setStoreSlug('');
   };
 
+  const hasFilters = Boolean(query || category || country || storeSlug);
+
   return (
     <PublicLayout>
       <div className="border-b border-slate-200 bg-white">
@@ -119,12 +121,18 @@ export function Marketplace() {
           <Spinner />
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="Nenhum anúncio corresponde aos filtros"
-            description="Ajuste a pesquisa ou limpe os filtros. Só aparecem anúncios aprovados, ativos e de lojas ativas."
+            title={hasFilters ? 'Nenhum anúncio corresponde aos filtros' : 'Ainda não há anúncios publicados'}
+            description={
+              hasFilters
+                ? 'Ajuste a pesquisa ou limpe os filtros. Só aparecem anúncios aprovados, ativos e de lojas ativas.'
+                : 'Quando as lojas publicarem anúncios aprovados, eles aparecem aqui.'
+            }
             action={
-              <button type="button" onClick={clear} className="text-sm font-semibold text-navy-800 underline">
-                Limpar filtros
-              </button>
+              hasFilters ? (
+                <button type="button" onClick={clear} className="text-sm font-semibold text-navy-800 underline">
+                  Limpar filtros
+                </button>
+              ) : undefined
             }
           />
         ) : (

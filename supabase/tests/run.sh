@@ -28,7 +28,8 @@ $DOCKER cp "$ROOT/supabase/tests/999_smoke.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
-for file in 001_schema.sql 002_rls.sql 003_store_functions.sql 004_admin_functions.sql 005_seed.sql; do
+for path in $(find "$ROOT/supabase/migrations" -maxdepth 1 -name '*.sql' | sort); do
+  file=$(basename "$path")
   echo "→ $file"
   $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f "/tmp/migrations/$file"
 done

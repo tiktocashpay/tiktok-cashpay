@@ -67,13 +67,16 @@ VITE_SUPABASE_PUBLISHABLE_KEY=<chave publicável>
 VITE_PUBLIC_URL=https://<dominio>
 ```
 
-Sem variáveis a aplicação arranca em **modo demonstração** com dados locais.
+Sem URL e chave a aplicação mostra um aviso de configuração em falta. Para desenvolvimento
+sem Supabase, defina `VITE_DEMO_MODE=true`; o modo local guarda dados apenas no navegador.
 
 ### Base de dados
 
 Aplicar as migrações por ordem em `supabase/migrations/` (SQL Editor ou `supabase db push`).
-`005_seed.sql` cria as regras de distribuição e as contas bancárias da plataforma;
-`007_auto_confirm_signup.sql` confirma o email no registo (fluxo sem servidor de email).
+`005_seed.sql` cria apenas as regras de distribuição. As contas bancárias da plataforma
+**não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes de
+qualquer adesão. `007_auto_confirm_signup.sql` confirma o email no registo (fluxo sem
+servidor de email).
 
 ### Conta de administração
 
@@ -96,8 +99,12 @@ associado à conta em `profiles.viewer_ref` (ligado pelo player quando há sess�
 npm run typecheck
 npm run test:unit
 npm run test:component
-npm run test          # tudo
+npm run test          # typecheck + unit + componentes
+DOCKER="sudo docker" bash supabase/tests/run.sh   # migrações + smoke SQL
 ```
+
+O smoke SQL aplica todas as migrações por ordem, testa permissões, adesão, moderação,
+distribuição e isolamento entre lojas, e termina com `PUBLYX SQL SMOKE: OK`.
 
 ## Deploy web
 

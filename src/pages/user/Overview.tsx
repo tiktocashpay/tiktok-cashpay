@@ -81,7 +81,7 @@ export function Overview() {
             <div className="rounded-xl bg-slate-50 p-5">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Adesão</p>
               <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(25)}</p>
-              <p className="mt-1 text-xs text-slate-500">Taxa única proposta. Pagamento por transferência.</p>
+              <p className="mt-1 text-xs text-slate-500">Taxa única de 25 USD. Pagamento por transferência.</p>
               <div className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-xs text-slate-600">
                 <p className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Loja própria com vitrine pública</p>
                 <p className="flex items-center gap-2"><Megaphone className="h-4 w-4" /> Anúncios com link de vídeo</p>
@@ -162,8 +162,8 @@ export function Overview() {
                 ))}
               </ul>
             )}
-            <Link to="/app/adesao" className="mt-4 inline-block text-sm font-semibold text-navy-800 hover:underline">
-              Ver pedido de adesão →
+            <Link to="/app/adesao" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-navy-800 hover:underline">
+              Ver pedido de adesão <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Card>
         </div>

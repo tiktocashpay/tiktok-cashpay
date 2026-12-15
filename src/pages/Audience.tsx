@@ -5,6 +5,7 @@ import type { Ad } from '../types';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatMoney } from '../lib/format';
+import { parseVideoUrl } from '../lib/validation';
 import { PublicLayout } from '../components/PublicLayout';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { Badge, Button, Card, EmptyState } from '../components/ui';
@@ -22,7 +23,7 @@ function viewerRef() {
   return value;
 }
 
-type Phase = 'idle' | 'loading' | 'playing' | 'done' | 'empty';
+type Phase = 'idle' | 'loading' | 'playing' | 'done' | 'empty' | 'unplayable';
 
 export function Audience() {
   const { user } = useAuth();
@@ -43,7 +44,15 @@ export function Audience() {
       const next = await api.nextAd(viewerRef());
       if (!next) {
         setPhase('empty');
-        setMessage('Sem anúncios elegíveis neste momento. O limite de frequência pode ter sido atingido — volte mais tarde.');
+        setMessage('Sem anúncios elegíveis neste momento. Volte mais tarde.');
+        return;
+      }
+      if (!parseVideoUrl(next.video_url)) {
+        setAd(next);
+        setPhase('unplayable');
+        setMessage(
+          'Este link não suporta reprodução incorporada. A visualização não é contada como concluída.',
+        );
         return;
       }
       watched.current = 0;
@@ -131,6 +140,20 @@ export function Audience() {
             </div>
           )}
 
+          {phase === 'unplayable' && (
+            <div className="mt-6">
+              <EmptyState
+                title="Vídeo indisponível"
+                description={message}
+                action={
+                  <Button variant="secondary" onClick={load}>
+                    <RotateCcw className="h-4 w-4" /> Tentar outro anúncio
+                  </Button>
+                }
+              />
+            </div>
+          )}
+
           {phase === 'done' && (
             <Card className="mt-6 p-6 text-center">
               <p className="text-sm font-medium text-navy-900">{message}</p>
@@ -172,7 +195,6 @@ export function Audience() {
                   </div>
                   <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">{ad.description}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Button onClick={() => void finish('complete')}>Concluir</Button>
                     <Button variant="secondary" onClick={() => void finish('abandon')}>
                       <SkipForward className="h-4 w-4" /> Saltar
                     </Button>
@@ -180,6 +202,11 @@ export function Audience() {
                       <Flag className="h-4 w-4" /> Reportar
                     </Button>
                   </div>
+                  <p className="mt-3 text-xs text-slate-500">
+                    {parseVideoUrl(ad.video_url)?.provider === 'file'
+                      ? 'A conclusão é registada quando o vídeo chega ao fim.'
+                      : 'Este player externo não expõe o fim da reprodução; a conclusão não é registada automaticamente.'}
+                  </p>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
                     <Link to={`/anuncio/${ad.id}`} className="font-medium text-navy-800 hover:underline">
                       Ver detalhe da oferta

@@ -1,6 +1,8 @@
 import type { PublyxApi } from './backend';
-import { isDemoMode } from './config';
+import { isConfigured, isDemoMode } from './config';
 import { LocalBackend } from './localBackend';
 import { SupabaseBackend } from './supabaseBackend';
 
-export const api: PublyxApi = isDemoMode ? new LocalBackend() : new SupabaseBackend();
+// Sem configuração válida a aplicação mostra um aviso; o backend local evita
+// construir um cliente Supabase sem URL.
+export const api: PublyxApi = isConfigured && !isDemoMode ? new SupabaseBackend() : new LocalBackend();

@@ -184,8 +184,8 @@ export function StoreDashboard() {
               ))}
             </ul>
           )}
-          <Link to="/app/loja/vendas" className="mt-3 inline-block text-sm font-semibold text-navy-800 hover:underline">
-            Ver todas as vendas →
+          <Link to="/app/loja/vendas" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-navy-800 hover:underline">
+            Ver todas as vendas <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Card>
       </div>

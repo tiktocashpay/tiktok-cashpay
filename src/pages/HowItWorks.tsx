@@ -59,7 +59,7 @@ export function HowItWorks() {
             <CircleDollarSign className="h-5 w-5 text-navy-800" />
             <h3 className="mt-3 font-semibold text-navy-900">Adesão de 25 USD</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              Taxa proposta, paga por transferência para a conta indicada pela plataforma. Comprovativo enviado não
+              Taxa única de 25 USD, paga por transferência para a conta indicada pela plataforma. Comprovativo enviado não
               equivale a pagamento confirmado.
             </p>
           </div>

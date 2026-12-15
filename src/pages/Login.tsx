@@ -1,17 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
-import { isDemoMode } from '../lib/config';
+import { Check, LogIn } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { PublicLayout } from '../components/PublicLayout';
 import { Alert, Button, Field, TextInput } from '../components/ui';
-
-const DEMO_ACCOUNTS = [
-  { email: 'admin@publyx.app', label: 'Administração' },
-  { email: 'loja@publyx.app', label: 'Loja ativa — Ndala Media' },
-  { email: 'kwanza@publyx.app', label: 'Segunda loja — Kwanza Ads' },
-  { email: 'novo@publyx.app', label: 'Utilizador sem loja' },
-];
 
 export function Login() {
   const { signIn } = useAuth();
@@ -47,9 +39,12 @@ export function Login() {
             Aceda à sua conta para acompanhar pedidos de loja, gerir anúncios, vendas e recebimentos.
           </p>
           <ul className="mt-8 space-y-3 text-sm text-slate-600">
-            <li>• Acompanhe o estado da adesão da sua loja.</li>
-            <li>• Submeta anúncios à revisão central.</li>
-            <li>• Consulte métricas observáveis por anúncio.</li>
+            {['Acompanhe o estado da adesão da sua loja.', 'Submeta anúncios à revisão central.', 'Consulte métricas observáveis por anúncio.'].map((item) => (
+              <li key={item} className="flex items-start gap-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                {item}
+              </li>
+            ))}
           </ul>
         </div>
         <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
@@ -76,7 +71,7 @@ export function Login() {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="••••••••"
+                placeholder="A sua palavra-passe"
               />
             </Field>
             <Button type="submit" className="w-full" loading={loading}>
@@ -89,27 +84,6 @@ export function Login() {
               Criar conta
             </Link>
           </p>
-          {isDemoMode && (
-            <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              <p className="font-semibold">Modo demonstração</p>
-              <p className="mt-1">Palavra-passe para todas as contas: <code className="font-mono">publyx123</code></p>
-              <div className="mt-2 grid gap-1">
-                {DEMO_ACCOUNTS.map((account) => (
-                  <button
-                    key={account.email}
-                    type="button"
-                    className="text-left hover:underline"
-                    onClick={() => {
-                      setEmail(account.email);
-                      setPassword('publyx123');
-                    }}
-                  >
-                    {account.label} — {account.email}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </PublicLayout>

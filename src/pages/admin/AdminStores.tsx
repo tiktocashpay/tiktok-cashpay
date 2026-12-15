@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import type { Store } from '../../types';
 import { api } from '../../lib/api';
 import { STORE_STATUS, formatDate } from '../../lib/format';
+import { COUNTRIES } from '../../lib/config';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Badge, Button, Card, Field, Modal, Spinner, TextArea, TextInput } from '../../components/ui';
+import { Badge, Button, Card, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 type Dialog =
   | { type: 'status'; store: Store; next: 'active' | 'suspended' | 'closed' }
@@ -21,6 +23,9 @@ export function AdminStores() {
   const [limit, setLimit] = useState('5');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const [country, setCountry] = useState('');
 
   async function reload() {
     setStores(await api.adminStores());
@@ -64,6 +69,20 @@ export function AdminStores() {
     }
   }
 
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return (stores ?? []).filter((store) => {
+      if (status && store.status !== status) return false;
+      if (country && store.country !== country) return false;
+      if (!term) return true;
+      return (
+        store.name.toLowerCase().includes(term) ||
+        store.slug.toLowerCase().includes(term) ||
+        store.owner_name.toLowerCase().includes(term)
+      );
+    });
+  }, [stores, query, status, country]);
+
   if (stores === null) {
     return (
       <Shell>
@@ -79,7 +98,49 @@ export function AdminStores() {
         Aprovação, suspensão e limites. Todas as ações exigem motivo e ficam auditadas.
       </p>
 
-      <Card className="mt-6 overflow-hidden">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <TextInput
+            className="pl-9"
+            placeholder="Pesquisar loja, slug ou proprietário"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Pesquisar lojas"
+          />
+        </div>
+        <Select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Estado da loja">
+          <option value="">Todos os estados</option>
+          {Object.entries(STORE_STATUS).map(([value, meta]) => (
+            <option key={value} value={value}>
+              {meta.label}
+            </option>
+          ))}
+        </Select>
+        <Select value={country} onChange={(event) => setCountry(event.target.value)} aria-label="País da loja">
+          <option value="">Todos os países</option>
+          {COUNTRIES.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {(query || status || country) && (
+        <button
+          type="button"
+          onClick={() => {
+            setQuery('');
+            setStatus('');
+            setCountry('');
+          }}
+          className="mt-2 text-sm font-medium text-navy-800 hover:underline"
+        >
+          Limpar filtros
+        </button>
+      )}
+
+      <Card className="mt-4 overflow-hidden">
         <div className="table-wrap">
           <table className="w-full min-w-[820px]">
             <thead className="bg-slate-50">
@@ -94,7 +155,7 @@ export function AdminStores() {
               </tr>
             </thead>
             <tbody>
-              {stores.map((store) => (
+              {filtered.map((store) => (
                 <tr key={store.id}>
                   <td className="td">
                     <p className="font-medium">{store.name}</p>
@@ -136,6 +197,9 @@ export function AdminStores() {
             </tbody>
           </table>
         </div>
+        {filtered.length === 0 && (
+          <p className="px-5 py-6 text-sm text-slate-500">Sem lojas para os filtros aplicados.</p>
+        )}
       </Card>
 
       <Modal

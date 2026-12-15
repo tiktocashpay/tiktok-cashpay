@@ -193,7 +193,16 @@ export function JoinPayment() {
             </div>
           </Card>
 
-          {canSubmit && (
+          {canSubmit && banks.length === 0 && (
+            <Alert tone="warning">
+              <p className="font-semibold">Adesão temporariamente indisponível</p>
+              <p className="mt-1">
+                A administração ainda não configurou uma conta bancária de destino para este país. Não efetue a
+                transferência até os dados oficiais estarem publicados.
+              </p>
+            </Alert>
+          )}
+          {canSubmit && banks.length > 0 && (
             <Card className="p-5">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Enviar comprovativo</h2>
               <form className="mt-4 space-y-4" onSubmit={onSubmit}>
@@ -203,7 +212,7 @@ export function JoinPayment() {
                     id="reference"
                     value={reference}
                     onChange={(event) => setReference(event.target.value)}
-                    placeholder="Ex.: TRX-99213"
+                    placeholder="Referência da transferência"
                   />
                 </Field>
                 <Field label="Data da transferência" error={errors.paid_on} htmlFor="paid-on">
@@ -254,7 +263,7 @@ export function JoinPayment() {
           </h2>
           <p className="mt-2 text-xs text-slate-500">Contas ativas para {store?.country ?? 'o seu país'}.</p>
           <div className="mt-3 space-y-3">
-            {banks.length === 0 && <p className="text-sm text-slate-500">Sem contas configuradas para este país.</p>}
+            {banks.length === 0 && <p className="text-sm text-slate-500">Ainda não existem contas de destino configuradas para este país.</p>}
             {banks.map((bank) => (
               <div key={bank.id} className="rounded-lg border border-slate-200 p-3">
                 <div className="flex items-center justify-between gap-2">

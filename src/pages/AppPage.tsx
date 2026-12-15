@@ -107,7 +107,7 @@ export function AppPage() {
 
         {isDemoMode && (
           <p className="mt-6 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-            Modo demonstração ativo: a instalação funciona, mas os dados são guardados apenas neste dispositivo.
+            Modo local ativo: os dados ficam apenas neste navegador. Não é uma instalação ligada à plataforma.
           </p>
         )}
       </div>

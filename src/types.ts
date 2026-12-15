@@ -112,6 +112,10 @@ export interface JoinPayment {
   paid_on: string | null;
   proof_path: string | null;
   bank_account_id: string | null;
+  bank_name?: string | null;
+  bank_account_number?: string | null;
+  bank_holder?: string | null;
+  bank_currency?: string | null;
   status: JoinStatus;
   review_reason: string | null;
   reviewed_by: string | null;
