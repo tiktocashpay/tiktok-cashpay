@@ -134,6 +134,31 @@ rotas desconhecidas. No browser normal o site fica informativo; instalado como P
 Para alojar no Supabase Storage é necessário um servidor/edge function que devolva os MIME
 corretos; Vercel, Netlify ou Nginx são mais simples.
 
+## Pacotes de entrega
+
+```bash
+npm run package:releases
+```
+
+Gera em `entrega/`:
+
+- `PUBLYX_1_Fonte.zip` — código-fonte completo (via `git archive`, portanto o commit atual
+  tem de estar feito).
+- `PUBLYX_2_HTMLTOAPP.zip` — build de ficheiro único, com `HashRouter` e modo aplicativo,
+  pronto para o HTML to App. Inclui instruções.
+- `PUBLYX_3_Vercel_PWA.zip` — build estático com `vercel.json`, ícones, manifest e service
+  worker, pronto para a Vercel e para instalar como PWA no Windows/Android/iOS.
+- `SHA256SUMS.txt` — hashes dos três pacotes.
+
+Para gerar manualmente o pacote HTML-to-app:
+
+```bash
+VITE_APP_TARGET=htmltoapp VITE_BASE=./ npx vite build --outDir dist-htmltoapp
+```
+
+O pacote HTML-to-app usa um único `index.html` (JS/CSS inline) e rotas `#/...`, sem
+depender de reescrita de rotas no servidor.
+
 ## App Android
 
 ```bash

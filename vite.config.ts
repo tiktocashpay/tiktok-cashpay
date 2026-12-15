@@ -1,9 +1,15 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { viteSingleFile } from 'vite-plugin-singlefile';
+
+const htmlToApp = process.env.VITE_APP_TARGET === 'htmltoapp';
 
 export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
-  plugins: [react()],
+  plugins: [react(), ...(htmlToApp ? [viteSingleFile()] : [])],
+  ...(htmlToApp
+    ? { build: { assetsInlineLimit: 100_000_000, cssCodeSplit: false } }
+    : {}),
   server: { host: '0.0.0.0', port: 12000, allowedHosts: ['.prod-runtime.all-hands.dev'] },
   preview: { host: '0.0.0.0', port: 12000, allowedHosts: ['.prod-runtime.all-hands.dev'] },
   test: {

@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Gera os três pacotes de entrega: fonte, HTML-to-app e Vercel/PWA."""
+from __future__ import annotations
+
+import hashlib
+import os
+import shutil
+import subprocess
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / 'entrega'
+
+HTML_README = """PUBLYX — pacote para HTML to App
+=================================
+
+1. Descompacte este ZIP.
+2. No HTML to App, escolha a pasta que contém o index.html.
+3. Definições sugeridas:
+   - Nome: PUBLYX
+   - Package/Application ID: ao.publyx.app
+   - Versão: 1.0.0
+   - Orientação: retrato
+4. Ative JavaScript, armazenamento local e acesso à Internet.
+5. Ícone: icons/icon-512.png (ou icons/maskable-512.png).
+6. Este pacote já abre em modo aplicativo e usa rotas com # (ex.: index.html#/entrar).
+   Não precisa de servidor nem de reescrita de rotas.
+7. Login, registo e dados precisam de Internet para chegar ao Supabase.
+8. Se o serviço pedir um endereço inicial, use: index.html
+"""
+
+VERCEL_README = """PUBLYX — site + PWA para Vercel
+===============================
+
+Este pacote é um build estático pronto a publicar. Inclui index.html, assets, ícones,
+manifest, service worker e vercel.json.
+
+Opção A — Vercel Dashboard:
+1. Crie um projeto novo e escolha a opção de importar/deploy de ficheiros.
+2. Envie este ZIP ou a pasta descompactada.
+3. Framework Preset: Other.
+4. Build Command: vazio. Output Directory: . (raiz).
+5. O vercel.json já reescreve rotas para /index.html.
+
+Opção B — Vercel CLI:
+  vercel --prod
+
+PWA:
+- O site é informativo no browser normal.
+- No Chrome/Edge (Windows/Android), use "Instalar app".
+- No iPhone/iPad, abra no Safari e escolha "Adicionar ao ecrã principal".
+- A PWA instalada abre em /app e liberta as operações.
+- HTTPS é obrigatório; a Vercel fornece.
+
+Notas:
+- As variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY já estão no build.
+  Para as mudar, reconstrua a partir do ZIP fonte com as novas variáveis.
+- VITE_FORCE_APP deve ficar false em produção.
+- Configure VITE_PUBLIC_URL com o domínio final ao reconstruir.
+"""
+
+
+def run(cmd: list[str], *, env: dict[str, str] | None = None) -> None:
+    print('+', ' '.join(cmd))
+    subprocess.run(cmd, cwd=ROOT, env=env, check=True)
+
+
+def zip_dir(source: Path, destination: Path, prefix: str) -> None:
+    with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path in sorted(source.rglob('*')):
+            if path.is_file():
+                archive.write(path, Path(prefix) / path.relative_to(source))
+    print(f'  {destination.name}: {destination.stat().st_size / 1024 / 1024:.1f} MB')
+
+
+def main() -> None:
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+
+    base_env = os.environ.copy()
+    base_env['VITE_PUBLIC_URL'] = ''
+
+    web_stage = OUT / '_web'
+    html_stage = OUT / '_htmltoapp'
+
+    run(['npm', 'run', 'build'], env=base_env)
+    shutil.copytree(ROOT / 'dist', web_stage)
+    shutil.copy2(ROOT / 'vercel.json', web_stage / 'vercel.json')
+    (web_stage / 'LEIA-ME_VERCEL.txt').write_text(VERCEL_README, encoding='utf-8')
+
+    html_env = base_env | {'VITE_APP_TARGET': 'htmltoapp', 'VITE_BASE': './'}
+    run(
+        ['npx', 'vite', 'build', '--outDir', 'dist-htmltoapp', '--emptyOutDir'],
+        env=html_env,
+    )
+    shutil.copytree(ROOT / 'dist-htmltoapp', html_stage)
+    (html_stage / 'LEIA-ME_HTMLTOAPP.txt').write_text(HTML_README, encoding='utf-8')
+
+    source_zip = OUT / 'PUBLYX_1_Fonte.zip'
+    run(
+        [
+            'git',
+            'archive',
+            '--format=zip',
+            '--prefix=PUBLYX/',
+            '-o',
+            str(source_zip),
+            'HEAD',
+        ]
+    )
+    print(f'  {source_zip.name}: {source_zip.stat().st_size / 1024 / 1024:.1f} MB')
+
+    zip_dir(html_stage, OUT / 'PUBLYX_2_HTMLTOAPP.zip', 'PUBLYX_HTMLTOAPP')
+    zip_dir(web_stage, OUT / 'PUBLYX_3_Vercel_PWA.zip', 'PUBLYX_VERCEL')
+
+    shutil.rmtree(web_stage)
+    shutil.rmtree(html_stage)
+
+    lines = []
+    for path in sorted(OUT.glob('PUBLYX_*.zip')):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        lines.append(f'{digest}  {path.name}')
+    (OUT / 'SHA256SUMS.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    print('\n'.join(lines))
+
+
+if __name__ == '__main__':
+    main()

@@ -15,7 +15,8 @@
     "icons": "capacitor-assets generate --android",
     "android:sync": "npm run build && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
-    "android:aab": "npm run android:sync && cd android && ./gradlew bundleRelease"
+    "android:aab": "npm run android:sync && cd android && ./gradlew bundleRelease",
+    "package:releases": "python3 scripts/package_releases.py"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -42,6 +43,7 @@
     "tailwindcss": "^3.4.13",
     "typescript": "^5.6.2",
     "vite": "^5.4.8",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^2.1.2"
   },
   "allowScripts": {

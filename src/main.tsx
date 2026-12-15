@@ -8,9 +8,11 @@ import './styles.css';
 
 registerServiceWorker();
 
-// A aplicação Android serve os ficheiros a partir do próprio APK; sem servidor não há
-// reescrita de rotas, por isso usa-se hash. No site mantêm-se URLs limpos.
-const Router = Capacitor.isNativePlatform() ? HashRouter : BrowserRouter;
+// O APK e o pacote HTML-to-app não têm servidor com reescrita de rotas; usam hash.
+// No site/Vercel mantêm-se URLs limpos.
+const useHashRouter =
+  Capacitor.isNativePlatform() || import.meta.env.VITE_APP_TARGET === 'htmltoapp';
+const Router = useHashRouter ? HashRouter : BrowserRouter;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

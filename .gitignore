@@ -27,3 +27,6 @@ android/app/src/main/assets/capacitor.plugins.json
 *.jks
 
 supabase/.temp/
+
+dist-htmltoapp
+entrega/
