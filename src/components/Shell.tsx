@@ -21,12 +21,14 @@ import {
   Users,
   Wallet,
   History,
+  ImagePlus,
 } from 'lucide-react';
 import type { Store } from '../types';
 import { api } from '../lib/api';
 import { JOIN_STATUS, STORE_STATUS } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import { Brand } from './Brand';
+import { VerificationBanner } from './VerificationBanner';
 
 interface NavItem {
   to: string;
@@ -239,6 +241,9 @@ export function Shell({ children }: { children: ReactNode }) {
       section: 'Administração',
       links: [
         { to: '/admin', label: 'Resumo', icon: <ShieldCheck className="h-4 w-4" />, end: true },
+        ...(user.roles.includes('admin')
+          ? [{ to: '/admin/site', label: 'Site', icon: <ImagePlus className="h-4 w-4" /> }]
+          : []),
         { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-4 w-4" /> },
         ...(canFinance
           ? [
@@ -365,7 +370,10 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+          <VerificationBanner />
+          {children}
+        </main>
       </div>
     </div>
   );

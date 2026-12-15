@@ -49,11 +49,28 @@ export interface Profile {
   currency: string;
   phone: string | null;
   created_at: string;
+  advertiser_verification_until?: string | null;
 }
 
 export interface SessionUser extends Profile {
   roles: Role[];
   isAdmin: boolean;
+}
+
+
+export type SiteMediaSlot = 'hero' | 'carousel';
+
+export interface SiteMedia {
+  id: string;
+  slot: SiteMediaSlot;
+  title: string;
+  subtitle: string;
+  image_url: string;
+  link_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Store {

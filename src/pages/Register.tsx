@@ -3,11 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Check, UserPlus } from 'lucide-react';
 import { COUNTRIES, currencyForCountry } from '../lib/config';
 import { useAuth } from '../lib/auth';
+import { useI18n } from '../lib/i18n';
 import { PublicLayout } from '../components/PublicLayout';
 import { Alert, Button, Field, Select, TextInput } from '../components/ui';
 
 export function Register() {
   const { signUp } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -34,13 +36,12 @@ export function Register() {
     <PublicLayout>
       <div className="container-page grid gap-10 py-12 lg:grid-cols-2 lg:items-center">
         <div className="hidden lg:block">
-          <h1 className="text-3xl font-extrabold text-navy-900">Crie a sua conta PUBLYX.</h1>
+          <h1 className="text-3xl font-extrabold text-navy-900">{t('auth.register.title')}</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600">
-            Depois de criar a conta pode solicitar a abertura de uma loja. A assinatura semestral custa 25 USD e só é
-            ativada após confirmação do pagamento.
+            {t('auth.register.subtitle')}
           </p>
           <ul className="mt-8 space-y-3 text-sm text-slate-600">
-            {['Dados bancários apresentados por país e moeda.', 'Comprovativo enviado com referência e data.', 'Verificação pela equipa antes da ativação.'].map((item) => (
+            {['Dados bancários apresentados por país e moeda.', 'Comprovativo enviado com referência e data.', 'Verificação automática em 10 minutos. Sem aprovação manual.'].map((item) => (
               <li key={item} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 {item}
@@ -49,11 +50,11 @@ export function Register() {
           </ul>
         </div>
         <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
-          <h2 className="text-xl font-bold text-navy-900">Criar conta</h2>
-          <p className="mt-1 text-sm text-slate-600">Leva menos de um minuto.</p>
+          <h2 className="text-xl font-bold text-navy-900">{t('auth.register.submit')}</h2>
+          <p className="mt-1 text-sm text-slate-600">10 minutos de verificação interna. Sem autorização manual.</p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
-            <Field label="Nome completo" htmlFor="name">
+            <Field label={t('auth.register.name')} htmlFor="name">
               <TextInput
                 id="name"
                 required
@@ -63,7 +64,7 @@ export function Register() {
                 placeholder="Nome e apelido"
               />
             </Field>
-            <Field label="Email" htmlFor="email">
+            <Field label={t('auth.register.email')} htmlFor="email">
               <TextInput
                 id="email"
                 type="email"
@@ -74,7 +75,7 @@ export function Register() {
                 placeholder="nome@exemplo.com"
               />
             </Field>
-            <Field label="País" htmlFor="country">
+            <Field label={t('auth.register.country')} htmlFor="country">
               <Select id="country" value={country} onChange={(event) => setCountry(event.target.value)}>
                 {COUNTRIES.map((item) => (
                   <option key={item} value={item}>
@@ -86,7 +87,7 @@ export function Register() {
                 Moeda da conta: <strong>{currencyForCountry(country)}</strong>. Definida pela localidade no registo.
               </p>
             </Field>
-            <Field label="Palavra-passe" htmlFor="password" hint="Mínimo de 8 caracteres.">
+            <Field label={t('auth.register.password')} htmlFor="password" hint={t('auth.register.hint')}>
               <TextInput
                 id="password"
                 type="password"
@@ -99,13 +100,13 @@ export function Register() {
               />
             </Field>
             <Button type="submit" className="w-full" loading={loading}>
-              <UserPlus className="h-4 w-4" /> Criar conta
+              <UserPlus className="h-4 w-4" /> {t('auth.register.submit')}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-slate-600">
-            Já tem conta?{' '}
+            {t('auth.register.haveAccount')}{' '}
             <Link to="/entrar" className="font-semibold text-navy-900 underline">
-              Entrar
+              {t('auth.register.login')}
             </Link>
           </p>
         </div>

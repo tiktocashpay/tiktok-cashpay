@@ -10,6 +10,7 @@ interface AuthContextValue {
   signOut(): Promise<void>;
   refresh(): Promise<void>;
   updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser>;
+  verifyNow(): Promise<SessionUser>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -59,6 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refresh,
       async updateProfile(patch) {
         const session = await api.updateProfile(patch);
+        setUser(session);
+        return session;
+      },
+      async verifyNow() {
+        const session = await api.verifyNow();
         setUser(session);
         return session;
       },

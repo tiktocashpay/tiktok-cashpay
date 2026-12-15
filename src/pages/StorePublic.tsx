@@ -7,8 +7,10 @@ import { STORE_STATUS } from '../lib/format';
 import { PublicLayout } from '../components/PublicLayout';
 import { AdCard } from '../components/AdCard';
 import { EmptyState, Spinner } from '../components/ui';
+import { useI18n } from '../lib/i18n';
 
 export function StorePublic() {
+  const { t } = useI18n();
   const { slug = '' } = useParams();
   const [store, setStore] = useState<Store | null>(null);
   const [ads, setAds] = useState<Ad[]>([]);
@@ -48,11 +50,11 @@ export function StorePublic() {
       <PublicLayout>
         <div className="container-page py-12">
           <EmptyState
-            title="Loja não encontrada"
-            description="A loja não existe ou não está ativa. Apenas lojas com assinatura confirmada aparecem publicamente."
+            title={t('store.notFound')}
+            description={t('store.notFoundDesc')}
             action={
               <Link to="/lojas" className="text-sm font-semibold text-navy-800 underline">
-                Ver todas as lojas
+                {t('store.viewAll')}
               </Link>
             }
           />
@@ -76,7 +78,7 @@ export function StorePublic() {
                 <span className="mx-2 text-slate-600">·</span>
                 {store.status === 'active' ? (
                   <>
-                    <BadgeCheck className="h-4 w-4 text-lime-400" /> Loja verificada
+                    <BadgeCheck className="h-4 w-4 text-lime-400" /> {t('store.verified')}
                   </>
                 ) : (
                   <>
@@ -87,7 +89,7 @@ export function StorePublic() {
               <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-300">{store.description}</p>
             </div>
             <div className="rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm">
-              <p className="text-xs uppercase tracking-wide text-slate-400">Anúncios ativos</p>
+              <p className="text-xs uppercase tracking-wide text-slate-400">{t('store.activeAds')}</p>
               <p className="mt-1 text-2xl font-bold text-lime-400">{store.active_ads}</p>
             </div>
           </div>
@@ -97,22 +99,22 @@ export function StorePublic() {
       <div className="container-page py-8">
         {store.status !== 'active' && (
           <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Pré-visualização privada: esta loja ainda não está ativa e não aparece no marketplace público.
+            {t('store.preview')}
           </div>
         )}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-navy-900">Catálogo público</h2>
+          <h2 className="text-lg font-bold text-navy-900">{t('store.catalog')}</h2>
           <p className="flex items-center gap-1 text-xs text-slate-500">
-            <ShieldCheck className="h-4 w-4" /> Apenas anúncios aprovados e ativos
+            <ShieldCheck className="h-4 w-4" /> {t('store.onlyApproved')}
           </p>
         </div>
         {ads.length === 0 ? (
           <EmptyState
-            title="Sem anúncios ativos"
-            description="Esta loja ainda não tem anúncios ativos. Volte mais tarde ou explore outras lojas."
+            title={t('store.noAds')}
+            description={t('store.noAdsDesc')}
             action={
               <Link to="/mercado" className="text-sm font-semibold text-navy-800 underline">
-                Ir ao marketplace
+                {t('store.goMarket')}
               </Link>
             }
           />

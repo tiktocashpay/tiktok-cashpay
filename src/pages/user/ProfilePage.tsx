@@ -1,16 +1,27 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, HelpCircle, LogOut, Save, ShieldCheck } from 'lucide-react';
+import { Bell, Clock3, HelpCircle, LogOut, Save, ShieldCheck } from 'lucide-react';
 import { COUNTRIES } from '../../lib/config';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
+import { useI18n } from '../../lib/i18n';
+import { formatRemaining, verificationState } from '../../lib/verification';
 import { Shell } from '../../components/Shell';
-import { Alert, Button, Card, Field, Select, TextInput } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Select, TextInput } from '../../components/ui';
 
 export function ProfilePage() {
   const { user, updateProfile, signOut } = useAuth();
   const { push } = useToast();
+  const { t } = useI18n();
   const navigate = useNavigate();
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const verification = verificationState(user, now);
   const [fullName, setFullName] = useState(user?.full_name ?? '');
   const [country, setCountry] = useState(user?.country ?? 'Angola');
   const [phone, setPhone] = useState(user?.phone ?? '');
@@ -74,6 +85,36 @@ export function ProfilePage() {
         </Card>
 
         <div className="space-y-4">
+          <Card className="p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+              <Clock3 className="h-4 w-4" /> {t('verification.profileTitle')}
+            </p>
+            <div className="mt-3 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-slate-600">{t('verification.profileAccount')}</span>
+                {verification.accountVerified ? (
+                  <Badge label={t('verification.profileVerified')} tone="success" />
+                ) : (
+                  <span className="font-mono text-xs font-semibold text-amber-800">
+                    {formatRemaining(verification.accountSeconds)}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-slate-600">{t('verification.profileAdvertiser')}</span>
+                {verification.advertiserVerified ? (
+                  <Badge label={t('verification.profileVerified')} tone="success" />
+                ) : (
+                  <span className="font-mono text-xs font-semibold text-amber-800">
+                    {formatRemaining(verification.advertiserSeconds)}
+                  </span>
+                )}
+              </div>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">
+              {verification.accountVerified ? t('verification.readyText') : t('verification.accountText')}
+            </p>
+          </Card>
           <Card className="p-5">
             <p className="text-sm font-semibold text-navy-900">Sessão</p>
             <p className="mt-1 text-xs text-slate-500">{user?.email}</p>

@@ -25,6 +25,8 @@ import type {
   FinancialObligationStatus,
   UserWallet,
   AdminWalletOverview,
+  SiteMedia,
+  SiteMediaSlot,
 } from '../types';
 
 export interface StoreFilters {
@@ -106,6 +108,22 @@ export interface PublyxApi {
   signOut(): Promise<void>;
   getSession(): Promise<SessionUser | null>;
   updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser>;
+  verifyNow(): Promise<SessionUser>;
+
+  listSiteMedia(): Promise<SiteMedia[]>;
+  adminSiteMedia(): Promise<SiteMedia[]>;
+  uploadSiteImage(file: File): Promise<string>;
+  saveSiteMedia(input: {
+    id?: string;
+    slot: SiteMediaSlot;
+    title: string;
+    subtitle: string;
+    image_url: string;
+    link_url: string | null;
+    sort_order: number;
+    is_active: boolean;
+  }): Promise<SiteMedia>;
+  deleteSiteMedia(id: string): Promise<void>;
 
   listStores(filters?: StoreFilters): Promise<Store[]>;
   getStoreBySlug(slug: string): Promise<Store | null>;

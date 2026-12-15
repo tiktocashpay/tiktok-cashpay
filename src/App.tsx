@@ -1,10 +1,11 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
+import { I18nProvider } from './lib/i18n';
 import { ToastProvider } from './lib/toast';
 import { isConfigured, isDemoMode } from './lib/config';
 import { resetDemoData } from './lib/localBackend';
 import { RequireAdmin, RequireAdminRole, RequireAuth, RequireFinance } from './components/RequireAuth';
-import { AppGate } from './components/AppGate';
+import { RequireVerified } from './components/RequireVerified';
 import { Button } from './components/ui';
 import { Landing } from './pages/Landing';
 import { Marketplace } from './pages/Marketplace';
@@ -41,6 +42,7 @@ import { AdminReports } from './pages/admin/AdminReports';
 import { AdminUsers } from './pages/admin/AdminUsers';
 import { AdminFinance } from './pages/admin/AdminFinance';
 import { AdminWithdrawals } from './pages/admin/AdminWithdrawals';
+import { AdminSiteContent } from './pages/admin/AdminSiteContent';
 
 function NotFound() {
   return (
@@ -98,8 +100,9 @@ function ConfigurationError() {
 export default function App() {
   if (!isConfigured) return <ConfigurationError />;
   return (
-    <AuthProvider>
-      <ToastProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <ToastProvider>
         <DemoBanner />
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -109,7 +112,6 @@ export default function App() {
           <Route path="/anuncio/:id" element={<AdDetail />} />
           <Route path="/como-funciona" element={<HowItWorks />} />
           <Route path="/aplicativo" element={<AppPage />} />
-          <Route element={<AppGate />}>
             <Route path="/entrar" element={<Login />} />
             <Route path="/registar" element={<Register />} />
             <Route path="/ver" element={<Audience />} />
@@ -126,7 +128,9 @@ export default function App() {
               path="/app/criar-loja"
               element={
                 <RequireAuth>
-                  <CreateStore />
+                  <RequireVerified>
+                    <CreateStore />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -134,7 +138,9 @@ export default function App() {
               path="/app/assinatura"
               element={
                 <RequireAuth>
-                  <JoinPayment />
+                  <RequireVerified>
+                    <JoinPayment />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -159,7 +165,9 @@ export default function App() {
               path="/app/loja"
               element={
                 <RequireAuth>
-                  <StoreDashboard />
+                  <RequireVerified>
+                    <StoreDashboard />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -167,7 +175,9 @@ export default function App() {
               path="/app/loja/anuncios"
               element={
                 <RequireAuth>
-                  <StoreAds />
+                  <RequireVerified advertiser>
+                    <StoreAds />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -175,7 +185,9 @@ export default function App() {
               path="/app/loja/vendas"
               element={
                 <RequireAuth>
-                  <StoreSales />
+                  <RequireVerified>
+                    <StoreSales />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -183,7 +195,9 @@ export default function App() {
               path="/app/loja/recebimentos"
               element={
                 <RequireAuth>
-                  <StorePayouts />
+                  <RequireVerified>
+                    <StorePayouts />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -191,7 +205,9 @@ export default function App() {
               path="/app/loja/relatorios"
               element={
                 <RequireAuth>
-                  <StoreReports />
+                  <RequireVerified>
+                    <StoreReports />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -199,7 +215,9 @@ export default function App() {
               path="/app/loja/financas"
               element={
                 <RequireAuth>
-                  <StoreFinance />
+                  <RequireVerified>
+                    <StoreFinance />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -208,7 +226,9 @@ export default function App() {
               path="/app/carteira"
               element={
                 <RequireAuth>
-                  <Wallet />
+                  <RequireVerified>
+                    <Wallet />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -218,6 +238,14 @@ export default function App() {
               element={
                 <RequireAdmin>
                   <AdminOverview />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/admin/site"
+              element={
+                <RequireAdmin>
+                  <AdminSiteContent />
                 </RequireAdmin>
               }
             />
@@ -319,11 +347,10 @@ export default function App() {
               }
             />
 
-          </Route>
-
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </ToastProvider>
-    </AuthProvider>
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
+    </I18nProvider>
   );
 }

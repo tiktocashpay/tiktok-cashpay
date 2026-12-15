@@ -39,6 +39,8 @@ import type {
   PlatformPurchase,
   CurrencyRate,
   WalletSettings,
+  SiteMedia,
+  SiteMediaSlot,
 } from '../types';
 import {
   ApiError,
@@ -125,6 +127,7 @@ interface DemoDb {
   withdrawals: DemoWithdrawal[];
   companyRevenues: CompanyRevenue[];
   purchases: PlatformPurchase[];
+  siteMedia: SiteMedia[];
 }
 
 function uid() {
@@ -143,6 +146,61 @@ function emptyMetrics(): AdMetrics {
   };
 }
 
+
+
+function demoSiteMedia(): SiteMedia[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'demo-hero',
+      slot: 'hero',
+      title: 'Publicidade que faz a loja crescer.',
+      subtitle: 'Lojas independentes, campanhas reais e distribuição com critério.',
+      image_url: '/media/hero-market.jpg',
+      link_url: '/mercado',
+      sort_order: 0,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: 'demo-slide-1',
+      slot: 'carousel',
+      title: 'Uma montra, muitas histórias.',
+      subtitle: 'Lojas que constroem clientes todos os dias.',
+      image_url: '/media/carousel-storefront.jpg',
+      link_url: '/lojas',
+      sort_order: 1,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: 'demo-slide-2',
+      slot: 'carousel',
+      title: 'O pagamento também é parte da experiência.',
+      subtitle: 'Confirmação clara, conta verificada e registo para auditoria.',
+      image_url: '/media/carousel-payment.jpg',
+      link_url: '/como-funciona',
+      sort_order: 2,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: 'demo-slide-3',
+      slot: 'carousel',
+      title: 'Produto, pessoas e proximidade.',
+      subtitle: 'A distribuição certa para quem já está pronto para comprar.',
+      image_url: '/media/carousel-retail.jpg',
+      link_url: '/mercado',
+      sort_order: 3,
+      is_active: true,
+      created_at: now,
+      updated_at: now,
+    },
+  ];
+}
 
 function buildSeed(): DemoDb {
   return {
@@ -175,6 +233,7 @@ function buildSeed(): DemoDb {
     withdrawals: [],
     companyRevenues: [],
     purchases: [],
+    siteMedia: demoSiteMedia(),
   };
 }
 
@@ -249,6 +308,10 @@ function readDb(): DemoDb {
       db.financialEntries ??= [];
       db.obligations ??= [];
       db.currencyRates ??= demoCurrencyRates();
+      db.siteMedia ??= demoSiteMedia();
+      for (const profile of db.profiles) {
+        profile.advertiser_verification_until ??= null;
+      }
       db.financeSettings ??= { withdrawal_limit_usd: 100, withdrawal_fee_pct: 0, withdrawal_sla_hours: 48 };
       db.earnings ??= [];
       db.withdrawals ??= [];
@@ -703,6 +766,93 @@ export class LocalBackend implements PublyxApi {
     return toSession(db, profile);
   }
 
+  async verifyNow(): Promise<SessionUser> {
+    const db = readDb();
+    const user = requireUser(db);
+    const profile = db.profiles.find((row) => row.id === user.id)!;
+    profile.created_at = new Date(Date.now() - 20 * 60 * 1000).toISOString();
+    profile.advertiser_verification_until = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    writeDb(db);
+    return toSession(db, profile);
+  }
+
+  async listSiteMedia(): Promise<SiteMedia[]> {
+    const db = readDb();
+    return db.siteMedia
+      .filter((row) => row.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  async adminSiteMedia(): Promise<SiteMedia[]> {
+    const db = readDb();
+    requireAdminRole(db);
+    return [...db.siteMedia].sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  async uploadSiteImage(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new ApiError('Não foi possível ler a imagem.', 'upload_failed'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async saveSiteMedia(input: {
+    id?: string;
+    slot: SiteMediaSlot;
+    title: string;
+    subtitle: string;
+    image_url: string;
+    link_url: string | null;
+    sort_order: number;
+    is_active: boolean;
+  }): Promise<SiteMedia> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const now = new Date().toISOString();
+    if (input.id) {
+      const current = db.siteMedia.find((row) => row.id === input.id);
+      if (!current) throw new ApiError('Conteúdo não encontrado.', 'not_found');
+      Object.assign(current, input, { updated_at: now });
+      audit(db, admin.full_name, 'site_media.updated', 'site_media', current.id, null, null, {
+        slot: current.slot,
+        title: current.title,
+      });
+      writeDb(db);
+      return current;
+    }
+    const row: SiteMedia = {
+      id: uid(),
+      slot: input.slot,
+      title: input.title,
+      subtitle: input.subtitle,
+      image_url: input.image_url,
+      link_url: input.link_url,
+      sort_order: input.sort_order,
+      is_active: input.is_active,
+      created_at: now,
+      updated_at: now,
+    };
+    db.siteMedia.push(row);
+    audit(db, admin.full_name, 'site_media.created', 'site_media', row.id, null, null, {
+      slot: row.slot,
+      title: row.title,
+    });
+    writeDb(db);
+    return row;
+  }
+
+  async deleteSiteMedia(id: string): Promise<void> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const before = db.siteMedia.find((row) => row.id === id);
+    if (!before) return;
+    db.siteMedia = db.siteMedia.filter((row) => row.id !== id);
+    audit(db, admin.full_name, 'site_media.deleted', 'site_media', id, null, before as unknown as Record<string, unknown>, null);
+    writeDb(db);
+  }
+
   async listStores(filters: StoreFilters = {}): Promise<Store[]> {
     const db = readDb();
     const query = filters.query?.trim().toLowerCase() ?? '';
@@ -833,6 +983,10 @@ export class LocalBackend implements PublyxApi {
       daily_start_cap: 50,
     };
     db.stores.push(store);
+    const profile = db.profiles.find((row) => row.id === user.id);
+    if (profile && !profile.advertiser_verification_until) {
+      profile.advertiser_verification_until = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    }
     const payment: JoinPayment = {
       id: uid(),
       store_id: store.id,

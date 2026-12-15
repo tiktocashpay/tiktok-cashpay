@@ -7,12 +7,14 @@ import { COUNTRIES, JOIN_FEE_USD } from '../../lib/config';
 import { STORE_STATUS, formatUsd } from '../../lib/format';
 import { validateStoreInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
+import { useAuth } from '../../lib/auth';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, Field, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 export function CreateStore() {
   const navigate = useNavigate();
   const { push } = useToast();
+  const { refresh } = useAuth();
   const [stores, setStores] = useState<Store[] | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -52,6 +54,7 @@ export function CreateStore() {
     setLoading(true);
     try {
       await api.requestStore({ name, description, country });
+      await refresh();
       push('Pedido de loja criado. Envie o comprovativo da assinatura.', 'success');
       navigate('/app/assinatura');
     } catch (err) {

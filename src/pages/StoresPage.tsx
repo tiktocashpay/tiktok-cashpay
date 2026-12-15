@@ -5,8 +5,10 @@ import type { Store } from '../types';
 import { api } from '../lib/api';
 import { PublicLayout } from '../components/PublicLayout';
 import { EmptyState, Spinner } from '../components/ui';
+import { useI18n } from '../lib/i18n';
 
 export function StoresPage() {
+  const { t } = useI18n();
   const [stores, setStores] = useState<Store[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -29,10 +31,8 @@ export function StoresPage() {
     <PublicLayout>
       <div className="border-b border-slate-200 bg-white">
         <div className="container-page py-8">
-          <h1 className="text-2xl font-bold text-navy-900 sm:text-3xl">Lojas</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Lojas independentes aprovadas pela PUBLYX. Cada uma gere a sua oferta, os seus clientes e as suas vendas.
-          </p>
+          <h1 className="text-2xl font-bold text-navy-900 sm:text-3xl">{t('stores.title')}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">{t('stores.subtitle')}</p>
         </div>
       </div>
       <div className="container-page py-8">
@@ -40,8 +40,8 @@ export function StoresPage() {
           <Spinner />
         ) : stores.length === 0 ? (
           <EmptyState
-            title="Ainda não há lojas ativas"
-            description="As lojas aparecem aqui depois de o pagamento de assinatura ser confirmado e a loja aprovada."
+            title={t('stores.empty')}
+            description={t('stores.emptyDesc')}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -60,7 +60,7 @@ export function StoresPage() {
                 </div>
                 <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-600">{store.description}</p>
                 <p className="mt-4 flex items-center gap-2 text-xs font-medium text-emerald-700">
-                  <BadgeCheck className="h-4 w-4" /> {store.active_ads} anúncios ativos
+                  <BadgeCheck className="h-4 w-4" /> {store.active_ads} {t('stores.activeAds')}
                 </p>
               </Link>
             ))}

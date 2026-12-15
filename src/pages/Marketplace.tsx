@@ -6,8 +6,10 @@ import { CATEGORIES, COUNTRIES } from '../lib/config';
 import { PublicLayout } from '../components/PublicLayout';
 import { AdCard } from '../components/AdCard';
 import { EmptyState, Select, Spinner, TextInput } from '../components/ui';
+import { useI18n } from '../lib/i18n';
 
 export function Marketplace() {
+  const { t } = useI18n();
   const [ads, setAds] = useState<Ad[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,39 +65,37 @@ export function Marketplace() {
     <PublicLayout>
       <div className="border-b border-slate-200 bg-white">
         <div className="container-page py-8">
-          <h1 className="text-2xl font-bold text-navy-900 sm:text-3xl">Marketplace</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Ofertas das lojas com condições claras. O pagamento é feito diretamente à loja.
-          </p>
+          <h1 className="text-2xl font-bold text-navy-900 sm:text-3xl">{t('market.title')}</h1>
+          <p className="mt-1 text-sm text-slate-600">{t('market.subtitle')}</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <TextInput
                 className="pl-9"
-                placeholder="Pesquisar anúncio, loja ou descrição"
+                placeholder={t('market.search')}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                aria-label="Pesquisar"
+                aria-label={t('market.search')}
               />
             </div>
-            <Select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Categoria">
-              <option value="">Todas as categorias</option>
+            <Select value={category} onChange={(event) => setCategory(event.target.value)} aria-label={t('market.category')}>
+              <option value="">{t('market.allCategories')}</option>
               {CATEGORIES.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
               ))}
             </Select>
-            <Select value={country} onChange={(event) => setCountry(event.target.value)} aria-label="País">
-              <option value="">Todos os países</option>
+            <Select value={country} onChange={(event) => setCountry(event.target.value)} aria-label={t('market.country')}>
+              <option value="">{t('market.allCountries')}</option>
               {COUNTRIES.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
               ))}
             </Select>
-            <Select value={storeSlug} onChange={(event) => setStoreSlug(event.target.value)} aria-label="Loja">
-              <option value="">Todas as lojas</option>
+            <Select value={storeSlug} onChange={(event) => setStoreSlug(event.target.value)} aria-label={t('market.store')}>
+              <option value="">{t('market.allStores')}</option>
               {stores.map((store) => (
                 <option key={store.id} value={store.slug}>
                   {store.name}
@@ -105,11 +105,11 @@ export function Marketplace() {
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
             <span className="flex items-center gap-1">
-              <SlidersHorizontal className="h-4 w-4" /> {filtered.length} anúncios ativos
+              <SlidersHorizontal className="h-4 w-4" /> {filtered.length} {t('market.activeAds')}
             </span>
             {(query || category || country || storeSlug) && (
               <button type="button" onClick={clear} className="font-medium text-navy-800 hover:underline">
-                Limpar filtros
+                {t('market.clear')}
               </button>
             )}
           </div>
@@ -121,16 +121,14 @@ export function Marketplace() {
           <Spinner />
         ) : filtered.length === 0 ? (
           <EmptyState
-            title={hasFilters ? 'Nenhum anúncio corresponde aos filtros' : 'Ainda não há anúncios publicados'}
+            title={hasFilters ? t('market.emptyFiltered') : t('market.empty')}
             description={
-              hasFilters
-                ? 'Ajuste a pesquisa ou limpe os filtros. Só aparecem anúncios aprovados, ativos e de lojas ativas.'
-                : 'Quando as lojas publicarem anúncios aprovados, eles aparecem aqui.'
+              hasFilters ? t('market.emptyFilteredDesc') : t('market.emptyDesc')
             }
             action={
               hasFilters ? (
                 <button type="button" onClick={clear} className="text-sm font-semibold text-navy-800 underline">
-                  Limpar filtros
+                  {t('market.clear')}
                 </button>
               ) : undefined
             }

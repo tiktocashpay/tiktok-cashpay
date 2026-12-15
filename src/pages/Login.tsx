@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, LogIn } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { useI18n } from '../lib/i18n';
 import { PublicLayout } from '../components/PublicLayout';
 import { Alert, Button, Field, TextInput } from '../components/ui';
 
 export function Login() {
   const { signIn } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
@@ -34,9 +36,9 @@ export function Login() {
     <PublicLayout>
       <div className="container-page grid gap-10 py-12 lg:grid-cols-2 lg:items-center">
         <div className="hidden lg:block">
-          <h1 className="text-3xl font-extrabold text-navy-900">Bem-vindo de volta.</h1>
+          <h1 className="text-3xl font-extrabold text-navy-900">{t('auth.login.title')}</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600">
-            Aceda à sua conta para acompanhar pedidos de loja, gerir anúncios, vendas e recebimentos.
+            {t('auth.login.subtitle')}
           </p>
           <ul className="mt-8 space-y-3 text-sm text-slate-600">
             {['Acompanhe o estado da assinatura da sua loja.', 'Submeta anúncios à revisão central.', 'Consulte métricas observáveis por anúncio.'].map((item) => (
@@ -48,11 +50,11 @@ export function Login() {
           </ul>
         </div>
         <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
-          <h2 className="text-xl font-bold text-navy-900">Entrar</h2>
+          <h2 className="text-xl font-bold text-navy-900">{t('auth.login.submit')}</h2>
           <p className="mt-1 text-sm text-slate-600">Use o email e a palavra-passe da sua conta.</p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
-            <Field label="Email" htmlFor="email">
+            <Field label={t('auth.login.email')} htmlFor="email">
               <TextInput
                 id="email"
                 type="email"
@@ -63,7 +65,7 @@ export function Login() {
                 placeholder="nome@exemplo.com"
               />
             </Field>
-            <Field label="Palavra-passe" htmlFor="password">
+            <Field label={t('auth.login.password')} htmlFor="password">
               <TextInput
                 id="password"
                 type="password"
@@ -75,13 +77,13 @@ export function Login() {
               />
             </Field>
             <Button type="submit" className="w-full" loading={loading}>
-              <LogIn className="h-4 w-4" /> Entrar
+              <LogIn className="h-4 w-4" /> {t('auth.login.submit')}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-slate-600">
-            Ainda não tem conta?{' '}
+            {t('auth.login.noAccount')}{' '}
             <Link to="/registar" className="font-semibold text-navy-900 underline">
-              Criar conta
+              {t('auth.login.create')}
             </Link>
           </p>
         </div>

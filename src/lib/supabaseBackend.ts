@@ -25,6 +25,8 @@ import type {
   StoreMetrics,
   UserWallet,
   AdminWalletOverview,
+  SiteMedia,
+  SiteMediaSlot,
 } from '../types';
 import {
   ApiError,
@@ -112,6 +114,22 @@ function mapStore(row: Row): Store {
   };
 }
 
+
+function mapSiteMedia(row: Row): SiteMedia {
+  return {
+    id: String(row.id),
+    slot: row.slot as SiteMediaSlot,
+    title: String(row.title ?? ''),
+    subtitle: String(row.subtitle ?? ''),
+    image_url: String(row.image_url ?? ''),
+    link_url: row.link_url ? String(row.link_url) : null,
+    sort_order: Number(row.sort_order ?? 0),
+    is_active: Boolean(row.is_active),
+    created_at: String(row.created_at ?? ''),
+    updated_at: String(row.updated_at ?? ''),
+  };
+}
+
 export class SupabaseBackend implements PublyxApi {
   readonly mode = 'supabase' as const;
   private client: SupabaseClient;
@@ -181,6 +199,70 @@ export class SupabaseBackend implements PublyxApi {
     const { error } = await this.client.from('profiles').update(patch).eq('id', auth.user.id);
     if (error) fail(error);
     return this.loadUser(auth.user.id);
+  }
+
+  async verifyNow(): Promise<SessionUser> {
+    throw new ApiError('A verificação é automática e termina ao fim do tempo indicado.', 'not_supported');
+  }
+
+  async listSiteMedia(): Promise<SiteMedia[]> {
+    const { data, error } = await this.client
+      .from('site_media')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapSiteMedia);
+  }
+
+  async adminSiteMedia(): Promise<SiteMedia[]> {
+    const { data, error } = await this.client.from('site_media').select('*').order('sort_order');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapSiteMedia);
+  }
+
+  async uploadSiteImage(file: File): Promise<string> {
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const { error } = await this.client.storage.from('site-media').upload(path, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (error) fail(error);
+    const { data } = this.client.storage.from('site-media').getPublicUrl(path);
+    return data.publicUrl;
+  }
+
+  async saveSiteMedia(input: {
+    id?: string;
+    slot: SiteMediaSlot;
+    title: string;
+    subtitle: string;
+    image_url: string;
+    link_url: string | null;
+    sort_order: number;
+    is_active: boolean;
+  }): Promise<SiteMedia> {
+    const payload = { ...input, updated_at: new Date().toISOString() };
+    if (input.id) {
+      const { data, error } = await this.client
+        .from('site_media')
+        .update(payload)
+        .eq('id', input.id)
+        .select('*')
+        .single();
+      if (error) fail(error);
+      return mapSiteMedia(data as Row);
+    }
+    const { id: _ignored, ...insert } = payload;
+    const { data, error } = await this.client.from('site_media').insert(insert).select('*').single();
+    if (error) fail(error);
+    return mapSiteMedia(data as Row);
+  }
+
+  async deleteSiteMedia(id: string): Promise<void> {
+    const { error } = await this.client.from('site_media').delete().eq('id', id);
+    if (error) fail(error);
   }
 
   async listStores(filters: StoreFilters = {}): Promise<Store[]> {
