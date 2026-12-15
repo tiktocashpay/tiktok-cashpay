@@ -229,3 +229,12 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Migrações **022 e 023 aplicadas à produção em 2026-12-15** via Management API, em transação e registadas em `supabase_migrations.schema_migrations`; `NOTIFY pgrst` executado. Produção final: 1 auth user/admin, 0 lojas, 0 earnings/withdrawals/revenues/purchases/transactions, cofres a zero.
 - QA de produção: fluxo completo em transação com `ROLLBACK` (earning 50 AOA, reserva 1000 AOA, pedido, aprovação, pagamento, compra, bloqueio de admin) e QA com JWT real (registo/login, `my_wallet`, erro de saldo, `admin_wallet_overview`); utilizador temporário eliminado. RPCs expostas no PostgREST devolvem 401 sem sessão.
 - Entrega regenerada em `entrega/` (19:38): fonte, htmltoapp, Vercel/PWA e `PUBLYX_Completo.zip` com PDFs 6/7 e nota de que 022/023 estão aplicadas. SHA-256: fonte `97ec62ea…ace3`, htmltoapp `fff9520f…acbe`, Vercel `22410a9d…344d`, completo `1d0a6b19…dfb7`.
+
+## Site público, i18n e verificação (2026-12-15)
+- Migração `024_site_media_verificacao.sql` **aplicada à produção**: `site_media` (hero/carousel), bucket público `site-media` (5 MB, jpeg/png/webp) com escrita só para admin, e RPC `account_verification_state()`.
+- Verificação automática: conta 10 min (`created_at`), anunciante 5 min (`advertiser_verification_until`, definido na criação da primeira loja). Triggers `enforce_store_verification`/`enforce_ad_verification` bloqueiam no servidor; UI mostra contagem e redireciona.
+- Landing editorial com 4 imagens em `public/media/`; `site_media` alimenta hero e carrossel. Admin em `/admin/conteudo` (`AdminSiteContent`) edita texto, link, ordem, ativo e faz upload.
+- i18n PT/EN/FR (`src/lib/i18n.tsx`) cobre site público (landing, como funciona, marketplace, lojas, anúncio, app, login/registo). Área operacional continua em português. `LanguageSwitcher` no header público.
+- Acesso pelo browser é o caminho principal; app/PWA é opcional. `CreateStore` faz `refresh()` após criar loja para ativar imediatamente a verificação de anunciante.
+- Testes: typecheck, 17 component tests e build OK. Teste SQL dos triggers em transação com rollback: conta bloqueada, loja criada, anúncio bloqueado aos 5 min; sem dados QA deixados.
+- Commit local `feat: renovar site público, i18n e verificação temporizada`.
