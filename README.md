@@ -12,7 +12,7 @@ e as mesmas operações.
 
 | Área | Rotas | Onde | Quem usa |
 | --- | --- | --- | --- |
-| Site informativo | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
+| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
 | Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Browser ou aplicativo | Qualquer conta autenticada |
 | Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Browser ou aplicativo | Conta proprietária ou membro da loja |
 | Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa PUBLYX |
