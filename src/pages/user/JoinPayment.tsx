@@ -5,6 +5,7 @@ import type { JoinPayment as Payment, PlatformBankAccount, Store } from '../../t
 import { api } from '../../lib/api';
 import { JOIN_FEE_USD } from '../../lib/config';
 import { JOIN_STATUS, formatDate, formatDateTime, formatUsd } from '../../lib/format';
+import { formatAccountNumber } from '../../lib/masks';
 import { PROOF_ACCEPT, validateJoinProof, validateProofFile, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
@@ -221,8 +222,9 @@ export function JoinPayment() {
                   <TextInput
                     id="reference"
                     value={reference}
-                    onChange={(event) => setReference(event.target.value)}
+                    onChange={(event) => setReference(event.target.value.toUpperCase())}
                     placeholder="Referência da transferência"
+                    autoCapitalize="characters"
                   />
                 </Field>
                 <Field label="Data da transferência" error={errors.paid_on} htmlFor="paid-on">
@@ -243,7 +245,7 @@ export function JoinPayment() {
                     className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-navy-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
                   />
                 </Field>
-                <Button type="submit" loading={loading}>
+                <Button type="submit" loading={loading} className="w-full sm:w-auto">
                   <FileUp className="h-4 w-4" /> Enviar para verificação
                 </Button>
                 <p className="text-xs text-slate-500">
@@ -285,7 +287,7 @@ export function JoinPayment() {
                   onClick={() => copy(bank.account_number)}
                   className="mt-1 flex w-full items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1.5 text-left font-mono text-xs text-slate-800 hover:bg-slate-100"
                 >
-                  <span className="break-all">{bank.account_number}</span>
+                  <span className="break-all">{formatAccountNumber(bank.account_number)}</span>
                   {copied === bank.account_number ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
                 <p className="mt-2 text-xs leading-relaxed text-slate-500">{bank.instructions}</p>

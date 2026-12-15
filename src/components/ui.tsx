@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreHorizontal, X } from 'lucide-react';
 import { toneClass } from '../lib/format';
+import { formatAccountNumber, formatMoneyInput, formatPhone } from '../lib/masks';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -120,16 +121,37 @@ export function Field({
   children: ReactNode;
   htmlFor?: string;
 }) {
+  const generatedId = useId();
+  const childId = isValidElement(children) ? (children.props as { id?: string }).id : undefined;
+  const controlId = htmlFor ?? childId ?? generatedId;
+  const messageId = `${controlId}-message`;
+  const describedBy = error || hint ? messageId : undefined;
+  const isNativeControl =
+    isValidElement(children) &&
+    (typeof children.type !== 'string' || ['input', 'select', 'textarea'].includes(children.type));
+  const control =
+    isNativeControl && isValidElement(children)
+      ? cloneElement(children as ReactElement<Record<string, unknown>>, {
+          id: childId ?? controlId,
+          'aria-invalid': error ? true : undefined,
+          'aria-describedby': describedBy,
+        })
+      : children;
+
   return (
     <div>
-      <label className="label" htmlFor={htmlFor}>
+      <label className="label" htmlFor={controlId}>
         {label}
       </label>
-      {children}
+      {control}
       {error ? (
-        <p className="mt-1 text-xs font-medium text-rose-700">{error}</p>
+        <p id={messageId} role="alert" className="mt-1 flex items-start gap-1 text-xs font-medium text-rose-700">
+          {error}
+        </p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-slate-500">{hint}</p>
+        <p id={messageId} className="mt-1 text-xs text-slate-500">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
@@ -145,6 +167,74 @@ export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={`input ${props.className ?? ''}`} />;
+}
+
+export function PhoneInput({
+  value,
+  onValueChange,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <TextInput
+      {...props}
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel"
+      value={formatPhone(value)}
+      onChange={(event) => onValueChange(formatPhone(event.target.value))}
+    />
+  );
+}
+
+export function AccountInput({
+  value,
+  onValueChange,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <TextInput
+      {...props}
+      inputMode="text"
+      autoCapitalize="characters"
+      value={formatAccountNumber(value)}
+      onChange={(event) => onValueChange(formatAccountNumber(event.target.value))}
+    />
+  );
+}
+
+export function MoneyInput({
+  value,
+  onValueChange,
+  currency,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
+  value: string;
+  onValueChange: (value: string) => void;
+  currency?: string;
+}) {
+  return (
+    <div className="relative">
+      <TextInput
+        {...props}
+        type="text"
+        inputMode="numeric"
+        value={formatMoneyInput(value)}
+        onChange={(event) => onValueChange(event.target.value.replace(/\D/g, '').slice(0, 12))}
+        className={`pr-16 ${props.className ?? ''}`}
+      />
+      {currency && (
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-slate-500">
+          {currency}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function EmptyState({

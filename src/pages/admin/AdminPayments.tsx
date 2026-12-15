@@ -3,6 +3,7 @@ import { ExternalLink, FileText } from 'lucide-react';
 import type { JoinPayment as Payment } from '../../types';
 import { api } from '../../lib/api';
 import { JOIN_STATUS, formatDate, formatDateTime, formatUsd } from '../../lib/format';
+import { formatAccountNumber } from '../../lib/masks';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Modal, PageHeader, TableSkeleton, TextArea } from '../../components/ui';
@@ -135,7 +136,7 @@ export function AdminPayments() {
                     <p className="font-medium text-navy-900">{payment.bank_name || '—'}</p>
                     <p className="text-slate-500">
                       {payment.bank_currency || '—'}
-                      {payment.bank_account_number ? ` · ${payment.bank_account_number}` : ''}
+                      {payment.bank_account_number ? ` · ${formatAccountNumber(payment.bank_account_number)}` : ''}
                     </p>
                   </td>
                   <td className="td text-xs text-slate-500">
@@ -197,7 +198,7 @@ export function AdminPayments() {
               <p className="mt-1 text-xs text-slate-500">
                 Conta de destino:{' '}
                 {selected.bank_name
-                  ? `${selected.bank_name} · ${selected.bank_currency ?? ''} · ${selected.bank_account_number ?? ''}`
+                  ? `${selected.bank_name} · ${selected.bank_currency ?? ''} · ${selected.bank_account_number ? formatAccountNumber(selected.bank_account_number) : ''}`
                   : 'não registada'}
               </p>
               {selected.bank_holder && (

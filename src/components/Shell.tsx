@@ -187,6 +187,57 @@ function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Stor
   );
 }
 
+function MobileTabBar({
+  store,
+  isAdmin,
+  onMenu,
+}: {
+  store: Store | null;
+  isAdmin: boolean;
+  onMenu: () => void;
+}) {
+  const tabs = [
+    { to: '/app', label: 'Início', icon: <LayoutDashboard className="h-5 w-5" />, end: true },
+    store
+      ? { to: '/app/loja', label: 'Loja', icon: <StoreIcon className="h-5 w-5" /> }
+      : { to: '/app/criar-loja', label: 'Criar', icon: <StoreIcon className="h-5 w-5" /> },
+    { to: '/app/atividade', label: 'Atividade', icon: <History className="h-5 w-5" /> },
+    isAdmin
+      ? { to: '/admin', label: 'Admin', icon: <ShieldCheck className="h-5 w-5" /> }
+      : { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-5 w-5" /> },
+  ];
+
+  const tabClass = ({ isActive }: { isActive: boolean }) =>
+    `flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[10px] font-semibold transition ${
+      isActive ? 'text-navy-900' : 'text-slate-500 hover:text-navy-800'
+    }`;
+
+  return (
+    <nav
+      aria-label="Navegação rápida"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur lg:hidden"
+      style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
+    >
+      <div className="mx-auto flex max-w-md items-stretch justify-around px-2">
+        {tabs.map((tab) => (
+          <NavLink key={tab.to} to={tab.to} end={tab.end} className={tabClass}>
+            {tab.icon}
+            <span className="truncate">{tab.label}</span>
+          </NavLink>
+        ))}
+        <button
+          type="button"
+          onClick={onMenu}
+          className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[10px] font-semibold text-slate-500 transition hover:text-navy-800"
+        >
+          <Menu className="h-5 w-5" />
+          <span>Menu</span>
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -436,11 +487,12 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pb-28 sm:pt-8 lg:pb-8">
           <VerificationBanner />
           {children}
         </main>
       </div>
+      <MobileTabBar store={store} isAdmin={Boolean(user?.isAdmin)} onMenu={() => setMenuOpen(true)} />
     </div>
   );
 }

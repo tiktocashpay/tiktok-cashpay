@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PayoutAccount } from '../../types';
 import { api } from '../../lib/api';
 import { PAYOUT_STATUS, formatDateTime } from '../../lib/format';
+import { formatAccountNumber } from '../../lib/masks';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import { Badge, Button, Card, Field, Modal, PageHeader, TableSkeleton, TextArea } from '../../components/ui';
@@ -84,7 +85,7 @@ export function AdminPayouts() {
                   <td className="td">
                     {account.country} / {account.currency}
                   </td>
-                  <td className="td font-mono text-xs">{account.account_number}</td>
+                  <td className="td font-mono text-xs">{formatAccountNumber(account.account_number)}</td>
                   <td className="td">
                     <Badge label={PAYOUT_STATUS[account.status].label} tone={PAYOUT_STATUS[account.status].tone} />
                   </td>
@@ -133,7 +134,7 @@ export function AdminPayouts() {
                 {selected.bank_name} · {selected.currency}
               </p>
               <p className="mt-1 text-xs text-slate-600">{selected.account_holder}</p>
-              <p className="mt-1 break-all font-mono text-xs text-slate-700">{selected.account_number}</p>
+              <p className="mt-1 break-all font-mono text-xs text-slate-700">{formatAccountNumber(selected.account_number)}</p>
             </div>
             {error && <p className="text-sm font-medium text-rose-700">{error}</p>}
             <Field label="Motivo (obrigatório)" htmlFor="payout-reason">

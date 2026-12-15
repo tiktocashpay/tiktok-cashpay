@@ -33,6 +33,9 @@
   .input {
     @apply min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-navy-900 placeholder:text-slate-400 transition focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-navy-700/15 disabled:bg-slate-100 disabled:text-slate-500;
   }
+  .input[aria-invalid='true'] {
+    @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/15;
+  }
   .table-wrap {
     @apply w-full overflow-x-auto;
     scrollbar-color: #cbd5e1 transparent;

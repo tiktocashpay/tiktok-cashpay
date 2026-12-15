@@ -3,9 +3,11 @@ import { Plus } from 'lucide-react';
 import type { PlatformBankAccount } from '../../types';
 import { api } from '../../lib/api';
 import { COUNTRIES, CURRENCIES } from '../../lib/config';
+import { compactAccountNumber, formatAccountNumber } from '../../lib/masks';
+import { hasErrors, validateBankAccountInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { PageHeader, Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+import { AccountInput, PageHeader, Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 const EMPTY = {
   country: 'Angola',
@@ -23,6 +25,7 @@ export function AdminBanks() {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [form, setForm] = useState({ ...EMPTY });
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -37,6 +40,7 @@ export function AdminBanks() {
   function startCreate() {
     setEditingId(undefined);
     setForm({ ...EMPTY });
+    setErrors({});
     setError('');
     setOpen(true);
   }
@@ -48,24 +52,24 @@ export function AdminBanks() {
       bank_name: account.bank_name,
       account_holder: account.account_holder,
       currency: account.currency,
-      account_number: account.account_number,
+      account_number: formatAccountNumber(account.account_number),
       instructions: account.instructions,
       is_preferred: account.is_preferred,
     });
+    setErrors({});
     setError('');
     setOpen(true);
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    const found = validateBankAccountInput(form);
+    setErrors(found);
     setError('');
-    if (form.bank_name.trim().length < 3 || form.account_holder.trim().length < 3 || form.account_number.trim().length < 8) {
-      setError('Indique o banco, o titular e um número de conta válido.');
-      return;
-    }
+    if (hasErrors(found)) return;
     setSaving(true);
     try {
-      await api.saveBankAccount({ ...form, id: editingId });
+      await api.saveBankAccount({ ...form, account_number: compactAccountNumber(form.account_number), id: editingId });
       push(editingId ? 'Conta atualizada.' : 'Conta criada.', 'success');
       setOpen(false);
       await reload();
@@ -135,7 +139,7 @@ export function AdminBanks() {
               </div>
             </div>
             <p className="mt-3 text-sm text-slate-700">{account.account_holder}</p>
-            <p className="mt-1 break-all font-mono text-xs text-slate-600">{account.account_number}</p>
+            <p className="mt-1 break-all font-mono text-xs text-slate-600">{formatAccountNumber(account.account_number)}</p>
             <p className="mt-2 text-xs leading-relaxed text-slate-500">{account.instructions}</p>
             <div className="mt-4 flex gap-2">
               <Button size="sm" variant="secondary" onClick={() => startEdit(account)}>
@@ -173,7 +177,7 @@ export function AdminBanks() {
         <form id="bank-form" className="space-y-4" onSubmit={onSubmit}>
           {error && <p className="text-sm font-medium text-rose-700">{error}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="País" htmlFor="bank-country">
+            <Field label="País" error={errors.country} htmlFor="bank-country">
               <Select
                 id="bank-country"
                 value={form.country}
@@ -186,7 +190,7 @@ export function AdminBanks() {
                 ))}
               </Select>
             </Field>
-            <Field label="Moeda" htmlFor="bank-currency">
+            <Field label="Moeda" error={errors.currency} htmlFor="bank-currency">
               <Select
                 id="bank-currency"
                 value={form.currency}
@@ -200,7 +204,7 @@ export function AdminBanks() {
               </Select>
             </Field>
           </div>
-          <Field label="Banco" htmlFor="bank-name">
+          <Field label="Banco" error={errors.bank_name} htmlFor="bank-name">
             <TextInput
               id="bank-name"
               value={form.bank_name}
@@ -208,7 +212,7 @@ export function AdminBanks() {
               placeholder="Nome do banco"
             />
           </Field>
-          <Field label="Titular" htmlFor="bank-holder">
+          <Field label="Titular" error={errors.account_holder} htmlFor="bank-holder">
             <TextInput
               id="bank-holder"
               value={form.account_holder}
@@ -216,11 +220,11 @@ export function AdminBanks() {
               placeholder="Titular da conta PUBLYX"
             />
           </Field>
-          <Field label="IBAN / número de conta" htmlFor="bank-number">
-            <TextInput
+          <Field label="IBAN / número de conta" error={errors.account_number} htmlFor="bank-number">
+            <AccountInput
               id="bank-number"
               value={form.account_number}
-              onChange={(event) => setForm({ ...form, account_number: event.target.value })}
+              onValueChange={(account_number) => setForm({ ...form, account_number })}
               placeholder="Número da conta ou IBAN"
             />
           </Field>

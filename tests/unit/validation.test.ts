@@ -4,8 +4,11 @@ import {
   isEmbeddable,
   parseVideoUrl,
   validateAdInput,
+  validateBankAccountInput,
   validateJoinProof,
+  validateProfileInput,
   validateProofFile,
+  validateSaleInput,
   validateStoreInput,
 } from '../../src/lib/validation.ts';
 
@@ -80,4 +83,34 @@ test('valida o ficheiro de comprovativo', () => {
   assert.ok(validateProofFile({ name: 'a.exe', size: 1000, type: 'application/octet-stream' }));
   assert.ok(validateProofFile({ name: 'a.pdf', size: 6 * 1024 * 1024, type: 'application/pdf' }));
   assert.ok(validateProofFile({ name: 'a.pdf', size: 1000, type: 'text/html' }));
+});
+
+
+test('valida perfil, banco e venda', () => {
+  assert.deepEqual(validateProfileInput({ full_name: 'Ana Silva', phone: '+244 923 456 789' }), {});
+  assert.ok(validateProfileInput({ full_name: 'A', phone: '123' }).full_name);
+  assert.ok(validateProfileInput({ full_name: 'Ana Silva', phone: '123' }).phone);
+
+  assert.deepEqual(
+    validateBankAccountInput({
+      country: 'Angola',
+      bank_name: 'BAI',
+      account_holder: 'PUBLYX',
+      currency: 'AOA',
+      account_number: '0040 0000 0000 0000 0000 0',
+    }),
+    {},
+  );
+  assert.ok(
+    validateBankAccountInput({
+      country: '',
+      bank_name: '',
+      account_holder: '',
+      currency: '',
+      account_number: '',
+    }).account_number,
+  );
+
+  assert.deepEqual(validateSaleInput({ buyer_name: 'Cliente', amount: 45000, currency: 'AOA' }), {});
+  assert.ok(validateSaleInput({ buyer_name: '', amount: 0, currency: '' }).amount);
 });

@@ -4,12 +4,13 @@ import { Landmark, ShieldCheck } from 'lucide-react';
 import type { PayoutAccount } from '../../types';
 import { api } from '../../lib/api';
 import { COUNTRIES, CURRENCIES } from '../../lib/config';
+import { compactAccountNumber, formatAccountNumber } from '../../lib/masks';
 import { PAYOUT_STATUS, formatDateTime } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { validatePayoutInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInput } from '../../components/ui';
+import { AccountInput, Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInput } from '../../components/ui';
 
 export function StorePayouts() {
   const { store, loading } = useMyStore();
@@ -40,7 +41,7 @@ export function StorePayouts() {
             account_holder: row.account_holder,
             country: row.country,
             currency: row.currency,
-            account_number: row.account_number,
+            account_number: formatAccountNumber(row.account_number),
           });
         } else {
           setForm((current) => ({ ...current, country: store.country, account_holder: store.name }));
@@ -55,13 +56,14 @@ export function StorePayouts() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!store) return;
-    const found = validatePayoutInput(form);
+    const payload = { ...form, account_number: compactAccountNumber(form.account_number) };
+    const found = validatePayoutInput(payload);
     setErrors(found);
     setError('');
     if (Object.keys(found).length > 0) return;
     setSaving(true);
     try {
-      const row = await api.submitPayoutAccount(store.id, form);
+      const row = await api.submitPayoutAccount(store.id, payload);
       setAccount(row);
       push('Conta de recepção submetida para verificação.', 'success');
     } catch (err) {
@@ -174,14 +176,14 @@ export function StorePayouts() {
               htmlFor="payout-number"
               hint="Mínimo 8 dígitos. Confirme o número antes de submeter."
             >
-              <TextInput
+              <AccountInput
                 id="payout-number"
                 value={form.account_number}
-                onChange={(event) => setForm({ ...form, account_number: event.target.value })}
+                onValueChange={(account_number) => setForm({ ...form, account_number })}
                 placeholder="0040 0000 0000 0000 0000 0"
               />
             </Field>
-            <Button type="submit" loading={saving}>
+            <Button type="submit" loading={saving} className="w-full sm:w-auto">
               {account ? 'Submeter nova versão' : 'Submeter conta'}
             </Button>
             <p className="text-xs text-slate-500">

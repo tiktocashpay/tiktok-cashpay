@@ -170,3 +170,54 @@ export function validateProofFile(file: { name: string; size: number; type: stri
   }
   return null;
 }
+
+export interface ProfileInput {
+  full_name: string;
+  phone: string | null;
+}
+
+export function validateProfileInput(input: ProfileInput): FieldErrors {
+  const errors: FieldErrors = {};
+  const name = input.full_name.trim();
+  if (name.length < 3) errors.full_name = 'Indique o nome completo (mínimo 3 caracteres).';
+  if (name.length > 80) errors.full_name = 'O nome não pode exceder 80 caracteres.';
+  const phone = (input.phone ?? '').replace(/\D/g, '');
+  if (phone && (phone.length < 7 || phone.length > 15)) {
+    errors.phone = 'Indique um telefone válido, com indicativo quando aplicável.';
+  }
+  return errors;
+}
+
+export interface BankAccountInput {
+  country: string;
+  bank_name: string;
+  account_holder: string;
+  currency: string;
+  account_number: string;
+}
+
+export function validateBankAccountInput(input: BankAccountInput): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!input.country) errors.country = 'Selecione o país.';
+  if (!input.currency) errors.currency = 'Selecione a moeda.';
+  if (input.bank_name.trim().length < 3) errors.bank_name = 'Indique o nome do banco.';
+  if (input.account_holder.trim().length < 3) errors.account_holder = 'Indique o titular da conta.';
+  if (input.account_number.replace(/[^A-Za-z0-9]/g, '').length < 8) {
+    errors.account_number = 'Indique um IBAN ou número de conta válido.';
+  }
+  return errors;
+}
+
+export interface SaleInput {
+  buyer_name: string;
+  amount: number;
+  currency: string;
+}
+
+export function validateSaleInput(input: SaleInput): FieldErrors {
+  const errors: FieldErrors = {};
+  if (input.buyer_name.trim().length < 2) errors.buyer_name = 'Indique o nome do cliente.';
+  if (!Number.isFinite(input.amount) || input.amount <= 0) errors.amount = 'Indique um valor maior do que zero.';
+  if (!input.currency) errors.currency = 'Selecione a moeda.';
+  return errors;
+}

@@ -6,8 +6,9 @@ import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { useI18n } from '../../lib/i18n';
 import { formatRemaining, verificationState } from '../../lib/verification';
+import { hasErrors, validateProfileInput, type FieldErrors } from '../../lib/validation';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, Field, Select, TextInput } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, PhoneInput, Select, TextInput } from '../../components/ui';
 
 export function ProfilePage() {
   const { user, updateProfile, signOut } = useAuth();
@@ -25,12 +26,16 @@ export function ProfilePage() {
   const [fullName, setFullName] = useState(user?.full_name ?? '');
   const [country, setCountry] = useState(user?.country ?? 'Angola');
   const [phone, setPhone] = useState(user?.phone ?? '');
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    const found = validateProfileInput({ full_name: fullName, phone: phone || null });
+    setErrors(found);
     setError('');
+    if (hasErrors(found)) return;
     setLoading(true);
     try {
       await updateProfile({ full_name: fullName, country, phone: phone || null });
@@ -51,7 +56,7 @@ export function ProfilePage() {
         <Card className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
-            <Field label="Nome completo" htmlFor="full-name">
+            <Field label="Nome completo" error={errors.full_name} htmlFor="full-name">
               <TextInput id="full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required />
             </Field>
             <Field label="Email" htmlFor="profile-email" hint="O email de acesso não pode ser alterado aqui.">
@@ -70,15 +75,15 @@ export function ProfilePage() {
                 ))}
               </Select>
             </Field>
-            <Field label="Telefone" htmlFor="profile-phone" hint="Opcional. Usado apenas para contacto operacional.">
-              <TextInput
+            <Field label="Telefone" error={errors.phone} htmlFor="profile-phone" hint="Opcional. Usado apenas para contacto operacional.">
+              <PhoneInput
                 id="profile-phone"
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
+                onValueChange={setPhone}
                 placeholder="+244 9xx xxx xxx"
               />
             </Field>
-            <Button type="submit" loading={loading}>
+            <Button type="submit" loading={loading} className="w-full sm:w-auto">
               <Save className="h-4 w-4" /> Guardar
             </Button>
           </form>

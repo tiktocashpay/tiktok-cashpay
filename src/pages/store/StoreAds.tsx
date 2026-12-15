@@ -10,7 +10,7 @@ import { useMyStore } from '../../lib/useMyStore';
 import { validateAdInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, Field, Modal, Progress, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Field, Modal, MoneyInput, Progress, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 const EMPTY_FORM = {
   title: '',
@@ -300,15 +300,13 @@ export function StoreAds() {
                 ))}
               </Select>
             </Field>
-            <Field label="Preço" error={errors.price} htmlFor="ad-price">
-              <TextInput
+            <Field label="Preço" error={errors.price} htmlFor="ad-price" hint="Use 0 para uma oferta gratuita.">
+              <MoneyInput
                 id="ad-price"
-                type="number"
-                min={0}
-                step="1"
                 value={form.price}
-                onChange={(event) => setForm({ ...form, price: event.target.value })}
-                placeholder="45000"
+                onValueChange={(price) => setForm({ ...form, price })}
+                currency={form.currency}
+                placeholder="45 000"
               />
             </Field>
           </div>

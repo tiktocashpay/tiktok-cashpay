@@ -6,10 +6,11 @@ import { api } from '../../lib/api';
 import { CURRENCIES } from '../../lib/config';
 import { SALE_STATUS, formatDate, formatMoney } from '../../lib/format';
 import { SALE_TRANSITIONS } from '../../lib/domain';
+import { hasErrors, validateSaleInput, type FieldErrors } from '../../lib/validation';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Field, Modal, MoneyInput, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 const EMPTY = {
   ad_id: '',
@@ -27,6 +28,7 @@ export function StoreSales() {
   const [ads, setAds] = useState<Ad[]>([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ ...EMPTY });
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -53,7 +55,14 @@ export function StoreSales() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!store) return;
+    const found = validateSaleInput({
+      buyer_name: form.buyer_name,
+      amount: Number(form.amount),
+      currency: form.currency,
+    });
+    setErrors(found);
     setError('');
+    if (hasErrors(found)) return;
     setSaving(true);
     try {
       await api.createSale(store.id, {
@@ -67,6 +76,7 @@ export function StoreSales() {
       push('Venda registada.', 'success');
       setOpen(false);
       setForm({ ...EMPTY });
+      setErrors({});
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível registar a venda.');
@@ -200,7 +210,7 @@ export function StoreSales() {
       >
         <form id="sale-form" className="space-y-4" onSubmit={onSubmit}>
           {error && <Alert tone="danger">{error}</Alert>}
-          <Field label="Cliente" htmlFor="buyer-name">
+          <Field label="Cliente" error={errors.buyer_name} htmlFor="buyer-name">
             <TextInput
               id="buyer-name"
               required
@@ -228,19 +238,17 @@ export function StoreSales() {
             </Select>
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Valor" htmlFor="sale-amount">
-              <TextInput
+            <Field label="Valor" error={errors.amount} htmlFor="sale-amount">
+              <MoneyInput
                 id="sale-amount"
-                type="number"
-                min={1}
-                step="1"
                 required
                 value={form.amount}
-                onChange={(event) => setForm({ ...form, amount: event.target.value })}
-                placeholder="45000"
+                onValueChange={(amount) => setForm({ ...form, amount })}
+                currency={form.currency}
+                placeholder="45 000"
               />
             </Field>
-            <Field label="Moeda" htmlFor="sale-currency">
+            <Field label="Moeda" error={errors.currency} htmlFor="sale-currency">
               <Select
                 id="sale-currency"
                 value={form.currency}

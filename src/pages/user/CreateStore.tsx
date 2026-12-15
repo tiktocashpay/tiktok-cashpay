@@ -155,7 +155,7 @@ export function CreateStore() {
                 ))}
               </Select>
             </Field>
-            <Button type="submit" loading={loading} disabled={!hasBanks}>
+            <Button type="submit" loading={loading} disabled={!hasBanks} className="w-full sm:w-auto">
               <StoreIcon className="h-4 w-4" /> Submeter pedido de loja
             </Button>
           </form>
