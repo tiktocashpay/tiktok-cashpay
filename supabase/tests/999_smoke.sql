@@ -514,8 +514,8 @@ begin
     '33333333-3333-3333-3333-333333333333', 50, 'AOA', 'Valor de teste da carteira.');
 
   v_overview := public.admin_wallet_overview();
-  assert (v_overview ->> 'settings' ->> 'withdrawal_limit_usd')::numeric = 100, 'limite de 100 USD';
-  assert (v_overview ->> 'totals' ->> 'liability_usd')::numeric > 0, 'saldo devido registado';
+  assert ((v_overview -> 'settings') ->> 'withdrawal_limit_usd')::numeric = 100, 'limite de 100 USD';
+  assert ((v_overview -> 'totals') ->> 'liability_usd')::numeric > 0, 'saldo devido registado';
 end
 $$;
 
@@ -548,7 +548,7 @@ declare
   v_overview jsonb;
 begin
   v_overview := public.admin_wallet_overview();
-  assert (v_overview ->> 'totals' ->> 'pending_withdrawals_usd')::numeric > 0, 'pedido pendente listado';
+  assert ((v_overview -> 'totals') ->> 'pending_withdrawals_usd')::numeric > 0, 'pedido pendente listado';
 
   perform public.admin_review_user_withdrawal(
     current_setting('test.withdrawal_id')::uuid, 'approved', 'Aprovado no teste de fumo.');
@@ -581,8 +581,8 @@ begin
   assert v_id is not null, 'compra registada';
 
   v_overview := public.admin_wallet_overview();
-  assert (v_overview ->> 'totals' ->> 'purchases_usd')::numeric > 0, 'compra somada';
-  assert (v_overview ->> 'totals' ->> 'paid_withdrawals_usd')::numeric > 0, 'levantamento pago somado';
+  assert ((v_overview -> 'totals') ->> 'purchases_usd')::numeric > 0, 'compra somada';
+  assert ((v_overview -> 'totals') ->> 'paid_withdrawals_usd')::numeric > 0, 'levantamento pago somado';
 end
 $$;
 
