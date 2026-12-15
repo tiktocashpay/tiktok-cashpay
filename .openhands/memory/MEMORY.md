@@ -183,4 +183,6 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Conta QA `qa.audit@example.com` foi removida; produção tem apenas `projectopublyx@gmail.com` (admin), 0 lojas, 0 pagamentos, 0 bancos e 0 audit. Não recriar conta QA sem limpar no fim.
 - Ao apagar um banco, `audit_logs` com `entity='platform_bank_accounts'` não é apagado em cascata; remover manualmente.
 - README corrigido: sem env não há demo automático; demo exige `VITE_DEMO_MODE=true`; bancos não vêm de seed.
-- `npm test` (14 unit + 7 component), `npm run typecheck`, build e smoke SQL (65/65) passam. Commit `e9e2b0e`; working tree limpo.
+- Migração 016 restringe leitura de `platform_bank_accounts`, `store_join_payments` e `store_payout_accounts`, além de `admin_join_payments`, a `admin`/`finance`; smoke ganhou utilizadores finance/moderador e valida a separação.
+- Navegação admin esconde Adesões/Bancos/Recebimentos sem `finance` e Moderação sem `moderator`.
+- `npm test` (14 unit + 7 component), `npm run typecheck`, build e smoke SQL (65/65 + secção 11) passam. Commits `e9e2b0e` e `e1eca9f`; working tree limpo.
