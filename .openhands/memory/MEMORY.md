@@ -251,3 +251,12 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `RowActions`/`RowAction`: menu kebab em portal (evita clipping do `overflow-x-auto`), fecha com Escape/scroll/outside; `TableSkeleton` com `aria-hidden`.
 - AdminStores: ações por linha em menu (Suspender/Reativar, assinatura, limite, renovar, distribuição); loading skeleton.
 - Payments/Payouts/Audit/Quality também usam skeleton. Teste `RowActions.test.tsx`; suite 19 testes.
+
+
+## Interface fase 3 — formulários e mobile (2026-12-15)
+- `Field` liga erro/ajuda ao controlo com `aria-invalid`/`aria-describedby`; `.input[aria-invalid]` fica com borda rosa.
+- `PhoneInput`, `AccountInput` e `MoneyInput` em `ui.tsx`; máscaras em `src/lib/masks.ts` (telefone +244, conta em grupos de 4, valores com milhares).
+- Validação inline em perfil, banco, venda, anúncio, assinatura e loja; botões primários full-width no mobile.
+- `Shell` ganhou bottom tab bar mobile (Início, Loja/Criar, Atividade, Admin/Perfil, Menu) com safe-area; `main` tem `pb-28` e toasts sobem para `bottom-24`.
+- Suite: 18 unit + 21 component; typecheck e build OK. Commit `2938920`.
+- **Bloqueio de migrações:** o token `sbp_...` autentica no Management API mas o role de query é `supabase_read_only_user`; 024 está aplicada, 025/026 continuam em falta. É preciso `database_migrations_write` ou `DATABASE_URL`/password.
