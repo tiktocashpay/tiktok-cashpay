@@ -66,6 +66,15 @@ def run(cmd: list[str], *, env: dict[str, str] | None = None) -> None:
     subprocess.run(cmd, cwd=ROOT, env=env, check=True)
 
 
+def strip_zip(path: Path, prefixes: tuple[str, ...]) -> None:
+    temporary = path.with_suffix('.tmp')
+    with zipfile.ZipFile(path) as source, zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED) as target:
+        for item in source.infolist():
+            if not item.filename.startswith(prefixes):
+                target.writestr(item, source.read(item.filename))
+    temporary.replace(path)
+
+
 def zip_dir(source: Path, destination: Path, prefix: str) -> None:
     with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(source.rglob('*')):
@@ -110,6 +119,7 @@ def main() -> None:
             'HEAD',
         ]
     )
+    strip_zip(source_zip, ('PUBLYX/.openhands/',))
     print(f'  {source_zip.name}: {source_zip.stat().st_size / 1024 / 1024:.1f} MB')
 
     zip_dir(html_stage, OUT / 'PUBLYX_2_HTMLTOAPP.zip', 'PUBLYX_HTMLTOAPP')
