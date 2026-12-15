@@ -10,6 +10,7 @@ import type {
   DistributionEvent,
   DistributionEventRow,
   DistributionRules,
+  FinanceSummary,
   JoinPayment,
   PlatformBankAccount,
   PayoutAccount,
@@ -20,6 +21,7 @@ import type {
   StaffMember,
   Store,
   StoreDashboard,
+  StoreFinance,
   StoreMetrics,
 } from '../types';
 import {
@@ -33,6 +35,7 @@ import {
   type PublyxApi,
   type SalePayload,
   type StoreFilters,
+  type StoreObligationPayload,
 } from './backend';
 import { supabaseConfig } from './config';
 
@@ -623,6 +626,51 @@ export class SupabaseBackend implements PublyxApi {
     const { data, error } = await this.client.rpc('admin_reports');
     if (error) fail(error);
     return data as AdminReports;
+  }
+
+  async adminFinanceSummary(): Promise<FinanceSummary> {
+    const { data, error } = await this.client.rpc('admin_finance_summary');
+    if (error) fail(error);
+    return data as FinanceSummary;
+  }
+
+  async transferToReserve(amount: number, reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_transfer_to_reserve', {
+      p_amount: amount,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async createStoreObligation(payload: StoreObligationPayload): Promise<void> {
+    const { error } = await this.client.rpc('admin_create_store_obligation', {
+      p_store_id: payload.store_id,
+      p_kind: payload.kind,
+      p_amount: payload.amount,
+      p_currency: payload.currency,
+      p_due_date: payload.due_date || null,
+      p_description: payload.description,
+    });
+    if (error) fail(error);
+  }
+
+  async setStoreObligationStatus(
+    id: string,
+    status: 'approved' | 'paid' | 'cancelled',
+    reason: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_store_obligation_status', {
+      p_id: id,
+      p_status: status,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async storeFinance(storeId: string): Promise<StoreFinance> {
+    const { data, error } = await this.client.rpc('store_finance', { p_store_id: storeId });
+    if (error) fail(error);
+    return data as StoreFinance;
   }
 
   async nextAd(viewerRef: string): Promise<Ad | null> {

@@ -446,4 +446,60 @@ begin
 end
 $$;
 
+-- 13. Fundação financeira ----------------------------------------------------
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+
+do $$
+declare
+  v_summary jsonb;
+  v_profit numeric;
+  v_reserve numeric;
+  v_obligation uuid;
+  v_store uuid := current_setting('test.store_id')::uuid;
+begin
+  v_summary := public.admin_finance_summary();
+  assert jsonb_array_length(v_summary -> 'vaults') >= 2, 'dois cofres visíveis';
+
+  select (item ->> 'balance')::numeric into v_profit
+  from jsonb_array_elements(v_summary -> 'vaults') item
+  where item ->> 'code' = 'platform_profit';
+  assert v_profit >= 25, 'receita da assinatura no cofre de lucro';
+
+  perform public.admin_transfer_to_reserve(5, 'Reserva de teste do smoke.');
+  v_summary := public.admin_finance_summary();
+  select (item ->> 'balance')::numeric into v_profit
+  from jsonb_array_elements(v_summary -> 'vaults') item
+  where item ->> 'code' = 'platform_profit';
+  select (item ->> 'balance')::numeric into v_reserve
+  from jsonb_array_elements(v_summary -> 'vaults') item
+  where item ->> 'code' = 'payment_reserve';
+  assert v_profit >= 20, 'lucro reduzido após transferência';
+  assert v_reserve >= 5, 'reserva aumentada após transferência';
+
+  v_obligation := public.admin_create_store_obligation(
+    v_store, 'user_payout', 1000, 'AOA', current_date + 7, 'Obrigação de teste do smoke.');
+  perform public.admin_set_store_obligation_status(v_obligation, 'approved', 'Aprovação de teste.');
+  perform public.admin_set_store_obligation_status(v_obligation, 'paid', 'Pagamento de teste.');
+
+  v_summary := public.admin_finance_summary();
+  assert jsonb_array_length(v_summary -> 'obligations') >= 1, 'obrigação registada';
+  assert (v_summary -> 'obligations' -> 0 ->> 'status') = 'paid', 'obrigação paga';
+end
+$$;
+
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+
+do $$
+declare
+  v_store uuid := current_setting('test.store_id')::uuid;
+  v_finance jsonb;
+begin
+  v_finance := public.store_finance(v_store);
+  assert (v_finance ->> 'store_id')::uuid = v_store, 'loja vê as suas finanças';
+  assert jsonb_array_length(v_finance -> 'obligations') >= 1, 'loja vê a obrigação';
+end
+$$;
+
+reset role;
+
 select 'PUBLYX SQL SMOKE: OK' as resultado;

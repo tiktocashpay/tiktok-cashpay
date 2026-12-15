@@ -14,8 +14,8 @@ operações do **aplicativo** (APK Android ou PWA instalada).
 | --- | --- | --- | --- |
 | Site informativo | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
 | Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Aplicativo | Qualquer conta autenticada |
-| Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*` | Aplicativo | Conta proprietária ou membro da loja |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Aplicativo | Equipa PUBLYX |
+| Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Aplicativo | Conta proprietária ou membro da loja |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/financas`, `/admin/relatorios` | Aplicativo | Equipa PUBLYX |
 | Segurança e acessos | `/admin/utilizadores` | Aplicativo | Apenas `admin` |
 | Audiência | `/ver` | Aplicativo | Público que consome anúncios |
 
@@ -43,6 +43,12 @@ com instruções para instalar o aplicativo. O aplicativo é reconhecido por
    distribuição e nas páginas de moderação.
 5. **Vendas**: registadas pela loja (`store_create_sale`) com estado próprio; a PUBLYX não
    intermedeia o pagamento.
+6. **Finanças**: dois cofres separados (`platform_profit` e `payment_reserve`), razão de
+   lançamentos imutável e obrigações por loja. A receita de uma assinatura confirmada entra
+   automaticamente no cofre de lucro; o administrador financeiro pode transferir lucro para a
+   reserva e registar obrigações por loja. Os saldos são sempre derivados dos lançamentos, nunca
+   editados manualmente. A loja consulta as suas vendas, assinaturas e obrigações em
+   `/app/loja/financas`.
 
 ## Stack
 
@@ -94,7 +100,8 @@ introduz o plano semestral, a rotação de contas e os limites diários;
 atribuir-lhe uma assinatura; `019_resumo_financeiro_restrito.sql` retira os valores financeiros do resumo
 para perfis que não sejam administradores ou financeiros; `020_limites_fora_das_vistas_da_loja.sql`
 reforça essa remoção nas respostas já criadas por migrações anteriores; `021_relatorios_auditoria_financeiros.sql`
-retira valores de assinaturas e recebimentos dos relatórios e da auditoria para moderadores.
+retira valores de assinaturas e recebimentos dos relatórios e da auditoria para moderadores;
+`022_financas_base.sql` cria o razão financeiro, os dois cofres e as obrigações por loja.
 Os limites diários e a quota de inventário próprio ficam apenas nas vistas administrativas,
 nunca nas vistas da loja ou públicas. As contas bancárias da
 plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes

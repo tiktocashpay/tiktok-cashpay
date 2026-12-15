@@ -371,3 +371,30 @@ Se for mantido o modelo PUBLYX:
 
 Enquanto estas decisões não estiverem fechadas, a atitude correta é manter a UI atual sem valores
 fictícios e não implementar promessas de recompensa.
+
+## 9. Adenda — Fase 1 financeira implementada
+
+Decisão do utilizador: **A — manter o marketplace PUBLYX e adicionar a fundação financeira**.
+
+Implementado em 2026-12-15:
+
+- migração `022_financas_base.sql`:
+  - contas financeiras e dois cofres (`platform_profit`, `payment_reserve`);
+  - transações e lançamentos imutáveis, com verificação de equilíbrio;
+  - receita de assinatura confirmada lançada automaticamente;
+  - obrigações financeiras por loja;
+  - RLS e RPCs `admin_finance_summary`, `admin_transfer_to_reserve`,
+    `admin_create_store_obligation`, `admin_set_store_obligation_status` e `store_finance`.
+- rotas:
+  - `/admin/financas` — cofres, lojas, obrigações e movimentos;
+  - `/app/loja/financas` — vendas, assinaturas e obrigações da loja.
+- UI e backend local/Supabase atualizados;
+- testes de fundação financeira adicionados.
+
+Ainda não implementado (Fases 2–4): dívidas com aviso WhatsApp, levantamentos e suspeitas,
+catálogo de vídeos do admin, preços configuráveis, reembolsos e o modelo PUBLX rewards.
+
+Estado de aplicação: a migração `022` foi validada sintaticamente, mas **não foi aplicada à
+produção nesta sessão** porque não está disponível um token de acesso Supabase com permissão de
+escrita. A aplicação deve ser feita com `supabase db push` ou pelo SQL Editor antes de usar as
+novas páginas em produção.

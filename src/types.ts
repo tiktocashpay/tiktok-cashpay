@@ -285,3 +285,86 @@ export interface AdminReports {
   };
   payouts: { verified: number; pending: number };
 }
+
+export type FinancialObligationKind = 'user_payout' | 'platform_fee' | 'adjustment';
+export type FinancialObligationStatus = 'pending' | 'approved' | 'paid' | 'cancelled';
+
+export interface FinanceVault {
+  code: string;
+  name: string;
+  currency: string;
+  balance: number;
+}
+
+export interface FinanceMovement {
+  id: string;
+  kind: string;
+  description: string;
+  reference_type: string | null;
+  reference_id: string | null;
+  currency: string;
+  amount: number;
+  debit_account: string | null;
+  credit_account: string | null;
+  created_at: string;
+  created_by_name: string | null;
+}
+
+export interface FinanceSalesTotal {
+  currency: string;
+  confirmed_total: number;
+  confirmed_count: number;
+}
+
+export interface FinanceObligationTotal {
+  currency: string;
+  pending_total: number;
+  paid_total: number;
+  pending_count: number;
+  paid_count: number;
+}
+
+export interface FinanceStoreSummary {
+  store_id: string;
+  store_name: string;
+  status: StoreStatus;
+  sales: FinanceSalesTotal[];
+  obligations: FinanceObligationTotal[];
+  subscription_confirmed_usd: number;
+}
+
+export interface StoreFinancialObligation {
+  id: string;
+  store_id: string;
+  store_name: string;
+  kind: FinancialObligationKind;
+  amount: number;
+  currency: string;
+  status: FinancialObligationStatus;
+  due_date: string | null;
+  description: string;
+  payment_reference: string | null;
+  created_at: string;
+  paid_at: string | null;
+}
+
+export interface FinanceSummary {
+  vaults: FinanceVault[];
+  subscriptions: { confirmed_count: number; confirmed_usd: number };
+  stores: FinanceStoreSummary[];
+  movements: FinanceMovement[];
+  obligations: StoreFinancialObligation[];
+}
+
+export interface StoreFinance {
+  store_id: string;
+  store_name: string;
+  status: StoreStatus;
+  sales: FinanceSalesTotal[];
+  subscriptions: {
+    confirmed_count: number;
+    confirmed_usd: number;
+    payments: Pick<JoinPayment, 'id' | 'amount_usd' | 'currency' | 'reference' | 'paid_on' | 'status' | 'period_start' | 'period_end' | 'created_at'>[];
+  };
+  obligations: StoreFinancialObligation[];
+}

@@ -26,6 +26,7 @@ import { StoreAds } from './pages/store/StoreAds';
 import { StoreSales } from './pages/store/StoreSales';
 import { StorePayouts } from './pages/store/StorePayouts';
 import { StoreReports } from './pages/store/StoreReports';
+import { StoreFinance } from './pages/store/StoreFinance';
 import { AdminOverview } from './pages/admin/AdminOverview';
 import { AdminStores } from './pages/admin/AdminStores';
 import { AdminPayments } from './pages/admin/AdminPayments';
@@ -37,6 +38,7 @@ import { AdminAudit } from './pages/admin/AdminAudit';
 import { AdminPayouts } from './pages/admin/AdminPayouts';
 import { AdminReports } from './pages/admin/AdminReports';
 import { AdminUsers } from './pages/admin/AdminUsers';
+import { AdminFinance } from './pages/admin/AdminFinance';
 
 function NotFound() {
   return (
@@ -191,6 +193,14 @@ export default function App() {
                 </RequireAuth>
               }
             />
+            <Route
+              path="/app/loja/financas"
+              element={
+                <RequireAuth>
+                  <StoreFinance />
+                </RequireAuth>
+              }
+            />
 
             <Route
               path="/admin"
@@ -261,6 +271,14 @@ export default function App() {
               element={
                 <RequireFinance>
                   <AdminPayouts />
+                </RequireFinance>
+              }
+            />
+            <Route
+              path="/admin/financas"
+              element={
+                <RequireFinance>
+                  <AdminFinance />
                 </RequireFinance>
               }
             />

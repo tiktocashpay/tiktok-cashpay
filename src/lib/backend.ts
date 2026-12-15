@@ -9,6 +9,7 @@ import type {
   DistributionEvent,
   DistributionEventRow,
   DistributionRules,
+  FinanceSummary,
   JoinPayment,
   PlatformBankAccount,
   PayoutAccount,
@@ -18,7 +19,10 @@ import type {
   StaffMember,
   Store,
   StoreDashboard,
+  StoreFinance,
   StoreMetrics,
+  FinancialObligationKind,
+  FinancialObligationStatus,
 } from '../types';
 
 export interface StoreFilters {
@@ -84,6 +88,15 @@ export interface BankAccountPayload {
   is_preferred: boolean;
 }
 
+export interface StoreObligationPayload {
+  store_id: string;
+  kind: FinancialObligationKind;
+  amount: number;
+  currency: string;
+  due_date: string;
+  description: string;
+}
+
 export interface PublyxApi {
   readonly mode: 'demo' | 'supabase';
   signIn(email: string, password: string): Promise<SessionUser>;
@@ -147,6 +160,16 @@ export interface PublyxApi {
   grantStaffRole(email: string, role: Role): Promise<void>;
   revokeStaffRole(userId: string, role: Role): Promise<void>;
   adminReports(): Promise<AdminReports>;
+
+  adminFinanceSummary(): Promise<FinanceSummary>;
+  transferToReserve(amount: number, reason: string): Promise<void>;
+  createStoreObligation(payload: StoreObligationPayload): Promise<void>;
+  setStoreObligationStatus(
+    id: string,
+    status: Extract<FinancialObligationStatus, 'approved' | 'paid' | 'cancelled'>,
+    reason: string,
+  ): Promise<void>;
+  storeFinance(storeId: string): Promise<StoreFinance>;
 
   nextAd(viewerRef: string): Promise<Ad | null>;
   recordAdEvent(adId: string, event: DistributionEvent, watchedSeconds: number, viewerRef: string): Promise<void>;

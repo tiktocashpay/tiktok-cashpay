@@ -225,6 +225,7 @@ export function Shell({ children }: { children: ReactNode }) {
         { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-4 w-4" /> },
         { to: '/app/loja/recebimentos', label: 'Recebimentos', icon: <Landmark className="h-4 w-4" /> },
         { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
+        { to: '/app/loja/financas', label: 'Finanças', icon: <Wallet className="h-4 w-4" /> },
       ],
     });
   }
@@ -242,6 +243,7 @@ export function Shell({ children }: { children: ReactNode }) {
               { to: '/admin/pagamentos', label: 'Assinaturas', icon: <CreditCard className="h-4 w-4" /> },
               { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
               { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
+              { to: '/admin/financas', label: 'Finanças', icon: <BarChart3 className="h-4 w-4" /> },
             ]
           : []),
         ...(canModerate

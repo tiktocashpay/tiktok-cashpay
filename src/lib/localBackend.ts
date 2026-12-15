@@ -9,6 +9,12 @@ import type {
   DistributionEvent,
   DistributionEventRow,
   DistributionRules,
+  FinanceMovement,
+  FinanceObligationTotal,
+  FinanceSalesTotal,
+  FinanceStoreSummary,
+  FinanceSummary,
+  FinanceVault,
   JoinPayment,
   PlatformBankAccount,
   PayoutAccount,
@@ -19,6 +25,8 @@ import type {
   StaffMember,
   Store,
   StoreDashboard,
+  StoreFinance,
+  StoreFinancialObligation,
   StoreMetrics,
 } from '../types';
 import {
@@ -32,12 +40,44 @@ import {
   type PublyxApi,
   type SalePayload,
   type StoreFilters,
+  type StoreObligationPayload,
 } from './backend';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
 
 const STORAGE_KEY = 'publyx.demo.v1';
 const SESSION_KEY = 'publyx.demo.session';
+
+interface DemoFinancialAccount {
+  id: string;
+  code: string;
+  name: string;
+  kind: 'vault' | 'revenue' | 'expense' | 'clearing';
+  currency: string;
+  is_active: boolean;
+}
+
+interface DemoFinancialTransaction {
+  id: string;
+  kind: string;
+  reference_type: string | null;
+  reference_id: string | null;
+  description: string;
+  currency: string;
+  created_by: string | null;
+  created_at: string;
+  idempotency_key: string | null;
+}
+
+interface DemoFinancialEntry {
+  id: string;
+  transaction_id: string;
+  account_id: string;
+  direction: 'debit' | 'credit';
+  amount: number;
+  currency: string;
+  created_at: string;
+}
 
 interface DemoDb {
   profiles: Profile[];
@@ -53,6 +93,10 @@ interface DemoDb {
   rules: DistributionRules;
   distributions: DistributionEventRow[];
   audit: AuditLog[];
+  financialAccounts: DemoFinancialAccount[];
+  financialTransactions: DemoFinancialTransaction[];
+  financialEntries: DemoFinancialEntry[];
+  obligations: StoreFinancialObligation[];
 }
 
 function uid() {
@@ -93,7 +137,20 @@ function buildSeed(): DemoDb {
     },
     distributions: [],
     audit: [],
+    financialAccounts: demoFinancialAccounts(),
+    financialTransactions: [],
+    financialEntries: [],
+    obligations: [],
   };
+}
+
+function demoFinancialAccounts(): DemoFinancialAccount[] {
+  return [
+    { id: 'account-profit', code: 'platform_profit', name: 'Lucro da plataforma', kind: 'vault', currency: 'USD', is_active: true },
+    { id: 'account-reserve', code: 'payment_reserve', name: 'Reserva para pagamentos', kind: 'vault', currency: 'USD', is_active: true },
+    { id: 'account-revenue', code: 'platform_revenue', name: 'Receita de assinaturas', kind: 'revenue', currency: 'USD', is_active: true },
+    { id: 'account-expense', code: 'platform_expense', name: 'Despesas da plataforma', kind: 'expense', currency: 'USD', is_active: true },
+  ];
 }
 
 function demoBankAccounts(): PlatformBankAccount[] {
@@ -124,7 +181,14 @@ function demoAssignedBank(db: DemoDb, country: string) {
 function readDb(): DemoDb {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as DemoDb;
+    if (raw) {
+      const db = JSON.parse(raw) as DemoDb;
+      db.financialAccounts ??= demoFinancialAccounts();
+      db.financialTransactions ??= [];
+      db.financialEntries ??= [];
+      db.obligations ??= [];
+      return db;
+    }
   } catch {
     /* storage indisponível: recomeça com a semente */
   }
@@ -251,6 +315,172 @@ function audit(
     before,
     after,
     created_at: new Date().toISOString(),
+  });
+}
+
+function accountBalance(db: DemoDb, accountId: string) {
+  return db.financialEntries
+    .filter((entry) => entry.account_id === accountId)
+    .reduce((sum, entry) => sum + (entry.direction === 'debit' ? entry.amount : -entry.amount), 0);
+}
+
+function postFinancialTransaction(
+  db: DemoDb,
+  input: {
+    kind: string;
+    referenceType: string | null;
+    referenceId: string | null;
+    description: string;
+    currency: string;
+    idempotencyKey: string;
+    debitCode: string;
+    creditCode: string;
+    amount: number;
+    actorId: string | null;
+  },
+) {
+  if (input.amount <= 0) throw new ApiError('Valor financeiro inválido.', 'invalid_input');
+  if (db.financialTransactions.some((row) => row.idempotency_key === input.idempotencyKey)) return null;
+  const debit = db.financialAccounts.find(
+    (row) => row.code === input.debitCode && row.currency === input.currency && row.is_active,
+  );
+  const credit = db.financialAccounts.find(
+    (row) => row.code === input.creditCode && row.currency === input.currency && row.is_active,
+  );
+  if (!debit || !credit) throw new ApiError(`Conta financeira inexistente para ${input.currency}.`, 'not_found');
+  const createdAt = new Date().toISOString();
+  const transaction: DemoFinancialTransaction = {
+    id: uid(),
+    kind: input.kind,
+    reference_type: input.referenceType,
+    reference_id: input.referenceId,
+    description: input.description,
+    currency: input.currency,
+    created_by: input.actorId,
+    created_at: createdAt,
+    idempotency_key: input.idempotencyKey,
+  };
+  db.financialTransactions.unshift(transaction);
+  db.financialEntries.push(
+    {
+      id: uid(),
+      transaction_id: transaction.id,
+      account_id: debit.id,
+      direction: 'debit',
+      amount: input.amount,
+      currency: input.currency,
+      created_at: createdAt,
+    },
+    {
+      id: uid(),
+      transaction_id: transaction.id,
+      account_id: credit.id,
+      direction: 'credit',
+      amount: input.amount,
+      currency: input.currency,
+      created_at: createdAt,
+    },
+  );
+  return transaction;
+}
+
+function salesTotals(db: DemoDb, storeId: string): FinanceSalesTotal[] {
+  const grouped = new Map<string, FinanceSalesTotal>();
+  for (const sale of db.sales.filter((row) => row.store_id === storeId && row.status === 'confirmed')) {
+    const row = grouped.get(sale.currency) ?? {
+      currency: sale.currency,
+      confirmed_total: 0,
+      confirmed_count: 0,
+    };
+    row.confirmed_total += sale.amount;
+    row.confirmed_count += 1;
+    grouped.set(sale.currency, row);
+  }
+  return [...grouped.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
+function obligationTotals(db: DemoDb, storeId: string): FinanceObligationTotal[] {
+  const grouped = new Map<string, FinanceObligationTotal>();
+  for (const obligation of db.obligations.filter((row) => row.store_id === storeId)) {
+    const row = grouped.get(obligation.currency) ?? {
+      currency: obligation.currency,
+      pending_total: 0,
+      paid_total: 0,
+      pending_count: 0,
+      paid_count: 0,
+    };
+    if (obligation.status === 'pending' || obligation.status === 'approved') {
+      row.pending_total += obligation.amount;
+      row.pending_count += 1;
+    } else if (obligation.status === 'paid') {
+      row.paid_total += obligation.amount;
+      row.paid_count += 1;
+    }
+    grouped.set(obligation.currency, row);
+  }
+  return [...grouped.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
+function storeSummary(db: DemoDb, store: Store): FinanceStoreSummary {
+  return {
+    store_id: store.id,
+    store_name: store.name,
+    status: store.status,
+    sales: salesTotals(db, store.id),
+    obligations: obligationTotals(db, store.id),
+    subscription_confirmed_usd: db.joinPayments
+      .filter((row) => row.store_id === store.id && row.status === 'confirmed')
+      .reduce((sum, row) => sum + row.amount_usd, 0),
+  };
+}
+
+function financeVaults(db: DemoDb): FinanceVault[] {
+  return db.financialAccounts
+    .filter((account) => account.kind === 'vault' && account.is_active)
+    .map((account) => ({
+      code: account.code,
+      name: account.name,
+      currency: account.currency,
+      balance: accountBalance(db, account.id),
+    }))
+    .sort((a, b) => a.code.localeCompare(b.code));
+}
+
+function ensureSubscriptionRevenue(db: DemoDb) {
+  for (const payment of db.joinPayments.filter((row) => row.status === 'confirmed')) {
+    postFinancialTransaction(db, {
+      kind: 'subscription_confirmed',
+      referenceType: 'store_join_payments',
+      referenceId: payment.id,
+      description: 'Assinatura semestral confirmada',
+      currency: 'USD',
+      idempotencyKey: `join_payment:${payment.id}:revenue`,
+      debitCode: 'platform_profit',
+      creditCode: 'platform_revenue',
+      amount: payment.amount_usd,
+      actorId: null,
+    });
+  }
+}
+
+function financeMovements(db: DemoDb): FinanceMovement[] {
+  return db.financialTransactions.slice(0, 50).map((transaction) => {
+    const entries = db.financialEntries.filter((entry) => entry.transaction_id === transaction.id);
+    const debit = entries.find((entry) => entry.direction === 'debit');
+    const credit = entries.find((entry) => entry.direction === 'credit');
+    return {
+      id: transaction.id,
+      kind: transaction.kind,
+      description: transaction.description,
+      reference_type: transaction.reference_type,
+      reference_id: transaction.reference_id,
+      currency: transaction.currency,
+      amount: debit?.amount ?? 0,
+      debit_account: db.financialAccounts.find((account) => account.id === debit?.account_id)?.name ?? null,
+      credit_account: db.financialAccounts.find((account) => account.id === credit?.account_id)?.name ?? null,
+      created_at: transaction.created_at,
+      created_by_name: db.profiles.find((profile) => profile.id === transaction.created_by)?.full_name ?? null,
+    };
   });
 }
 
@@ -814,6 +1044,7 @@ export class LocalBackend implements PublyxApi {
     } else if (store) {
       store.status = 'rejected';
     }
+    if (decision === 'confirmed') ensureSubscriptionRevenue(db);
     audit(
       db, admin.full_name, `join_payment.${decision}`, 'store_join_payments', paymentId, reason.trim(), before,
       { payment: decision, store: store?.status },
@@ -1179,6 +1410,167 @@ export class LocalBackend implements PublyxApi {
         verified: finance ? db.payoutAccounts.filter((row) => row.status === 'verified').length : 0,
         pending: finance ? db.payoutAccounts.filter((row) => ['submitted', 'under_review'].includes(row.status)).length : 0,
       },
+    };
+  }
+
+  async adminFinanceSummary(): Promise<FinanceSummary> {
+    const db = readDb();
+    requireFinance(db);
+    ensureSubscriptionRevenue(db);
+    writeDb(db);
+    const confirmed = db.joinPayments.filter((row) => row.status === 'confirmed');
+    return {
+      vaults: financeVaults(db),
+      subscriptions: {
+        confirmed_count: confirmed.length,
+        confirmed_usd: confirmed.reduce((sum, row) => sum + row.amount_usd, 0),
+      },
+      stores: db.stores.map((store) => storeSummary(db, store)).sort((a, b) => a.store_name.localeCompare(b.store_name)),
+      movements: financeMovements(db),
+      obligations: [...db.obligations].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    };
+  }
+
+  async transferToReserve(amount: number, reason: string): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');
+    if (!reason.trim()) throw new ApiError('Indique o motivo da transferência.', 'reason_required');
+    const profit = db.financialAccounts.find((row) => row.code === 'platform_profit' && row.currency === 'USD');
+    if (!profit || accountBalance(db, profit.id) < amount) {
+      throw new ApiError('Saldo insuficiente no cofre de lucro.', 'insufficient_funds');
+    }
+    const transaction = postFinancialTransaction(db, {
+      kind: 'reserve_transfer',
+      referenceType: 'manual',
+      referenceId: null,
+      description: reason.trim(),
+      currency: 'USD',
+      idempotencyKey: `reserve_transfer:${uid()}`,
+      debitCode: 'payment_reserve',
+      creditCode: 'platform_profit',
+      amount,
+      actorId: admin.id,
+    });
+    audit(db, admin.full_name, 'finance.reserve_transfer', 'financial_transactions', transaction?.id ?? null, reason.trim(), null, {
+      amount,
+      currency: 'USD',
+    });
+    writeDb(db);
+  }
+
+  async createStoreObligation(payload: StoreObligationPayload): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const store = db.stores.find((row) => row.id === payload.store_id);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    if (!['user_payout', 'platform_fee', 'adjustment'].includes(payload.kind)) {
+      throw new ApiError('Tipo de obrigação inválido.', 'invalid_input');
+    }
+    if (!Number.isFinite(payload.amount) || payload.amount <= 0) {
+      throw new ApiError('Indique um valor positivo.', 'invalid_input');
+    }
+    if (payload.description.trim().length < 3) throw new ApiError('Descreva a obrigação.', 'invalid_input');
+    const obligation: StoreFinancialObligation = {
+      id: uid(),
+      store_id: store.id,
+      store_name: store.name,
+      kind: payload.kind,
+      amount: payload.amount,
+      currency: payload.currency || 'AOA',
+      status: 'pending',
+      due_date: payload.due_date || null,
+      description: payload.description.trim(),
+      payment_reference: null,
+      created_at: new Date().toISOString(),
+      paid_at: null,
+    };
+    db.obligations.unshift(obligation);
+    audit(
+      db,
+      admin.full_name,
+      'finance.obligation_created',
+      'store_financial_obligations',
+      obligation.id,
+      obligation.description,
+      null,
+      { store_id: store.id, kind: obligation.kind, amount: obligation.amount, currency: obligation.currency },
+    );
+    writeDb(db);
+  }
+
+  async setStoreObligationStatus(
+    id: string,
+    status: 'approved' | 'paid' | 'cancelled',
+    reason: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const obligation = db.obligations.find((row) => row.id === id);
+    if (!obligation) throw new ApiError('Obrigação não encontrada.', 'not_found');
+    if (!reason.trim()) throw new ApiError('Indique o motivo da alteração.', 'reason_required');
+    if (status === 'approved' && obligation.status !== 'pending') {
+      throw new ApiError('Só uma obrigação pendente pode ser aprovada.', 'invalid_state');
+    }
+    if (status === 'paid' && !['approved', 'paid'].includes(obligation.status)) {
+      throw new ApiError('A obrigação tem de ser aprovada antes de ser paga.', 'invalid_state');
+    }
+    if (status === 'cancelled' && !['pending', 'approved'].includes(obligation.status)) {
+      throw new ApiError('Só uma obrigação pendente ou aprovada pode ser cancelada.', 'invalid_state');
+    }
+    const before = { status: obligation.status };
+    obligation.status = status;
+    obligation.paid_at = status === 'paid' ? new Date().toISOString() : obligation.paid_at;
+    audit(
+      db,
+      admin.full_name,
+      `finance.obligation_${status}`,
+      'store_financial_obligations',
+      id,
+      reason.trim(),
+      before,
+      { status },
+    );
+    writeDb(db);
+  }
+
+  async storeFinance(storeId: string): Promise<StoreFinance> {
+    const db = readDb();
+    const user = requireUser(db);
+    const store = db.stores.find((row) => row.id === storeId);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    const finance = user.roles.some((role) => role === 'admin' || role === 'finance');
+    if (!isOwner(db, user, storeId) && !finance) {
+      throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    }
+    const payments = db.joinPayments
+      .filter((row) => row.store_id === storeId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((row) => ({
+        id: row.id,
+        amount_usd: row.amount_usd,
+        currency: row.currency,
+        reference: row.reference,
+        paid_on: row.paid_on,
+        status: row.status,
+        period_start: row.period_start ?? null,
+        period_end: row.period_end ?? null,
+        created_at: row.created_at,
+      }));
+    const confirmed = payments.filter((row) => row.status === 'confirmed');
+    return {
+      store_id: store.id,
+      store_name: store.name,
+      status: store.status,
+      sales: salesTotals(db, store.id),
+      subscriptions: {
+        confirmed_count: confirmed.length,
+        confirmed_usd: confirmed.reduce((sum, row) => sum + row.amount_usd, 0),
+        payments,
+      },
+      obligations: db.obligations
+        .filter((row) => row.store_id === store.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
     };
   }
 
