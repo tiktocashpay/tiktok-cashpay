@@ -468,10 +468,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="lg:hidden">
               <Brand light to="/" />
             </div>
-            <p className="hidden text-sm text-slate-300 lg:block">
-              Área reservada · <span className="font-medium text-white">{user?.isAdmin ? 'Administração' : 'Utilizador'}</span>
-            </p>
-            <div className="flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5">
               <NotificationsBell
                 store={store}
                 isAdmin={Boolean(user?.isAdmin)}
@@ -489,7 +486,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 to="/mercado"
                 className="rounded-full px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
               >
-                Ver marketplace
+                Marketplace
               </Link>
               <button
                 type="button"

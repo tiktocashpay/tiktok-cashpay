@@ -1,37 +1,59 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, Building2, CheckCircle2, Clock, FileText, History, Megaphone, Play, UserRound } from 'lucide-react';
-import type { JoinPayment, Store } from '../../types';
+import {
+  ArrowRight,
+  BarChart3,
+  CalendarClock,
+  CreditCard,
+  History,
+  Landmark,
+  Megaphone,
+  Receipt,
+  ShoppingBag,
+  Store as StoreIcon,
+  UserRound,
+} from 'lucide-react';
+import type { JoinPayment, Store, StoreDashboard } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { JOIN_STATUS, STORE_STATUS, formatDate, formatUsd, relativeTime } from '../../lib/format';
+import {
+  JOIN_STATUS,
+  PAYOUT_STATUS,
+  STORE_STATUS,
+  formatDate,
+  formatMoney,
+  formatUsd,
+  relativeTime,
+} from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, Progress, SectionTitle, Spinner, Stat } from '../../components/ui';
+import { Metric, QuickAction } from '../../components/AppWidgets';
+import { Alert, Button, Card, Progress, Spinner } from '../../components/ui';
 
 export function Overview() {
   const { user } = useAuth();
   const [stores, setStores] = useState<Store[]>([]);
   const [payments, setPayments] = useState<JoinPayment[]>([]);
+  const [dashboard, setDashboard] = useState<StoreDashboard | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.myStores(), api.myJoinPayments()])
-      .then(([storeRows, paymentRows]) => {
-        if (!active) return;
-        setStores(storeRows);
-        setPayments(paymentRows);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    async function load() {
+      const [storeRows, paymentRows] = await Promise.all([api.myStores(), api.myJoinPayments()]);
+      const firstStore = storeRows[0] ?? null;
+      const dash = firstStore ? await api.storeDashboard(firstStore.id).catch(() => null) : null;
+      if (!active) return;
+      setStores(storeRows);
+      setPayments(paymentRows);
+      setDashboard(dash);
+    }
+    void load().catch(() => undefined).finally(() => {
+      if (active) setLoading(false);
+    });
     return () => {
       active = false;
     };
   }, []);
-
-  const store = stores[0] ?? null;
-  const payment = payments[0] ?? null;
 
   if (loading) {
     return (
@@ -41,184 +63,163 @@ export function Overview() {
     );
   }
 
+  const store = stores[0] ?? null;
+  const payment = payments[0] ?? null;
+  const firstName = user?.full_name.trim().split(' ')[0] || user?.email.split('@')[0] || 'bem-vindo';
+  const pendingPayment = payment && payment.status !== 'confirmed' ? payment : null;
+
+  const actions = store
+    ? [
+        { to: '/app/loja/anuncios', label: 'Novo anúncio', icon: <Megaphone className="h-5 w-5" /> },
+        { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-5 w-5" /> },
+        { to: '/app/loja/recebimentos', label: 'Receber', icon: <Landmark className="h-5 w-5" /> },
+        { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-5 w-5" /> },
+      ]
+    : [
+        { to: '/app/assinatura', label: 'Assinatura', icon: <CreditCard className="h-5 w-5" /> },
+        { to: '/app/atividade', label: 'Atividade', icon: <History className="h-5 w-5" /> },
+        { to: '/mercado', label: 'Marketplace', icon: <ShoppingBag className="h-5 w-5" /> },
+        { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-5 w-5" /> },
+      ];
+
   return (
     <Shell>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-navy-900">
-            Olá, {user?.full_name.trim().split(' ')[0] || user?.email.split('@')[0] || 'bem-vindo'}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">Acompanhe a sua conta, os pedidos de loja e a atividade recente.</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Início</p>
+          <h1 className="mt-1 text-2xl font-bold text-navy-900">Olá, {firstName}</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {store ? `${store.name} · ${STORE_STATUS[store.status].label}` : 'A sua conta PUBLYX'}
+          </p>
         </div>
-        <Link to="/mercado">
-          <Button variant="secondary" size="sm">
-            Ver marketplace
-          </Button>
-        </Link>
-      </div>
+        {store && (
+          <Link to="/app/loja">
+            <Button size="sm">
+              <StoreIcon className="h-4 w-4" /> Painel
+            </Button>
+          </Link>
+        )}
+      </section>
 
-      {!store && (
-        <Card className="mt-6 overflow-hidden">
-          <div className="grid gap-6 p-6 sm:grid-cols-[1.4fr_1fr] sm:p-8">
-            <div>
-              <Badge label="Próximo passo" tone="info" />
-              <h2 className="mt-3 text-xl font-bold text-navy-900">Abra a sua loja no marketplace</h2>
-              <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-600">
-                Cada loja gere a sua oferta, os seus clientes e as suas vendas. A assinatura semestral custa 25 USD e só é ativada
-                depois de o pagamento ser confirmado pela equipa.
-              </p>
-              <ol className="mt-4 space-y-2 text-sm text-slate-600">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Preencha o pedido com nome, descrição e país.</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Transfira 25 USD (semestre) para a conta indicada.</li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Envie o comprovativo e acompanhe a verificação.</li>
-              </ol>
-              <Link to="/app/criar-loja" className="mt-5 inline-block">
-                <Button>
-                  Criar loja <ArrowRight className="h-4 w-4" />
+      {pendingPayment && (
+        <div className="mt-4">
+          <Alert tone={pendingPayment.status === 'rejected' ? 'danger' : 'warning'}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Assinatura: {JOIN_STATUS[pendingPayment.status].label}</p>
+              <Link to="/app/assinatura">
+                <Button size="sm" variant="secondary">
+                  Resolver
                 </Button>
               </Link>
             </div>
-            <div className="rounded-xl bg-slate-50 p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Assinatura</p>
-              <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(25)}</p>
-              <p className="mt-1 text-xs text-slate-500">Assinatura semestral de 25 USD. Pagamento por transferência.</p>
-              <div className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-xs text-slate-600">
-                <p className="flex items-center gap-2"><Building2 className="h-4 w-4" /> Loja própria com vitrine pública</p>
-                <p className="flex items-center gap-2"><Megaphone className="h-4 w-4" /> Anúncios com link de vídeo</p>
-                <p className="flex items-center gap-2"><FileText className="h-4 w-4" /> Vendas pagas diretamente à loja</p>
-              </div>
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {store && (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Estado da loja" value={<Badge label={STORE_STATUS[store.status].label} tone={STORE_STATUS[store.status].tone} />} hint={store.name} />
-          <Stat label="Anúncios ativos" value={`${store.active_ads}/${store.ad_limit}`} hint="Limite definido pela plataforma" />
-          <Stat label="Pedidos de assinatura" value={payments.length} hint={payment ? JOIN_STATUS[payment.status].label : 'Sem pedidos'} />
-          <Stat label="Membro desde" value={formatDate(store.created_at)} hint={store.country} />
-        </div>
-      )}
-
-      {store && (
-        <div className="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-          <Card className="p-5">
-            <SectionTitle
-              title="A sua loja"
-              description="Capacidade de anúncios e atalhos de gestão."
-              action={
-                <Link to="/app/loja">
-                  <Button size="sm" variant="secondary">
-                    Abrir painel
-                  </Button>
-                </Link>
-              }
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="text-slate-600">Capacidade utilizada</span>
-              <span className="font-semibold text-navy-900">
-                {store.active_ads} de {store.ad_limit} anúncios ativos
-              </span>
-            </div>
-            <div className="mt-2">
-              <Progress value={store.ad_limit ? (store.active_ads / store.ad_limit) * 100 : 0} />
-            </div>
-            <div className="mt-5 grid gap-2 sm:grid-cols-3">
-              <Link to="/app/loja/anuncios" className="rounded-lg border border-slate-200 p-3 text-sm hover:border-navy-300">
-                <Megaphone className="h-4 w-4 text-navy-700" />
-                <p className="mt-2 font-medium text-navy-900">Anúncios</p>
-                <p className="text-xs text-slate-500">Criar e submeter</p>
-              </Link>
-              <Link to="/app/loja/vendas" className="rounded-lg border border-slate-200 p-3 text-sm hover:border-navy-300">
-                <FileText className="h-4 w-4 text-navy-700" />
-                <p className="mt-2 font-medium text-navy-900">Vendas</p>
-                <p className="text-xs text-slate-500">Registar pedidos</p>
-              </Link>
-              <Link to="/app/loja/recebimentos" className="rounded-lg border border-slate-200 p-3 text-sm hover:border-navy-300">
-                <Building2 className="h-4 w-4 text-navy-700" />
-                <p className="mt-2 font-medium text-navy-900">Recebimentos</p>
-                <p className="text-xs text-slate-500">Conta de recepção</p>
-              </Link>
-            </div>
-          </Card>
-
-          <Card className="p-5">
-            <SectionTitle title="Atividade" description="Pedidos e verificações recentes." />
-            {payments.length === 0 ? (
-              <p className="text-sm text-slate-500">Sem atividade registada.</p>
-            ) : (
-              <ul className="space-y-3">
-                {payments.slice(0, 4).map((item) => (
-                  <li key={item.id} className="flex items-start gap-3 text-sm">
-                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                    <div className="min-w-0">
-                      <p className="font-medium text-navy-900">Assinatura — {JOIN_STATUS[item.status].label}</p>
-                      <p className="text-xs text-slate-500">
-                        {item.reference || 'Sem referência'} · {relativeTime(item.created_at)}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Link to="/app/assinatura" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-navy-800 hover:underline">
-              Ver pedido de assinatura <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </Card>
-        </div>
-      )}
-
-      {payment && payment.status !== 'confirmed' && (
-        <div className="mt-6">
-          <Alert tone={payment.status === 'rejected' ? 'danger' : 'warning'}>
-            <p className="font-semibold">
-              Pedido de assinatura: {JOIN_STATUS[payment.status].label}
-            </p>
-            <p className="mt-1">
-              {payment.status === 'initiated'
-                ? 'Falta enviar o comprovativo da transferência de 25 USD.'
-                : payment.status === 'proof_submitted' || payment.status === 'under_review'
-                  ? 'O comprovativo foi recebido e está em verificação pela equipa.'
-                  : 'Consulte o motivo e reenvie o comprovativo corrigido.'}
-            </p>
-            <Link to="/app/assinatura" className="mt-2 inline-block">
-              <Button size="sm" variant="secondary">
-                {payment.status === 'initiated' ? 'Enviar comprovativo' : 'Ver detalhes'}
-              </Button>
-            </Link>
           </Alert>
         </div>
       )}
 
-      <Card className="mt-6 p-5">
-        <SectionTitle title="A sua conta" description="Descubra anúncios e acompanhe o que a plataforma registou." />
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <Link to="/mercado" className="rounded-lg border border-slate-200 p-3 text-sm hover:border-navy-300">
-            <Play className="h-4 w-4 text-navy-700" />
-            <p className="mt-2 font-medium text-navy-900">Explorar anúncios</p>
-            <p className="text-xs text-slate-500">Procurar por categoria ou loja</p>
-          </Link>
-          <Link to="/app/atividade" className="rounded-lg border border-slate-200 p-3 text-sm hover:border-navy-300">
-            <History className="h-4 w-4 text-navy-700" />
-            <p className="mt-2 font-medium text-navy-900">Atividade</p>
-            <p className="text-xs text-slate-500">Histórico de visualizações</p>
-          </Link>
-          <Link to="/app/perfil" className="rounded-lg border border-slate-200 p-3 text-sm hover:border-navy-300">
-            <UserRound className="h-4 w-4 text-navy-700" />
-            <p className="mt-2 font-medium text-navy-900">Perfil e suporte</p>
-            <p className="text-xs text-slate-500">Dados da conta e sessão</p>
+      <section className="mt-5">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-navy-900">Ações rápidas</h2>
+          <Link to="/app/atividade" className="text-xs font-semibold text-navy-700 hover:underline">
+            Atividade
           </Link>
         </div>
-      </Card>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {actions.map((action) => (
+            <QuickAction key={action.to} {...action} />
+          ))}
+        </div>
+      </section>
 
-      {!store && payments.length === 0 && (
-        <div className="mt-6">
-          <EmptyState
-            icon={<Bell className="h-6 w-6" />}
-            title="Sem pedidos pendentes"
-            description="Quando criar uma loja, o estado da assinatura aparece aqui com o próximo passo indicado."
+      {!store && (
+        <Card className="mt-5 overflow-hidden border-0 bg-navy-950 p-5 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-lime-200">Ativar loja</span>
+            <span className="text-xs text-slate-300">6 meses</span>
+          </div>
+          <p className="mt-3 text-3xl font-extrabold">{formatUsd(25)}</p>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-[11px] font-medium text-slate-300">
+            <span>1. Pedido</span>
+            <span>2. Pagamento</span>
+            <span>3. Comprovativo</span>
+          </div>
+          <Link to="/app/criar-loja" className="mt-4 block">
+            <Button className="w-full bg-lime-400 text-navy-950 hover:bg-lime-300">
+              Começar pedido <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </Card>
+      )}
+
+      {store && dashboard && (
+        <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Metric
+            label="Anúncios"
+            value={`${dashboard.ads_active}/${store.ad_limit}`}
+            hint={`${dashboard.ads_pending} em revisão`}
+            icon={<Megaphone className="h-4 w-4" />}
           />
+          <Metric
+            label="Vendas"
+            value={dashboard.sales_confirmed}
+            hint={formatMoney(dashboard.sales_total, dashboard.currency)}
+            icon={<Receipt className="h-4 w-4" />}
+          />
+          <Metric
+            label="Receber"
+            value={dashboard.payout_status ? PAYOUT_STATUS[dashboard.payout_status].label : 'Pendente'}
+            hint="Conta da loja"
+            icon={<Landmark className="h-4 w-4" />}
+          />
+          <Metric
+            label="Assinatura"
+            value={dashboard.subscription_active ? 'Ativa' : 'Expirada'}
+            hint={dashboard.subscription_expires_at ? `Até ${formatDate(dashboard.subscription_expires_at)}` : 'Sem período'}
+            icon={<CalendarClock className="h-4 w-4" />}
+          />
+        </section>
+      )}
+
+      {store && (
+        <div className="mt-4 grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+          <Card className="p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-navy-900">Capacidade</h2>
+              <Link to="/app/loja/anuncios" className="text-xs font-semibold text-navy-700 hover:underline">
+                Gerir
+              </Link>
+            </div>
+            <p className="mt-3 text-2xl font-extrabold text-navy-900">
+              {dashboard?.ads_active ?? store.active_ads}
+              <span className="text-sm font-medium text-slate-500"> / {store.ad_limit}</span>
+            </p>
+            <div className="mt-2">
+              <Progress
+                value={store.ad_limit ? ((dashboard?.ads_active ?? store.active_ads) / store.ad_limit) * 100 : 0}
+              />
+            </div>
+            <p className="mt-2 text-xs text-slate-500">{dashboard?.ads_pending ?? 0} em revisão</p>
+          </Card>
+
+          <Card className="p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-navy-900">Atividade</h2>
+              <Link to="/app/atividade" className="text-xs font-semibold text-navy-700 hover:underline">
+                Ver
+              </Link>
+            </div>
+            {payments.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500">Sem novidades.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-slate-100">
+                {payments.slice(0, 3).map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+                    <span className="truncate text-slate-600">{JOIN_STATUS[item.status].label}</span>
+                    <span className="shrink-0 text-slate-400">{relativeTime(item.created_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
         </div>
       )}
     </Shell>
