@@ -200,5 +200,5 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - HTML-to-app: build `VITE_APP_TARGET=htmltoapp VITE_BASE=./` com `vite-plugin-singlefile`; um único `index.html` (JS/CSS inline), `HashRouter` (`#/...`) e modo aplicativo. Testado em servidor local: `index.html#/entrar` abre login.
 - Vercel/PWA: build normal (`VITE_PUBLIC_URL` vazio), `index.html` e assets na raiz do ZIP, `vercel.json` com rewrite, manifest `start_url: /app`, `sw.js`, ícones. PWA Windows/Android/iOS usa standalone para libertar operações.
 - `publicUrl` agora usa `window.location.origin` quando `VITE_PUBLIC_URL` está vazio; builds não levam `localhost:12000`.
-- Hashes finais: fonte `07f9f675dc4e29a8d9e9bc1f6505cfc2e5c8c03ef1cdfc4262e3566427f0398d`, htmltoapp `e88b23721c9d1b971b7f5467e8f9b3fe1317b970541f071e418c92c58ba851c8`, vercel `87e74360109ab188310d7a9cca81bf8ab77ab7e8060aa170a055ca903c6667f2`.
+- Hashes finais: fonte `501b338019919262385057e4144c1526e23412384026936467c69d3ac861ac58`, htmltoapp `10c46cec8b23fc4e00dda9b0755a79f92857f38114c5accdf265befd1cb5bce2`, vercel `128513dc1b1c1ca4d5fdc76712bbd37d40faf191d85da87e4cca2f9bba3cf31b`.
 - Vercel não foi publicado: falta chave/token; o utilizador fará o deploy.
