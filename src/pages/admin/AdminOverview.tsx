@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ClipboardCheck, CreditCard, Store } from 'lucide-react';
-import type { AdminOverview as OverviewData, Ad, JoinPayment } from '../../types';
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, CreditCard, Landmark, Package, Store } from 'lucide-react';
+import type { AdminOverview as OverviewData, Ad, AdPackage, JoinPayment, PlatformBankAccount } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { JOIN_STATUS, formatUsd, relativeTime } from '../../lib/format';
@@ -14,6 +14,8 @@ export function AdminOverview() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [payments, setPayments] = useState<JoinPayment[]>([]);
   const [queue, setQueue] = useState<Ad[]>([]);
+  const [banks, setBanks] = useState<PlatformBankAccount[]>([]);
+  const [packages, setPackages] = useState<AdPackage[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -21,11 +23,15 @@ export function AdminOverview() {
       api.adminOverview(),
       canFinance ? api.adminJoinPayments() : Promise.resolve([]),
       api.adminModerationQueue(),
-    ]).then(([overview, rows, ads]) => {
+      canFinance ? api.adminBankAccounts() : Promise.resolve([]),
+      canFinance ? api.adminPackages() : Promise.resolve([]),
+    ]).then(([overview, rows, ads, bankRows, packageRows]) => {
       if (!active) return;
       setData(overview);
       setPayments(rows);
       setQueue(ads);
+      setBanks(bankRows);
+      setPackages(packageRows);
     });
     return () => {
       active = false;
@@ -41,6 +47,8 @@ export function AdminOverview() {
   }
 
   const pendingPayments = payments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status)).slice(0, 4);
+  const activeBanks = banks.filter((bank) => bank.status === 'active');
+  const activePackages = packages.filter((pack) => pack.is_active && pack.total_views > 0);
 
   return (
     <Shell>
@@ -58,6 +66,71 @@ export function AdminOverview() {
         )}
         <Stat label="Distribuições 24h" value={data.distributions_24h} hint={`${data.open_complaints} reclamações acumuladas`} />
       </div>
+
+      {canFinance && (
+        <Card className="mt-6 p-5">
+          <SectionTitle
+            title="Configuração inicial"
+            description="Dados operacionais definidos pelo administrador. Nada é preenchido automaticamente."
+          />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Link
+              to="/admin/bancos"
+              className="flex items-start gap-3 rounded-xl border border-line p-4 transition hover:border-navy-300"
+            >
+              <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-navy-800" />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-navy-900">Conta bancária de adesão</span>
+                  <Badge
+                    label={activeBanks.length > 0 ? 'Configurada' : 'Por configurar'}
+                    tone={activeBanks.length > 0 ? 'success' : 'warning'}
+                  />
+                </span>
+                <span className="mt-1 block text-xs leading-relaxed text-slate-500">
+                  {activeBanks.length > 0
+                    ? `${activeBanks.length} conta(s) ativa(s) para receber a assinatura de 25 USD.`
+                    : 'Sem conta ativa, uma loja não consegue submeter o comprovativo de adesão.'}
+                </span>
+              </span>
+              <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+            </Link>
+            <Link
+              to="/admin/planos"
+              className="flex items-start gap-3 rounded-xl border border-line p-4 transition hover:border-navy-300"
+            >
+              <Package className="mt-0.5 h-5 w-5 shrink-0 text-navy-800" />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-navy-900">Pacotes de visualizações</span>
+                  <Badge
+                    label={activePackages.length > 0 ? 'Ativo' : 'Por configurar'}
+                    tone={activePackages.length > 0 ? 'success' : 'warning'}
+                  />
+                </span>
+                <span className="mt-1 block text-xs leading-relaxed text-slate-500">
+                  {activePackages.length > 0
+                    ? `${activePackages.length} pacote(s) ativo(s) com visualizações configuradas.`
+                    : 'Defina visualizações e recompensa antes de ativar um pacote para venda.'}
+                </span>
+              </span>
+              <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+            </Link>
+          </div>
+          {activeBanks.length === 0 && (
+            <p className="mt-3 flex items-start gap-2 text-xs text-amber-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              A adesão de lojas fica indisponível até existir uma conta ativa para o país/moeda.
+            </p>
+          )}
+          {activeBanks.length > 0 && activePackages.length > 0 && (
+            <p className="mt-3 flex items-start gap-2 text-xs text-emerald-800">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              Adesão e pacotes prontos para operação.
+            </p>
+          )}
+        </Card>
+      )}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         {canFinance && (
