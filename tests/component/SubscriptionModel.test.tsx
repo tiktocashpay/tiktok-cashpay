@@ -68,6 +68,81 @@ describe('Modelo de assinatura e distribuição', () => {
     expect(new Date(renewed.subscription_expires_at!).getTime()).toBeGreaterThan(firstExpiry);
   });
 
+  it('admin cria planos e só os ativos aparecem às lojas', async () => {
+    const admin = await backend.signUp('Admin Planos', 'admin.planos@example.com', PASSWORD, 'Angola');
+    promoteToAdmin(admin.id);
+
+    await backend.savePlan({
+      code: 'loja_pro',
+      name: 'Loja Pro',
+      description: 'Plano com mais anúncios.',
+      price_usd: 45,
+      period_months: 6,
+      daily_start_cap: 100,
+      ad_limit: 10,
+      retention_pct: 40,
+      priority: 10,
+      max_stores: 2,
+      features: ['10 anúncios', 'Prioridade'],
+      is_active: true,
+      is_featured: true,
+    });
+    await backend.savePlan({
+      code: 'loja_oculta',
+      name: 'Loja Oculta',
+      description: 'Plano em preparação.',
+      price_usd: 60,
+      period_months: 6,
+      daily_start_cap: 50,
+      ad_limit: 5,
+      retention_pct: 50,
+      priority: 0,
+      max_stores: 1,
+      features: [],
+      is_active: false,
+      is_featured: false,
+    });
+
+    const adminRows = await backend.adminPlans();
+    expect(adminRows.some((row) => row.code === 'loja_oculta')).toBe(true);
+    const publicRows = await backend.plans();
+    expect(publicRows.some((row) => row.code === 'loja_pro')).toBe(true);
+    expect(publicRows.some((row) => row.code === 'loja_oculta')).toBe(false);
+  });
+
+  it('admin cria pacote e a loja define a sua revenda', async () => {
+    const { store } = await createActiveStore(backend, 'loja.pacotes@example.com');
+    const pack = await backend.savePackage({
+      code: 'pacote-teste',
+      name: 'Pacote Teste',
+      description: 'Pacote usado no teste de revenda.',
+      price_amount: 1000,
+      currency: 'AOA',
+      total_views: 100,
+      daily_views: 20,
+      duration_days: 7,
+      reward_per_view_usd: 0.01,
+      is_active: true,
+      sort_order: 1,
+    });
+
+    await backend.signOut();
+    await backend.signIn('loja.pacotes@example.com', PASSWORD);
+    const offer = await backend.saveStorePackageOffer({
+      store_id: store.id,
+      package_id: pack.id,
+      resale_amount: 1200,
+      currency: 'AOA',
+      commission_pct: 10,
+      is_active: true,
+    });
+
+    expect(offer.resale_amount).toBe(1200);
+    const offers = await backend.storePackageOffers(store.id);
+    expect(offers).toHaveLength(1);
+    expect(offers[0]?.package_id).toBe(pack.id);
+  });
+
   it('separa permissões administrativas das financeiras', async () => {
     const finance = await backend.signUp('Financeiro Modelo', 'financeiro.modelo@example.com', PASSWORD, 'Angola');
     const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');

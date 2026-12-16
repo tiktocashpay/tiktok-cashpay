@@ -123,6 +123,52 @@ export interface StoreMember {
   role: 'owner' | 'manager';
 }
 
+export interface SubscriptionPlan {
+  code: string;
+  name: string;
+  description: string;
+  price_usd: number;
+  period_months: number;
+  daily_start_cap: number;
+  ad_limit: number;
+  retention_pct: number;
+  priority: number;
+  max_stores: number;
+  features: string[];
+  is_active: boolean;
+  is_featured: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdPackage {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  price_amount: number;
+  currency: string;
+  total_views: number;
+  daily_views: number;
+  duration_days: number;
+  reward_per_view_usd: number;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StorePackageOffer {
+  store_id: string;
+  package_id: string;
+  resale_amount: number;
+  currency: string;
+  commission_pct: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PlatformBankAccount {
   id: string;
   country: string;

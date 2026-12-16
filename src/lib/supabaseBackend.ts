@@ -26,6 +26,9 @@ import type {
   StoreDebtNotice,
   StoreFinance,
   StoreMetrics,
+  StorePackageOffer,
+  SubscriptionPlan,
+  AdPackage,
   UserWallet,
   AdminWalletOverview,
   SiteMedia,
@@ -40,11 +43,14 @@ import {
   type BankAccountPayload,
   type JoinProofPayload,
   type NewStoreInput,
+  type PackagePayload,
   type PayoutPayload,
+  type PlanPayload,
   type PublyxApi,
   type SalePayload,
   type StoreFilters,
   type StoreObligationPayload,
+  type StorePackageOfferPayload,
 } from './backend';
 import { supabaseConfig } from './config';
 import { youtubeId } from './youtube';
@@ -774,6 +780,100 @@ export class SupabaseBackend implements PublyxApi {
   async setBankAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void> {
     const { error } = await this.client.rpc('admin_set_bank_status', { p_id: id, p_status: status });
     if (error) fail(error);
+  }
+
+  async plans(): Promise<SubscriptionPlan[]> {
+    const { data, error } = await this.client
+      .from('subscription_plans')
+      .select('*')
+      .eq('is_active', true)
+      .order('price_usd');
+    if (error) fail(error);
+    return (data ?? []) as SubscriptionPlan[];
+  }
+
+  async adminPlans(): Promise<SubscriptionPlan[]> {
+    const { data, error } = await this.client.rpc('admin_plans');
+    if (error) fail(error);
+    return (data ?? []) as SubscriptionPlan[];
+  }
+
+  async savePlan(payload: PlanPayload): Promise<SubscriptionPlan> {
+    const { data, error } = await this.client.rpc('admin_save_plan', {
+      p_code: payload.code,
+      p_name: payload.name,
+      p_description: payload.description,
+      p_price_usd: payload.price_usd,
+      p_period_months: payload.period_months,
+      p_daily_start_cap: payload.daily_start_cap,
+      p_ad_limit: payload.ad_limit,
+      p_retention_pct: payload.retention_pct,
+      p_priority: payload.priority,
+      p_max_stores: payload.max_stores,
+      p_features: payload.features,
+      p_is_active: payload.is_active,
+      p_is_featured: payload.is_featured,
+    });
+    if (error) fail(error);
+    return data as SubscriptionPlan;
+  }
+
+  async packages(): Promise<AdPackage[]> {
+    const { data, error } = await this.client
+      .from('ad_packages')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order');
+    if (error) fail(error);
+    return (data ?? []) as AdPackage[];
+  }
+
+  async adminPackages(): Promise<AdPackage[]> {
+    const { data, error } = await this.client.rpc('admin_packages');
+    if (error) fail(error);
+    return (data ?? []) as AdPackage[];
+  }
+
+  async savePackage(payload: PackagePayload): Promise<AdPackage> {
+    const { data, error } = await this.client.rpc('admin_save_package', {
+      p_id: payload.id ?? null,
+      p_code: payload.code,
+      p_name: payload.name,
+      p_description: payload.description,
+      p_price_amount: payload.price_amount,
+      p_currency: payload.currency,
+      p_total_views: payload.total_views,
+      p_daily_views: payload.daily_views,
+      p_duration_days: payload.duration_days,
+      p_reward_per_view_usd: payload.reward_per_view_usd,
+      p_is_active: payload.is_active,
+      p_sort_order: payload.sort_order,
+    });
+    if (error) fail(error);
+    return data as AdPackage;
+  }
+
+  async storePackageOffers(storeId: string): Promise<StorePackageOffer[]> {
+    const { data, error } = await this.client
+      .from('store_package_offers')
+      .select('*')
+      .eq('store_id', storeId)
+      .order('created_at');
+    if (error) fail(error);
+    return (data ?? []) as StorePackageOffer[];
+  }
+
+  async saveStorePackageOffer(payload: StorePackageOfferPayload): Promise<StorePackageOffer> {
+    const { data, error } = await this.client.rpc('store_save_package_offer', {
+      p_store_id: payload.store_id,
+      p_package_id: payload.package_id,
+      p_resale_amount: payload.resale_amount,
+      p_currency: payload.currency,
+      p_commission_pct: payload.commission_pct,
+      p_is_active: payload.is_active,
+    });
+    if (error) fail(error);
+    return data as StorePackageOffer;
   }
 
   async adminModerationQueue(): Promise<Ad[]> {

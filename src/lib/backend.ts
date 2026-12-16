@@ -24,6 +24,9 @@ import type {
   StoreDebtNotice,
   StoreFinance,
   StoreMetrics,
+  StorePackageOffer,
+  SubscriptionPlan,
+  AdPackage,
   FinancialObligationKind,
   FinancialObligationStatus,
   UserWallet,
@@ -104,6 +107,46 @@ export interface StoreObligationPayload {
   currency: string;
   due_date: string;
   description: string;
+}
+
+export interface PlanPayload {
+  code: string;
+  name: string;
+  description: string;
+  price_usd: number;
+  period_months: number;
+  daily_start_cap: number;
+  ad_limit: number;
+  retention_pct: number;
+  priority: number;
+  max_stores: number;
+  features: string[];
+  is_active: boolean;
+  is_featured: boolean;
+}
+
+export interface PackagePayload {
+  id?: string;
+  code: string;
+  name: string;
+  description: string;
+  price_amount: number;
+  currency: string;
+  total_views: number;
+  daily_views: number;
+  duration_days: number;
+  reward_per_view_usd: number;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface StorePackageOfferPayload {
+  store_id: string;
+  package_id: string;
+  resale_amount: number;
+  currency: string;
+  commission_pct: number;
+  is_active: boolean;
 }
 
 export interface PublyxApi {
@@ -197,6 +240,14 @@ export interface PublyxApi {
   adminBankAccounts(): Promise<PlatformBankAccount[]>;
   saveBankAccount(payload: BankAccountPayload): Promise<PlatformBankAccount>;
   setBankAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void>;
+  plans(): Promise<SubscriptionPlan[]>;
+  adminPlans(): Promise<SubscriptionPlan[]>;
+  savePlan(payload: PlanPayload): Promise<SubscriptionPlan>;
+  packages(): Promise<AdPackage[]>;
+  adminPackages(): Promise<AdPackage[]>;
+  savePackage(payload: PackagePayload): Promise<AdPackage>;
+  storePackageOffers(storeId: string): Promise<StorePackageOffer[]>;
+  saveStorePackageOffer(payload: StorePackageOfferPayload): Promise<StorePackageOffer>;
   adminModerationQueue(): Promise<Ad[]>;
   reviewAd(adId: string, decision: 'approved' | 'rejected' | 'changes_requested', reason: string): Promise<void>;
   getDistributionRules(): Promise<DistributionRules>;

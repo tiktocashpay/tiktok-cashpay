@@ -29,10 +29,12 @@ import { StoreSales } from './pages/store/StoreSales';
 import { StorePayouts } from './pages/store/StorePayouts';
 import { StoreReports } from './pages/store/StoreReports';
 import { StoreFinance } from './pages/store/StoreFinance';
+import { StorePackages } from './pages/store/StorePackages';
 import { AdminOverview } from './pages/admin/AdminOverview';
 import { AdminStores } from './pages/admin/AdminStores';
 import { AdminPayments } from './pages/admin/AdminPayments';
 import { AdminBanks } from './pages/admin/AdminBanks';
+import { AdminPlansPackages } from './pages/admin/AdminPlansPackages';
 import { AdminModeration } from './pages/admin/AdminModeration';
 import { AdminDistribution } from './pages/admin/AdminDistribution';
 import { AdminQuality } from './pages/admin/AdminQuality';
@@ -211,6 +213,16 @@ export default function App() {
               }
             />
             <Route
+              path="/app/loja/pacotes"
+              element={
+                <RequireAuth>
+                  <RequireVerified>
+                    <StorePackages />
+                  </RequireVerified>
+                </RequireAuth>
+              }
+            />
+            <Route
               path="/app/loja/financas"
               element={
                 <RequireAuth>
@@ -258,6 +270,14 @@ export default function App() {
               element={
                 <RequireFinance>
                   <AdminBanks />
+                </RequireFinance>
+              }
+            />
+            <Route
+              path="/admin/planos"
+              element={
+                <RequireFinance>
+                  <AdminPlansPackages />
                 </RequireFinance>
               }
             />

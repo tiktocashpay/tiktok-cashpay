@@ -31,6 +31,9 @@ import type {
   StoreFinance,
   StoreFinancialObligation,
   StoreMetrics,
+  StorePackageOffer,
+  SubscriptionPlan,
+  AdPackage,
   UserWallet,
   AdminWalletOverview,
   WalletEarning,
@@ -54,11 +57,14 @@ import {
   type BankAccountPayload,
   type JoinProofPayload,
   type NewStoreInput,
+  type PackagePayload,
   type PayoutPayload,
+  type PlanPayload,
   type PublyxApi,
   type SalePayload,
   type StoreFilters,
   type StoreObligationPayload,
+  type StorePackageOfferPayload,
 } from './backend';
 import { youtubeId } from './youtube';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
@@ -133,6 +139,9 @@ interface DemoDb {
   withdrawals: DemoWithdrawal[];
   companyRevenues: CompanyRevenue[];
   purchases: PlatformPurchase[];
+  plans: SubscriptionPlan[];
+  packages: AdPackage[];
+  packageOffers: StorePackageOffer[];
   siteMedia: SiteMedia[];
   siteStats: SiteStat[];
   siteVideos: SiteVideo[];
@@ -307,6 +316,9 @@ function buildSeed(): DemoDb {
     withdrawals: [],
     companyRevenues: [],
     purchases: [],
+    plans: demoPlans(),
+    packages: demoPackages(),
+    packageOffers: [],
     siteMedia: demoSiteMedia(),
     siteStats: demoSiteStats(),
     siteVideos: [],
@@ -322,6 +334,58 @@ function demoCurrencyRates(): CurrencyRate[] {
     { currency: 'MZN', units_per_usd: 63.9 },
     { currency: 'CVE', units_per_usd: 92.5 },
   ];
+}
+
+function demoPlans(): SubscriptionPlan[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      code: 'loja_semestral',
+      name: 'Loja Semestral',
+      description: 'Plano base para lojas independentes.',
+      price_usd: 25,
+      period_months: 6,
+      daily_start_cap: 50,
+      ad_limit: 3,
+      retention_pct: 50,
+      priority: 0,
+      max_stores: 1,
+      features: ['3 anúncios ativos', '50 inícios por dia'],
+      is_active: true,
+      is_featured: false,
+      created_at: now,
+      updated_at: now,
+    },
+  ];
+}
+
+function demoPackages(): AdPackage[] {
+  const now = new Date().toISOString();
+  const rows = [
+    ['starter', 'Starter', 500],
+    ['basic', 'Basic', 1000],
+    ['standard', 'Standard', 3000],
+    ['advanced', 'Advanced', 5000],
+    ['premium', 'Premium', 10000],
+    ['gold', 'Gold', 15000],
+    ['vip', 'VIP', 20000],
+  ] as const;
+  return rows.map(([code, name, price], index) => ({
+    id: `demo-package-${code}`,
+    code,
+    name,
+    description: `Pacote ${name}.`,
+    price_amount: price,
+    currency: 'AOA',
+    total_views: 0,
+    daily_views: 0,
+    duration_days: 7,
+    reward_per_view_usd: 0,
+    is_active: false,
+    sort_order: (index + 1) * 10,
+    created_at: now,
+    updated_at: now,
+  }));
 }
 
 function demoFinancialAccounts(): DemoFinancialAccount[] {
@@ -402,6 +466,16 @@ function readDb(): DemoDb {
       db.withdrawals ??= [];
       db.companyRevenues ??= [];
       db.purchases ??= [];
+      db.plans ??= demoPlans();
+      db.packages ??= demoPackages();
+      db.packageOffers ??= [];
+      for (const plan of demoPlans()) {
+        if (!db.plans.some((row) => row.code === plan.code)) db.plans.push(plan);
+      }
+      for (const pack of demoPackages()) {
+        if (!db.packages.some((row) => row.code === pack.code)) db.packages.push(pack);
+      }
+      db.stores = db.stores.map((store) => ({ ...store, plan_code: store.plan_code || 'loja_semestral' }));
       db.profiles = db.profiles.map((profile) => ({
         ...profile,
         currency: profile.currency || currencyForCountry(profile.country),
@@ -1831,6 +1905,160 @@ export class LocalBackend implements PublyxApi {
     account.status = status;
     audit(db, admin.full_name, `bank_account.${status}`, 'platform_bank_accounts', id, null, before, { status });
     writeDb(db);
+  }
+
+  async plans(): Promise<SubscriptionPlan[]> {
+    const db = readDb();
+    return db.plans.filter((plan) => plan.is_active).sort((a, b) => a.price_usd - b.price_usd);
+  }
+
+  async adminPlans(): Promise<SubscriptionPlan[]> {
+    const db = readDb();
+    requireFinance(db);
+    return [...db.plans].sort((a, b) => a.price_usd - b.price_usd || a.code.localeCompare(b.code));
+  }
+
+  async savePlan(payload: PlanPayload): Promise<SubscriptionPlan> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const code = payload.code.trim().toLowerCase();
+    if (!code || !payload.name.trim()) throw new ApiError('Código e nome do plano são obrigatórios.', 'invalid_input');
+    if (!Number.isFinite(payload.price_usd) || payload.price_usd < 0) throw new ApiError('Preço inválido.', 'invalid_input');
+    if (!Number.isInteger(payload.period_months) || payload.period_months < 1 || payload.period_months > 24) {
+      throw new ApiError('Período inválido.', 'invalid_input');
+    }
+    if (!Number.isInteger(payload.daily_start_cap) || payload.daily_start_cap < 1) {
+      throw new ApiError('Limite diário inválido.', 'invalid_input');
+    }
+    if (!Number.isInteger(payload.ad_limit) || payload.ad_limit < 1 || payload.ad_limit > 1000) {
+      throw new ApiError('Limite de anúncios inválido.', 'invalid_input');
+    }
+    if (!Number.isFinite(payload.retention_pct) || payload.retention_pct < 0 || payload.retention_pct > 100) {
+      throw new ApiError('Retenção inválida.', 'invalid_input');
+    }
+    const existing = db.plans.find((plan) => plan.code === code);
+    const now = new Date().toISOString();
+    const plan: SubscriptionPlan = {
+      code,
+      name: payload.name.trim(),
+      description: payload.description.trim(),
+      price_usd: payload.price_usd,
+      period_months: payload.period_months,
+      daily_start_cap: payload.daily_start_cap,
+      ad_limit: payload.ad_limit,
+      retention_pct: payload.retention_pct,
+      priority: Math.max(0, Math.round(payload.priority || 0)),
+      max_stores: Math.max(1, Math.round(payload.max_stores || 1)),
+      features: payload.features,
+      is_active: payload.is_active,
+      is_featured: payload.is_featured,
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
+    };
+    if (existing) Object.assign(existing, plan);
+    else db.plans.push(plan);
+    audit(db, admin.full_name, 'admin.plan_saved', 'subscription_plans', null, 'Plano ' + code, existing ? { ...existing } : null, { ...plan });
+    writeDb(db);
+    return plan;
+  }
+
+  async packages(): Promise<AdPackage[]> {
+    const db = readDb();
+    return db.packages.filter((pack) => pack.is_active).sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  }
+
+  async adminPackages(): Promise<AdPackage[]> {
+    const db = readDb();
+    requireFinance(db);
+    return [...db.packages].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  }
+
+  async savePackage(payload: PackagePayload): Promise<AdPackage> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const code = payload.code.trim().toLowerCase();
+    if (!code || !payload.name.trim()) throw new ApiError('Código e nome do pacote são obrigatórios.', 'invalid_input');
+    if (!Number.isFinite(payload.price_amount) || payload.price_amount < 0) throw new ApiError('Preço inválido.', 'invalid_input');
+    if (!Number.isInteger(payload.total_views) || payload.total_views < 0) throw new ApiError('Total de visualizações inválido.', 'invalid_input');
+    if (!Number.isInteger(payload.daily_views) || payload.daily_views < 0) throw new ApiError('Visualizações diárias inválidas.', 'invalid_input');
+    if (payload.total_views > 0 && payload.daily_views > payload.total_views) {
+      throw new ApiError('As visualizações diárias não podem exceder o total.', 'invalid_input');
+    }
+    if (!Number.isInteger(payload.duration_days) || payload.duration_days < 1 || payload.duration_days > 365) {
+      throw new ApiError('Duração inválida.', 'invalid_input');
+    }
+    if (!Number.isFinite(payload.reward_per_view_usd) || payload.reward_per_view_usd < 0) {
+      throw new ApiError('Recompensa inválida.', 'invalid_input');
+    }
+    const existing = payload.id
+      ? db.packages.find((pack) => pack.id === payload.id)
+      : db.packages.find((pack) => pack.code === code);
+    const now = new Date().toISOString();
+    const pack: AdPackage = {
+      id: existing?.id ?? uid(),
+      code,
+      name: payload.name.trim(),
+      description: payload.description.trim(),
+      price_amount: payload.price_amount,
+      currency: payload.currency.trim().toUpperCase() || 'AOA',
+      total_views: payload.total_views,
+      daily_views: payload.daily_views,
+      duration_days: payload.duration_days,
+      reward_per_view_usd: payload.reward_per_view_usd,
+      is_active: payload.is_active,
+      sort_order: Math.round(payload.sort_order || 0),
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
+    };
+    if (existing) Object.assign(existing, pack);
+    else db.packages.push(pack);
+    audit(db, admin.full_name, 'admin.package_saved', 'ad_packages', pack.id, 'Pacote ' + code, existing ? { ...existing } : null, { ...pack });
+    writeDb(db);
+    return pack;
+  }
+
+  async storePackageOffers(storeId: string): Promise<StorePackageOffer[]> {
+    const db = readDb();
+    const user = requireUser(db);
+    if (!user.isAdmin && !db.stores.some((store) => store.id === storeId && store.owner_id === user.id)) {
+      throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    }
+    return db.packageOffers.filter((offer) => offer.store_id === storeId);
+  }
+
+  async saveStorePackageOffer(payload: StorePackageOfferPayload): Promise<StorePackageOffer> {
+    const db = readDb();
+    const user = requireUser(db);
+    const store = db.stores.find((row) => row.id === payload.store_id);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    if (!user.isAdmin && store.owner_id !== user.id) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    const pack = db.packages.find((row) => row.id === payload.package_id && row.is_active);
+    if (!pack) throw new ApiError('Pacote indisponível.', 'not_found');
+    if (!Number.isFinite(payload.resale_amount) || payload.resale_amount <= 0) {
+      throw new ApiError('Preço de revenda inválido.', 'invalid_input');
+    }
+    if (!Number.isFinite(payload.commission_pct) || payload.commission_pct < 0 || payload.commission_pct > 100) {
+      throw new ApiError('Comissão inválida.', 'invalid_input');
+    }
+    const existing = db.packageOffers.find(
+      (offer) => offer.store_id === payload.store_id && offer.package_id === payload.package_id,
+    );
+    const now = new Date().toISOString();
+    const offer: StorePackageOffer = {
+      store_id: payload.store_id,
+      package_id: payload.package_id,
+      resale_amount: payload.resale_amount,
+      currency: payload.currency.trim().toUpperCase() || pack.currency,
+      commission_pct: payload.commission_pct,
+      is_active: payload.is_active,
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
+    };
+    if (existing) Object.assign(existing, offer);
+    else db.packageOffers.push(offer);
+    audit(db, user.full_name, 'store.package_offer_saved', 'store_package_offers', null, 'Oferta de pacote', existing ? { ...existing } : null, { ...offer });
+    writeDb(db);
+    return offer;
   }
 
   async adminModerationQueue(): Promise<Ad[]> {
