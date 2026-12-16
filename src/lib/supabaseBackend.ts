@@ -42,6 +42,7 @@ import type {
   CompanyPartner,
   CompanyProfile,
   PackageCooldown,
+  CurrencyRate,
   StorePayoutBeneficiary,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
@@ -857,6 +858,15 @@ export class SupabaseBackend implements PublyxApi {
       .order('price_usd');
     if (error) fail(error);
     return (data ?? []) as SubscriptionPlan[];
+  }
+
+  async publicCurrencyRates(): Promise<CurrencyRate[]> {
+    const { data, error } = await this.client.rpc('public_currency_rates');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map((row) => ({
+      currency: String(row.currency),
+      units_per_usd: Number(row.units_per_usd),
+    }));
   }
 
   async adminPlans(): Promise<SubscriptionPlan[]> {

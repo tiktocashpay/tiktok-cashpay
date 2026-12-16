@@ -2,7 +2,7 @@
 
 Marketplace de publicidade com origem em Inglaterra. A PUBLYX tem inventário próprio e lojas
 independentes anunciam, com exposição diária limitada. A venda é fechada e paga **diretamente à loja**; a
-plataforma cobra uma **assinatura semestral de 25 USD** por loja.
+plataforma cobra uma **assinatura semestral** por loja; o preço de referência é 25 USD e é apresentado na moeda do país da conta.
 
 O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar
 conta e gerir a loja. A aplicação (APK Android ou PWA instalada) é opcional: usa a mesma conta
@@ -12,7 +12,7 @@ e as mesmas operações.
 
 | Área | Rotas | Onde | Quem usa |
 | --- | --- | --- | --- |
-| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
+| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/planos`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
 | Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Browser ou aplicativo | Qualquer conta autenticada |
 | Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Browser ou aplicativo | Conta proprietária ou membro da loja |
 | Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa PUBLYX |
@@ -27,7 +27,7 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
 ## Regras de negócio
 
 1. **Assinatura semestral**: o lojista cria a loja, recebe uma conta de destino atribuída
-   automaticamente por rotação diária, transfere 25 USD e envia o comprovativo. A loja só fica
+   automaticamente por rotação diária, transfere o equivalente do plano na moeda da conta e envia o comprovativo. A loja só fica
    `active` depois de um administrador confirmar a evidência. A confirmação abre um período de
    seis meses; a renovação é registada no histórico da loja.
 2. **Anúncios**: criados em `draft` pela loja, submetidos para `submitted`, revistos pelo
@@ -48,9 +48,13 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
    reserva e registar obrigações por loja. Os saldos são sempre derivados dos lançamentos, nunca
    editados manualmente. A loja consulta as suas vendas, assinaturas e obrigações em
    `/app/loja/financas`.
-7. **Verificação automática**: a conta fica 10 minutos em verificação interna e o perfil de
+7. **Verificação automática**: a conta fica 5 minutos em verificação interna e o perfil de
    anunciante 5 minutos após a criação da primeira loja. Os limites são aplicados por gatilhos
    no servidor; a UI mostra a contagem e não permite contornar o bloqueio.
+8. **País e moeda**: o país indicado no registo define a moeda sugerida e a bandeira
+   apresentada; o utilizador pode ajustar a moeda no registo. O front-end converte planos,
+   taxas e recompensas para essa moeda. Angola/AOA continua disponível, mas o default é
+   Reino Unido/GBP.
 
 
 ## Stack

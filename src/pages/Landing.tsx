@@ -14,13 +14,15 @@ import {
   UserPlus,
   Video,
 } from 'lucide-react';
-import type { Ad, CompanyPartner, SiteMedia, SiteStat, SiteVideo, Store as StoreModel } from '../types';
+import type { Ad, CompanyPartner, SiteMedia, SiteStat, SiteVideo, Store as StoreModel, SubscriptionPlan } from '../types';
 import { api } from '../lib/api';
-import { DEFAULT_COUNTRY } from '../lib/config';
+import { DEFAULT_COUNTRY, SUBSCRIPTION_FEE_USD, countryOption } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { usePricing } from '../lib/pricing';
 import { isAppRuntime } from '../lib/runtime';
 import { PublicLayout } from '../components/PublicLayout';
+import { PlanCards } from '../components/PlanCards';
 import { Reveal } from '../components/Motion';
 import { YouTubeVideo } from '../components/YouTubeVideo';
 import { Button, Spinner } from '../components/ui';
@@ -81,10 +83,12 @@ const STEPS = ['1', '2', '3'] as const;
 export function Landing() {
   const { user } = useAuth();
   const { t, lang } = useI18n();
+  const { format: formatLocalPrice } = usePricing();
   const [stores, setStores] = useState<StoreModel[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
   const [media, setMedia] = useState<SiteMedia[]>(FALLBACK_MEDIA);
   const [stats, setStats] = useState<SiteStat[]>([]);
+  const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
   const [video, setVideo] = useState<SiteVideo | null>(null);
   const [partners, setPartners] = useState<CompanyPartner[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,6 +112,13 @@ export function Landing() {
         if (active) setStats(statRows);
       })
       .catch(() => undefined);
+    api.plans()
+      .then((planRows) => {
+        if (active) setPlans(planRows);
+      })
+      .catch(() => {
+        if (active) setPlans([]);
+      });
     api.listSiteVideos()
       .then((videoRows) => {
         if (active) setVideo(videoRows[0] ?? null);
@@ -138,16 +149,17 @@ export function Landing() {
 
   const featured = stores.slice(0, 3);
 
+  const localSubscription = formatLocalPrice(SUBSCRIPTION_FEE_USD);
   const fallbackStats = [
     { id: 'fallback-stores', label: t('landing.stats.stores'), value: loading ? '—' : String(stores.length), suffix: '' },
     { id: 'fallback-ads', label: t('landing.stats.ads'), value: loading ? '—' : String(ads.length), suffix: '' },
-    { id: 'fallback-subscription', label: t('landing.stats.subscription'), value: '25 USD+', suffix: t('landing.stats.perSemester') },
+    { id: 'fallback-subscription', label: t('landing.stats.subscription'), value: localSubscription, suffix: t('landing.stats.perSemester') },
   ];
   const displayStats = stats.length > 0
     ? stats.map((row) => ({
         id: row.id,
         label: lang === 'en' ? row.label_en || row.label_pt : lang === 'fr' ? row.label_fr || row.label_pt : row.label_pt,
-        value: row.value,
+        value: row.value.replace(/25\s*USD\+?/i, localSubscription),
         suffix: row.suffix,
       }))
     : fallbackStats;
@@ -243,7 +255,7 @@ export function Landing() {
                       {hero.subtitle || t('landing.heroCaption')}
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {[DEFAULT_COUNTRY, 'Marketplace', 'PUBLYX'].map((label, index) => (
+                      {[(countryOption(DEFAULT_COUNTRY)?.flag ?? '') + ' GB · ' + DEFAULT_COUNTRY, 'Marketplace', 'PUBLYX'].map((label, index) => (
                         <span
                           key={label}
                           className={`rounded-full border px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] ${
@@ -286,6 +298,30 @@ export function Landing() {
           </div>
         </div>
       </section>
+
+      <Reveal>
+        <section className="bg-[#fbf8f1] py-14 sm:py-20">
+          <div className="container-wide">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Kicker>Planos</Kicker>
+                <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-navy-950 sm:text-[2.5rem]">
+                  Planos de loja na moeda do seu país.
+                </h2>
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-slate-600">
+                  O país indicado no registo define a moeda apresentada. O preço de referência da plataforma é convertido para a sua moeda.
+                </p>
+              </div>
+              <Link to="/planos" className="inline-flex items-center gap-2 border-b border-navy-900/20 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-navy-900 transition hover:border-lime-500">
+                Ver todos os planos <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="mt-8">
+              <PlanCards plans={plans ?? []} loading={plans === null} />
+            </div>
+          </div>
+        </section>
+      </Reveal>
 
       {video && (
         <section className="bg-navy-1000 py-14 text-white sm:py-20">

@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, FileUp, Landmark } from 'lucide-react';
 import type { Ad, AdPackage, PackageCooldown, PayoutAccount, Store, StorePackageOffer } from '../types';
 import { api } from '../lib/api';
-import { formatDate, formatMoney, formatUsd } from '../lib/format';
+import { formatDate, formatMoney } from '../lib/format';
+import { usePricing } from '../lib/pricing';
 import { PROOF_ACCEPT, validateProofFile } from '../lib/validation';
 import { useToast } from '../lib/toast';
 import { Shell } from '../components/Shell';
@@ -11,6 +12,7 @@ import { Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInp
 
 export function BuyPackage() {
   const { slug = '', packageId = '' } = useParams();
+  const { format: formatLocalPrice } = usePricing();
   const navigate = useNavigate();
   const { push } = useToast();
   const [store, setStore] = useState<Store | null>(null);
@@ -174,7 +176,7 @@ export function BuyPackage() {
             </div>
             <div>
               <dt className="text-slate-500">Recompensa</dt>
-              <dd className="mt-1 font-semibold text-navy-900">{formatUsd(pack.reward_per_view_usd)}</dd>
+              <dd className="mt-1 font-semibold text-navy-900">{formatLocalPrice(pack.reward_per_view_usd)}</dd>
             </div>
           </dl>
 

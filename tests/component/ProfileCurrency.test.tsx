@@ -20,4 +20,14 @@ describe('Moeda do perfil', () => {
     const brasil = await backend.signUp('Utilizador Brasil', 'br@example.com', PASSWORD, 'Brasil');
     expect(brasil.currency).toBe('BRL');
   });
+
+  it('aceita a moeda escolhida no registo', async () => {
+    const user = await backend.signUp('Utilizador Escolha', 'escolha@example.com', PASSWORD, 'Reino Unido', {
+      currency: 'USD',
+      iban: 'GB00 0000 0000 0000 0000 00',
+      bank_name: 'Barclays',
+      iban_holder: 'Utilizador Escolha',
+    });
+    expect(user.currency).toBe('USD');
+  });
 });

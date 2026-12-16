@@ -2136,6 +2136,10 @@ export class LocalBackend implements PublyxApi {
     return db.plans.filter((plan) => plan.is_active).sort((a, b) => a.price_usd - b.price_usd);
   }
 
+  async publicCurrencyRates(): Promise<CurrencyRate[]> {
+    return readDb().currencyRates.map((row) => ({ ...row }));
+  }
+
   async adminPlans(): Promise<SubscriptionPlan[]> {
     const db = readDb();
     requireFinance(db);

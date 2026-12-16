@@ -43,6 +43,7 @@ import type {
   CompanyProfile,
   PackageCooldown,
   StorePayoutBeneficiary,
+  CurrencyRate,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
   ExternalManagerData,
@@ -337,6 +338,7 @@ export interface PublyxApi {
   saveBankAccount(payload: BankAccountPayload): Promise<PlatformBankAccount>;
   setBankAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void>;
   plans(): Promise<SubscriptionPlan[]>;
+  publicCurrencyRates(): Promise<CurrencyRate[]>;
   adminPlans(): Promise<SubscriptionPlan[]>;
   savePlan(payload: PlanPayload): Promise<SubscriptionPlan>;
   packages(): Promise<AdPackage[]>;

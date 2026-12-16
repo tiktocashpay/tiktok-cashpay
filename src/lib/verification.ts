@@ -1,6 +1,6 @@
 import type { Profile } from '../types';
 
-export const ACCOUNT_VERIFICATION_MINUTES = 10;
+export const ACCOUNT_VERIFICATION_MINUTES = 5;
 export const ADVERTISER_VERIFICATION_MINUTES = 5;
 
 const ACCOUNT_MS = ACCOUNT_VERIFICATION_MINUTES * 60 * 1000;

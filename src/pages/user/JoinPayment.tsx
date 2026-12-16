@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Copy, FileUp, Landmark } from 'lucide-react';
 import type { JoinPayment as Payment, PlatformBankAccount, Store, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
-import { JOIN_STATUS, formatDate, formatDateTime, formatUsd } from '../../lib/format';
+import { JOIN_STATUS, formatDate, formatDateTime } from '../../lib/format';
 import { formatAccountNumber } from '../../lib/masks';
+import { usePricing } from '../../lib/pricing';
 import { PROOF_ACCEPT, validateJoinProof, validateProofFile, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
@@ -14,6 +15,7 @@ const TIMELINE: Payment['status'][] = ['initiated', 'proof_submitted', 'under_re
 
 export function JoinPayment() {
   const { push } = useToast();
+  const { format: formatLocalPrice, currency } = usePricing();
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
@@ -159,8 +161,8 @@ export function JoinPayment() {
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Resumo</h2>
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-slate-500">Montante</dt>
-                <dd className="font-semibold text-navy-900">{formatUsd(payment.amount_usd || plan?.price_usd || 0)}</dd>
+                <dt className="text-slate-500">Montante ({currency})</dt>
+                <dd className="font-semibold text-navy-900">{formatLocalPrice(payment.amount_usd || plan?.price_usd || 0)}</dd>
               </div>
               <div>
                 <dt className="text-slate-500">Plano</dt>

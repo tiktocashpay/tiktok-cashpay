@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, UserPlus } from 'lucide-react';
-import { COUNTRY_OPTIONS, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, currencyForCountry } from '../lib/config';
+import { COUNTRY_OPTIONS, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, countryOption, currencyForCountry } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { AuthLayout } from '../components/AuthLayout';
@@ -23,6 +23,7 @@ export function Register() {
   const [referralCode, setReferralCode] = useState(searchParams.get('ref')?.trim().toUpperCase() ?? '');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const selectedCountry = countryOption(country);
 
   useEffect(() => {
     if (!authLoading && user) navigate(user.isStaff ? '/admin' : '/app', { replace: true });
@@ -66,7 +67,7 @@ export function Register() {
             {t('auth.register.subtitle')}
           </p>
           <ul className="mt-8 space-y-3 text-sm text-slate-600">
-            {['Dados bancários apresentados por país e moeda.', 'Comprovativo enviado com referência e data.', 'Verificação automática em 10 minutos. Sem aprovação manual.'].map((item) => (
+            {['Dados bancários apresentados por país e moeda.', 'Comprovativo enviado com referência e data.', 'Verificação automática em 5 minutos. Sem aprovação manual.'].map((item) => (
               <li key={item} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 {item}
@@ -76,7 +77,7 @@ export function Register() {
         </div>
         <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
           <h2 className="text-xl font-bold text-navy-900">{t('auth.register.submit')}</h2>
-          <p className="mt-1 text-sm text-slate-600">10 minutos de verificação interna. Sem autorização manual.</p>
+          <p className="mt-1 text-sm text-slate-600">5 minutos de verificação interna. Sem autorização manual.</p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
             <Field label={t('auth.register.name')} htmlFor="name">
@@ -103,7 +104,11 @@ export function Register() {
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('auth.register.country')} htmlFor="country">
+              <Field
+                label={t('auth.register.country')}
+                htmlFor="country"
+                hint={selectedCountry ? `${selectedCountry.flag} ${selectedCountry.code} · ${selectedCountry.name} · moeda ${currency}` : undefined}
+              >
                 <Select
                   id="country"
                   value={country}
@@ -114,12 +119,16 @@ export function Register() {
                 >
                   {COUNTRY_OPTIONS.map((item) => (
                     <option key={item.code} value={item.name}>
-                      {item.name}
+                      {item.flag} {item.name} ({item.code})
                     </option>
                   ))}
                 </Select>
               </Field>
-              <Field label={t('auth.register.currency')} htmlFor="currency">
+              <Field
+                label={t('auth.register.currency')}
+                htmlFor="currency"
+                hint="Sugerida pelo país; pode ajustar."
+              >
                 <Select id="currency" value={currency} onChange={(event) => setCurrency(event.target.value)}>
                   {CURRENCIES.map((code) => (
                     <option key={code} value={code}>

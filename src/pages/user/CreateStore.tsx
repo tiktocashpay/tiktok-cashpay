@@ -4,7 +4,8 @@ import { ArrowRight, Landmark, Store as StoreIcon } from 'lucide-react';
 import type { Store, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY } from '../../lib/config';
-import { STORE_STATUS, formatUsd } from '../../lib/format';
+import { STORE_STATUS } from '../../lib/format';
+import { usePricing } from '../../lib/pricing';
 import { validateStoreInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { useAuth } from '../../lib/auth';
@@ -15,6 +16,7 @@ export function CreateStore() {
   const navigate = useNavigate();
   const { push } = useToast();
   const { refresh } = useAuth();
+  const { format: formatLocalPrice, currency } = usePricing();
   const [stores, setStores] = useState<Store[] | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
   const [planCode, setPlanCode] = useState('');
@@ -208,7 +210,7 @@ export function CreateStore() {
                           <span className="font-semibold text-navy-900">{plan.name}</span>
                           {plan.is_featured && <Badge label="Recomendado" tone="success" />}
                         </span>
-                        <span className="mt-2 block text-2xl font-extrabold text-navy-900">{formatUsd(plan.price_usd)}</span>
+                        <span className="mt-2 block text-2xl font-extrabold text-navy-900">{formatLocalPrice(plan.price_usd)}</span>
                         <span className="mt-1 block text-xs text-slate-500">
                           {plan.period_months} meses · {plan.ad_limit} anúncios · {plan.daily_start_cap} inícios/dia
                         </span>
@@ -237,12 +239,13 @@ export function CreateStore() {
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Plano selecionado</p>
             {selectedPlan ? (
               <>
-                <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(selectedPlan.price_usd)}</p>
+                <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatLocalPrice(selectedPlan.price_usd)}</p>
                 <p className="mt-1 text-sm font-semibold text-navy-900">{selectedPlan.name}</p>
                 <p className="mt-1 text-xs text-slate-500">
                   {selectedPlan.period_months} meses · {selectedPlan.ad_limit} anúncios ativos ·{' '}
                   {selectedPlan.daily_start_cap} inícios/dia
                 </p>
+                <p className="mt-1 text-xs text-slate-500">Preço apresentado em {currency}.</p>
                 <p className="mt-3 text-xs text-slate-500">
                   A loja só é ativada após confirmação do pagamento.
                 </p>

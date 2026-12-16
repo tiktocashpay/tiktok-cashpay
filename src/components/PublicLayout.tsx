@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, X } from 'lucide-react';
+import { CreditCard, LogOut, Menu, ShoppingBag, Store, UserRound, X } from 'lucide-react';
 import type { CompanyProfile } from '../types';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -15,6 +15,7 @@ import { Button } from './ui';
 const NAV_SITE = [
   { to: '/mercado', key: 'nav.marketplace' },
   { to: '/lojas', key: 'nav.stores' },
+  { to: '/planos', key: 'nav.plans' },
   { to: '/como-funciona', key: 'nav.how' },
   { to: '/aplicativo', key: 'nav.app' },
 ];
@@ -22,6 +23,7 @@ const NAV_SITE = [
 const NAV_APP = [
   { to: '/mercado', key: 'nav.marketplace' },
   { to: '/lojas', key: 'nav.stores' },
+  { to: '/planos', key: 'nav.plans' },
   { to: '/como-funciona', key: 'nav.how' },
   { to: '/ver', key: 'nav.viewAds' },
 ];
@@ -188,9 +190,37 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
           </div>
         )}
       </header>
-      <main id="main" tabIndex={-1} className="flex-1">
+      <main id="main" tabIndex={-1} className={`flex-1 ${isAppRuntime ? 'pb-24' : ''}`}>
         <PageTransition>{children}</PageTransition>
       </main>
+      {isAppRuntime && (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-900/10 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_35px_-24px_rgba(8,17,31,0.45)] backdrop-blur md:hidden"
+          aria-label="Navegação da aplicação"
+        >
+          <div className="grid grid-cols-4">
+            {[
+              { to: '/mercado', label: 'Mercado', icon: <ShoppingBag className="h-5 w-5" /> },
+              { to: '/lojas', label: 'Lojas', icon: <Store className="h-5 w-5" /> },
+              { to: '/planos', label: 'Planos', icon: <CreditCard className="h-5 w-5" /> },
+              { to: user ? '/app' : '/entrar', label: user ? 'Conta' : 'Entrar', icon: <UserRound className="h-5 w-5" /> },
+            ].map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `flex min-h-14 flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
+                    isActive ? 'text-navy-900' : 'text-slate-500'
+                  }`
+                }
+              >
+                {item.icon}
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
+      )}
       {!isAppRuntime && (
         <footer className="mt-16 border-t border-slate-200 bg-navy-950 py-10 text-slate-300">
           <div className={`${container} grid gap-8 sm:grid-cols-2 lg:grid-cols-4`}>
@@ -210,6 +240,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
               <ul className="mt-3 space-y-2 text-sm">
                 <li><Link className="hover:text-white" to="/mercado">{t('footer.marketplace')}</Link></li>
                 <li><Link className="hover:text-white" to="/lojas">{t('footer.stores')}</Link></li>
+                <li><Link className="hover:text-white" to="/planos">{t('nav.plans')}</Link></li>
                 <li><Link className="hover:text-white" to="/como-funciona">{t('footer.how')}</Link></li>
                 <li><Link className="hover:text-white" to="/aplicativo">{t('footer.mobile')}</Link></li>
               </ul>

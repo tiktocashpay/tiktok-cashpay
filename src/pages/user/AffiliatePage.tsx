@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, Gift, Link2, Users } from 'lucide-react';
 import type { AffiliateSummary } from '../../types';
 import { api } from '../../lib/api';
-import { formatDate, formatMoney, formatUsd } from '../../lib/format';
+import { formatDate, formatMoney } from '../../lib/format';
+import { usePricing } from '../../lib/pricing';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Spinner } from '../../components/ui';
 
 export function AffiliatePage() {
   const { push } = useToast();
+  const { format: formatLocalPrice } = usePricing();
   const [summary, setSummary] = useState<AffiliateSummary | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -63,7 +65,7 @@ export function AffiliatePage() {
           <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-slate-500">
             <Gift className="h-4 w-4" /> Comissões
           </p>
-          <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(summary.commission_total_usd)}</p>
+          <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatLocalPrice(summary.commission_total_usd)}</p>
           <p className="mt-1 text-xs text-slate-500">{summary.commissions.length} comissão(ões) registada(s)</p>
         </Card>
         <Card className="p-5">

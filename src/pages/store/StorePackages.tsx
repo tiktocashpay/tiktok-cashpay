@@ -4,7 +4,8 @@ import { Package, Pencil } from 'lucide-react';
 import type { AdPackage, StorePackageOffer } from '../../types';
 import { api } from '../../lib/api';
 import { CURRENCIES, DEFAULT_CURRENCY } from '../../lib/config';
-import { formatMoney, formatUsd } from '../../lib/format';
+import { formatMoney } from '../../lib/format';
+import { usePricing } from '../../lib/pricing';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
@@ -22,6 +23,7 @@ import {
 
 export function StorePackages() {
   const { store, loading } = useMyStore();
+  const { format: formatLocalPrice } = usePricing();
   const { push } = useToast();
   const [packages, setPackages] = useState<AdPackage[] | null>(null);
   const [offers, setOffers] = useState<StorePackageOffer[]>([]);
@@ -177,7 +179,7 @@ export function StorePackages() {
                   </div>
                   <div>
                     <dt className="text-slate-500">Recompensa</dt>
-                    <dd className="font-semibold text-navy-900">{formatUsd(pack.reward_per_view_usd)}</dd>
+                    <dd className="font-semibold text-navy-900">{formatLocalPrice(pack.reward_per_view_usd)}</dd>
                   </div>
                   <div>
                     <dt className="text-slate-500">Visualizações</dt>

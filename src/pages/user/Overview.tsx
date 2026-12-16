@@ -16,21 +16,24 @@ import {
 import type { JoinPayment, Store, StoreDashboard } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { countryOption } from '../../lib/config';
 import {
   JOIN_STATUS,
   PAYOUT_STATUS,
   STORE_STATUS,
   formatDate,
   formatMoney,
-  formatUsd,
   relativeTime,
 } from '../../lib/format';
+import { usePricing } from '../../lib/pricing';
 import { Shell } from '../../components/Shell';
 import { Metric, QuickAction } from '../../components/AppWidgets';
 import { Alert, Button, Card, Progress, Skeleton } from '../../components/ui';
 
 export function Overview() {
   const { user } = useAuth();
+  const { format: formatLocalPrice } = usePricing();
+  const selectedCountry = countryOption(user?.country ?? '');
   const [stores, setStores] = useState<Store[]>([]);
   const [payments, setPayments] = useState<JoinPayment[]>([]);
   const [dashboard, setDashboard] = useState<StoreDashboard | null>(null);
@@ -110,6 +113,7 @@ export function Overview() {
           <h1 className="mt-1 text-2xl font-bold text-navy-900">Olá, {firstName}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {store ? `${store.name} · ${STORE_STATUS[store.status].label}` : 'A sua conta PUBLYX'}
+            {selectedCountry ? ` · ${selectedCountry.flag} ${selectedCountry.code} ${selectedCountry.name} · ${user?.currency ?? selectedCountry.currency}` : ''}
           </p>
         </div>
         {store && (
@@ -156,7 +160,7 @@ export function Overview() {
             <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-lime-200">Ativar loja</span>
             <span className="text-xs text-slate-300">6 meses</span>
           </div>
-          <p className="mt-3 text-3xl font-extrabold">{formatUsd(25)}</p>
+          <p className="mt-3 text-3xl font-extrabold">{formatLocalPrice(25)}</p>
           <div className="mt-3 grid grid-cols-3 gap-2 text-[11px] font-medium text-slate-300">
             <span>1. Pedido</span>
             <span>2. Pagamento</span>

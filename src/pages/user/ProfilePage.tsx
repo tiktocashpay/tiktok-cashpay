@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, Clock3, HelpCircle, LogOut, Save, ShieldCheck } from 'lucide-react';
-import { COUNTRY_OPTIONS, DEFAULT_COUNTRY } from '../../lib/config';
+import { COUNTRY_OPTIONS, DEFAULT_COUNTRY, countryOption } from '../../lib/config';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { useI18n } from '../../lib/i18n';
@@ -32,6 +32,7 @@ export function ProfilePage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const selectedCountry = countryOption(country);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -80,12 +81,12 @@ export function ProfilePage() {
             <Field
               label="País"
               htmlFor="profile-country"
-              hint={`Moeda da conta: ${user?.currency ?? 'definida no registo'}. A moeda não é alterada por aqui.`}
+              hint={`${selectedCountry ? `${selectedCountry.flag} ${selectedCountry.code} · ` : ''}Moeda da conta: ${user?.currency ?? 'definida no registo'}. A moeda não é alterada por aqui.`}
             >
               <Select id="profile-country" value={country} onChange={(event) => setCountry(event.target.value)}>
                 {COUNTRY_OPTIONS.map((item) => (
                   <option key={item.code} value={item.name}>
-                    {item.name}
+                    {item.flag} {item.name} ({item.code})
                   </option>
                 ))}
               </Select>

@@ -15,6 +15,7 @@ import { StorePublic } from './pages/StorePublic';
 import { AdDetail } from './pages/AdDetail';
 import { BuyPackage } from './pages/BuyPackage';
 import { HowItWorks } from './pages/HowItWorks';
+import { Plans } from './pages/Plans';
 import { AppPage } from './pages/AppPage';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
@@ -127,6 +128,7 @@ export default function App() {
           <Route path="/publicidade/:slug" element={<ExternalAdPortal />} />
           <Route path="/anuncio/:id" element={<AdDetail />} />
           <Route path="/como-funciona" element={<HowItWorks />} />
+          <Route path="/planos" element={<Plans />} />
           <Route path="/aplicativo" element={<AppPage />} />
             <Route path="/entrar" element={<Login />} />
             <Route path="/registar" element={<Register />} />
