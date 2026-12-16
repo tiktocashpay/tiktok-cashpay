@@ -1228,7 +1228,13 @@ export class SupabaseBackend implements PublyxApi {
       p_paid_on: payload.paid_on,
       p_proof_path: path,
     });
-    if (error) fail(error);
+    if (error) {
+      // Erros de rede podem acontecer depois do commit; só apaga quando o servidor rejeitou.
+      if (error.code) {
+        await this.client.storage.from('external-ad-proofs').remove([path]);
+      }
+      fail(error);
+    }
   }
 
   async externalAdProofUrl(path: string): Promise<string | null> {

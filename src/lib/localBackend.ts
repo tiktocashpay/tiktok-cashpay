@@ -3267,6 +3267,20 @@ export class LocalBackend implements PublyxApi {
     if (used >= plan.external_ad_limit) {
       throw new ApiError('O limite de anúncios externos deste plano foi atingido.', 'limit_reached');
     }
+    const recentDrafts = db.externalRequests.filter(
+      (row) =>
+        row.manager_store_id === store.id &&
+        row.status === 'draft' &&
+        new Date(row.created_at).getTime() > Date.now() - 86_400_000,
+    );
+    if (recentDrafts.length >= Math.max(plan.external_ad_limit * 2, 10)) {
+      throw new ApiError('O portal tem demasiados pedidos em aberto. Tente mais tarde.', 'rate_limited');
+    }
+    if (
+      recentDrafts.filter((row) => row.contact_email === payload.contact_email.trim().toLowerCase()).length >= 3
+    ) {
+      throw new ApiError('Já existem demasiados pedidos em aberto para este email. Tente mais tarde.', 'rate_limited');
+    }
     if (payload.company_name.trim().length < 2) throw new ApiError('Indique o nome da empresa.', 'invalid_input');
     if (payload.contact_name.trim().length < 2) throw new ApiError('Indique o nome do contacto.', 'invalid_input');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.contact_email.trim())) {

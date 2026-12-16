@@ -100,6 +100,8 @@ with (security_invoker = true) as
 select * from public.v_ads_full
 where status = 'active' and store_status = 'active';
 
+grant select on public.v_ads_full to anon, authenticated;
+
 -- Configuração do gestor ----------------------------------------------------
 
 create table if not exists public.external_ad_manager_settings (

@@ -126,6 +126,40 @@ describe('Publicidade externa', () => {
     await expect(backend.createExternalAdRequest(store.slug, requestPayload)).rejects.toThrow(/método de recebimento/);
   });
 
+  it('limita rascunhos repetidos do mesmo email no portal público', async () => {
+    const { store } = await createStore(backend, 'loja.limite@example.com', 'plano_2');
+    await backend.signIn('loja.limite@example.com', PASSWORD);
+    await backend.saveExternalManagerSettings({
+      store_id: store.id,
+      headline: 'Divulgue a sua empresa',
+      description: 'Alcance clientes na PUBLYX com revisão de conteúdo.',
+      benefits: ['Site e aplicação'],
+      price_amount: 15000,
+      currency: 'AOA',
+      payment_instructions: 'Envie o comprovativo.',
+      is_active: true,
+    });
+    await backend.saveExternalPayoutMethod({
+      store_id: store.id,
+      method: 'bank_transfer',
+      label: 'Transferência BAI',
+      account_holder: 'Gestor Externo',
+      account_number: 'AO06000000000000000000001',
+      bank_name: 'BAI',
+      country: 'Angola',
+      currency: 'AOA',
+      is_default: true,
+    });
+    await backend.signOut();
+
+    for (let i = 0; i < 3; i += 1) {
+      await backend.createExternalAdRequest(store.slug, requestPayload);
+    }
+    await expect(backend.createExternalAdRequest(store.slug, requestPayload)).rejects.toThrow(
+      /demasiados pedidos em aberto para este email/,
+    );
+  });
+
   it('recebe pedido público, publica para moderação e permite ao gestor confirmar o pagamento', async () => {
     const { store } = await createStore(backend, 'loja.fluxo@example.com', 'plano_2');
     await backend.signIn('loja.fluxo@example.com', PASSWORD);

@@ -120,6 +120,43 @@ create trigger sync_external_request_from_ad
   after update of status on public.ads
   for each row execute function public.sync_external_request_from_ad();
 
+-- Anúncios externos não consomem o limite de anúncios próprios da loja -------
+create or replace function public.enforce_ad_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_limit integer;
+  v_store_status public.store_status;
+  v_active integer;
+begin
+  if new.status = 'active' and coalesce(old.status, 'draft') <> 'active' then
+    select ad_limit, status into v_limit, v_store_status from public.stores where id = new.store_id;
+    if v_store_status is distinct from 'active' then
+      raise exception 'A loja não está ativa.' using errcode = 'P0001';
+    end if;
+    if not coalesce(new.is_external, false)
+       and coalesce(old.status, 'draft') not in ('approved', 'paused') then
+      raise exception 'Só anúncios aprovados podem ser ativados.' using errcode = 'P0001';
+    end if;
+    if not coalesce(new.is_external, false) then
+      select count(*) into v_active
+      from public.ads
+      where store_id = new.store_id
+        and status = 'active'
+        and id <> new.id
+        and not coalesce(is_external, false);
+      if v_active >= v_limit then
+        raise exception 'Limite de % anúncios ativos atingido.', v_limit using errcode = 'P0001';
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
 -- Moderação reutilizada -----------------------------------------------------
 
 create or replace function public.admin_review_ad(p_ad_id uuid, p_decision text, p_reason text)
@@ -520,6 +557,8 @@ declare
   v_plan public.subscription_plans;
   v_settings public.external_ad_manager_settings;
   v_used integer;
+  v_open_drafts integer;
+  v_email_drafts integer;
   v_request public.external_ad_requests;
 begin
   select * into v_store
@@ -561,6 +600,26 @@ begin
   if v_used >= v_plan.external_ad_limit then
     raise exception 'O limite de anúncios externos deste plano foi atingido.' using errcode = 'P0001';
   end if;
+
+  select count(*) into v_open_drafts
+  from public.external_ad_requests
+  where manager_store_id = v_store.id
+    and status = 'draft'
+    and created_at > now() - interval '24 hours';
+  if v_open_drafts >= greatest(v_plan.external_ad_limit * 2, 10) then
+    raise exception 'O portal tem demasiados pedidos em aberto. Tente mais tarde.' using errcode = 'P0001';
+  end if;
+
+  select count(*) into v_email_drafts
+  from public.external_ad_requests
+  where manager_store_id = v_store.id
+    and status = 'draft'
+    and lower(contact_email) = lower(trim(p_contact_email))
+    and created_at > now() - interval '24 hours';
+  if v_email_drafts >= 3 then
+    raise exception 'Já existem demasiados pedidos em aberto para este email. Tente mais tarde.' using errcode = 'P0001';
+  end if;
+
   if length(trim(coalesce(p_company_name, ''))) < 2 then
     raise exception 'Indique o nome da empresa.' using errcode = 'P0001';
   end if;
