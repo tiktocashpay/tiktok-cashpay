@@ -243,6 +243,13 @@ describe('Modelo de assinatura e distribuição', () => {
 
     await backend.requestWithdrawal(50, 'Transferência bancária', 'AO06000000000000000000001');
     expect((await backend.myWallet()).withdrawals[0]?.amount).toBe(50);
+
+    await backend.signOut();
+    await backend.signIn('admin.modelo@example.com', PASSWORD);
+    const withdrawal = (await backend.adminWalletOverview()).withdrawals[0];
+    expect(withdrawal.user_name).toBe('Lojista Modelo');
+    await backend.reviewWithdrawal(withdrawal.id, 'approved', 'Dados de pagamento confirmados.');
+    expect((await backend.adminWalletOverview()).withdrawals[0]?.status).toBe('approved');
   });
 
   it('separa permissões administrativas das financeiras', async () => {

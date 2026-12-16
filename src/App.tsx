@@ -44,6 +44,7 @@ import { AdminDistribution } from './pages/admin/AdminDistribution';
 import { AdminQuality } from './pages/admin/AdminQuality';
 import { AdminAudit } from './pages/admin/AdminAudit';
 import { AdminPayouts } from './pages/admin/AdminPayouts';
+import { AdminWallet } from './pages/admin/AdminWallet';
 import { AdminReports } from './pages/admin/AdminReports';
 import { AdminUsers } from './pages/admin/AdminUsers';
 import { AdminSiteContent } from './pages/admin/AdminSiteContent';
@@ -360,6 +361,14 @@ export default function App() {
               element={
                 <RequireFinance>
                   <AdminPayouts />
+                </RequireFinance>
+              }
+            />
+            <Route
+              path="/admin/carteira"
+              element={
+                <RequireFinance>
+                  <AdminWallet />
                 </RequireFinance>
               }
             />

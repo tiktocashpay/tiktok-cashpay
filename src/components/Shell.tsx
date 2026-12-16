@@ -362,6 +362,7 @@ export function Shell({ children }: { children: ReactNode }) {
           { to: '/admin/planos', label: 'Planos e pacotes', icon: <Package className="h-4 w-4" /> },
           { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
           { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
+          { to: '/admin/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
         ],
       });
     }
