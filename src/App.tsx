@@ -50,6 +50,7 @@ import { AdminFinanceReports } from './pages/admin/AdminFinanceReports';
 import { AdminReports } from './pages/admin/AdminReports';
 import { AdminUsers } from './pages/admin/AdminUsers';
 import { AdminSiteContent } from './pages/admin/AdminSiteContent';
+import { AdminVideos } from './pages/admin/AdminVideos';
 
 function NotFound() {
   return (
@@ -291,6 +292,14 @@ export default function App() {
               element={
                 <RequireAdminRole>
                   <AdminSiteContent />
+                </RequireAdminRole>
+              }
+            />
+            <Route
+              path="/admin/videos"
+              element={
+                <RequireAdminRole>
+                  <AdminVideos />
                 </RequireAdminRole>
               }
             />

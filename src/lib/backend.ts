@@ -37,6 +37,7 @@ import type {
   SiteMediaSlot,
   SiteStat,
   SiteVideo,
+  VideoCatalog,
 } from '../types';
 
 export interface StoreFilters {
@@ -213,6 +214,7 @@ export interface PublyxApi {
     autoplay: boolean;
   }): Promise<SiteVideo>;
   deleteSiteVideo(id: string): Promise<void>;
+  adminVideoCatalog(): Promise<VideoCatalog>;
 
   listStores(filters?: StoreFilters): Promise<Store[]>;
   getStoreBySlug(slug: string): Promise<Store | null>;

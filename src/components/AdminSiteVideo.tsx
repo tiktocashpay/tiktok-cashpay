@@ -15,7 +15,7 @@ const EMPTY = {
   autoplay: true,
 };
 
-export function AdminSiteVideo() {
+export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
   const { push } = useToast();
   const [rows, setRows] = useState<SiteVideo[] | null>(null);
   const [open, setOpen] = useState(false);
@@ -74,6 +74,7 @@ export function AdminSiteVideo() {
       push(editingId ? 'Vídeo atualizado.' : 'Vídeo adicionado.', 'success');
       setOpen(false);
       await reload();
+      onChange?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível guardar.');
     } finally {
@@ -87,6 +88,7 @@ export function AdminSiteVideo() {
       await api.deleteSiteVideo(row.id);
       push('Vídeo eliminado.', 'success');
       await reload();
+      onChange?.();
     } catch (err) {
       push(err instanceof Error ? err.message : 'Não foi possível eliminar.', 'error');
     }
@@ -96,6 +98,7 @@ export function AdminSiteVideo() {
     try {
       await api.saveSiteVideo({ ...row, is_active: !row.is_active });
       await reload();
+      onChange?.();
     } catch (err) {
       push(err instanceof Error ? err.message : 'Não foi possível atualizar.', 'error');
     }

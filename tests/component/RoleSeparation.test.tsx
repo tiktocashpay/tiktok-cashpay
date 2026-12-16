@@ -85,6 +85,43 @@ describe('separação de papéis', () => {
     ).rejects.toThrow('Sem permissão para esta loja.');
   });
 
+  it('só administração consulta o catálogo de vídeos', async () => {
+    await signInAs(backend, 'support', 'support-videos');
+    await expect(backend.adminVideoCatalog()).rejects.toThrow(
+      'Apenas administradores podem executar esta ação.',
+    );
+
+    await backend.signOut();
+    await signInAs(backend, 'admin', 'admin-videos');
+    await backend.saveSiteVideo({
+      youtube_url: 'https://youtu.be/dQw4w9WgXcQ',
+      title: 'Vídeo institucional',
+      subtitle: 'Teste do catálogo.',
+      sort_order: 1,
+      is_active: true,
+      autoplay: true,
+    });
+    const store = await backend.createHouseStore({
+      name: 'Loja Catálogo',
+      description: 'Loja interna para validar o catálogo administrativo de vídeos.',
+      country: 'Angola',
+    });
+    await backend.createAd(store.id, {
+      title: 'Anúncio do catálogo',
+      description: 'Anúncio com link de vídeo para o catálogo administrativo.',
+      video_url: 'https://vimeo.com/123456789',
+      category: 'Comércio',
+      price: 1000,
+      currency: 'AOA',
+    });
+
+    const catalog = await backend.adminVideoCatalog();
+    expect(catalog.platform).toHaveLength(1);
+    expect(catalog.store).toHaveLength(1);
+    expect(catalog.store[0].store_name).toBe('Loja Catálogo');
+    expect(catalog.store[0].video_url).toContain('vimeo.com');
+  });
+
   it('só administração consulta e altera acessos', async () => {
     await signInAs(backend, 'support', 'support-staff');
     await expect(backend.adminStaff()).rejects.toThrow('Apenas administradores podem executar esta ação.');

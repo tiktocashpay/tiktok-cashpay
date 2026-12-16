@@ -51,6 +51,7 @@ import type {
   SiteMediaSlot,
   SiteStat,
   SiteVideo,
+  VideoCatalog,
 } from '../types';
 import {
   ApiError,
@@ -1320,6 +1321,17 @@ export class LocalBackend implements PublyxApi {
     db.siteVideos = db.siteVideos.filter((row) => row.id !== id);
     audit(db, admin.full_name, 'site_videos.deleted', 'site_videos', id, null, before as unknown as Record<string, unknown>, null);
     writeDb(db);
+  }
+
+  async adminVideoCatalog(): Promise<VideoCatalog> {
+    const db = readDb();
+    requireAdminRole(db);
+    return {
+      platform: [...db.siteVideos].sort((a, b) => a.sort_order - b.sort_order),
+      store: db.ads
+        .map((ad) => hydrateAd(db, ad))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    };
   }
 
   async listStores(filters: StoreFilters = {}): Promise<Store[]> {

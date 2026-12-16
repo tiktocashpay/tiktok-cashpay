@@ -37,6 +37,7 @@ import type {
   SiteMediaSlot,
   SiteStat,
   SiteVideo,
+  VideoCatalog,
 } from '../types';
 import {
   ApiError,
@@ -425,6 +426,16 @@ export class SupabaseBackend implements PublyxApi {
   async deleteSiteVideo(id: string): Promise<void> {
     const { error } = await this.client.from('site_videos').delete().eq('id', id);
     if (error) fail(error);
+  }
+
+  async adminVideoCatalog(): Promise<VideoCatalog> {
+    const { data, error } = await this.client.rpc('admin_video_catalog');
+    if (error) fail(error);
+    const payload = (data ?? {}) as { platform?: Row[]; store?: Row[] };
+    return {
+      platform: (payload.platform ?? []).map(mapSiteVideo),
+      store: (payload.store ?? []).map(mapAd),
+    };
   }
 
   async listStores(filters: StoreFilters = {}): Promise<Store[]> {

@@ -99,6 +99,11 @@ export interface SiteVideo {
   updated_at: string;
 }
 
+export interface VideoCatalog {
+  platform: SiteVideo[];
+  store: Ad[];
+}
+
 export interface Store {
   id: string;
   owner_id: string;

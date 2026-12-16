@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   Building2,
+  Clapperboard,
   ClipboardCheck,
   CreditCard,
   Flag,
@@ -391,7 +392,10 @@ export function Shell({ children }: { children: ReactNode }) {
     if (isAdmin) {
       groups.push({
         section: 'Conteúdo',
-        links: [{ to: '/admin/site', label: 'Site e vídeo', icon: <ImagePlus className="h-4 w-4" /> }],
+        links: [
+          { to: '/admin/site', label: 'Site e vídeo', icon: <ImagePlus className="h-4 w-4" /> },
+          { to: '/admin/videos', label: 'Catálogo de vídeos', icon: <Clapperboard className="h-4 w-4" /> },
+        ],
       });
     }
 

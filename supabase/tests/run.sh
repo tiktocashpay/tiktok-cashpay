@@ -27,6 +27,7 @@ $DOCKER cp "$ROOT/supabase/migrations/." "$CONTAINER":/tmp/migrations/
 $DOCKER cp "$ROOT/supabase/tests/999_smoke.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/027_fluxos_financeiros.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/035_permissoes_papeis.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/037_catalogo_videos.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -44,3 +45,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/027_flu
 
 echo "→ teste de papéis 035"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/035_permissoes_papeis.sql
+
+echo "→ teste de vídeos 037"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/037_catalogo_videos.sql
