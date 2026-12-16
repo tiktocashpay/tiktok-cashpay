@@ -145,7 +145,7 @@ export function Landing() {
     : fallbackStats;
 
   if (isAppRuntime) return <Navigate to="/app" replace />;
-  if (user) return <Navigate to={user.isAdmin ? '/admin' : '/app'} replace />;
+  if (user) return <Navigate to={user.isStaff ? '/admin' : '/app'} replace />;
 
   return (
     <PublicLayout wide>

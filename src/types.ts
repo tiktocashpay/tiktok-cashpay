@@ -54,6 +54,7 @@ export interface Profile {
 
 export interface SessionUser extends Profile {
   roles: Role[];
+  isStaff: boolean;
   isAdmin: boolean;
 }
 

@@ -80,7 +80,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
             {!isAppRuntime && <InstallButton dark />}
             {user ? (
               <>
-                {user.isAdmin && (
+                {user.isStaff && (
                   <Link
                     to="/admin"
                     className="rounded-full px-3.5 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
@@ -149,7 +149,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                   <Link to="/app" onClick={() => setOpen(false)}>
                     <Button className="w-full">{t('nav.myArea')}</Button>
                   </Link>
-                  {user.isAdmin && (
+                  {user.isStaff && (
                     <Link to="/admin" onClick={() => setOpen(false)}>
                       <Button variant="secondary" className="w-full">
                         {t('nav.admin')}

@@ -4,6 +4,7 @@ import { BarChart3, Clock3, PlayCircle, RefreshCw, Store as StoreIcon } from 'lu
 import type { AdminReports } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { canFinance as userCanFinance } from '../../lib/permissions';
 import { formatUsd } from '../../lib/format';
 import { Shell } from '../../components/Shell';
 import { PageHeader, Alert, Button, Card, SectionTitle, Spinner, Stat } from '../../components/ui';
@@ -23,7 +24,7 @@ function Row({ label, value }: { label: string; value: string | number }) {
 
 export function AdminReports() {
   const { user } = useAuth();
-  const canFinance = Boolean(user?.roles.some((role) => role === 'admin' || role === 'finance'));
+  const canFinance = userCanFinance(user?.roles ?? []);
   const [reports, setReports] = useState<AdminReports | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);

@@ -30,6 +30,12 @@ import type { Store } from '../types';
 import { api } from '../lib/api';
 import { JOIN_STATUS, STORE_STATUS } from '../lib/format';
 import { useAuth } from '../lib/auth';
+import {
+  canFinance as userCanFinance,
+  canViewModeration,
+  isAdmin as userIsAdmin,
+  isStaff as userIsStaff,
+} from '../lib/permissions';
 import { Brand } from './Brand';
 import { PageTransition } from './Motion';
 import { VerificationBanner } from './VerificationBanner';
@@ -48,7 +54,19 @@ interface Notice {
   to: string;
 }
 
-function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Store | null; isAdmin: boolean; canFinance: boolean; userId: string }) {
+function NotificationsBell({
+  store,
+  isStaff,
+  canFinance,
+  canModerateView,
+  userId,
+}: {
+  store: Store | null;
+  isStaff: boolean;
+  canFinance: boolean;
+  canModerateView: boolean;
+  userId: string;
+}) {
   const [open, setOpen] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -88,7 +106,7 @@ function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Stor
       } catch {
         /* sem sessão ou sem dados */
       }
-      if (isAdmin) {
+      if (isStaff) {
         try {
           const overview = await api.adminOverview();
           if (overview.pending_stores > 0) {
@@ -105,7 +123,7 @@ function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Stor
               to: '/admin/pagamentos',
             });
           }
-          if (overview.ads_in_review > 0) {
+          if (canModerateView && overview.ads_in_review > 0) {
             next.push({
               id: 'ads-review',
               label: `${overview.ads_in_review} anúncio(s) em moderação`,
@@ -164,7 +182,7 @@ function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Stor
     return () => {
       active = false;
     };
-  }, [canFinance, isAdmin, store, userId]);
+  }, [canFinance, canModerateView, isStaff, store, userId]);
 
   return (
     <div ref={rootRef} className="relative">
@@ -210,11 +228,11 @@ function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Stor
 
 function MobileTabBar({
   store,
-  isAdmin,
+  isStaff,
   onMenu,
 }: {
   store: Store | null;
-  isAdmin: boolean;
+  isStaff: boolean;
   onMenu: () => void;
 }) {
   const tabs = [
@@ -223,7 +241,7 @@ function MobileTabBar({
       ? { to: '/app/loja', label: 'Loja', icon: <StoreIcon className="h-5 w-5" /> }
       : { to: '/app/criar-loja', label: 'Criar', icon: <StoreIcon className="h-5 w-5" /> },
     { to: '/app/atividade', label: 'Atividade', icon: <History className="h-5 w-5" /> },
-    isAdmin
+    isStaff
       ? { to: '/admin', label: 'Admin', icon: <ShieldCheck className="h-5 w-5" /> }
       : { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-5 w-5" /> },
   ];
@@ -335,17 +353,17 @@ export function Shell({ children }: { children: ReactNode }) {
     });
   }
 
-  if (user?.isAdmin) {
-    const canFinance = user.roles.includes('admin') || user.roles.includes('finance');
-    const canModerate = user.roles.includes('admin') || user.roles.includes('moderator');
-    const isAdmin = user.roles.includes('admin');
+  if (user && userIsStaff(user.roles)) {
+    const canFinance = userCanFinance(user.roles);
+    const canModerateView = canViewModeration(user.roles);
+    const isAdmin = userIsAdmin(user.roles);
 
     groups.push({
       section: 'Operação',
       links: [
         { to: '/admin', label: 'Resumo', icon: <ShieldCheck className="h-4 w-4" />, end: true },
         { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-4 w-4" /> },
-        ...(canModerate
+        ...(canModerateView
           ? [{ to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-4 w-4" /> }]
           : []),
         ...(isAdmin
@@ -490,8 +508,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="ml-auto flex items-center gap-1.5">
               <NotificationsBell
                 store={store}
-                isAdmin={Boolean(user?.isAdmin)}
-                canFinance={Boolean(user?.roles.some((role) => role === 'admin' || role === 'finance'))}
+                isStaff={Boolean(user && userIsStaff(user.roles))}
+                canFinance={Boolean(user && userCanFinance(user.roles))}
+                canModerateView={Boolean(user && canViewModeration(user.roles))}
                 userId={user?.id ?? ''}
               />
               <Link
@@ -525,7 +544,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <PageTransition>{children}</PageTransition>
         </main>
       </div>
-      <MobileTabBar store={store} isAdmin={Boolean(user?.isAdmin)} onMenu={() => setMenuOpen(true)} />
+      <MobileTabBar store={store} isStaff={Boolean(user && userIsStaff(user.roles))} onMenu={() => setMenuOpen(true)} />
     </div>
   );
 }

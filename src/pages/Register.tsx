@@ -19,7 +19,7 @@ export function Register() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && user) navigate(user.isAdmin ? '/admin' : '/app', { replace: true });
+    if (!authLoading && user) navigate(user.isStaff ? '/admin' : '/app', { replace: true });
   }, [authLoading, navigate, user]);
 
   async function onSubmit(event: FormEvent) {

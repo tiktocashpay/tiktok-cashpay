@@ -3,6 +3,7 @@ import { ShieldCheck, UserPlus, X } from 'lucide-react';
 import type { Role, StaffMember } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { canManageUsers } from '../../lib/permissions';
 import { useToast } from '../../lib/toast';
 import { formatDate } from '../../lib/format';
 import { Shell } from '../../components/Shell';
@@ -27,7 +28,7 @@ export function AdminUsers() {
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<{ member: StaffMember; role: Role } | null>(null);
 
-  const canManage = Boolean(user?.roles.includes('admin'));
+  const canManage = canManageUsers(user?.roles ?? []);
 
   async function reload() {
     setStaff(await api.adminStaff());

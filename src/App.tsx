@@ -4,7 +4,7 @@ import { I18nProvider } from './lib/i18n';
 import { ToastProvider } from './lib/toast';
 import { isConfigured, isDemoMode } from './lib/config';
 import { resetDemoData } from './lib/localBackend';
-import { RequireAdmin, RequireAdminRole, RequireAuth, RequireFinance } from './components/RequireAuth';
+import { RequireAdminRole, RequireAuth, RequireFinance, RequireModeration, RequireStaff } from './components/RequireAuth';
 import { RequireVerified } from './components/RequireVerified';
 import { RouteEffects } from './components/RouteEffects';
 import { Button } from './components/ui';
@@ -281,25 +281,25 @@ export default function App() {
             <Route
               path="/admin"
               element={
-                <RequireAdmin>
+                <RequireStaff>
                   <AdminOverview />
-                </RequireAdmin>
+                </RequireStaff>
               }
             />
             <Route
               path="/admin/site"
               element={
-                <RequireAdmin>
+                <RequireAdminRole>
                   <AdminSiteContent />
-                </RequireAdmin>
+                </RequireAdminRole>
               }
             />
             <Route
               path="/admin/lojas"
               element={
-                <RequireAdmin>
+                <RequireStaff>
                   <AdminStores />
-                </RequireAdmin>
+                </RequireStaff>
               }
             />
             <Route
@@ -329,9 +329,9 @@ export default function App() {
             <Route
               path="/admin/moderacao"
               element={
-                <RequireAdmin>
+                <RequireModeration>
                   <AdminModeration />
-                </RequireAdmin>
+                </RequireModeration>
               }
             />
             <Route
@@ -345,17 +345,17 @@ export default function App() {
             <Route
               path="/admin/qualidade"
               element={
-                <RequireAdmin>
+                <RequireStaff>
                   <AdminQuality />
-                </RequireAdmin>
+                </RequireStaff>
               }
             />
             <Route
               path="/admin/auditoria"
               element={
-                <RequireAdmin>
+                <RequireStaff>
                   <AdminAudit />
-                </RequireAdmin>
+                </RequireStaff>
               }
             />
             <Route
@@ -393,9 +393,9 @@ export default function App() {
             <Route
               path="/admin/relatorios"
               element={
-                <RequireAdmin>
+                <RequireStaff>
                   <AdminReports />
-                </RequireAdmin>
+                </RequireStaff>
               }
             />
             <Route

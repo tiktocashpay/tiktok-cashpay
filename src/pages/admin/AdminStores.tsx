@@ -4,6 +4,7 @@ import { Ban, CheckCircle2, CreditCard, Gauge, MessageCircle, RefreshCw, Search,
 import type { Store, StoreDebtNotice } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { canFinance as userCanFinance, canManageStoreStatus } from '../../lib/permissions';
 import { STORE_STATUS, formatDate } from '../../lib/format';
 import { COUNTRIES } from '../../lib/config';
 import { useToast } from '../../lib/toast';
@@ -35,8 +36,9 @@ type Dialog =
 export function AdminStores() {
   const { push } = useToast();
   const { user } = useAuth();
-  const isAdminRole = Boolean(user?.roles.includes('admin'));
-  const canFinance = Boolean(user?.roles.some((role) => role === 'admin' || role === 'finance'));
+  const isAdminRole = canManageStoreStatus(user?.roles ?? []);
+  const canFinance = userCanFinance(user?.roles ?? []);
+  const hasStoreActions = isAdminRole || canFinance;
   const navigate = useNavigate();
   const [stores, setStores] = useState<Store[] | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -309,7 +311,7 @@ export function AdminStores() {
                         : 'Sem data'}
                   </td>
                   <td className="td text-slate-500">{formatDate(store.created_at)}</td>
-                  <td className="td">{renderStoreActions(store)}</td>
+                  <td className="td">{hasStoreActions ? renderStoreActions(store) : <span className="text-xs text-slate-400">Leitura</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -323,7 +325,7 @@ export function AdminStores() {
                   <p className="truncate font-semibold text-navy-900">{store.name}</p>
                   <p className="text-xs text-slate-500">/{store.slug}</p>
                 </div>
-                {renderStoreActions(store)}
+                {hasStoreActions ? renderStoreActions(store) : <span className="text-xs text-slate-400">Leitura</span>}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
                 <div>

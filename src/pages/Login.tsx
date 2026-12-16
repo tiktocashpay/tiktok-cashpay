@@ -17,7 +17,7 @@ export function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   const next = params.get('next') ?? '/app';
-  const target = user?.isAdmin && next === '/app' ? '/admin' : next;
+  const target = user?.isStaff && next === '/app' ? '/admin' : next;
 
   useEffect(() => {
     if (!authLoading && user) navigate(target, { replace: true });
@@ -29,7 +29,7 @@ export function Login() {
     setSubmitting(true);
     try {
       const session = await signIn(email, password);
-      navigate(session.isAdmin && next === '/app' ? '/admin' : next, { replace: true });
+      navigate(session.isStaff && next === '/app' ? '/admin' : next, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível entrar.');
     } finally {

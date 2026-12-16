@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, Play } from 'lucide-react';
 import type { Ad } from '../../types';
 import { api } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
+import { canModerate } from '../../lib/permissions';
 import { formatDate, formatMoney } from '../../lib/format';
 import { parseVideoUrl } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
@@ -13,6 +15,8 @@ type Decision = 'approved' | 'rejected' | 'changes_requested';
 
 export function AdminModeration() {
   const { push } = useToast();
+  const { user } = useAuth();
+  const canDecide = canModerate(user?.roles ?? []);
   const [queue, setQueue] = useState<Ad[] | null>(null);
   const [selected, setSelected] = useState<Ad | null>(null);
   const [decision, setDecision] = useState<Decision>('approved');
@@ -30,6 +34,7 @@ export function AdminModeration() {
   }, []);
 
   function open(ad: Ad, next: Decision) {
+    if (!canDecide) return;
     setSelected(ad);
     setDecision(next);
     setReason('');
@@ -67,6 +72,14 @@ export function AdminModeration() {
         title="Moderação de anúncios"
         description="Verifique loja, link, título, descrição, categoria e direitos de utilização. Teste a reprodução incorporada quando possível."
       />
+
+      {!canDecide && (
+        <div className="mt-4">
+          <Alert tone="info">
+            Tem acesso de leitura. A decisão sobre os anúncios é reservada à administração e à moderação.
+          </Alert>
+        </div>
+      )}
 
       {queue.length === 0 ? (
         <div className="mt-6">
@@ -112,25 +125,29 @@ export function AdminModeration() {
                     >
                       <Play className="h-3.5 w-3.5" /> {previewId === ad.id ? 'Fechar' : 'Pré-visualizar'}
                     </Button>
-                    <Button size="sm" className="w-full sm:w-auto" onClick={() => open(ad, 'approved')}>
-                      Aprovar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="w-full sm:w-auto"
-                      onClick={() => open(ad, 'changes_requested')}
-                    >
-                      Pedir alteração
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      className="w-full sm:w-auto"
-                      onClick={() => open(ad, 'rejected')}
-                    >
-                      Rejeitar
-                    </Button>
+                    {canDecide && (
+                      <>
+                        <Button size="sm" className="w-full sm:w-auto" onClick={() => open(ad, 'approved')}>
+                          Aprovar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="w-full sm:w-auto"
+                          onClick={() => open(ad, 'changes_requested')}
+                        >
+                          Pedir alteração
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          className="w-full sm:w-auto"
+                          onClick={() => open(ad, 'rejected')}
+                        >
+                          Rejeitar
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
                 {previewId === ad.id && (

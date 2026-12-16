@@ -215,7 +215,7 @@ export class SupabaseBackend implements PublyxApi {
     if (error) fail(error);
     const list = ((roles ?? []) as { role: Role }[]).map((r) => r.role);
     const p = profile as Profile;
-    return { ...p, roles: list, isAdmin: list.length > 0 };
+    return { ...p, roles: list, isStaff: list.length > 0, isAdmin: list.includes('admin') };
   }
 
   async signIn(email: string, password: string): Promise<SessionUser> {

@@ -4,13 +4,16 @@ import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, CreditCard, La
 import type { AdminOverview as OverviewData, Ad, AdPackage, JoinPayment, PlatformBankAccount } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { canFinance as userCanFinance, canModerate, canViewModeration } from '../../lib/permissions';
 import { JOIN_STATUS, formatUsd, relativeTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
 import { Badge, Button, Card, PageHeader, SectionTitle, Spinner, Stat } from '../../components/ui';
 
 export function AdminOverview() {
   const { user } = useAuth();
-  const canFinance = Boolean(user?.roles.some((role) => role === 'admin' || role === 'finance'));
+  const canFinance = userCanFinance(user?.roles ?? []);
+  const canModerateView = canViewModeration(user?.roles ?? []);
+  const canDecideModeration = canModerate(user?.roles ?? []);
   const [data, setData] = useState<OverviewData | null>(null);
   const [payments, setPayments] = useState<JoinPayment[]>([]);
   const [queue, setQueue] = useState<Ad[]>([]);
@@ -22,7 +25,7 @@ export function AdminOverview() {
     Promise.all([
       api.adminOverview(),
       canFinance ? api.adminJoinPayments() : Promise.resolve([]),
-      api.adminModerationQueue(),
+      canModerateView ? api.adminModerationQueue() : Promise.resolve([]),
       canFinance ? api.adminBankAccounts() : Promise.resolve([]),
       canFinance ? api.adminPackages() : Promise.resolve([]),
     ]).then(([overview, rows, ads, bankRows, packageRows]) => {
@@ -36,7 +39,7 @@ export function AdminOverview() {
     return () => {
       active = false;
     };
-  }, [canFinance]);
+  }, [canFinance, canModerateView]);
 
   if (!data) {
     return (
@@ -134,7 +137,7 @@ export function AdminOverview() {
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         {canFinance && (
-        <Card className="p-5">
+        <Card className={`p-5${canModerateView ? '' : ' lg:col-span-2'}`}>
           <SectionTitle
             title="Pagamentos por verificar"
             description="Confirmação exige evidência verificável."
@@ -166,6 +169,7 @@ export function AdminOverview() {
         </Card>
         )}
 
+        {canModerateView && (
         <Card className={`p-5${canFinance ? '' : ' lg:col-span-2'}`}>
           <SectionTitle
             title="Anúncios em moderação"
@@ -196,6 +200,7 @@ export function AdminOverview() {
             </ul>
           )}
         </Card>
+        )}
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -211,11 +216,13 @@ export function AdminOverview() {
             <ArrowRight className="ml-auto h-4 w-4 text-slate-500" />
           </Link>
         )}
-        <Link to="/admin/moderacao" className="card flex items-center gap-3 p-4 hover:border-navy-300">
-          <ClipboardCheck className="h-5 w-5 text-navy-800" />
-          <span className="text-sm font-medium text-navy-900">Moderar anúncios</span>
-          <ArrowRight className="ml-auto h-4 w-4 text-slate-500" />
-        </Link>
+        {canModerateView && (
+          <Link to="/admin/moderacao" className="card flex items-center gap-3 p-4 hover:border-navy-300">
+            <ClipboardCheck className="h-5 w-5 text-navy-800" />
+            <span className="text-sm font-medium text-navy-900">{canDecideModeration ? 'Moderar anúncios' : 'Ver moderação'}</span>
+            <ArrowRight className="ml-auto h-4 w-4 text-slate-500" />
+          </Link>
+        )}
       </div>
     </Shell>
   );

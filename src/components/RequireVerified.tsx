@@ -11,14 +11,14 @@ export function RequireVerified({ children, advertiser = false }: { children: Re
   const pending = state.accountSeconds > 0 || state.advertiserSeconds > 0;
 
   useEffect(() => {
-    if (!pending || !user || user.isAdmin) return;
+    if (!pending || !user || user.isStaff) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [pending, user]);
 
   if (loading) return <Spinner label="A validar verificação…" />;
   if (!user) return <Navigate to="/entrar" replace />;
-  if (user.isAdmin) return <>{children}</>;
+  if (user.isStaff) return <>{children}</>;
   if (state.accountSeconds > 0) return <Navigate to="/app?verification=account" replace />;
   if (advertiser && state.advertiserSeconds > 0) return <Navigate to="/app?verification=advertiser" replace />;
   return <>{children}</>;

@@ -585,7 +585,7 @@ function withActiveAds(db: DemoDb, store: Store): Store {
 
 function toSession(db: DemoDb, profile: Profile): SessionUser {
   const roles = db.roles[profile.id] ?? [];
-  return { ...profile, roles, isAdmin: roles.length > 0 };
+  return { ...profile, roles, isStaff: roles.length > 0, isAdmin: roles.includes('admin') };
 }
 
 function requireUser(db: DemoDb): SessionUser {
@@ -596,7 +596,6 @@ function requireUser(db: DemoDb): SessionUser {
 }
 
 function isOwner(db: DemoDb, user: SessionUser, storeId: string) {
-  if (user.isAdmin) return true;
   return db.stores.some((s) => s.id === storeId && s.owner_id === user.id);
 }
 
@@ -608,22 +607,38 @@ function requireOwner(db: DemoDb, storeId: string): { user: SessionUser; store: 
   return { user, store };
 }
 
-function requireAdmin(db: DemoDb): SessionUser {
+function requireStaff(db: DemoDb): SessionUser {
   const user = requireUser(db);
-  if (!user.isAdmin) throw new ApiError('Acesso restrito à administração.', 'forbidden');
+  if (!user.isStaff) throw new ApiError('Acesso restrito à administração.', 'forbidden');
   return user;
 }
 
 function requireAdminRole(db: DemoDb): SessionUser {
-  const user = requireAdmin(db);
-  if (!user.roles.includes('admin')) throw new ApiError('Apenas administradores podem executar esta ação.', 'forbidden');
+  const user = requireStaff(db);
+  if (!user.isAdmin) throw new ApiError('Apenas administradores podem executar esta ação.', 'forbidden');
   return user;
 }
 
 function requireFinance(db: DemoDb): SessionUser {
-  const user = requireAdmin(db);
+  const user = requireStaff(db);
   if (!user.roles.some((role) => role === 'admin' || role === 'finance')) {
     throw new ApiError('Sem permissão financeira.', 'forbidden');
+  }
+  return user;
+}
+
+function requireModerationView(db: DemoDb): SessionUser {
+  const user = requireStaff(db);
+  if (!user.roles.some((role) => role === 'admin' || role === 'moderator' || role === 'support')) {
+    throw new ApiError('Sem permissão para ver a moderação.', 'forbidden');
+  }
+  return user;
+}
+
+function requireModerate(db: DemoDb): SessionUser {
+  const user = requireStaff(db);
+  if (!user.roles.some((role) => role === 'admin' || role === 'moderator')) {
+    throw new ApiError('Sem permissão de moderação.', 'forbidden');
   }
   return user;
 }
@@ -1327,8 +1342,8 @@ export class LocalBackend implements PublyxApi {
     if (!store) return null;
     const session = readSessionId();
     const profile = db.profiles.find((p) => p.id === session);
-    const isAdmin = profile ? (db.roles[profile.id]?.length ?? 0) > 0 : false;
-    if (store.status !== 'active' && store.owner_id !== session && !isAdmin) return null;
+    const isStaff = profile ? (db.roles[profile.id]?.length ?? 0) > 0 : false;
+    if (store.status !== 'active' && store.owner_id !== session && !isStaff) return null;
     return withActiveAds(db, store);
   }
 
@@ -1365,9 +1380,9 @@ export class LocalBackend implements PublyxApi {
     if (!store) return null;
     const session = readSessionId();
     const profile = db.profiles.find((p) => p.id === session);
-    const isAdmin = profile ? (db.roles[profile.id]?.length ?? 0) > 0 : false;
+    const isStaff = profile ? (db.roles[profile.id]?.length ?? 0) > 0 : false;
     const visible = ad.status === 'active' && store.status === 'active';
-    if (!visible && store.owner_id !== session && !isAdmin) return null;
+    if (!visible && store.owner_id !== session && !isStaff) return null;
     return hydrateAd(db, ad);
   }
 
@@ -1738,7 +1753,7 @@ export class LocalBackend implements PublyxApi {
 
   async adminOverview(): Promise<AdminOverview> {
     const db = readDb();
-    const user = requireAdmin(db);
+    const user = requireStaff(db);
     const finance = user.roles.some((role) => role === 'admin' || role === 'finance');
     const confirmed = finance ? db.joinPayments.filter((p) => p.status === 'confirmed') : [];
     const since = Date.now() - 86_400_000;
@@ -1758,7 +1773,7 @@ export class LocalBackend implements PublyxApi {
 
   async adminStores(): Promise<Store[]> {
     const db = readDb();
-    requireAdmin(db);
+    requireStaff(db);
     return db.stores.map((s) => withActiveAds(db, s)).sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
@@ -1952,7 +1967,7 @@ export class LocalBackend implements PublyxApi {
 
   async setBankAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireFinance(db);
     const account = db.bankAccounts.find((b) => b.id === id);
     if (!account) throw new ApiError('Conta não encontrada.', 'not_found');
     const before = { status: account.status };
@@ -2081,7 +2096,9 @@ export class LocalBackend implements PublyxApi {
     const user = requireUser(db);
     const store = db.stores.find((row) => row.id === payload.store_id);
     if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
-    if (!user.isAdmin && store.owner_id !== user.id) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    if (!user.isAdmin && !user.roles.includes('finance') && store.owner_id !== user.id) {
+      throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    }
     const pack = db.packages.find((row) => row.id === payload.package_id && row.is_active);
     if (!pack) throw new ApiError('Pacote indisponível.', 'not_found');
     if (!Number.isFinite(payload.resale_amount) || payload.resale_amount <= 0) {
@@ -2208,7 +2225,7 @@ export class LocalBackend implements PublyxApi {
     const user = requireUser(db);
     const store = db.stores.find((row) => row.id === storeId);
     if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
-    if (!user.isAdmin && store.owner_id !== user.id) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    if (!user.isStaff && store.owner_id !== user.id) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
     return db.packagePurchases
       .filter((row) => row.store_id === storeId)
       .map((row) => ({
@@ -2228,7 +2245,7 @@ export class LocalBackend implements PublyxApi {
     if (!purchase) throw new ApiError('Compra não encontrada.', 'not_found');
     const store = db.stores.find((row) => row.id === purchase.store_id);
     if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
-    if (!user.isAdmin && store.owner_id !== user.id) throw new ApiError('Sem permissão para validar esta compra.', 'forbidden');
+    if (!user.isStaff && store.owner_id !== user.id) throw new ApiError('Sem permissão para validar esta compra.', 'forbidden');
     if (!['requested', 'proof_submitted'].includes(purchase.status)) {
       throw new ApiError('Esta compra já foi decidida.', 'invalid_state');
     }
@@ -2345,7 +2362,7 @@ export class LocalBackend implements PublyxApi {
 
   async adminModerationQueue(): Promise<Ad[]> {
     const db = readDb();
-    requireAdmin(db);
+    requireModerationView(db);
     return db.ads
       .filter((a) => ['submitted', 'under_review'].includes(a.status))
       .map((a) => hydrateAd(db, a))
@@ -2354,7 +2371,7 @@ export class LocalBackend implements PublyxApi {
 
   async reviewAd(adId: string, decision: 'approved' | 'rejected' | 'changes_requested', reason: string): Promise<void> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireModerate(db);
     const ad = db.ads.find((a) => a.id === adId);
     if (!ad) throw new ApiError('Anúncio não encontrado.', 'not_found');
     if (!reason.trim()) throw new ApiError('Indique o motivo da decisão.', 'reason_required');
@@ -2405,13 +2422,13 @@ export class LocalBackend implements PublyxApi {
 
   async adminDistributions(limit = 100): Promise<DistributionEventRow[]> {
     const db = readDb();
-    requireAdmin(db);
+    requireStaff(db);
     return db.distributions.slice(0, limit);
   }
 
   async adminAudit(): Promise<AuditLog[]> {
     const db = readDb();
-    const user = requireAdmin(db);
+    const user = requireStaff(db);
     const finance = user.roles.some((role) => role === 'admin' || role === 'finance');
     if (finance) return db.audit;
     const sensitiveEntities = new Set(['store_join_payments', 'platform_bank_accounts', 'store_payout_accounts']);
@@ -2471,7 +2488,7 @@ export class LocalBackend implements PublyxApi {
 
   async adminStaff(): Promise<StaffMember[]> {
     const db = readDb();
-    requireAdmin(db);
+    requireAdminRole(db);
     return db.profiles
       .filter((profile) => (db.roles[profile.id] ?? []).length > 0)
       .map((profile) => ({ ...profile, roles: [...(db.roles[profile.id] ?? [])] }));
@@ -2479,7 +2496,7 @@ export class LocalBackend implements PublyxApi {
 
   async grantStaffRole(email: string, role: Role): Promise<void> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireAdminRole(db);
     const profile = db.profiles.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
     if (!profile) throw new ApiError('Não existe conta com esse email.', 'not_found');
     const roles = db.roles[profile.id] ?? [];
@@ -2495,7 +2512,7 @@ export class LocalBackend implements PublyxApi {
 
   async revokeStaffRole(userId: string, role: Role): Promise<void> {
     const db = readDb();
-    const admin = requireAdmin(db);
+    const admin = requireAdminRole(db);
     if (userId === admin.id && role === 'admin') {
       throw new ApiError('Não pode remover o seu próprio acesso de administrador.', 'forbidden');
     }
@@ -2507,7 +2524,7 @@ export class LocalBackend implements PublyxApi {
 
   async adminReports(): Promise<AdminReports> {
     const db = readDb();
-    const user = requireAdmin(db);
+    const user = requireStaff(db);
     const finance = user.roles.some((role) => role === 'admin' || role === 'finance');
     const last24h = Date.now() - 24 * 60 * 60 * 1000;
     const last7d = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -2910,7 +2927,7 @@ export class LocalBackend implements PublyxApi {
       fee_pct: settings.withdrawal_fee_pct,
       sla_hours: settings.withdrawal_sla_hours,
       units_per_usd: unitsPerUsd(db, profile.currency),
-      can_request: !user.isAdmin && !user.roles.some((role) => role === 'finance'),
+      can_request: !user.isStaff,
       balance: walletBalance(db, profile),
       earnings: db.earnings
         .filter((row) => row.user_id === profile.id)
@@ -2929,7 +2946,7 @@ export class LocalBackend implements PublyxApi {
     const db = readDb();
     const user = requireUser(db);
     const profile = db.profiles.find((row) => row.id === user.id)!;
-    if (user.isAdmin || user.roles.some((role) => role === 'finance')) {
+    if (user.isStaff) {
       throw new ApiError('Contas de administração e financeiro não podem pedir levantamento.', 'forbidden');
     }
     if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');

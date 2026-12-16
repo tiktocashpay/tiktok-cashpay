@@ -27,7 +27,7 @@ export function VerificationBanner() {
     void refresh();
   }, [pending, refresh, state.accountSeconds, state.advertiserSeconds]);
 
-  if (!user || user.isAdmin || !pending) return null;
+  if (!user || user.isStaff || !pending) return null;
 
   const account = state.accountSeconds > 0;
   const seconds = account ? state.accountSeconds : state.advertiserSeconds;
