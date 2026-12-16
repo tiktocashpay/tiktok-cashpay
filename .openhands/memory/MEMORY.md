@@ -380,3 +380,10 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Páginas: `/app/publicidade-externa` (gestor), `/admin/publicidade-externa` (staff/admin), `/publicidade/:slug` (portal público). Nav em `Shell`, rotas em `App`, títulos em `RouteEffects`.
 - Regras: RedotPay só no último plano; métodos bank_transfer/paypal/visa em todos; limites por plano configuráveis; prazos 48/24/48h e suspensão 10 dias configuráveis; suspensão bloqueia portal e novas submissões.
 - Backend local tem paridade funcional; testes `tests/component/ExternalAds.test.tsx` (3) cobrem portal, pagamento, confirmação, admin, limites, prazos e suspensão. Totais atuais: 27 unit + 55 component; typecheck e build OK.
+
+## Publicidade externa — auditoria e hardening (2026-12-16)
+- Commit `b86594e` reforça o módulo: aprovação exige pagamento declarado e comprovativo existente; gestor não confirma sem comprovativo; rejeição do gestor marca o pedido como `rejected` e liberta o limite; valida método de recebimento e limite no pagamento; link público usa `VITE_PUBLIC_URL` (correto no APK); datas futuras bloqueadas; suspensões expiradas mostradas como "Expirada".
+- SQL: lock da loja em `submit_external_ad_payment` para evitar corrida de limite; `overdue_review` ignora pagamentos rejeitados; snapshots before/after corrigidos na auditoria; seed de limites idempotente; `set_join_review_due_at` sem execute público.
+- Backend local ganhou a mesma prioridade de anúncios externos que a migração 045.
+- Validação: `npm test` (27 unit + 56 component), typecheck e build OK; `pglast` OK em 043/044/045. `npm run test:sql` não correu porque não há daemon Docker neste ambiente.
+- Residuais: portal público não tem rate limit para rascunhos; upload de comprovativo pode ficar órfão se o RPC falhar; 043–045 continuam por aplicar em produção nesta sessão.
