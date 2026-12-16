@@ -343,3 +343,9 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `AdminReports`: estatísticas em 2 colunas no mobile e plurais corretos ("1 loja", "1 pagamento").
 - `AdminSiteContent`: cartão de media com título em duas linhas, imagem menor no mobile e ações numa linha própria; `AdminSiteStats` usa ações compactas para caber em 4 colunas no desktop.
 - QA CDP 390/1440 px sem overflow horizontal; `npm test` 18 unit + 32 component, typecheck e build OK. Commit `9ae206e`.
+
+## Separação de papéis (2026-12-16)
+- Commit `0c468c3` (branch `master`): matriz em `src/lib/permissions.ts`, `SessionUser.isStaff`, guards `RequireStaff`/`RequireFinance`/`RequireModeration`/`RequireAdminRole`, menus e páginas admin filtrados por papel.
+- Suporte vê moderação em leitura; moderador decide; financeiro só finanças; admin acumula tudo. `AdminOverview` usa "Ver moderação" para suporte e cartão de pagamentos ocupa a linha quando não há moderação.
+- Migração `035_permissoes_papeis.sql` alinha `admin_moderation_queue`; `036_corrige_token_distribuicao.sql` repõe `distribution_token` em `next_ad`. Teste SQL final: smoke, 027 e 035 OK. `npm test` 23 unit + 39 component; build OK.
+- Próximo bloco (5): catálogo central de vídeos híbrido — `site_videos` para plataforma e `ads.video_url` para lojas, sem copiar; página `/admin/videos`, RPC `admin_video_catalog()` e testes.
