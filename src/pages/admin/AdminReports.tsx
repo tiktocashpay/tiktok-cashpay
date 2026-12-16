@@ -103,7 +103,7 @@ export function AdminReports() {
           <Card className="p-5">
             <SectionTitle
               title="Assinaturas"
-              description="Assinatura semestral de 25 USD por loja."
+              description="Assinatura semestral por loja (desde 25 USD)."
               action={
                 <Link to="/admin/pagamentos" className="text-sm font-semibold text-navy-800 hover:underline">
                   Verificar

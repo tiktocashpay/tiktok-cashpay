@@ -1,15 +1,29 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { SessionUser } from '../types';
 import { api } from './api';
+import type { SignUpProfile } from './backend';
 
 interface AuthContextValue {
   user: SessionUser | null;
   loading: boolean;
   signIn(email: string, password: string): Promise<SessionUser>;
-  signUp(fullName: string, email: string, password: string, country: string): Promise<SessionUser>;
+  signUp(
+    fullName: string,
+    email: string,
+    password: string,
+    country: string,
+    profile?: SignUpProfile,
+  ): Promise<SessionUser>;
   signOut(): Promise<void>;
   refresh(): Promise<void>;
-  updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser>;
+  updateProfile(patch: {
+    full_name: string;
+    country: string;
+    phone: string | null;
+    iban?: string;
+    bank_name?: string;
+    iban_holder?: string;
+  }): Promise<SessionUser>;
   verifyNow(): Promise<SessionUser>;
 }
 
@@ -66,8 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session);
         return session;
       },
-      async signUp(fullName, email, password, country) {
-        const session = await api.signUp(fullName, email, password, country);
+      async signUp(fullName, email, password, country, profile) {
+        const session = await api.signUp(fullName, email, password, country, profile);
         setUser(session);
         return session;
       },

@@ -30,6 +30,8 @@ import { StoreDashboard } from './pages/store/StoreDashboard';
 import { StoreAds } from './pages/store/StoreAds';
 import { StoreSales } from './pages/store/StoreSales';
 import { StorePayouts } from './pages/store/StorePayouts';
+import { StoreUserPayments } from './pages/store/StoreUserPayments';
+import { AffiliatePage } from './pages/user/AffiliatePage';
 import { StoreReports } from './pages/store/StoreReports';
 import { StoreFinance } from './pages/store/StoreFinance';
 import { StorePackages } from './pages/store/StorePackages';
@@ -51,6 +53,7 @@ import { AdminReports } from './pages/admin/AdminReports';
 import { AdminUsers } from './pages/admin/AdminUsers';
 import { AdminSiteContent } from './pages/admin/AdminSiteContent';
 import { AdminVideos } from './pages/admin/AdminVideos';
+import { AdminCompany } from './pages/admin/AdminCompany';
 
 function NotFound() {
   return (
@@ -191,6 +194,14 @@ export default function App() {
               }
             />
             <Route
+              path="/app/afiliados"
+              element={
+                <RequireAuth>
+                  <AffiliatePage />
+                </RequireAuth>
+              }
+            />
+            <Route
               path="/app/perfil"
               element={
                 <RequireAuth>
@@ -234,6 +245,16 @@ export default function App() {
                 <RequireAuth>
                   <RequireVerified>
                     <StorePayouts />
+                  </RequireVerified>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/loja/pagar-utilizadores"
+              element={
+                <RequireAuth>
+                  <RequireVerified>
+                    <StoreUserPayments />
                   </RequireVerified>
                 </RequireAuth>
               }
@@ -301,6 +322,14 @@ export default function App() {
                 <RequireAdminRole>
                   <AdminVideos />
                 </RequireAdminRole>
+              }
+            />
+            <Route
+              path="/admin/empresa"
+              element={
+                <RequireStaff>
+                  <AdminCompany />
+                </RequireStaff>
               }
             />
             <Route

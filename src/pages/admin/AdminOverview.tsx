@@ -92,7 +92,7 @@ export function AdminOverview() {
                 </span>
                 <span className="mt-1 block text-xs leading-relaxed text-slate-500">
                   {activeBanks.length > 0
-                    ? `${activeBanks.length} conta(s) ativa(s) para receber a assinatura de 25 USD.`
+                    ? `${activeBanks.length} conta(s) ativa(s) para receber a assinatura das lojas (desde 25 USD).`
                     : 'Sem conta ativa, uma loja não consegue submeter o comprovativo de adesão.'}
                 </span>
               </span>

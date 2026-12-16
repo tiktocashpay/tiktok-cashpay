@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Landmark, Store as StoreIcon } from 'lucide-react';
 import type { Store, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
-import { COUNTRIES } from '../../lib/config';
+import { COUNTRY_OPTIONS } from '../../lib/config';
 import { STORE_STATUS, formatUsd } from '../../lib/format';
 import { validateStoreInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
@@ -172,9 +172,9 @@ export function CreateStore() {
             </Field>
             <Field label="País" error={errors.country} htmlFor="store-country">
               <Select id="store-country" value={country} onChange={(event) => setCountry(event.target.value)}>
-                {COUNTRIES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
+                {COUNTRY_OPTIONS.map((item) => (
+                  <option key={item.code} value={item.name}>
+                    {item.name}
                   </option>
                 ))}
               </Select>
@@ -246,6 +246,19 @@ export function CreateStore() {
                 <p className="mt-3 text-xs text-slate-500">
                   A loja só é ativada após confirmação do pagamento.
                 </p>
+                <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                    Potencial de rentabilidade
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-emerald-950">
+                    Até {(selectedPlan.ad_limit * selectedPlan.daily_start_cap * 30).toLocaleString('pt-PT')} inícios
+                    de visualização por mês.
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-emerald-900">
+                    Mais capacidade de distribuição significa mais oportunidades de vender pacotes de anúncios.
+                    O resultado depende da procura real e do desempenho da loja.
+                  </p>
+                </div>
               </>
             ) : (
               <p className="mt-2 text-sm text-slate-500">Escolha um plano para continuar.</p>

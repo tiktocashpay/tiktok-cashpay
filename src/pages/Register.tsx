@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, UserPlus } from 'lucide-react';
-import { COUNTRIES, currencyForCountry } from '../lib/config';
+import { COUNTRY_OPTIONS, CURRENCIES, countryOption, currencyForCountry } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { AuthLayout } from '../components/AuthLayout';
@@ -11,10 +11,16 @@ export function Register() {
   const { signUp, user, loading: authLoading } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [country, setCountry] = useState('Angola');
+  const [currency, setCurrency] = useState(currencyForCountry('Angola'));
+  const [bankName, setBankName] = useState('');
+  const [iban, setIban] = useState('');
+  const [ibanHolder, setIbanHolder] = useState('');
+  const [referralCode, setReferralCode] = useState(searchParams.get('ref')?.trim().toUpperCase() ?? '');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -25,9 +31,24 @@ export function Register() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError('');
+    const normalizedIban = iban.replace(/\s+/g, '').toUpperCase();
+    if (normalizedIban.length < 15 || normalizedIban.length > 34) {
+      setError('Indique um IBAN válido (15 a 34 caracteres).');
+      return;
+    }
+    if (bankName.trim().length < 2 || ibanHolder.trim().length < 3) {
+      setError('Indique o banco e o titular da conta.');
+      return;
+    }
     setSubmitting(true);
     try {
-      await signUp(fullName, email, password, country);
+      await signUp(fullName, email, password, country, {
+        iban: normalizedIban,
+        bank_name: bankName.trim(),
+        iban_holder: ibanHolder.trim(),
+        currency,
+        referral_code: referralCode.trim().toUpperCase(),
+      });
       navigate('/app', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.');
@@ -62,6 +83,7 @@ export function Register() {
               <TextInput
                 id="name"
                 required
+                maxLength={80}
                 autoComplete="name"
                 value={fullName}
                 onChange={(event) => setFullName(event.target.value)}
@@ -73,34 +95,97 @@ export function Register() {
                 id="email"
                 type="email"
                 required
+                maxLength={160}
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="nome@exemplo.com"
               />
             </Field>
-            <Field label={t('auth.register.country')} htmlFor="country">
-              <Select id="country" value={country} onChange={(event) => setCountry(event.target.value)}>
-                {COUNTRIES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </Select>
-              <p className="mt-1 text-xs text-slate-500">
-                Moeda da conta: <strong>{currencyForCountry(country)}</strong>. Definida pela localidade no registo.
-              </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t('auth.register.country')} htmlFor="country">
+                <Select
+                  id="country"
+                  value={country}
+                  onChange={(event) => {
+                    setCountry(event.target.value);
+                    setCurrency(currencyForCountry(event.target.value));
+                  }}
+                >
+                  {COUNTRY_OPTIONS.map((item) => (
+                    <option key={item.code} value={item.name}>
+                      {item.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t('auth.register.currency')} htmlFor="currency">
+                <Select id="currency" value={currency} onChange={(event) => setCurrency(event.target.value)}>
+                  {CURRENCIES.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <Field
+              label="IBAN"
+              htmlFor="iban"
+              hint="Obrigatório. É aqui que recebe os valores das visualizações e das vendas."
+            >
+              <TextInput
+                id="iban"
+                required
+                maxLength={34}
+                autoComplete="off"
+                value={iban}
+                onChange={(event) => setIban(event.target.value.toUpperCase())}
+                placeholder="AO00 0000 0000 0000 0000 0"
+              />
             </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Banco / operador" htmlFor="bank-name">
+                <TextInput
+                  id="bank-name"
+                  required
+                  maxLength={60}
+                  value={bankName}
+                  onChange={(event) => setBankName(event.target.value)}
+                  placeholder={countryOption(country)?.currency === 'AOA' ? 'BAI, BFA, Multicaixa…' : 'Banco'}
+                />
+              </Field>
+              <Field label="Titular da conta" htmlFor="iban-holder">
+                <TextInput
+                  id="iban-holder"
+                  required
+                  maxLength={80}
+                  value={ibanHolder}
+                  onChange={(event) => setIbanHolder(event.target.value)}
+                  placeholder="Nome do titular"
+                />
+              </Field>
+            </div>
             <Field label={t('auth.register.password')} htmlFor="password" hint={t('auth.register.hint')}>
               <TextInput
                 id="password"
                 type="password"
                 required
                 minLength={8}
+                maxLength={72}
                 autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="A sua palavra-passe"
+              />
+            </Field>
+            <Field label="Código de afiliado (opcional)" htmlFor="referral-code">
+              <TextInput
+                id="referral-code"
+                maxLength={12}
+                value={referralCode}
+                onChange={(event) => setReferralCode(event.target.value.toUpperCase())}
+                placeholder="Ex.: ABC12345"
               />
             </Field>
             <Button type="submit" className="w-full" loading={submitting}>

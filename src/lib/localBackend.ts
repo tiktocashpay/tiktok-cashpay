@@ -52,6 +52,11 @@ import type {
   SiteStat,
   SiteVideo,
   VideoCatalog,
+  AffiliateSummary,
+  CompanyPartner,
+  CompanyProfile,
+  PackageCooldown,
+  StorePayoutBeneficiary,
 } from '../types';
 import {
   ApiError,
@@ -66,6 +71,7 @@ import {
   type PlanPayload,
   type PublyxApi,
   type SalePayload,
+  type SignUpProfile,
   type StoreFilters,
   type StoreObligationPayload,
   type StorePackageOfferPayload,
@@ -150,6 +156,8 @@ interface DemoDb {
   siteMedia: SiteMedia[];
   siteStats: SiteStat[];
   siteVideos: SiteVideo[];
+  companyProfile: CompanyProfile;
+  companyPartners: CompanyPartner[];
 }
 
 function uid() {
@@ -268,7 +276,7 @@ function demoSiteStats(): SiteStat[] {
       label_pt: 'Assinatura de loja',
       label_en: 'Store subscription',
       label_fr: 'Abonnement boutique',
-      value: '25 USD',
+      value: '25 USD+',
       suffix: 'por semestre',
       sort_order: 4,
       is_active: true,
@@ -328,6 +336,24 @@ function buildSeed(): DemoDb {
     siteMedia: demoSiteMedia(),
     siteStats: demoSiteStats(),
     siteVideos: [],
+    companyProfile: demoCompanyProfile(),
+    companyPartners: [],
+  };
+}
+
+function demoCompanyProfile(): CompanyProfile {
+  return {
+    id: 1,
+    display_name: 'PUBLYX',
+    legal_name: '',
+    tax_id: '',
+    email: '',
+    phone: '',
+    address: '',
+    website: 'https://publyx.vercel.app',
+    description: 'Marketplace de publicidade.',
+    logo_url: '',
+    updated_at: new Date().toISOString(),
   };
 }
 
@@ -345,58 +371,27 @@ function demoCurrencyRates(): CurrencyRate[] {
 function demoPlans(): SubscriptionPlan[] {
   const now = new Date().toISOString();
   return [
-    {
-      code: 'loja_semestral',
-      name: 'Loja Semestral',
-      description: 'Plano base para lojas independentes.',
-      price_usd: 25,
-      period_months: 6,
-      daily_start_cap: 50,
-      ad_limit: 3,
-      retention_pct: 50,
-      priority: 0,
-      max_stores: 1,
-      features: ['3 anúncios ativos', '50 inícios por dia'],
-      is_active: true,
-      is_featured: true,
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      code: 'loja_pro',
-      name: 'Loja Pro',
-      description: 'Plano para lojas com mais inventário.',
-      price_usd: 45,
-      period_months: 6,
-      daily_start_cap: 100,
-      ad_limit: 10,
-      retention_pct: 40,
-      priority: 10,
-      max_stores: 1,
-      features: ['10 anúncios ativos', '100 inícios por dia', 'Prioridade na distribuição'],
-      is_active: true,
-      is_featured: false,
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      code: 'loja_anual',
-      name: 'Loja Anual',
-      description: 'Plano anual com condições alargadas.',
-      price_usd: 80,
-      period_months: 12,
-      daily_start_cap: 150,
-      ad_limit: 20,
-      retention_pct: 35,
-      priority: 20,
-      max_stores: 1,
-      features: ['20 anúncios ativos', '150 inícios por dia', 'Renovação anual'],
-      is_active: true,
-      is_featured: false,
-      created_at: now,
-      updated_at: now,
-    },
-  ];
+    ['loja_semestral', 'Plano mínimo', 25, 50, 3, 1],
+    ['plano_2', 'Plano 2', 45, 100, 10, 1],
+    ['plano_3', 'Plano 3', 80, 200, 25, 2],
+    ['plano_4', 'Plano 4', 100, 400, 50, 3],
+  ].map(([code, name, price, daily, ads, stores], index) => ({
+    code: String(code),
+    name: String(name),
+    description: 'Plano de loja PUBLYX.',
+    price_usd: Number(price),
+    period_months: 6,
+    daily_start_cap: Number(daily),
+    ad_limit: Number(ads),
+    retention_pct: 50,
+    priority: index * 10,
+    max_stores: Number(stores),
+    features: [`${ads} anúncios ativos`, `${daily} inícios por dia`, `${stores} loja(s)`],
+    is_active: true,
+    is_featured: index === 0,
+    created_at: now,
+    updated_at: now,
+  }));
 }
 
 function demoPackages(): AdPackage[] {
@@ -449,16 +444,20 @@ function demoFinancialAccounts(): DemoFinancialAccount[] {
 }
 
 function demoBankAccounts(): PlatformBankAccount[] {
-  return Array.from({ length: 10 }, (_, index) => ({
+  return Array.from({ length: 20 }, (_, index) => ({
     id: `demo-bank-${index + 1}`,
     country: 'Angola',
-    bank_name: `Banco Demo ${index + 1}`,
+    bank_name: index < 10 ? `Banco Demo ${index + 1}` : 'Multicaixa Express',
     account_holder: 'PUBLYX Demo',
     currency: 'AOA',
-    account_number: `AO00 0000 0000 0000 000${index + 1}`,
+    account_number: index < 10
+      ? `AO00 0000 0000 0000 000${index + 1}`
+      : `923 000 00${String(index - 9).padStart(2, '0')}`,
     instructions: 'Transferência interbancária. Indique a referência no descritivo.',
     is_preferred: index === 0,
     status: 'active' as const,
+    method: index < 10 ? 'iban' as const : 'multicaixa' as const,
+    label: index < 10 ? `IBAN ${index + 1}` : `Multicaixa ${index - 9}`,
     created_at: new Date(2026, 0, index + 1).toISOString(),
   }));
 }
@@ -490,6 +489,8 @@ function readDb(): DemoDb {
       db.currencyRates ??= demoCurrencyRates();
       db.siteMedia ??= demoSiteMedia();
       db.siteStats ??= demoSiteStats();
+      db.companyProfile ??= demoCompanyProfile();
+      db.companyPartners ??= [];
       db.siteVideos ??= [];
       for (const profile of db.profiles) {
         profile.advertiser_verification_until ??= null;
@@ -1051,7 +1052,13 @@ export class LocalBackend implements PublyxApi {
     return toSession(db, profile);
   }
 
-  async signUp(fullName: string, email: string, password: string, country: string): Promise<SessionUser> {
+  async signUp(
+    fullName: string,
+    email: string,
+    password: string,
+    country: string,
+    details?: SignUpProfile,
+  ): Promise<SessionUser> {
     const db = readDb();
     const normalized = email.trim().toLowerCase();
     if (db.profiles.some((p) => p.email.toLowerCase() === normalized)) {
@@ -1063,8 +1070,11 @@ export class LocalBackend implements PublyxApi {
       full_name: fullName.trim(),
       email: normalized,
       country,
-      currency: currencyForCountry(country),
+      currency: details?.currency?.trim().toUpperCase() || currencyForCountry(country),
       phone: null,
+      iban: details?.iban?.trim() || null,
+      bank_name: details?.bank_name?.trim() || null,
+      iban_holder: details?.iban_holder?.trim() || null,
       created_at: new Date().toISOString(),
     };
     db.profiles.push(profile);
@@ -1090,13 +1100,23 @@ export class LocalBackend implements PublyxApi {
     return () => undefined;
   }
 
-  async updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser> {
+  async updateProfile(patch: {
+    full_name: string;
+    country: string;
+    phone: string | null;
+    iban?: string;
+    bank_name?: string;
+    iban_holder?: string;
+  }): Promise<SessionUser> {
     const db = readDb();
     const user = requireUser(db);
     const profile = db.profiles.find((p) => p.id === user.id)!;
     profile.full_name = patch.full_name.trim();
     profile.country = patch.country;
     profile.phone = patch.phone?.trim() || null;
+    if (patch.iban !== undefined) profile.iban = patch.iban.trim() || null;
+    if (patch.bank_name !== undefined) profile.bank_name = patch.bank_name.trim() || null;
+    if (patch.iban_holder !== undefined) profile.iban_holder = patch.iban_holder.trim() || null;
     writeDb(db);
     return toSession(db, profile);
   }
@@ -1432,6 +1452,34 @@ export class LocalBackend implements PublyxApi {
     const payment = db.joinPayments.find((p) => p.store_id === storeId);
     const bank = db.bankAccounts.find((b) => b.id === payment?.bank_account_id);
     return bank?.status === 'active' ? bank : null;
+  }
+
+  async reserveJoinBankAccount(
+    storeId: string,
+    method: 'iban' | 'multicaixa',
+  ): Promise<PlatformBankAccount | null> {
+    const db = readDb();
+    requireOwner(db, storeId);
+    const store = db.stores.find((row) => row.id === storeId);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    const payment = db.joinPayments.find((p) => p.store_id === storeId);
+    const existing = db.bankAccounts.find(
+      (b) => b.id === payment?.bank_account_id && b.method === method,
+    );
+    if (existing && existing.reserved_until && new Date(existing.reserved_until) > new Date()) {
+      return existing;
+    }
+    const bank = db.bankAccounts.find(
+      (b) => b.country === store.country && b.status === 'active' && b.method === method,
+    );
+    if (!bank) return null;
+    bank.reserved_until = new Date(Date.now() + 4 * 60 * 1000).toISOString();
+    if (payment) {
+      payment.bank_account_id = bank.id;
+      payment.payment_method = method;
+    }
+    writeDb(db);
+    return bank;
   }
 
   async requestStore(input: NewStoreInput): Promise<Store> {
@@ -1951,9 +1999,18 @@ export class LocalBackend implements PublyxApi {
     const db = readDb();
     const admin = requireFinance(db);
     let account = payload.id ? db.bankAccounts.find((b) => b.id === payload.id) : undefined;
+    if (payload.method !== 'iban' && payload.method !== 'multicaixa') {
+      throw new ApiError('Método inválido.', 'invalid_input');
+    }
+    const activeSameMethod = db.bankAccounts.filter(
+      (b) => b.status === 'active' && b.country === payload.country && b.method === payload.method && b.id !== payload.id,
+    );
+    if (activeSameMethod.length >= 20) {
+      throw new ApiError('O limite é de 20 dados ativos por país e método.', 'limit_reached');
+    }
     if (payload.is_preferred) {
       db.bankAccounts
-        .filter((b) => b.country === payload.country && b.currency === payload.currency)
+        .filter((b) => b.country === payload.country && b.method === payload.method)
         .forEach((b) => {
           b.is_preferred = false;
         });
@@ -1982,6 +2039,14 @@ export class LocalBackend implements PublyxApi {
     const admin = requireFinance(db);
     const account = db.bankAccounts.find((b) => b.id === id);
     if (!account) throw new ApiError('Conta não encontrada.', 'not_found');
+    if (status === 'active' && account.status !== 'active') {
+      const activeSameMethod = db.bankAccounts.filter(
+        (b) => b.status === 'active' && b.country === account.country && b.method === account.method,
+      );
+      if (activeSameMethod.length >= 20) {
+        throw new ApiError('O limite é de 20 dados ativos por país e método.', 'limit_reached');
+      }
+    }
     const before = { status: account.status };
     account.status = status;
     audit(db, admin.full_name, `bank_account.${status}`, 'platform_bank_accounts', id, null, before, { status });
@@ -2170,6 +2235,21 @@ export class LocalBackend implements PublyxApi {
       throw new ApiError('Indique uma data de transferência válida.', 'invalid_input');
     }
     if (!payload.proof_name.trim()) throw new ApiError('Anexe o comprovativo.', 'proof_required');
+    const cooldownStart = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    if (
+      db.packagePurchases.some(
+        (row) =>
+          row.buyer_id === user.id &&
+          row.package_id === payload.package_id &&
+          ['requested', 'proof_submitted', 'confirmed'].includes(row.status) &&
+          new Date(row.created_at).getTime() > cooldownStart,
+      )
+    ) {
+      throw new ApiError(
+        'Já utilizou este pacote nos últimos 30 dias. Escolha outro pacote de anúncios disponível.',
+        'package_cooldown',
+      );
+    }
     if (
       db.packagePurchases.some(
         (row) =>
@@ -2230,6 +2310,25 @@ export class LocalBackend implements PublyxApi {
         ...row,
         ad_title: row.ad_id ? db.ads.find((ad) => ad.id === row.ad_id)?.title ?? null : null,
       }));
+  }
+
+  async myPackageCooldowns(): Promise<PackageCooldown[]> {
+    const db = readDb();
+    const user = requireUser(db);
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const last = new Map<string, string>();
+    for (const row of db.packagePurchases) {
+      if (row.buyer_id !== user.id) continue;
+      if (!['requested', 'proof_submitted', 'confirmed'].includes(row.status)) continue;
+      if (new Date(row.created_at).getTime() <= cutoff) continue;
+      const current = last.get(row.package_id);
+      if (!current || row.created_at > current) last.set(row.package_id, row.created_at);
+    }
+    return [...last.entries()].map(([package_id, last_used_at]) => ({
+      package_id,
+      last_used_at,
+      available_at: new Date(new Date(last_used_at).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    }));
   }
 
   async storePackagePurchases(storeId: string): Promise<PackagePurchase[]> {
@@ -2926,6 +3025,136 @@ export class LocalBackend implements PublyxApi {
         .filter((row) => row.store_id === store.id)
         .sort((a, b) => b.created_at.localeCompare(a.created_at)),
     };
+  }
+
+  async storePayoutBeneficiaries(storeId: string): Promise<StorePayoutBeneficiary[]> {
+    const db = readDb();
+    const user = requireUser(db);
+    if (!isOwner(db, user, storeId)) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    return db.obligations
+      .filter((row) => row.store_id === storeId && row.kind === 'user_payout' && ['pending', 'approved'].includes(row.status))
+      .map((row) => ({
+        obligation_id: row.id,
+        user_id: null,
+        name: null,
+        email: null,
+        iban: null,
+        iban_holder: null,
+        bank_name: null,
+        amount: row.amount,
+        currency: row.currency,
+        status: row.status as StorePayoutBeneficiary['status'],
+        due_date: row.due_date,
+        description: row.description,
+        affiliate_id: null,
+        affiliate_name: null,
+      }));
+  }
+
+  async storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string): Promise<void> {
+    const db = readDb();
+    const user = requireUser(db);
+    if (!isOwner(db, user, storeId)) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    const obligation = db.obligations.find(
+      (row) => row.id === obligationId && row.store_id === storeId && row.kind === 'user_payout',
+    );
+    if (!obligation) throw new ApiError('Pagamento não encontrado.', 'not_found');
+    if (obligation.status === 'paid') return;
+    if (!['pending', 'approved'].includes(obligation.status)) {
+      throw new ApiError('Este pagamento já não pode ser marcado como pago.', 'invalid_state');
+    }
+    if (reference.trim().length < 3) throw new ApiError('Indique a referência do pagamento.', 'invalid_input');
+    obligation.status = 'paid';
+    obligation.paid_at = new Date().toISOString();
+    obligation.payment_reference = reference.trim();
+    audit(db, user.full_name, 'finance.user_payment_paid', 'store_financial_obligations', obligation.id, reference.trim(), null, {
+      status: 'paid',
+      payment_reference: reference.trim(),
+    });
+    writeDb(db);
+  }
+
+  async myAffiliate(): Promise<AffiliateSummary> {
+    const db = readDb();
+    const user = requireUser(db);
+    const code = user.id.replace(/-/g, '').slice(0, 6).toUpperCase() + '01';
+    return {
+      code,
+      invite_url: `https://publyx.vercel.app/registar?ref=${code}`,
+      max_referrals: 30,
+      referral_count: 0,
+      remaining: 30,
+      commission_pct: 5,
+      commission_total: 0,
+      commission_total_usd: 0,
+      referrals: [],
+      commissions: [],
+    };
+  }
+
+  async companyProfile(): Promise<CompanyProfile> {
+    return readDb().companyProfile;
+  }
+
+  async companyPartners(): Promise<CompanyPartner[]> {
+    return readDb().companyPartners
+      .filter((row) => row.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  }
+
+  async adminCompanyProfile(): Promise<CompanyProfile> {
+    const db = readDb();
+    requireStaff(db);
+    return db.companyProfile;
+  }
+
+  async adminSaveCompanyProfile(
+    input: Omit<CompanyProfile, 'id' | 'updated_at'>,
+  ): Promise<CompanyProfile> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const row: CompanyProfile = { ...input, id: 1, updated_at: new Date().toISOString() };
+    db.companyProfile = row;
+    audit(db, admin.full_name, 'company.profile_updated', 'company_profile', null, null, null, { ...input });
+    writeDb(db);
+    return row;
+  }
+
+  async adminCompanyPartners(): Promise<CompanyPartner[]> {
+    const db = readDb();
+    requireStaff(db);
+    return [...db.companyPartners].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  }
+
+  async adminSaveCompanyPartner(
+    input: Omit<CompanyPartner, 'id' | 'created_at' | 'updated_at'> & { id?: string },
+  ): Promise<CompanyPartner> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const now = new Date().toISOString();
+    const existing = input.id ? db.companyPartners.find((row) => row.id === input.id) : undefined;
+    const row: CompanyPartner = {
+      ...input,
+      id: existing?.id ?? input.id ?? uid(),
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
+    };
+    if (existing) {
+      Object.assign(existing, row);
+    } else {
+      db.companyPartners.push(row);
+    }
+    audit(db, admin.full_name, 'company.partner_saved', 'company_partners', row.id, null, null, { ...row });
+    writeDb(db);
+    return row;
+  }
+
+  async adminDeleteCompanyPartner(id: string): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    db.companyPartners = db.companyPartners.filter((row) => row.id !== id);
+    audit(db, admin.full_name, 'company.partner_deleted', 'company_partners', id, null, null, null);
+    writeDb(db);
   }
 
   async myWallet(): Promise<UserWallet> {

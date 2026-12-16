@@ -48,6 +48,9 @@ export interface Profile {
   country: string;
   currency: string;
   phone: string | null;
+  iban?: string | null;
+  iban_holder?: string | null;
+  bank_name?: string | null;
   created_at: string;
   advertiser_verification_until?: string | null;
 }
@@ -227,7 +230,90 @@ export interface PlatformBankAccount {
   instructions: string;
   is_preferred: boolean;
   status: BankAccountStatus;
+  method: 'iban' | 'multicaixa';
+  label: string;
+  reserved_until?: string | null;
+  last_assigned_at?: string | null;
   created_at: string;
+}
+
+export interface PackageCooldown {
+  package_id: string;
+  last_used_at: string;
+  available_at: string;
+}
+
+export interface AffiliateReferral {
+  id: string;
+  name: string;
+  email: string;
+  created_at: string;
+  status: 'active' | 'cancelled';
+}
+
+export interface AffiliateCommission {
+  id: string;
+  amount: number;
+  currency: string;
+  amount_usd: number;
+  created_at: string;
+}
+
+export interface AffiliateSummary {
+  code: string;
+  invite_url: string;
+  max_referrals: number;
+  referral_count: number;
+  remaining: number;
+  commission_pct: number;
+  commission_total: number;
+  commission_total_usd: number;
+  referrals: AffiliateReferral[];
+  commissions: AffiliateCommission[];
+}
+
+export interface StorePayoutBeneficiary {
+  obligation_id: string;
+  user_id: string | null;
+  name: string | null;
+  email: string | null;
+  iban: string | null;
+  iban_holder: string | null;
+  bank_name: string | null;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'approved' | 'paid' | 'cancelled';
+  due_date: string | null;
+  description: string;
+  affiliate_id: string | null;
+  affiliate_name: string | null;
+}
+
+export interface CompanyProfile {
+  id: number;
+  display_name: string;
+  legal_name: string;
+  tax_id: string;
+  email: string;
+  phone: string;
+  address: string;
+  website: string;
+  description: string;
+  logo_url: string;
+  updated_at: string;
+}
+
+export interface CompanyPartner {
+  id: string;
+  name: string;
+  partnership_type: string;
+  description: string;
+  website: string;
+  logo_url: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface PayoutAccount {
@@ -258,6 +344,7 @@ export interface JoinPayment {
   bank_account_number?: string | null;
   bank_holder?: string | null;
   bank_currency?: string | null;
+  payment_method?: string | null;
   status: JoinStatus;
   review_reason: string | null;
   reviewed_by: string | null;

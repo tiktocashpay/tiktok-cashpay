@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, Menu, X } from 'lucide-react';
+import type { CompanyProfile } from '../types';
+import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { isAppRuntime } from '../lib/runtime';
@@ -26,6 +28,7 @@ const NAV_APP = [
 
 export function PublicLayout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [company, setCompany] = useState<CompanyProfile | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   const { user, signOut } = useAuth();
   const { t } = useI18n();
@@ -40,6 +43,18 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
         ? 'bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
         : 'text-slate-300 hover:bg-white/5 hover:text-white'
     }`;
+
+  useEffect(() => {
+    let active = true;
+    api.companyProfile()
+      .then((row) => {
+        if (active) setCompany(row);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -182,6 +197,13 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
             <div>
               <Brand light />
               <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-400">{t('footer.tagline')}</p>
+              {company?.legal_name && <p className="mt-3 text-xs text-slate-500">{company.legal_name}</p>}
+              {company?.email && (
+                <a href={`mailto:${company.email}`} className="mt-1 block text-xs text-slate-400 hover:text-white">
+                  {company.email}
+                </a>
+              )}
+              {company?.phone && <p className="mt-1 text-xs text-slate-500">{company.phone}</p>}
             </div>
             <div>
               <p className="text-sm font-semibold text-white">{t('footer.platform')}</p>
@@ -211,7 +233,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
             </div>
           </div>
           <div className={`${container} mt-8 border-t border-white/10 pt-6 text-xs text-slate-500`}>
-            © {new Date().getFullYear()} PUBLYX. {t('footer.rights')}
+            © {new Date().getFullYear()} {company?.display_name || 'PUBLYX'}. {t('footer.rights')}
           </div>
         </footer>
       )}

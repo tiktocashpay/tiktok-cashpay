@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, Clock3, HelpCircle, LogOut, Save, ShieldCheck } from 'lucide-react';
-import { COUNTRIES } from '../../lib/config';
+import { COUNTRY_OPTIONS } from '../../lib/config';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { useI18n } from '../../lib/i18n';
@@ -26,6 +26,9 @@ export function ProfilePage() {
   const [fullName, setFullName] = useState(user?.full_name ?? '');
   const [country, setCountry] = useState(user?.country ?? 'Angola');
   const [phone, setPhone] = useState(user?.phone ?? '');
+  const [iban, setIban] = useState(user?.iban ?? '');
+  const [bankName, setBankName] = useState(user?.bank_name ?? '');
+  const [ibanHolder, setIbanHolder] = useState(user?.iban_holder ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -36,9 +39,21 @@ export function ProfilePage() {
     setErrors(found);
     setError('');
     if (hasErrors(found)) return;
+    const normalizedIban = iban.replace(/\s+/g, '').toUpperCase();
+    if (normalizedIban.length < 15 || normalizedIban.length > 34) {
+      setError('Indique um IBAN válido (15 a 34 caracteres).');
+      return;
+    }
     setLoading(true);
     try {
-      await updateProfile({ full_name: fullName, country, phone: phone || null });
+      await updateProfile({
+        full_name: fullName,
+        country,
+        phone: phone || null,
+        iban: normalizedIban,
+        bank_name: bankName,
+        iban_holder: ibanHolder,
+      });
       push('Perfil atualizado.', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível guardar.');
@@ -68,13 +83,42 @@ export function ProfilePage() {
               hint={`Moeda da conta: ${user?.currency ?? 'definida no registo'}. A moeda não é alterada por aqui.`}
             >
               <Select id="profile-country" value={country} onChange={(event) => setCountry(event.target.value)}>
-                {COUNTRIES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
+                {COUNTRY_OPTIONS.map((item) => (
+                  <option key={item.code} value={item.name}>
+                    {item.name}
                   </option>
                 ))}
               </Select>
             </Field>
+            <Field label="IBAN" htmlFor="profile-iban" hint="Usado para receber visualizações e vendas. Visível apenas ao comprador no momento do pagamento.">
+              <TextInput
+                id="profile-iban"
+                value={iban}
+                maxLength={34}
+                onChange={(event) => setIban(event.target.value.toUpperCase())}
+                placeholder="AO00 0000 0000 0000 0000 0"
+              />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Banco / operador" htmlFor="profile-bank">
+                <TextInput
+                  id="profile-bank"
+                  value={bankName}
+                  maxLength={60}
+                  onChange={(event) => setBankName(event.target.value)}
+                  placeholder="Banco"
+                />
+              </Field>
+              <Field label="Titular" htmlFor="profile-iban-holder">
+                <TextInput
+                  id="profile-iban-holder"
+                  value={ibanHolder}
+                  maxLength={80}
+                  onChange={(event) => setIbanHolder(event.target.value)}
+                  placeholder="Nome do titular"
+                />
+              </Field>
+            </div>
             <Field label="Telefone" error={errors.phone} htmlFor="profile-phone" hint="Opcional. Usado apenas para contacto operacional.">
               <PhoneInput
                 id="profile-phone"

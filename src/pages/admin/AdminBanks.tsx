@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import type { PlatformBankAccount } from '../../types';
 import { api } from '../../lib/api';
-import { COUNTRIES, CURRENCIES } from '../../lib/config';
+import { COUNTRY_OPTIONS, CURRENCIES } from '../../lib/config';
 import { compactAccountNumber, formatAccountNumber } from '../../lib/masks';
 import { hasErrors, validateBankAccountInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
@@ -11,6 +11,8 @@ import { AccountInput, PageHeader, Badge, Button, Card, EmptyState, Field, Modal
 
 const EMPTY = {
   country: 'Angola',
+  method: 'iban' as 'iban' | 'multicaixa',
+  label: '',
   bank_name: '',
   account_holder: '',
   currency: 'AOA',
@@ -49,6 +51,8 @@ export function AdminBanks() {
     setEditingId(account.id);
     setForm({
       country: account.country,
+      method: account.method,
+      label: account.label,
       bank_name: account.bank_name,
       account_holder: account.account_holder,
       currency: account.currency,
@@ -103,7 +107,7 @@ export function AdminBanks() {
       <PageHeader
         eyebrow="Financeiro"
         title="Contas bancárias PUBLYX"
-        description="Contas para receber assinaturas. Várias contas por país e moeda; apenas uma preferencial por combinação. Os novos pedidos recebem uma conta por rotação diária."
+        description="Até 20 dados ativos por país e método: IBANs e números Multicaixa Express. Apenas um preferencial por país e método. A conta é atribuída automaticamente ao pedido de adesão."
         actions={
           <Button onClick={startCreate}>
             <Plus className="h-4 w-4" /> Nova conta
@@ -115,7 +119,7 @@ export function AdminBanks() {
         <div className="mt-6">
           <EmptyState
             title="Sem contas bancárias"
-            description="Adicione a conta que vai receber as assinaturas semestrais de 25 USD. Sem uma conta ativa, o comprovativo não pode ser submetido."
+            description="Adicione a conta que vai receber as assinaturas semestrais (planos desde 25 USD). Sem uma conta ativa, o comprovativo não pode ser submetido."
             action={<Button onClick={startCreate}>Adicionar conta</Button>}
           />
         </div>
@@ -128,7 +132,10 @@ export function AdminBanks() {
                 <p className="font-semibold text-navy-900">
                   {account.bank_name} · {account.currency}
                 </p>
-                <p className="text-xs text-slate-500">{account.country}</p>
+                <p className="text-xs text-slate-500">
+                  {account.country} · {account.method === 'multicaixa' ? 'Multicaixa Express' : 'IBAN'}
+                  {account.label ? ` · ${account.label}` : ''}
+                </p>
               </div>
               <div className="flex flex-col items-end gap-1">
                 <Badge
@@ -176,18 +183,28 @@ export function AdminBanks() {
       >
         <form id="bank-form" className="space-y-4" onSubmit={onSubmit}>
           {error && <p className="text-sm font-medium text-rose-700">{error}</p>}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Field label="País" error={errors.country} htmlFor="bank-country">
               <Select
                 id="bank-country"
                 value={form.country}
                 onChange={(event) => setForm({ ...form, country: event.target.value })}
               >
-                {COUNTRIES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
+                {COUNTRY_OPTIONS.map((item) => (
+                  <option key={item.code} value={item.name}>
+                    {item.name}
                   </option>
                 ))}
+              </Select>
+            </Field>
+            <Field label="Método" htmlFor="bank-method">
+              <Select
+                id="bank-method"
+                value={form.method}
+                onChange={(event) => setForm({ ...form, method: event.target.value as 'iban' | 'multicaixa' })}
+              >
+                <option value="iban">IBAN / conta bancária</option>
+                <option value="multicaixa">Multicaixa Express</option>
               </Select>
             </Field>
             <Field label="Moeda" error={errors.currency} htmlFor="bank-currency">
@@ -204,12 +221,26 @@ export function AdminBanks() {
               </Select>
             </Field>
           </div>
-          <Field label="Banco" error={errors.bank_name} htmlFor="bank-name">
+          <Field label="Etiqueta interna" htmlFor="bank-label" hint="Opcional. Não é mostrada ao utilizador.">
+            <TextInput
+              id="bank-label"
+              value={form.label}
+              maxLength={60}
+              onChange={(event) => setForm({ ...form, label: event.target.value })}
+              placeholder="Ex.: Conta principal 2026"
+            />
+          </Field>
+          <Field
+            label={form.method === 'multicaixa' ? 'Operador' : 'Banco'}
+            error={errors.bank_name}
+            htmlFor="bank-name"
+          >
             <TextInput
               id="bank-name"
               value={form.bank_name}
+              maxLength={60}
               onChange={(event) => setForm({ ...form, bank_name: event.target.value })}
-              placeholder="Nome do banco"
+              placeholder={form.method === 'multicaixa' ? 'Multicaixa Express' : 'Nome do banco'}
             />
           </Field>
           <Field label="Titular" error={errors.account_holder} htmlFor="bank-holder">
@@ -220,12 +251,12 @@ export function AdminBanks() {
               placeholder="Titular da conta PUBLYX"
             />
           </Field>
-          <Field label="IBAN / número de conta" error={errors.account_number} htmlFor="bank-number">
+          <Field label={form.method === 'multicaixa' ? 'Número Multicaixa Express' : 'IBAN / número de conta'} error={errors.account_number} htmlFor="bank-number">
             <AccountInput
               id="bank-number"
               value={form.account_number}
               onValueChange={(account_number) => setForm({ ...form, account_number })}
-              placeholder="Número da conta ou IBAN"
+              placeholder={form.method === 'multicaixa' ? '923 000 000' : 'Número da conta ou IBAN'}
             />
           </Field>
           <Field label="Instruções para a loja" htmlFor="bank-instructions">
@@ -242,7 +273,7 @@ export function AdminBanks() {
               onChange={(event) => setForm({ ...form, is_preferred: event.target.checked })}
               className="h-4 w-4 rounded border-slate-300"
             />
-            Conta preferencial para {form.country} / {form.currency}
+            Preferencial para {form.country} / {form.method === 'multicaixa' ? 'Multicaixa' : 'IBAN'}
           </label>
         </form>
       </Modal>

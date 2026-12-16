@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, FileUp, Landmark } from 'lucide-react';
-import type { Ad, AdPackage, PayoutAccount, Store, StorePackageOffer } from '../types';
+import type { Ad, AdPackage, PackageCooldown, PayoutAccount, Store, StorePackageOffer } from '../types';
 import { api } from '../lib/api';
-import { formatMoney, formatUsd } from '../lib/format';
+import { formatDate, formatMoney, formatUsd } from '../lib/format';
 import { PROOF_ACCEPT, validateProofFile } from '../lib/validation';
 import { useToast } from '../lib/toast';
 import { Shell } from '../components/Shell';
@@ -17,6 +17,7 @@ export function BuyPackage() {
   const [pack, setPack] = useState<AdPackage | null>(null);
   const [offer, setOffer] = useState<StorePackageOffer | null>(null);
   const [account, setAccount] = useState<PayoutAccount | null>(null);
+  const [cooldowns, setCooldowns] = useState<PackageCooldown[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
   const [adId, setAdId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -35,16 +36,18 @@ export function BuyPackage() {
         if (!active) return;
         setStore(row);
         if (!row) return;
-        const [packageRows, offerRows, accountRow, adRows] = await Promise.all([
+        const [packageRows, offerRows, accountRow, adRows, cooldownRows] = await Promise.all([
           api.packages(),
           api.storePackageOffers(row.id),
           api.storePaymentAccount(row.id),
           api.myAds(),
+          api.myPackageCooldowns().catch(() => []),
         ]);
         if (!active) return;
         setPack(packageRows.find((item) => item.id === packageId) ?? null);
         setOffer(offerRows.find((item) => item.package_id === packageId && item.is_active) ?? null);
         setAccount(accountRow);
+        setCooldowns(cooldownRows);
         setAds(adRows);
         setAdId(adRows.find((item) => item.status === 'active')?.id ?? adRows[0]?.id ?? '');
       })
@@ -62,6 +65,10 @@ export function BuyPackage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!store || !pack || !offer) return;
+    if (cooldowns.some((row) => row.package_id === pack.id)) {
+      setError('Já utilizou este pacote nos últimos 30 dias. Escolha outro pacote.');
+      return;
+    }
     setError('');
     if (reference.trim().length < 4) {
       setError('Indique a referência da transferência.');
@@ -124,11 +131,22 @@ export function BuyPackage() {
     );
   }
 
+  const cooldown = cooldowns.find((row) => row.package_id === pack.id);
+
   return (
     <Shell>
       <Link to={`/loja/${store.slug}`} className="inline-flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-navy-900">
         <ArrowLeft className="h-4 w-4" /> {store.name}
       </Link>
+
+      {cooldown && (
+        <div className="mt-4">
+          <Alert tone="warning">
+            <strong>Este pacote já foi utilizado.</strong> Cada pacote de anúncios só pode ser usado uma vez a
+            cada 30 dias. Pode voltar a comprar este pacote a partir de {formatDate(cooldown.available_at)}.
+          </Alert>
+        </div>
+      )}
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card className="p-5 sm:p-6">
@@ -159,6 +177,11 @@ export function BuyPackage() {
               <dd className="mt-1 font-semibold text-navy-900">{formatUsd(pack.reward_per_view_usd)}</dd>
             </div>
           </dl>
+
+          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            Regra PUBLYX: o mesmo pacote de anúncios só pode ser utilizado uma vez a cada 30 dias, em qualquer loja.
+            Se já o usou, escolha outro pacote.
+          </p>
 
           <div className="mt-6 rounded-xl border border-line bg-slate-50 p-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
@@ -226,8 +249,8 @@ export function BuyPackage() {
                 className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-navy-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
               />
             </Field>
-            <Button type="submit" loading={saving} disabled={!account} className="w-full sm:w-auto">
-              <FileUp className="h-4 w-4" /> Registar compra
+            <Button type="submit" loading={saving} disabled={!account || Boolean(cooldown)} className="w-full sm:w-auto">
+              <FileUp className="h-4 w-4" /> {cooldown ? 'Pacote já utilizado' : 'Registar compra'}
             </Button>
           </form>
         </Card>

@@ -38,6 +38,11 @@ import type {
   SiteStat,
   SiteVideo,
   VideoCatalog,
+  AffiliateSummary,
+  CompanyPartner,
+  CompanyProfile,
+  PackageCooldown,
+  StorePayoutBeneficiary,
 } from '../types';
 
 export interface StoreFilters {
@@ -102,6 +107,16 @@ export interface BankAccountPayload {
   account_number: string;
   instructions: string;
   is_preferred: boolean;
+  method: 'iban' | 'multicaixa';
+  label: string;
+}
+
+export interface SignUpProfile {
+  currency?: string;
+  iban: string;
+  bank_name: string;
+  iban_holder: string;
+  referral_code?: string;
 }
 
 export interface StoreObligationPayload {
@@ -166,11 +181,24 @@ export interface PackagePurchasePayload {
 export interface PublyxApi {
   readonly mode: 'demo' | 'supabase';
   signIn(email: string, password: string): Promise<SessionUser>;
-  signUp(fullName: string, email: string, password: string, country: string): Promise<SessionUser>;
+  signUp(
+    fullName: string,
+    email: string,
+    password: string,
+    country: string,
+    profile?: SignUpProfile,
+  ): Promise<SessionUser>;
   signOut(): Promise<void>;
   getSession(): Promise<SessionUser | null>;
   onAuthStateChange(callback: (user: SessionUser | null) => void): () => void;
-  updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser>;
+  updateProfile(patch: {
+    full_name: string;
+    country: string;
+    phone: string | null;
+    iban?: string;
+    bank_name?: string;
+    iban_holder?: string;
+  }): Promise<SessionUser>;
   verifyNow(): Promise<SessionUser>;
 
   listSiteMedia(): Promise<SiteMedia[]>;
@@ -225,6 +253,7 @@ export interface PublyxApi {
   myJoinPayments(): Promise<JoinPayment[]>;
   joinBankAvailability(country: string): Promise<boolean>;
   assignedJoinBankAccount(storeId: string): Promise<PlatformBankAccount | null>;
+  reserveJoinBankAccount(storeId: string, method: 'iban' | 'multicaixa'): Promise<PlatformBankAccount | null>;
   requestStore(input: NewStoreInput): Promise<Store>;
   submitJoinProof(storeId: string, payload: JoinProofPayload): Promise<JoinPayment>;
   proofUrl(path: string): Promise<string | null>;
@@ -266,6 +295,7 @@ export interface PublyxApi {
   storePaymentAccount(storeId: string): Promise<PayoutAccount | null>;
   purchasePackage(payload: PackagePurchasePayload): Promise<PackagePurchase>;
   myPackagePurchases(): Promise<PackagePurchase[]>;
+  myPackageCooldowns(): Promise<PackageCooldown[]>;
   storePackagePurchases(storeId: string): Promise<PackagePurchase[]>;
   reviewPackagePurchase(
     purchaseId: string,
@@ -301,6 +331,19 @@ export interface PublyxApi {
     reason: string,
   ): Promise<void>;
   storeFinance(storeId: string): Promise<StoreFinance>;
+  storePayoutBeneficiaries(storeId: string): Promise<StorePayoutBeneficiary[]>;
+  storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string): Promise<void>;
+  myAffiliate(): Promise<AffiliateSummary>;
+
+  companyProfile(): Promise<CompanyProfile>;
+  companyPartners(): Promise<CompanyPartner[]>;
+  adminCompanyProfile(): Promise<CompanyProfile>;
+  adminSaveCompanyProfile(input: Omit<CompanyProfile, 'id' | 'updated_at'>): Promise<CompanyProfile>;
+  adminCompanyPartners(): Promise<CompanyPartner[]>;
+  adminSaveCompanyPartner(
+    input: Omit<CompanyPartner, 'id' | 'created_at' | 'updated_at'> & { id?: string },
+  ): Promise<CompanyPartner>;
+  adminDeleteCompanyPartner(id: string): Promise<void>;
 
   myWallet(): Promise<UserWallet>;
   requestWithdrawal(amount: number, method: string, details: string): Promise<void>;

@@ -38,6 +38,11 @@ import type {
   SiteStat,
   SiteVideo,
   VideoCatalog,
+  AffiliateSummary,
+  CompanyPartner,
+  CompanyProfile,
+  PackageCooldown,
+  StorePayoutBeneficiary,
 } from '../types';
 import {
   ApiError,
@@ -52,6 +57,7 @@ import {
   type PlanPayload,
   type PublyxApi,
   type SalePayload,
+  type SignUpProfile,
   type StoreFilters,
   type StoreObligationPayload,
   type StorePackageOfferPayload,
@@ -226,11 +232,27 @@ export class SupabaseBackend implements PublyxApi {
     return this.loadUser(data.user.id);
   }
 
-  async signUp(fullName: string, email: string, password: string, country: string): Promise<SessionUser> {
+  async signUp(
+    fullName: string,
+    email: string,
+    password: string,
+    country: string,
+    profile?: SignUpProfile,
+  ): Promise<SessionUser> {
     const { data, error } = await this.client.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: fullName.trim(), country } },
+      options: {
+        data: {
+          full_name: fullName.trim(),
+          country,
+          currency: profile?.currency ?? '',
+          iban: profile?.iban ?? '',
+          bank_name: profile?.bank_name ?? '',
+          iban_holder: profile?.iban_holder ?? '',
+          referral_code: profile?.referral_code ?? '',
+        },
+      },
     });
     if (error) fail(error);
     if (!data.user) throw new ApiError('Não foi possível criar a conta.', 'signup_failed');
@@ -258,7 +280,14 @@ export class SupabaseBackend implements PublyxApi {
     return this.loadUser(data.session.user.id);
   }
 
-  async updateProfile(patch: { full_name: string; country: string; phone: string | null }): Promise<SessionUser> {
+  async updateProfile(patch: {
+    full_name: string;
+    country: string;
+    phone: string | null;
+    iban?: string;
+    bank_name?: string;
+    iban_holder?: string;
+  }): Promise<SessionUser> {
     const { data: auth } = await this.client.auth.getUser();
     if (!auth.user) throw new ApiError('Sessão expirada.', 'unauthorized');
     const { error } = await this.client.from('profiles').update(patch).eq('id', auth.user.id);
@@ -520,6 +549,18 @@ export class SupabaseBackend implements PublyxApi {
 
   async assignedJoinBankAccount(storeId: string): Promise<PlatformBankAccount | null> {
     const { data, error } = await this.client.rpc('join_payment_bank_account', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data as PlatformBankAccount | null) ?? null;
+  }
+
+  async reserveJoinBankAccount(
+    storeId: string,
+    method: 'iban' | 'multicaixa',
+  ): Promise<PlatformBankAccount | null> {
+    const { data, error } = await this.client.rpc('reserve_join_bank_account', {
+      p_store_id: storeId,
+      p_method: method,
+    });
     if (error) fail(error);
     return (data as PlatformBankAccount | null) ?? null;
   }
@@ -924,6 +965,12 @@ export class SupabaseBackend implements PublyxApi {
     return (data ?? []) as PackagePurchase[];
   }
 
+  async myPackageCooldowns(): Promise<PackageCooldown[]> {
+    const { data, error } = await this.client.rpc('my_package_cooldowns');
+    if (error) fail(error);
+    return (data ?? []) as PackageCooldown[];
+  }
+
   async storePackagePurchases(storeId: string): Promise<PackagePurchase[]> {
     const { data, error } = await this.client.rpc('store_package_purchases', { p_store_id: storeId });
     if (error) fail(error);
@@ -1098,6 +1145,96 @@ export class SupabaseBackend implements PublyxApi {
     const { data, error } = await this.client.rpc('store_finance', { p_store_id: storeId });
     if (error) fail(error);
     return data as StoreFinance;
+  }
+
+  async storePayoutBeneficiaries(storeId: string): Promise<StorePayoutBeneficiary[]> {
+    const { data, error } = await this.client.rpc('store_payout_beneficiaries', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data ?? []) as StorePayoutBeneficiary[];
+  }
+
+  async storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string): Promise<void> {
+    const rows = await this.storePayoutBeneficiaries(storeId);
+    if (!rows.some((row) => row.obligation_id === obligationId)) {
+      throw new ApiError('Pagamento não encontrado nesta loja.', 'not_found');
+    }
+    const { error } = await this.client.rpc('store_mark_user_payment_paid', {
+      p_obligation_id: obligationId,
+      p_reference: reference.trim(),
+    });
+    if (error) fail(error);
+  }
+
+  async myAffiliate(): Promise<AffiliateSummary> {
+    const { data, error } = await this.client.rpc('my_affiliate');
+    if (error) fail(error);
+    return data as AffiliateSummary;
+  }
+
+  async companyProfile(): Promise<CompanyProfile> {
+    const { data, error } = await this.client
+      .from('company_profile')
+      .select('*')
+      .eq('id', 1)
+      .maybeSingle();
+    if (error) fail(error);
+    return (data ?? {
+      id: 1,
+      display_name: 'PUBLYX',
+      legal_name: '',
+      tax_id: '',
+      email: '',
+      phone: '',
+      address: '',
+      website: '',
+      description: '',
+      logo_url: '',
+      updated_at: new Date().toISOString(),
+    }) as CompanyProfile;
+  }
+
+  async companyPartners(): Promise<CompanyPartner[]> {
+    const { data, error } = await this.client
+      .from('company_partners')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order')
+      .order('name');
+    if (error) fail(error);
+    return (data ?? []) as CompanyPartner[];
+  }
+
+  async adminCompanyProfile(): Promise<CompanyProfile> {
+    const { data, error } = await this.client.rpc('admin_company_profile');
+    if (error) fail(error);
+    return data as CompanyProfile;
+  }
+
+  async adminSaveCompanyProfile(
+    input: Omit<CompanyProfile, 'id' | 'updated_at'>,
+  ): Promise<CompanyProfile> {
+    const { data, error } = await this.client.rpc('admin_save_company_profile', { p_payload: input });
+    if (error) fail(error);
+    return data as CompanyProfile;
+  }
+
+  async adminCompanyPartners(): Promise<CompanyPartner[]> {
+    const { data, error } = await this.client.rpc('admin_company_partners');
+    if (error) fail(error);
+    return (data ?? []) as CompanyPartner[];
+  }
+
+  async adminSaveCompanyPartner(
+    input: Omit<CompanyPartner, 'id' | 'created_at' | 'updated_at'> & { id?: string },
+  ): Promise<CompanyPartner> {
+    const { data, error } = await this.client.rpc('admin_save_company_partner', { p_payload: input });
+    if (error) fail(error);
+    return data as CompanyPartner;
+  }
+
+  async adminDeleteCompanyPartner(id: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_delete_company_partner', { p_id: id });
+    if (error) fail(error);
   }
 
   async myWallet(): Promise<UserWallet> {

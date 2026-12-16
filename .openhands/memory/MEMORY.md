@@ -363,3 +363,12 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Supabase Auth: `site_url` passou de `http://localhost:3000` para `https://publyx.vercel.app`; `uri_allow_list` inclui o domínio. `mailer_autoconfirm=false`, `smtp_host=null` e `platform_settings.require_email_confirmation=true` — **registo público continua bloqueado até configurar SMTP ou desativar a confirmação**.
 - Conta bancária da plataforma continua por configurar; a UI mostra “Conta bancária de adesão — Por configurar”.
 - Corrigido o título de `/admin/videos` em `RouteEffects.tsx` (commit `8692b14`) e redesenhado o deploy.
+
+
+## PUBLYX v6 — produção aplicada e auditoria (2026-12-15)
+- Planos 25/45/80/100 USD/semestre; registo exige país, moeda, IBAN, banco e titular (moeda pré-selecionada pelo país). Cooldown de 30 dias por pacote; 20 contas ativas por país/método (iban/multicaixa) e preferencial por país+método.
+- Afiliados: 5% sobre pacotes confirmados (migração 040 remove comissão sobre levantamentos), máximo 30 convidados. Páginas `/afiliados`, `/loja/pagar-utilizadores`, `/admin/empresa`; parceiros visíveis na landing e dados da empresa no rodapé.
+- Supabase de produção `ojlnkhtclzqmgdhlrmhq`: migrações **038–042 aplicadas** e registadas. Estado auditado: 4 planos, 3 perfis, 0 lojas/anúncios/contas bancárias/parceiros.
+- Corrigido 401 em `company_partners`: a policy pública chamava `is_staff(auth.uid())` como `anon`, que não tem `execute`; separadas `company_partners_public_read` (`is_active`) e `company_partners_staff_read` (`authenticated`). `company_profile` e `company_partners` passaram a 200 como anon.
+- Adicionado `store_mark_user_payment_paid(uuid,text)` (migração 041) e botão/modal "Marcar pago" em `/loja/pagar-utilizadores`; RPC testada em transação com rollback.
+- Testes: 27 unit + 52 component; typecheck e build OK (chunk ~962 kB).

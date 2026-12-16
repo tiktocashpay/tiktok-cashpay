@@ -13,7 +13,7 @@ import {
   UserPlus,
   Video,
 } from 'lucide-react';
-import type { Ad, SiteMedia, SiteStat, SiteVideo, Store as StoreModel } from '../types';
+import type { Ad, CompanyPartner, SiteMedia, SiteStat, SiteVideo, Store as StoreModel } from '../types';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
@@ -84,6 +84,7 @@ export function Landing() {
   const [media, setMedia] = useState<SiteMedia[]>(FALLBACK_MEDIA);
   const [stats, setStats] = useState<SiteStat[]>([]);
   const [video, setVideo] = useState<SiteVideo | null>(null);
+  const [partners, setPartners] = useState<CompanyPartner[]>([]);
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
 
@@ -110,6 +111,11 @@ export function Landing() {
         if (active) setVideo(videoRows[0] ?? null);
       })
       .catch(() => undefined);
+    api.companyPartners()
+      .then((rows) => {
+        if (active) setPartners(rows);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -133,7 +139,7 @@ export function Landing() {
   const fallbackStats = [
     { id: 'fallback-stores', label: t('landing.stats.stores'), value: loading ? '—' : String(stores.length), suffix: '' },
     { id: 'fallback-ads', label: t('landing.stats.ads'), value: loading ? '—' : String(ads.length), suffix: '' },
-    { id: 'fallback-subscription', label: t('landing.stats.subscription'), value: '25 USD', suffix: t('landing.stats.perSemester') },
+    { id: 'fallback-subscription', label: t('landing.stats.subscription'), value: '25 USD+', suffix: t('landing.stats.perSemester') },
   ];
   const displayStats = stats.length > 0
     ? stats.map((row) => ({
@@ -413,6 +419,56 @@ export function Landing() {
         </div>
       </section>
       </Reveal>
+
+      {partners.length > 0 && (
+        <Reveal>
+          <section className="border-y border-slate-200 bg-white py-12 sm:py-16">
+            <div className="container-wide">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                {t('landing.partners.label')}
+              </p>
+              <h2 className="mt-2 max-w-3xl text-2xl font-semibold tracking-[-0.02em] text-navy-900 sm:text-3xl">
+                {t('landing.partners.title')}
+              </h2>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {partners.map((partner) => (
+                  <a
+                    key={partner.id}
+                    href={partner.website || undefined}
+                    target={partner.website ? '_blank' : undefined}
+                    rel={partner.website ? 'noreferrer' : undefined}
+                    className="flex min-h-[132px] flex-col justify-between rounded-2xl border border-slate-200 p-4 transition hover:border-navy-300 hover:bg-slate-50"
+                  >
+                    <div className="flex items-center gap-3">
+                      {partner.logo_url ? (
+                        <img
+                          src={partner.logo_url}
+                          alt={partner.name}
+                          loading="lazy"
+                          className="h-10 w-10 rounded-lg object-contain"
+                        />
+                      ) : (
+                        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-900 text-sm font-bold text-lime-300">
+                          {partner.name.slice(0, 1)}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-navy-900">{partner.name}</p>
+                        {partner.partnership_type && (
+                          <p className="truncate text-xs text-slate-500">{partner.partnership_type}</p>
+                        )}
+                      </div>
+                    </div>
+                    {partner.description && (
+                      <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">{partner.description}</p>
+                    )}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        </Reveal>
+      )}
 
       <Reveal>
       <section className="bg-white py-14 sm:py-20">

@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BadgeCheck, Clock3, MapPin, ShieldCheck } from 'lucide-react';
-import type { Ad, AdPackage, Store, StorePackageOffer } from '../types';
+import type { Ad, AdPackage, PackageCooldown, Store, StorePackageOffer } from '../types';
 import { api } from '../lib/api';
-import { STORE_STATUS, formatMoney } from '../lib/format';
+import { STORE_STATUS, formatDate, formatMoney } from '../lib/format';
 import { PublicLayout } from '../components/PublicLayout';
 import { AdCard } from '../components/AdCard';
 import { Badge, EmptyState, Spinner } from '../components/ui';
 import { useI18n } from '../lib/i18n';
+import { useAuth } from '../lib/auth';
 
 export function StorePublic() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { slug = '' } = useParams();
   const [store, setStore] = useState<Store | null>(null);
   const [ads, setAds] = useState<Ad[]>([]);
   const [packages, setPackages] = useState<AdPackage[]>([]);
   const [offers, setOffers] = useState<StorePackageOffer[]>([]);
+  const [cooldowns, setCooldowns] = useState<PackageCooldown[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -32,10 +35,12 @@ export function StorePublic() {
             api.packages(),
             api.storePackageOffers(row.id),
           ]);
+          const cooldownRows = user ? await api.myPackageCooldowns().catch(() => []) : [];
           if (active) {
             setAds(adRows);
             setPackages(packageRows);
             setOffers(offerRows);
+            setCooldowns(cooldownRows);
           }
         }
       })
@@ -45,7 +50,7 @@ export function StorePublic() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, user]);
 
   if (loading) {
     return (
@@ -148,27 +153,36 @@ export function StorePublic() {
               <p className="text-xs text-slate-500">Pagamento direto à loja, com validação manual.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {availableOffers.map(({ offer, pack }) => (
-                <div key={pack.id} className="rounded-xl border border-line bg-white p-5 shadow-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-navy-900">{pack.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">{pack.description || 'Pacote de anúncios.'}</p>
+              {availableOffers.map(({ offer, pack }) => {
+                const cooldown = cooldowns.find((row) => row.package_id === pack.id);
+                return (
+                  <div key={pack.id} className="rounded-xl border border-line bg-white p-5 shadow-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-navy-900">{pack.name}</p>
+                        <p className="mt-1 text-xs text-slate-500">{pack.description || 'Pacote de anúncios.'}</p>
+                      </div>
+                      <Badge label={pack.code} tone="info" />
                     </div>
-                    <Badge label={pack.code} tone="info" />
+                    <p className="mt-4 text-2xl font-extrabold text-navy-900">{formatMoney(offer.resale_amount, offer.currency)}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {pack.total_views || '—'} visualizações · {pack.duration_days} dias
+                    </p>
+                    {cooldown ? (
+                      <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                        Já utilizado. Disponível novamente a {formatDate(cooldown.available_at)}.
+                      </div>
+                    ) : (
+                      <Link
+                        to={`/pacotes/${store.slug}/${pack.id}`}
+                        className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
+                      >
+                        Comprar pacote
+                      </Link>
+                    )}
                   </div>
-                  <p className="mt-4 text-2xl font-extrabold text-navy-900">{formatMoney(offer.resale_amount, offer.currency)}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {pack.total_views || '—'} visualizações · {pack.duration_days} dias
-                  </p>
-                  <Link
-                    to={`/pacotes/${store.slug}/${pack.id}`}
-                    className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
-                  >
-                    Comprar pacote
-                  </Link>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

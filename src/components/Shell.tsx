@@ -332,6 +332,7 @@ export function Shell({ children }: { children: ReactNode }) {
         { to: '/app/atividade', label: 'Atividade', icon: <History className="h-4 w-4" /> },
         { to: '/app/compras', label: 'Compras', icon: <Package className="h-4 w-4" /> },
         { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
+        { to: '/app/afiliados', label: 'Afiliados', icon: <Users className="h-4 w-4" /> },
         ...(store ? [] : [{ to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> }]),
         { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-4 w-4" /> },
       ],
@@ -346,6 +347,7 @@ export function Shell({ children }: { children: ReactNode }) {
         { to: '/app/loja/anuncios', label: 'Anúncios', icon: <Megaphone className="h-4 w-4" /> },
         { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-4 w-4" /> },
         { to: '/app/loja/recebimentos', label: 'Recebimentos', icon: <Landmark className="h-4 w-4" /> },
+        { to: '/app/loja/pagar-utilizadores', label: 'Pagar utilizadores', icon: <Users className="h-4 w-4" /> },
         { to: '/app/loja/pacotes', label: 'Pacotes', icon: <Package className="h-4 w-4" /> },
         { to: '/app/loja/compras', label: 'Compras', icon: <Receipt className="h-4 w-4" /> },
         { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
@@ -394,6 +396,7 @@ export function Shell({ children }: { children: ReactNode }) {
         section: 'Conteúdo',
         links: [
           { to: '/admin/site', label: 'Site e vídeo', icon: <ImagePlus className="h-4 w-4" /> },
+          { to: '/admin/empresa', label: 'Empresa e parceiros', icon: <Building2 className="h-4 w-4" /> },
           { to: '/admin/videos', label: 'Catálogo de vídeos', icon: <Clapperboard className="h-4 w-4" /> },
         ],
       });

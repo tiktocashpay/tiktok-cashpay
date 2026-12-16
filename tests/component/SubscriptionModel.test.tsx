@@ -74,13 +74,13 @@ describe('Modelo de assinatura e distribuição', () => {
       name: 'Loja Pro',
       description: 'Loja criada para validar a escolha do plano Pro na adesão.',
       country: 'Angola',
-      plan_code: 'loja_pro',
+      plan_code: 'plano_2',
     });
-    expect(store.plan_code).toBe('loja_pro');
+    expect(store.plan_code).toBe('plano_2');
     expect(store.ad_limit).toBe(10);
 
     const payment = (await backend.myJoinPayments())[0];
-    expect(payment.plan_code).toBe('loja_pro');
+    expect(payment.plan_code).toBe('plano_2');
     expect(payment.amount_usd).toBe(45);
     expect(payment.period_months).toBe(6);
 
@@ -97,7 +97,7 @@ describe('Modelo de assinatura e distribuição', () => {
     await backend.reviewJoinPayment(pending.id, 'confirmed', 'Pagamento do plano Pro validado.');
 
     const active = (await backend.adminStores()).find((row) => row.id === store.id)!;
-    expect(active.plan_code).toBe('loja_pro');
+    expect(active.plan_code).toBe('plano_2');
     expect(active.ad_limit).toBe(10);
     expect(active.daily_start_cap).toBe(100);
   });
@@ -303,7 +303,7 @@ describe('Modelo de assinatura e distribuição', () => {
       }),
     ).rejects.toThrow(/administradores/i);
     await expect(backend.adminJoinPayments()).resolves.toEqual([]);
-    await expect(backend.adminBankAccounts()).resolves.toHaveLength(10);
+    await expect(backend.adminBankAccounts()).resolves.toHaveLength(20);
     await expect(backend.adminPayouts()).resolves.toEqual([]);
 
     const moderator = await backend.signUp('Moderador Modelo', 'moderador.modelo@example.com', PASSWORD, 'Angola');

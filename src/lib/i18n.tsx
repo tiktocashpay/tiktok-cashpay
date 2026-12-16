@@ -1,13 +1,17 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-export type Language = 'pt' | 'en' | 'fr';
+export type Language = 'en' | 'pt' | 'fr' | 'es' | 'zh' | 'de' | 'ja';
 
 const STORAGE_KEY = 'publyx.language';
 
 export const LANGUAGES: { code: Language; label: string; short: string }[] = [
-  { code: 'pt', label: 'Português', short: 'PT' },
   { code: 'en', label: 'English', short: 'EN' },
+  { code: 'pt', label: 'Português', short: 'PT' },
   { code: 'fr', label: 'Français', short: 'FR' },
+  { code: 'es', label: 'Español', short: 'ES' },
+  { code: 'zh', label: '中文', short: 'ZH' },
+  { code: 'de', label: 'Deutsch', short: 'DE' },
+  { code: 'ja', label: '日本語', short: 'JA' },
 ];
 
 type Messages = Record<string, string>;
@@ -38,7 +42,7 @@ const pt: Messages = {
   'footer.install': 'Instalar aplicativo',
   'footer.join': 'Aderir com loja',
   'footer.viewStores': 'Ver lojas',
-  'footer.subscription': 'Assinatura de loja: 25 USD/semestre',
+  'footer.subscription': 'Assinatura de loja desde 25 USD/semestre',
   'footer.direct': 'Vendas pagas diretamente à loja',
   'footer.approved': 'Apenas anúncios aprovados são distribuídos',
   'footer.rights': 'Publicidade para lojas independentes.',
@@ -54,7 +58,7 @@ const pt: Messages = {
   'landing.heroCaption': 'Uma plataforma feita para lojas que vivem de clientes reais.',
   'landing.stats.stores': 'Lojas ativas',
   'landing.stats.ads': 'Anúncios ativos',
-  'landing.stats.subscription': 'Assinatura de loja',
+  'landing.stats.subscription': 'Planos de loja',
   'landing.stats.perSemester': 'por semestre',
   'landing.video.label': 'Vídeo',
   'landing.video.title': 'PUBLYX em movimento',
@@ -67,13 +71,15 @@ const pt: Messages = {
   'landing.featured.subtitle': 'Cada loja gere a sua oferta, os seus clientes e as suas vendas.',
   'landing.featured.viewAll': 'Ver todas as lojas',
   'landing.featured.empty': 'Ainda não existem lojas ativas. A primeira loja aprovada aparece aqui.',
+  'landing.partners.label': 'Rede de confiança',
+  'landing.partners.title': 'Empresas que caminham com a PUBLYX.',
   'landing.how.title': 'Do primeiro clique à primeira venda.',
   'landing.stores.label': 'Para lojas',
   'landing.advertisers.label': 'Para anunciantes',
   'landing.steps.store.1.title': 'Crie a conta e a loja',
   'landing.steps.store.1.text': 'Indique nome, descrição e país. A plataforma atribui a conta de destino e o período semestral.',
   'landing.steps.store.2.title': 'Envie o comprovativo',
-  'landing.steps.store.2.text': 'Registe a transferência de 25 USD com referência e data. A equipa confirma a evidência.',
+  'landing.steps.store.2.text': 'Registe a transferência do plano escolhido (desde 25 USD) com referência e data. A equipa confirma a evidência.',
   'landing.steps.store.3.title': 'Publique e venda',
   'landing.steps.store.3.text': 'Cole o link do vídeo, defina o preço e submeta à revisão. As vendas são pagas diretamente à loja.',
   'landing.steps.adv.1.title': 'Descubra lojas',
@@ -100,7 +106,7 @@ const pt: Messages = {
   'how.step.3.text': 'O motor seleciona apenas anúncios aprovados, ativos e elegíveis, com limite por loja, controlo de frequência e equilíbrio.',
   'how.step.4.title': 'Venda e recebimento',
   'how.step.4.text': 'O cliente paga diretamente à loja, na conta de recepção verificada. A PUBLYX registra a venda para auditoria.',
-  'how.fee.title': 'Assinatura semestral de 25 USD',
+  'how.fee.title': 'Planos de loja desde 25 USD',
   'how.fee.text': 'Paga por transferência para a conta indicada pela plataforma. Comprovativo enviado não equivale a pagamento confirmado.',
   'how.metrics.title': 'Métricas observáveis',
   'how.metrics.text': 'Inícios, conclusões, abandono e reclamações. Sem métricas fictícias nem promessas de retorno garantido.',
@@ -194,7 +200,7 @@ const pt: Messages = {
   'auth.login.noAccount': 'Ainda não tem conta?',
   'auth.login.create': 'Criar conta',
   'auth.register.title': 'Crie a sua conta PUBLYX.',
-  'auth.register.subtitle': 'Depois de criar a conta pode solicitar a abertura de uma loja. A assinatura semestral custa 25 USD.',
+  'auth.register.subtitle': 'Depois de criar a conta pode solicitar a abertura de uma loja. A assinatura semestral começa em 25 USD.',
   'auth.register.name': 'Nome completo',
   'auth.register.email': 'Email',
   'auth.register.country': 'País',
@@ -361,7 +367,7 @@ const en: Messages = {
   'landing.heroCaption': 'A platform built for stores that live on real customers.',
   'landing.stats.stores': 'Active stores',
   'landing.stats.ads': 'Active ads',
-  'landing.stats.subscription': 'Store subscription',
+  'landing.stats.subscription': 'Store plans',
   'landing.stats.perSemester': 'per semester',
   'landing.video.label': 'Video',
   'landing.video.title': 'PUBLYX in motion',
@@ -374,6 +380,8 @@ const en: Messages = {
   'landing.featured.subtitle': 'Each store manages its offer, customers and sales.',
   'landing.featured.viewAll': 'View all stores',
   'landing.featured.empty': 'No active stores yet. The first approved store appears here.',
+  'landing.partners.label': 'Trusted network',
+  'landing.partners.title': 'Companies working with PUBLYX.',
   'landing.how.title': 'From first click to first sale.',
   'landing.stores.label': 'For stores',
   'landing.advertisers.label': 'For advertisers',
@@ -403,7 +411,7 @@ const en: Messages = {
   'auth.login.noAccount': 'No account yet?',
   'auth.login.create': 'Create account',
   'auth.register.title': 'Create your PUBLYX account.',
-  'auth.register.subtitle': 'After creating the account you can request a store. The semester subscription costs USD 25.',
+  'auth.register.subtitle': 'After creating the account you can request a store. The semester subscription starts at USD 25.',
   'auth.register.name': 'Full name',
   'auth.register.email': 'Email',
   'auth.register.country': 'Country',
@@ -554,7 +562,7 @@ const fr: Messages = {
   'footer.install': 'Installer l’application',
   'footer.join': 'Rejoindre avec une boutique',
   'footer.viewStores': 'Voir les boutiques',
-  'footer.subscription': 'Abonnement boutique : 25 USD/semestre',
+  'footer.subscription': 'Abonnement boutique à partir de 25 USD/semestre',
   'footer.direct': 'Ventes payées directement à la boutique',
   'footer.approved': 'Seules les annonces approuvées sont distribuées',
   'footer.rights': 'Publicité pour boutiques indépendantes.',
@@ -570,7 +578,7 @@ const fr: Messages = {
   'landing.heroCaption': 'Une plateforme pensée pour les boutiques qui vivent de vrais clients.',
   'landing.stats.stores': 'Boutiques actives',
   'landing.stats.ads': 'Annonces actives',
-  'landing.stats.subscription': 'Abonnement boutique',
+  'landing.stats.subscription': 'Plans boutique',
   'landing.stats.perSemester': 'par semestre',
   'landing.video.label': 'Vidéo',
   'landing.video.title': 'PUBLYX en mouvement',
@@ -583,6 +591,8 @@ const fr: Messages = {
   'landing.featured.subtitle': 'Chaque boutique gère son offre, ses clients et ses ventes.',
   'landing.featured.viewAll': 'Voir toutes les boutiques',
   'landing.featured.empty': 'Aucune boutique active pour le moment. La première boutique approuvée apparaîtra ici.',
+  'landing.partners.label': 'Réseau de confiance',
+  'landing.partners.title': 'Des entreprises qui avancent avec PUBLYX.',
   'landing.how.title': 'Du premier clic à la première vente.',
   'landing.stores.label': 'Pour les boutiques',
   'landing.advertisers.label': 'Pour les annonceurs',
@@ -612,7 +622,7 @@ const fr: Messages = {
   'auth.login.noAccount': 'Pas encore de compte ?',
   'auth.login.create': 'Créer un compte',
   'auth.register.title': 'Créez votre compte PUBLYX.',
-  'auth.register.subtitle': 'Après la création, vous pouvez demander une boutique. L’abonnement semestriel coûte 25 USD.',
+  'auth.register.subtitle': 'Après la création, vous pouvez demander une boutique. L’abonnement semestriel commence à 25 USD.',
   'auth.register.name': 'Nom complet',
   'auth.register.email': 'Email',
   'auth.register.country': 'Pays',
@@ -639,7 +649,126 @@ const fr: Messages = {
   'verification.fiveMinutes': '5 minutes',
 };
 
-const messages: Record<Language, Messages> = { pt, en, fr };
+const es: Messages = {
+  'nav.marketplace': 'Marketplace', 'nav.stores': 'Tiendas', 'nav.how': 'Cómo funciona',
+  'nav.app': 'Aplicación', 'nav.installApp': 'Instalar app', 'nav.viewAds': 'Ver anuncios',
+  'nav.install': 'Instalar app', 'nav.openApp': 'Abrir aplicación', 'nav.login': 'Entrar',
+  'nav.register': 'Crear cuenta', 'nav.myArea': 'Mi área', 'nav.admin': 'Administración',
+  'nav.logout': 'Salir', 'nav.language': 'Idioma',
+  'footer.tagline': 'Publicidad organizada. Operación transparente. Distribución con calidad.',
+  'footer.platform': 'Plataforma', 'footer.storesTitle': 'Tiendas', 'footer.transparency': 'Transparencia',
+  'footer.marketplace': 'Marketplace', 'footer.stores': 'Tiendas', 'footer.how': 'Cómo funciona',
+  'footer.mobile': 'Aplicación móvil', 'footer.install': 'Instalar aplicación', 'footer.join': 'Abrir tienda',
+  'footer.viewStores': 'Ver tiendas', 'footer.subscription': 'Suscripción de tienda desde 25 USD/semestre',
+  'footer.direct': 'Ventas pagadas directamente a la tienda', 'footer.approved': 'Solo se distribuyen anuncios aprobados',
+  'footer.rights': 'Publicidad para tiendas independientes.',
+  'landing.badge': 'Marketplace de publicidad', 'landing.title1': 'Publicidad que',
+  'landing.title2': 'hace crecer tu tienda.', 'landing.subtitle': 'Tiendas independientes venden campañas. PUBLYX organiza la distribución, verifica el inventario y muestra lo que realmente ocurre.',
+  'landing.ctaLogin': 'Entrar en mi cuenta', 'landing.ctaCreate': 'Crear cuenta', 'landing.ctaExplore': 'Explorar marketplace',
+  'landing.siteNote': 'Accede en el navegador o instala la aplicación. La misma cuenta, en cualquier lugar.',
+  'landing.heroCaption': 'Una plataforma hecha para tiendas que viven de clientes reales.',
+  'landing.partners.label': 'Red de confianza', 'landing.partners.title': 'Empresas que caminan con PUBLYX.',
+  'landing.stats.stores': 'Tiendas activas', 'landing.stats.ads': 'Anuncios activos',
+  'landing.stats.subscription': 'Planes de tienda', 'landing.stats.perSemester': 'por semestre',
+  'auth.login.title': 'Bienvenido de nuevo.', 'auth.login.subtitle': 'Inicia sesión para seguir tus solicitudes, anuncios, ventas y pagos.',
+  'auth.login.email': 'Email', 'auth.login.password': 'Contraseña', 'auth.login.submit': 'Entrar',
+  'auth.login.noAccount': '¿Aún no tienes cuenta?', 'auth.login.create': 'Crear una cuenta',
+  'auth.register.title': 'Crea tu cuenta PUBLYX.', 'auth.register.subtitle': 'Después del registro puedes solicitar una tienda. La suscripción semestral empieza en 25 USD.',
+  'auth.register.name': 'Nombre completo', 'auth.register.email': 'Email', 'auth.register.country': 'País',
+  'auth.register.currency': 'Moneda de la cuenta', 'auth.register.password': 'Contraseña',
+  'auth.register.hint': 'Al menos 8 caracteres.', 'auth.register.submit': 'Crear cuenta',
+  'auth.register.haveAccount': '¿Ya tienes una cuenta?', 'auth.register.login': 'Entrar',
+};
+
+const zh: Messages = {
+  'nav.marketplace': '市场', 'nav.stores': '商店', 'nav.how': '如何运作',
+  'nav.app': '应用', 'nav.installApp': '安装应用', 'nav.viewAds': '查看广告',
+  'nav.install': '安装应用', 'nav.openApp': '打开应用', 'nav.login': '登录',
+  'nav.register': '创建账户', 'nav.myArea': '我的区域', 'nav.admin': '管理',
+  'nav.logout': '退出', 'nav.language': '语言',
+  'footer.tagline': '有序广告。透明运营。高质量分发。', 'footer.platform': '平台', 'footer.storesTitle': '商店',
+  'footer.transparency': '透明度', 'footer.marketplace': '市场', 'footer.stores': '商店', 'footer.how': '如何运作',
+  'footer.mobile': '移动应用', 'footer.install': '安装应用', 'footer.join': '开设商店', 'footer.viewStores': '查看商店',
+  'footer.subscription': '商店订阅：25 USD/半年起', 'footer.direct': '销售款项直接支付给商店',
+  'footer.approved': '仅分发已批准的广告', 'footer.rights': '面向独立商店的广告。',
+  'landing.badge': '广告市场', 'landing.title1': '让商店成长的', 'landing.title2': '广告。',
+  'landing.subtitle': '独立商店销售广告活动。PUBLYX 组织分发、审核库存并展示真实发生的情况。',
+  'landing.ctaLogin': '登录我的账户', 'landing.ctaCreate': '创建账户', 'landing.ctaExplore': '浏览市场',
+  'landing.siteNote': '可在浏览器访问或安装应用。同一账户，随时随地。',
+  'landing.heroCaption': '为依靠真实客户的商店打造的平台。',
+  'landing.partners.label': '信任网络', 'landing.partners.title': '与 PUBLYX 同行的企业。', 'landing.stats.stores': '活跃商店',
+  'landing.stats.ads': '活跃广告', 'landing.stats.subscription': '商店套餐', 'landing.stats.perSemester': '每半年',
+  'auth.login.title': '欢迎回来。', 'auth.login.subtitle': '登录以跟踪您的申请、广告、销售和付款。',
+  'auth.login.email': '邮箱', 'auth.login.password': '密码', 'auth.login.submit': '登录',
+  'auth.login.noAccount': '还没有账户？', 'auth.login.create': '创建账户',
+  'auth.register.title': '创建您的 PUBLYX 账户。', 'auth.register.subtitle': '注册后可以申请商店。半年订阅费用 25 USD 起。',
+  'auth.register.name': '全名', 'auth.register.email': '邮箱', 'auth.register.country': '国家',
+  'auth.register.currency': '账户货币', 'auth.register.password': '密码', 'auth.register.hint': '至少 8 个字符。',
+  'auth.register.submit': '创建账户', 'auth.register.haveAccount': '已有账户？', 'auth.register.login': '登录',
+};
+
+const de: Messages = {
+  'nav.marketplace': 'Marktplatz', 'nav.stores': 'Shops', 'nav.how': 'So funktioniert es',
+  'nav.app': 'App', 'nav.installApp': 'App installieren', 'nav.viewAds': 'Anzeigen ansehen',
+  'nav.install': 'App installieren', 'nav.openApp': 'App öffnen', 'nav.login': 'Anmelden',
+  'nav.register': 'Konto erstellen', 'nav.myArea': 'Mein Bereich', 'nav.admin': 'Verwaltung',
+  'nav.logout': 'Abmelden', 'nav.language': 'Sprache',
+  'footer.tagline': 'Organisierte Werbung. Transparente Abläufe. Qualitätsverteilung.',
+  'footer.platform': 'Plattform', 'footer.storesTitle': 'Shops', 'footer.transparency': 'Transparenz',
+  'footer.marketplace': 'Marktplatz', 'footer.stores': 'Shops', 'footer.how': 'So funktioniert es',
+  'footer.mobile': 'Mobile App', 'footer.install': 'App installieren', 'footer.join': 'Shop eröffnen',
+  'footer.viewStores': 'Shops ansehen', 'footer.subscription': 'Shop-Abo ab 25 USD/Halbjahr',
+  'footer.direct': 'Verkäufe werden direkt an den Shop bezahlt', 'footer.approved': 'Nur genehmigte Anzeigen werden verteilt',
+  'footer.rights': 'Werbung für unabhängige Shops.',
+  'landing.badge': 'Werbe-Marktplatz', 'landing.title1': 'Werbung, die', 'landing.title2': 'Ihren Shop wachsen lässt.',
+  'landing.subtitle': 'Unabhängige Shops verkaufen Kampagnen. PUBLYX organisiert die Verteilung, prüft den Bestand und zeigt, was wirklich passiert.',
+  'landing.ctaLogin': 'In mein Konto', 'landing.ctaCreate': 'Konto erstellen', 'landing.ctaExplore': 'Marktplatz erkunden',
+  'landing.siteNote': 'Im Browser nutzen oder App installieren. Dasselbe Konto, überall.',
+  'landing.heroCaption': 'Eine Plattform für Shops, die von echten Kunden leben.',
+  'landing.partners.label': 'Vertrauensnetzwerk', 'landing.partners.title': 'Unternehmen, die mit PUBLYX arbeiten.',
+  'landing.stats.stores': 'Aktive Shops', 'landing.stats.ads': 'Aktive Anzeigen',
+  'landing.stats.subscription': 'Shop-Pakete', 'landing.stats.perSemester': 'pro Halbjahr',
+  'auth.login.title': 'Willkommen zurück.', 'auth.login.subtitle': 'Melden Sie sich an, um Anfragen, Anzeigen, Verkäufe und Zahlungen zu verfolgen.',
+  'auth.login.email': 'E-Mail', 'auth.login.password': 'Passwort', 'auth.login.submit': 'Anmelden',
+  'auth.login.noAccount': 'Noch kein Konto?', 'auth.login.create': 'Konto erstellen',
+  'auth.register.title': 'Erstellen Sie Ihr PUBLYX-Konto.', 'auth.register.subtitle': 'Nach der Registrierung können Sie einen Shop beantragen. Das Halbjahresabo beginnt bei 25 USD.',
+  'auth.register.name': 'Vollständiger Name', 'auth.register.email': 'E-Mail', 'auth.register.country': 'Land',
+  'auth.register.currency': 'Kontowährung', 'auth.register.password': 'Passwort',
+  'auth.register.hint': 'Mindestens 8 Zeichen.', 'auth.register.submit': 'Konto erstellen',
+  'auth.register.haveAccount': 'Sie haben bereits ein Konto?', 'auth.register.login': 'Anmelden',
+};
+
+const ja: Messages = {
+  'nav.marketplace': 'マーケットプレイス', 'nav.stores': 'ストア', 'nav.how': '仕組み',
+  'nav.app': 'アプリ', 'nav.installApp': 'アプリをインストール', 'nav.viewAds': '広告を見る',
+  'nav.install': 'アプリをインストール', 'nav.openApp': 'アプリを開く', 'nav.login': 'ログイン',
+  'nav.register': 'アカウント作成', 'nav.myArea': 'マイエリア', 'nav.admin': '管理',
+  'nav.logout': 'ログアウト', 'nav.language': '言語',
+  'footer.tagline': '整理された広告。透明な運営。高品質な配信。', 'footer.platform': 'プラットフォーム',
+  'footer.storesTitle': 'ストア', 'footer.transparency': '透明性', 'footer.marketplace': 'マーケットプレイス',
+  'footer.stores': 'ストア', 'footer.how': '仕組み', 'footer.mobile': 'モバイルアプリ',
+  'footer.install': 'アプリをインストール', 'footer.join': 'ストアを開く', 'footer.viewStores': 'ストアを見る',
+  'footer.subscription': 'ストア購読：25 USD/半年から', 'footer.direct': '売上はストアに直接支払われます',
+  'footer.approved': '承認された広告のみ配信されます', 'footer.rights': '独立ストア向けの広告。',
+  'landing.badge': '広告マーケットプレイス', 'landing.title1': 'ストアを成長させる', 'landing.title2': '広告。',
+  'landing.subtitle': '独立ストアがキャンペーンを販売します。PUBLYX が配信を整理し、在庫を審査し、実際に起きたことを示します。',
+  'landing.ctaLogin': 'アカウントにログイン', 'landing.ctaCreate': 'アカウント作成', 'landing.ctaExplore': 'マーケットを見る',
+  'landing.siteNote': 'ブラウザで利用するかアプリをインストール。同じアカウントをどこでも。',
+  'landing.heroCaption': '実際のお客様で成り立つストアのためのプラットフォーム。',
+  'landing.partners.label': '信頼ネットワーク', 'landing.partners.title': 'PUBLYX と歩む企業。',
+  'landing.stats.stores': 'アクティブストア', 'landing.stats.ads': 'アクティブ広告',
+  'landing.stats.subscription': 'ストアプラン', 'landing.stats.perSemester': '半年ごと',
+  'auth.login.title': 'おかえりなさい。', 'auth.login.subtitle': '申請、広告、売上、支払いを確認するにはログインしてください。',
+  'auth.login.email': 'メール', 'auth.login.password': 'パスワード', 'auth.login.submit': 'ログイン',
+  'auth.login.noAccount': 'アカウントをお持ちでないですか？', 'auth.login.create': 'アカウント作成',
+  'auth.register.title': 'PUBLYX アカウントを作成。', 'auth.register.subtitle': '登録後にストアを申請できます。半年購読は 25 USD からです。',
+  'auth.register.name': '氏名', 'auth.register.email': 'メール', 'auth.register.country': '国',
+  'auth.register.currency': '口座通貨', 'auth.register.password': 'パスワード', 'auth.register.hint': '8文字以上。',
+  'auth.register.submit': 'アカウント作成', 'auth.register.haveAccount': 'すでにアカウントをお持ちですか？',
+  'auth.register.login': 'ログイン',
+};
+
+const messages: Record<Language, Messages> = { en, pt, fr, es, zh, de, ja };
 
 interface I18nValue {
   lang: Language;
@@ -650,10 +779,10 @@ interface I18nValue {
 const I18nContext = createContext<I18nValue | null>(null);
 
 function initialLanguage(): Language {
-  if (typeof window === 'undefined') return 'pt';
+  if (typeof window === 'undefined') return 'en';
   const saved = window.localStorage.getItem(STORAGE_KEY);
-  if (saved === 'pt' || saved === 'en' || saved === 'fr') return saved;
-  return 'pt';
+  if (LANGUAGES.some((item) => item.code === saved)) return saved as Language;
+  return 'en';
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -669,7 +798,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       lang,
       setLang: setLangState,
       t(key) {
-        return messages[lang][key] ?? messages.pt[key] ?? key;
+        return messages[lang][key] ?? messages.en[key] ?? messages.pt[key] ?? key;
       },
     }),
     [lang],

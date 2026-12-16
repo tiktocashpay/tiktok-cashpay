@@ -13,19 +13,15 @@ export const SUBSCRIPTION_MONTHS = 6;
 export const DEFAULT_DAILY_START_CAP = 50;
 // Mantido para compatibilidade com integrações antigas.
 export const JOIN_FEE_USD = SUBSCRIPTION_FEE_USD;
-export const DEFAULT_CURRENCY = 'AOA';
-export const COUNTRIES = ['Angola', 'Moçambique', 'Portugal', 'Brasil', 'Cabo Verde'] as const;
-export const CURRENCIES = ['AOA', 'USD', 'EUR', 'BRL', 'MZN', 'CVE'] as const;
-const COUNTRY_CURRENCY: Record<string, string> = {
-  Angola: 'AOA',
-  'Moçambique': 'MZN',
-  Portugal: 'EUR',
-  Brasil: 'BRL',
-  'Cabo Verde': 'CVE',
-};
-export function currencyForCountry(country: string) {
-  return COUNTRY_CURRENCY[country] ?? DEFAULT_CURRENCY;
-}
+export const DEFAULT_CURRENCY = 'USD';
+export { COUNTRIES, COUNTRY_OPTIONS, countryOption, currencyForCountry } from './countries';
+export const CURRENCIES = [
+  'USD', 'AOA', 'EUR', 'BRL', 'MZN', 'CVE', 'GBP', 'CNY', 'JPY', 'CAD', 'AUD',
+  'CHF', 'ZAR', 'NGN', 'KES', 'GHS', 'INR', 'AED', 'SAR', 'TRY', 'MXN', 'ARS',
+  'CLP', 'COP', 'PEN', 'EGP', 'MAD', 'RUB', 'KRW', 'SGD', 'HKD', 'NZD', 'SEK',
+  'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'ILS', 'PKR', 'BDT', 'LKR',
+  'THB', 'VND', 'IDR', 'MYR', 'PHP', 'TWD', 'KZT', 'UAH',
+] as const;
 export const CATEGORIES = [
   'Comércio',
   'Serviços',
