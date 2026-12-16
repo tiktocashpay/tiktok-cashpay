@@ -291,3 +291,14 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Auditoria: 18 unit + 27 component; 35 mobile, 39 interações; home e loja sem overflow a 390/1280; typecheck/build OK. Commit `f1651ab`.
 - Entrega final: fonte `1a46e32d…34ac`, htmltoapp `ce78a632…d1dd`, Vercel `5dd0b7e6…d43d`, completo `a1426026…1a94`.
 
+
+## Fluxos financeiros automáticos (2026-12-15)
+- `027_fluxos_financeiros_automaticos.sql` cria token de sessão em `ad_distributions` (`session_token`, `closed_at`), substitui `next_ad`/`record_ad_event`, e liquida cada conclusão com recompensa ao utilizador + obrigação da loja, idempotentes.
+- Configuração em `finance_settings`: `auto_reward_enabled`, `reward_per_complete_usd` (0.01), `store_charge_per_complete_usd` (0.02), `store_obligation_due_days` (7). Admin > Distribuição edita; RPCs `admin_reward_settings` / `admin_update_reward_settings`.
+- Suspeitas: `_user_suspicion`, `admin_suspicion_report`, `admin_refresh_wallet_suspicions`; `user_withdrawals.suspicion` preenchido por trigger.
+- Dívida: `admin_store_debt_notice` / `admin_store_debt_notices` devolvem mensagem e link `wa.me`; AdminStores tem ação “Cobrança”.
+- Confirmação de email passou a default `true` em `platform_settings`; `auto_confirm_email` respeita o toggle. Sem SMTP Supabase, registo não conclui login.
+- Histórico: FKs `user_earnings.user_id` e `user_withdrawals.user_id` passaram a `on delete restrict`.
+- Testes: `supabase/tests/027_fluxos_financeiros.sql` + `999_smoke.sql` passam em PostgreSQL 17; 18 unit, 27 component, typecheck/build OK. Commit `c5cfb5a`.
+- Pacote completo `entrega/PUBLYX_Completo.zip` agora inclui `SHA256SUMS.txt` e docs; hash SHA256 `962087f0fa597d02be938e99817bc0a18311b4b908b948d45865bbd4076dbdff`.
+- Ainda em falta por decisão de produto: tabela/UI de preços de anúncios configuráveis e catálogo central de vídeos.
