@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, UserPlus } from 'lucide-react';
-import { COUNTRY_OPTIONS, CURRENCIES, countryOption, currencyForCountry } from '../lib/config';
+import { COUNTRY_OPTIONS, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, currencyForCountry } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { AuthLayout } from '../components/AuthLayout';
@@ -15,8 +15,8 @@ export function Register() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [country, setCountry] = useState('Angola');
-  const [currency, setCurrency] = useState(currencyForCountry('Angola'));
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
   const [bankName, setBankName] = useState('');
   const [iban, setIban] = useState('');
   const [ibanHolder, setIbanHolder] = useState('');
@@ -141,7 +141,7 @@ export function Register() {
                 autoComplete="off"
                 value={iban}
                 onChange={(event) => setIban(event.target.value.toUpperCase())}
-                placeholder="AO00 0000 0000 0000 0000 0"
+                placeholder="GB00 0000 0000 0000 0000 00"
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -152,7 +152,7 @@ export function Register() {
                   maxLength={60}
                   value={bankName}
                   onChange={(event) => setBankName(event.target.value)}
-                  placeholder={countryOption(country)?.currency === 'AOA' ? 'BAI, BFA, Multicaixa…' : 'Banco'}
+                  placeholder="Barclays, HSBC, Lloyds…"
                 />
               </Field>
               <Field label="Titular da conta" htmlFor="iban-holder">

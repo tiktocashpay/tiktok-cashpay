@@ -92,7 +92,7 @@ import {
 import { youtubeId } from './youtube';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
-import { CURRENCIES, currencyForCountry } from './config';
+import { CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, currencyForCountry } from './config';
 import { validateProofFile } from './validation';
 
 const STORAGE_KEY = 'publyx.demo.v1';
@@ -393,6 +393,7 @@ function demoCompanyProfile(): CompanyProfile {
 function demoCurrencyRates(): CurrencyRate[] {
   return [
     { currency: 'USD', units_per_usd: 1 },
+    { currency: 'GBP', units_per_usd: 0.79 },
     { currency: 'AOA', units_per_usd: 920 },
     { currency: 'EUR', units_per_usd: 0.92 },
     { currency: 'BRL', units_per_usd: 5.45 },
@@ -432,13 +433,13 @@ function demoPlans(): SubscriptionPlan[] {
 function demoPackages(): AdPackage[] {
   const now = new Date().toISOString();
   const rows = [
-    ['starter', 'Starter', 500],
-    ['basic', 'Basic', 1000],
-    ['standard', 'Standard', 3000],
-    ['advanced', 'Advanced', 5000],
-    ['premium', 'Premium', 10000],
-    ['gold', 'Gold', 15000],
-    ['vip', 'VIP', 20000],
+    ['starter', 'Starter', 5],
+    ['basic', 'Basic', 10],
+    ['standard', 'Standard', 30],
+    ['advanced', 'Advanced', 50],
+    ['premium', 'Premium', 100],
+    ['gold', 'Gold', 150],
+    ['vip', 'VIP', 200],
   ] as const;
   return rows.map(([code, name, price], index) => ({
     id: `demo-package-${code}`,
@@ -446,7 +447,7 @@ function demoPackages(): AdPackage[] {
     name,
     description: `Pacote ${name}.`,
     price_amount: price,
-    currency: 'AOA',
+    currency: DEFAULT_CURRENCY,
     total_views: 0,
     daily_views: 0,
     duration_days: 7,
@@ -466,7 +467,7 @@ function demoFinancialAccounts(): DemoFinancialAccount[] {
     { code: 'platform_expense', name: 'Despesas da plataforma', kind: 'expense' },
     { code: 'user_wallet_liability', name: 'Valores devidos a utilizadores', kind: 'liability' },
   ];
-  return ['USD', ...CURRENCIES.filter((currency) => currency !== 'USD')].flatMap((currency) =>
+  return ['USD', 'AOA', ...CURRENCIES.filter((currency) => currency !== 'USD')].flatMap((currency) =>
     rows.map((row) => ({
       id: `account-${row.code}-${currency}`,
       code: row.code,
@@ -479,20 +480,19 @@ function demoFinancialAccounts(): DemoFinancialAccount[] {
 }
 
 function demoBankAccounts(): PlatformBankAccount[] {
+  const banks = ['Barclays', 'HSBC UK', 'Lloyds Bank', 'NatWest', 'Santander UK', 'Nationwide', 'TSB', 'Halifax'];
   return Array.from({ length: 20 }, (_, index) => ({
     id: `demo-bank-${index + 1}`,
-    country: 'Angola',
-    bank_name: index < 10 ? `Banco Demo ${index + 1}` : 'Multicaixa Express',
+    country: DEFAULT_COUNTRY,
+    bank_name: banks[index % banks.length],
     account_holder: 'PUBLYX Demo',
-    currency: 'AOA',
-    account_number: index < 10
-      ? `AO00 0000 0000 0000 000${index + 1}`
-      : `923 000 00${String(index - 9).padStart(2, '0')}`,
-    instructions: 'Transferência interbancária. Indique a referência no descritivo.',
+    currency: DEFAULT_CURRENCY,
+    account_number: `GB00 0000 0000 0000 00${String(index + 1).padStart(2, '0')}`,
+    instructions: 'Transferência bancária. Indique a referência no descritivo.',
     is_preferred: index === 0,
     status: 'active' as const,
-    method: index < 10 ? 'iban' as const : 'multicaixa' as const,
-    label: index < 10 ? `IBAN ${index + 1}` : `Multicaixa ${index - 9}`,
+    method: 'iban' as const,
+    label: `IBAN ${index + 1}`,
     created_at: new Date(2026, 0, index + 1).toISOString(),
   }));
 }
@@ -967,7 +967,7 @@ function settleCompletedDistribution(db: DemoDb, distribution: DistributionEvent
     );
     if (!alreadyCharged) {
       const payout = db.payoutAccounts.find((row) => row.store_id === store.id);
-      const currency = payout?.currency || ad?.currency || 'AOA';
+      const currency = payout?.currency || ad?.currency || DEFAULT_CURRENCY;
       const amount =
         Math.round(settings.store_charge_per_complete_usd * unitsPerUsd(db, currency) * 100) / 100;
       if (amount > 0) {
@@ -1666,7 +1666,7 @@ export class LocalBackend implements PublyxApi {
       ads_pending: ads.filter((a) => ['submitted', 'under_review'].includes(a.status)).length,
       sales_confirmed: sales.filter((s) => s.status === 'confirmed').length,
       sales_total: sales.filter((s) => s.status === 'confirmed').reduce((sum, s) => sum + s.amount, 0),
-      currency: sales[0]?.currency ?? 'AOA',
+      currency: sales[0]?.currency ?? DEFAULT_CURRENCY,
       payout_status: payout?.status ?? null,
       subscription_active: isSubscriptionActive(store),
       subscription_started_at: store.subscription_started_at ?? null,
@@ -2226,7 +2226,7 @@ export class LocalBackend implements PublyxApi {
       name: payload.name.trim(),
       description: payload.description.trim(),
       price_amount: payload.price_amount,
-      currency: payload.currency.trim().toUpperCase() || 'AOA',
+      currency: payload.currency.trim().toUpperCase() || DEFAULT_CURRENCY,
       total_views: payload.total_views,
       daily_views: payload.daily_views,
       duration_days: payload.duration_days,
@@ -2954,7 +2954,7 @@ export class LocalBackend implements PublyxApi {
     for (const row of pending) {
       byCurrency.set(row.currency, (byCurrency.get(row.currency) ?? 0) + row.amount);
     }
-    const [currency, amount] = [...byCurrency.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['AOA', 0];
+    const [currency, amount] = [...byCurrency.entries()].sort((a, b) => b[1] - a[1])[0] ?? [DEFAULT_CURRENCY, 0];
     const overdue = pending.filter((row) => row.due_date && row.due_date < new Date().toISOString().slice(0, 10)).length;
     const phone = (owner?.phone ?? '').replace(/\D/g, '');
     const message = `Olá ${owner?.full_name || 'lojista'}, a loja ${store.name} tem ${amount.toFixed(2)} ${currency} em obrigações pendentes na PUBLYX (${overdue} em atraso). Regularize para evitar a suspensão.`;
@@ -3017,7 +3017,7 @@ export class LocalBackend implements PublyxApi {
       store_name: store.name,
       kind: payload.kind,
       amount: payload.amount,
-      currency: payload.currency || 'AOA',
+      currency: payload.currency || DEFAULT_CURRENCY,
       status: 'pending',
       due_date: payload.due_date || null,
       description: payload.description.trim(),

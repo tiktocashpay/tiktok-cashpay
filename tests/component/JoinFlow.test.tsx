@@ -4,7 +4,7 @@ import { LocalBackend, resetDemoData } from '../../src/lib/localBackend';
 const NEW_STORE = {
   name: 'Loja Fluxo QA',
   description: 'Loja usada no teste do fluxo de assinatura e ativação.',
-  country: 'Angola',
+  country: 'Reino Unido',
 };
 
 const PASSWORD = 'palavra-passe-forte';
@@ -24,7 +24,7 @@ describe('Fluxo de assinatura de loja', () => {
   });
 
   it('ativa a loja só depois da confirmação do pagamento pelo admin', async () => {
-    await backend.signUp('Lojista QA', 'lojista.qa@example.com', PASSWORD, 'Angola');
+    await backend.signUp('Lojista QA', 'lojista.qa@example.com', PASSWORD, 'Reino Unido');
     const store = await backend.requestStore(NEW_STORE);
     expect(store.status).toBe('payment_pending');
 
@@ -49,7 +49,7 @@ describe('Fluxo de assinatura de loja', () => {
     ).rejects.toThrow('A loja precisa de estar ativa para criar anúncios.');
 
     await backend.signOut();
-    const admin = await backend.signUp('Admin QA', 'admin.qa@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin QA', 'admin.qa@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
     const payments = await backend.adminJoinPayments();
     const target = payments.find((p) => p.store_id === store.id);
@@ -76,7 +76,7 @@ describe('Fluxo de assinatura de loja', () => {
   });
 
   it('rejeita o pedido de assinatura com motivo obrigatório', async () => {
-    await backend.signUp('Lojista QA', 'lojista.qa@example.com', PASSWORD, 'Angola');
+    await backend.signUp('Lojista QA', 'lojista.qa@example.com', PASSWORD, 'Reino Unido');
     const store = await backend.requestStore(NEW_STORE);
     await backend.submitJoinProof(store.id, {
       reference: 'TRX-00001',
@@ -86,7 +86,7 @@ describe('Fluxo de assinatura de loja', () => {
     });
 
     await backend.signOut();
-    const admin = await backend.signUp('Admin QA', 'admin.qa@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin QA', 'admin.qa@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
     const payment = (await backend.adminJoinPayments()).find((p) => p.store_id === store.id)!;
 

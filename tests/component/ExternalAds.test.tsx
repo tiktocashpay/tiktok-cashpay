@@ -11,7 +11,7 @@ function promoteToAdmin(userId: string) {
 }
 
 async function createStore(backend: LocalBackend, email: string, planCode: string) {
-  await backend.signUp('Gestor Externo', email, PASSWORD, 'Angola', {
+  await backend.signUp('Gestor Externo', email, PASSWORD, 'Reino Unido', {
     iban: 'AO06000000000000000000001',
     bank_name: 'BAI',
     iban_holder: 'Gestor Externo',
@@ -19,7 +19,7 @@ async function createStore(backend: LocalBackend, email: string, planCode: strin
   const store = await backend.requestStore({
     name: `Loja ${email}`,
     description: 'Loja criada para validar a gestão de publicidade externa.',
-    country: 'Angola',
+    country: 'Reino Unido',
     plan_code: planCode,
   });
   await backend.submitJoinProof(store.id, {
@@ -29,7 +29,7 @@ async function createStore(backend: LocalBackend, email: string, planCode: strin
     bank_account_id: null,
   });
   await backend.signOut();
-  const admin = await backend.signUp('Admin Externo', `admin.${email}`, PASSWORD, 'Angola');
+  const admin = await backend.signUp('Admin Externo', `admin.${email}`, PASSWORD, 'Reino Unido');
   promoteToAdmin(admin.id);
   const payment = (await backend.adminJoinPayments()).find((row) => row.store_id === store.id)!;
   await backend.reviewJoinPayment(payment.id, 'confirmed', 'Pagamento validado.');
@@ -81,7 +81,7 @@ describe('Publicidade externa', () => {
         account_holder: 'Gestor Externo',
         account_number: 'redot-123',
         bank_name: '',
-        country: 'Angola',
+        country: 'Reino Unido',
         currency: 'AOA',
         is_default: false,
       }),
@@ -94,7 +94,7 @@ describe('Publicidade externa', () => {
       account_holder: 'Gestor Externo',
       account_number: 'AO06000000000000000000001',
       bank_name: 'BAI',
-      country: 'Angola',
+      country: 'Reino Unido',
       currency: 'AOA',
       is_default: true,
     });
@@ -146,7 +146,7 @@ describe('Publicidade externa', () => {
       account_holder: 'Gestor Externo',
       account_number: 'AO06000000000000000000001',
       bank_name: 'BAI',
-      country: 'Angola',
+      country: 'Reino Unido',
       currency: 'AOA',
       is_default: true,
     });
@@ -180,7 +180,7 @@ describe('Publicidade externa', () => {
       account_holder: 'Gestor Externo',
       account_number: 'gestor@example.com',
       bank_name: '',
-      country: 'Angola',
+      country: 'Reino Unido',
       currency: 'USD',
       is_default: true,
     });
@@ -228,7 +228,7 @@ describe('Publicidade externa', () => {
       account_holder: 'Gestor Externo',
       account_number: 'AO06000000000000000000001',
       bank_name: 'BAI',
-      country: 'Angola',
+      country: 'Reino Unido',
       currency: 'AOA',
       is_default: true,
     });

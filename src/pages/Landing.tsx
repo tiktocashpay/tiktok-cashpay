@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Ad, CompanyPartner, SiteMedia, SiteStat, SiteVideo, Store as StoreModel } from '../types';
 import { api } from '../lib/api';
+import { DEFAULT_COUNTRY } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { isAppRuntime } from '../lib/runtime';
@@ -206,7 +207,7 @@ export function Landing() {
                   {hero.subtitle || t('landing.heroCaption')}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
-                  {['Angola', 'Marketplace', 'PUBLYX'].map((label, index) => (
+                  {[DEFAULT_COUNTRY, 'Marketplace', 'PUBLYX'].map((label, index) => (
                     <span
                       key={label}
                       className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ${

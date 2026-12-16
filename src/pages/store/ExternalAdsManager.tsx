@@ -7,7 +7,7 @@ import type {
   ExternalPayoutMethodType,
 } from '../../types';
 import { api } from '../../lib/api';
-import { publicUrl as siteUrl } from '../../lib/config';
+import { DEFAULT_CURRENCY, publicUrl as siteUrl } from '../../lib/config';
 import { formatDate, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
@@ -93,7 +93,7 @@ export function ExternalAdsManager() {
     description: '',
     benefits: '',
     price_amount: '',
-    currency: 'AOA',
+    currency: DEFAULT_CURRENCY,
     payment_instructions: '',
     is_active: false,
   });
@@ -116,7 +116,7 @@ export function ExternalAdsManager() {
       setForm((current) => ({
         ...current,
         headline: current.headline || 'Publicidade com alcance real',
-        currency: current.currency || 'AOA',
+        currency: current.currency || DEFAULT_CURRENCY,
       }));
     }
     return row;
@@ -198,7 +198,7 @@ export function ExternalAdsManager() {
             currency: method.currency,
             is_default: method.is_default,
           }
-        : emptyMethod(data.store.country, form.currency || 'AOA'),
+        : emptyMethod(data.store.country, form.currency || DEFAULT_CURRENCY),
     );
   }
 

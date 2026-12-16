@@ -12,7 +12,7 @@ function assignRoles(userId: string, roles: Role[]) {
 }
 
 async function signInAs(backend: LocalBackend, role: Role, suffix: string) {
-  const session = await backend.signUp(`Membro ${suffix}`, `membro.${suffix}@example.com`, PASSWORD, 'Angola');
+  const session = await backend.signUp(`Membro ${suffix}`, `membro.${suffix}@example.com`, PASSWORD, 'Reino Unido');
   assignRoles(session.id, [role]);
   return backend.getSession();
 }
@@ -67,11 +67,11 @@ describe('separação de papéis', () => {
   });
 
   it('suporte não altera uma loja que não lhe pertence', async () => {
-    await backend.signUp('Lojista Owner', 'loja.owner@example.com', PASSWORD, 'Angola');
+    await backend.signUp('Lojista Owner', 'loja.owner@example.com', PASSWORD, 'Reino Unido');
     const store = await backend.requestStore({
       name: 'Loja do Owner',
       description: 'Loja usada para validar que o suporte não herda poderes de loja.',
-      country: 'Angola',
+      country: 'Reino Unido',
     });
     await backend.signOut();
 
@@ -80,7 +80,7 @@ describe('separação de papéis', () => {
       backend.updateStore(store.id, {
         name: 'Loja alterada',
         description: 'Tentativa de alteração feita pelo suporte.',
-        country: 'Angola',
+        country: 'Reino Unido',
       }),
     ).rejects.toThrow('Sem permissão para esta loja.');
   });
@@ -104,7 +104,7 @@ describe('separação de papéis', () => {
     const store = await backend.createHouseStore({
       name: 'Loja Catálogo',
       description: 'Loja interna para validar o catálogo administrativo de vídeos.',
-      country: 'Angola',
+      country: 'Reino Unido',
     });
     await backend.createAd(store.id, {
       title: 'Anúncio do catálogo',

@@ -1,7 +1,7 @@
 # PUBLYX
 
-Marketplace de publicidade para Angola. A PUBLYX tem inventário próprio e lojas independentes
-anunciam, com exposição diária limitada. A venda é fechada e paga **diretamente à loja**; a
+Marketplace de publicidade com origem em Inglaterra. A PUBLYX tem inventário próprio e lojas
+independentes anunciam, com exposição diária limitada. A venda é fechada e paga **diretamente à loja**; a
 plataforma cobra uma **assinatura semestral de 25 USD** por loja.
 
 O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar
@@ -57,7 +57,7 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
 
 - React 18 + TypeScript + Vite + Tailwind, React Router.
 - Supabase (Postgres + RLS + RPC `security definer`, Auth, Storage).
-- Capacitor 9 para o APK Android (`ao.publyx.app`).
+- Capacitor 9 para o APK Android (`uk.publyx.app`).
 
 ## Estrutura
 

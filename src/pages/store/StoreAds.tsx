@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Pause, Pencil, Play, Plus, Send } from 'lucide-react';
 import type { Ad } from '../../types';
 import { api } from '../../lib/api';
-import { CATEGORIES, CURRENCIES } from '../../lib/config';
+import { CATEGORIES, CURRENCIES, DEFAULT_CURRENCY } from '../../lib/config';
 import { isSubscriptionActive } from '../../lib/domain';
 import { AD_STATUS, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
@@ -18,7 +18,7 @@ const EMPTY_FORM = {
   video_url: '',
   category: CATEGORIES[0] as string,
   price: '',
-  currency: 'AOA',
+  currency: DEFAULT_CURRENCY,
 };
 
 export function StoreAds() {

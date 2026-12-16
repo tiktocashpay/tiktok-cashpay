@@ -15,7 +15,7 @@ async function createActiveStore(backend: LocalBackend, email = 'loja.modelo@exa
   const store = await backend.requestStore({
     name: `Loja ${email}`,
     description: 'Loja criada para validar o modelo de assinatura semestral.',
-    country: 'Angola',
+    country: 'Reino Unido',
   });
   await backend.submitJoinProof(store.id, {
     reference: 'TRX-MODELO',
@@ -24,7 +24,7 @@ async function createActiveStore(backend: LocalBackend, email = 'loja.modelo@exa
     bank_account_id: null,
   });
   await backend.signOut();
-  const admin = await backend.signUp('Admin Modelo', 'admin.modelo@example.com', PASSWORD, 'Angola');
+  const admin = await backend.signUp('Admin Modelo', 'admin.modelo@example.com', PASSWORD, 'Reino Unido');
   promoteToAdmin(admin.id);
   const payment = (await backend.adminJoinPayments()).find((row) => row.store_id === store.id)!;
   await backend.reviewJoinPayment(payment.id, 'confirmed', 'Comprovativo validado.');
@@ -39,14 +39,14 @@ describe('Modelo de assinatura e distribuição', () => {
   });
 
   it('atribui uma conta de destino e um período semestral ao pedido', async () => {
-    await backend.signUp('Lojista Conta', 'loja.conta@example.com', PASSWORD, 'Angola');
+    await backend.signUp('Lojista Conta', 'loja.conta@example.com', PASSWORD, 'Reino Unido');
     const store = await backend.requestStore({
       name: 'Loja Conta',
       description: 'Loja usada para validar a rotação de contas bancárias.',
-      country: 'Angola',
+      country: 'Reino Unido',
     });
 
-    expect(await backend.joinBankAvailability('Angola')).toBe(true);
+    expect(await backend.joinBankAvailability('Reino Unido')).toBe(true);
     const bank = await backend.assignedJoinBankAccount(store.id);
     const payment = (await backend.myJoinPayments())[0];
 
@@ -69,11 +69,11 @@ describe('Modelo de assinatura e distribuição', () => {
   });
 
   it('pedido guarda o plano escolhido e aplica os limites na confirmação', async () => {
-    await backend.signUp('Lojista Pro', 'loja.pro@example.com', PASSWORD, 'Angola');
+    await backend.signUp('Lojista Pro', 'loja.pro@example.com', PASSWORD, 'Reino Unido');
     const store = await backend.requestStore({
       name: 'Loja Pro',
       description: 'Loja criada para validar a escolha do plano Pro na adesão.',
-      country: 'Angola',
+      country: 'Reino Unido',
       plan_code: 'plano_2',
     });
     expect(store.plan_code).toBe('plano_2');
@@ -91,7 +91,7 @@ describe('Modelo de assinatura e distribuição', () => {
       bank_account_id: null,
     });
     await backend.signOut();
-    const admin = await backend.signUp('Admin Plano Pro', 'admin.plano.pro@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin Plano Pro', 'admin.plano.pro@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
     const pending = (await backend.adminJoinPayments()).find((row) => row.store_id === store.id)!;
     await backend.reviewJoinPayment(pending.id, 'confirmed', 'Pagamento do plano Pro validado.');
@@ -103,7 +103,7 @@ describe('Modelo de assinatura e distribuição', () => {
   });
 
   it('admin cria planos e só os ativos aparecem às lojas', async () => {
-    const admin = await backend.signUp('Admin Planos', 'admin.planos@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin Planos', 'admin.planos@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
 
     await backend.savePlan({
@@ -198,7 +198,7 @@ describe('Modelo de assinatura e distribuição', () => {
     const payout = await backend.submitPayoutAccount(store.id, {
       bank_name: 'Banco de Teste',
       account_holder: 'Loja Venda',
-      country: 'Angola',
+      country: 'Reino Unido',
       currency: 'AOA',
       account_number: 'AO06000000000000000000001',
     });
@@ -282,7 +282,7 @@ describe('Modelo de assinatura e distribuição', () => {
   });
 
   it('separa permissões administrativas das financeiras', async () => {
-    const finance = await backend.signUp('Financeiro Modelo', 'financeiro.modelo@example.com', PASSWORD, 'Angola');
+    const finance = await backend.signUp('Financeiro Modelo', 'financeiro.modelo@example.com', PASSWORD, 'Reino Unido');
     const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
     db.roles[finance.id] = ['finance'];
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -291,7 +291,7 @@ describe('Modelo de assinatura e distribuição', () => {
       backend.createHouseStore({
         name: 'Loja Financeira',
         description: 'Não deve ser criada por um perfil apenas financeiro.',
-        country: 'Angola',
+        country: 'Reino Unido',
       }),
     ).rejects.toThrow(/administradores/i);
     await expect(
@@ -306,7 +306,7 @@ describe('Modelo de assinatura e distribuição', () => {
     await expect(backend.adminBankAccounts()).resolves.toHaveLength(20);
     await expect(backend.adminPayouts()).resolves.toEqual([]);
 
-    const moderator = await backend.signUp('Moderador Modelo', 'moderador.modelo@example.com', PASSWORD, 'Angola');
+    const moderator = await backend.signUp('Moderador Modelo', 'moderador.modelo@example.com', PASSWORD, 'Reino Unido');
     const modDb = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
     modDb.roles[moderator.id] = ['moderator'];
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(modDb));
@@ -324,13 +324,13 @@ describe('Modelo de assinatura e distribuição', () => {
   });
 
   it('cria loja da plataforma e aplica limite diário', async () => {
-    const admin = await backend.signUp('Admin Loja', 'admin.loja@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin Loja', 'admin.loja@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
 
     const house = await backend.createHouseStore({
       name: 'PUBLYX Seleção',
       description: 'Inventário próprio da plataforma para campanhas internas.',
-      country: 'Angola',
+      country: 'Reino Unido',
     });
     expect(house.is_house).toBe(true);
     expect(house.status).toBe('active');
@@ -373,7 +373,7 @@ describe('Consumo de visualizações de pacotes', () => {
     const payout = await backend.submitPayoutAccount(sellerStore.id, {
       bank_name: 'Banco de Teste',
       account_holder: 'Loja Vendedora',
-      country: 'Angola',
+      country: 'Reino Unido',
       currency: 'AOA',
       account_number: 'AO06000000000000000000002',
     });
@@ -390,11 +390,11 @@ describe('Consumo de visualizações de pacotes', () => {
     });
 
     await backend.signOut();
-    await backend.signUp('Comprador Loja', 'loja.compradora@example.com', PASSWORD, 'Angola');
+    await backend.signUp('Comprador Loja', 'loja.compradora@example.com', PASSWORD, 'Reino Unido');
     const buyerStore = await backend.requestStore({
       name: 'Loja Compradora',
       description: 'Loja usada para validar o consumo de visualizações de pacotes.',
-      country: 'Angola',
+      country: 'Reino Unido',
     });
     await backend.submitJoinProof(buyerStore.id, {
       reference: 'TRX-COMPRADOR',

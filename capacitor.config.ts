@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'ao.publyx.app',
+  appId: 'uk.publyx.app',
   appName: 'PUBLYX',
   webDir: 'dist',
   android: {

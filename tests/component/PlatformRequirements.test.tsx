@@ -13,7 +13,7 @@ function promoteToAdmin(userId: string) {
 }
 
 async function createActiveStore(backend: LocalBackend, email: string) {
-  await backend.signUp('Lojista Requisitos', email, PASSWORD, 'Angola', {
+  await backend.signUp('Lojista Requisitos', email, PASSWORD, 'Reino Unido', {
     iban: 'AO06000000000000000000001',
     bank_name: 'BAI',
     iban_holder: 'Lojista Requisitos',
@@ -21,7 +21,7 @@ async function createActiveStore(backend: LocalBackend, email: string) {
   const store = await backend.requestStore({
     name: `Loja ${email}`,
     description: 'Loja criada para validar os novos requisitos da plataforma.',
-    country: 'Angola',
+    country: 'Reino Unido',
   });
   await backend.submitJoinProof(store.id, {
     reference: 'TRX-REQ',
@@ -30,7 +30,7 @@ async function createActiveStore(backend: LocalBackend, email: string) {
     bank_account_id: null,
   });
   await backend.signOut();
-  const admin = await backend.signUp('Admin Requisitos', `admin.${email}`, PASSWORD, 'Angola');
+  const admin = await backend.signUp('Admin Requisitos', `admin.${email}`, PASSWORD, 'Reino Unido');
   promoteToAdmin(admin.id);
   const payment = (await backend.adminJoinPayments()).find((row) => row.store_id === store.id)!;
   await backend.reviewJoinPayment(payment.id, 'confirmed', 'Comprovativo validado.');
@@ -52,12 +52,13 @@ describe('Requisitos da plataforma', () => {
     expect(COUNTRY_OPTIONS.length).toBeGreaterThan(200);
     expect(currencyForCountry('Alemanha')).toBe('EUR');
     expect(currencyForCountry('Japão')).toBe('JPY');
-    expect(currencyForCountry('Angola')).toBe('AOA');
-    expect(currencyForCountry('País inexistente')).toBe('USD');
+    expect(currencyForCountry('Reino Unido')).toBe('GBP');
+    expect(currencyForCountry('País inexistente')).toBe('GBP');
+    expect(COUNTRY_OPTIONS.some((row) => row.code === 'AO')).toBe(false);
   });
 
   it('aceita a moeda escolhida no registo', async () => {
-    const user = await backend.signUp('Moeda Escolhida', 'moeda@example.com', PASSWORD, 'Angola', {
+    const user = await backend.signUp('Moeda Escolhida', 'moeda@example.com', PASSWORD, 'Reino Unido', {
       currency: 'USD',
       iban: 'AO06000000000000000000001',
       bank_name: 'BAI',
@@ -79,27 +80,27 @@ describe('Requisitos da plataforma', () => {
   });
 
   it('limita a 20 dados ativos por país e método', async () => {
-    const admin = await backend.signUp('Admin Bancos', 'bancos@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin Bancos', 'bancos@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
     const payload = (index: number) => ({
-      country: 'Angola',
+      country: 'Portugal',
       bank_name: `Banco Limite ${index}`,
       account_holder: 'PUBLYX',
-      currency: 'AOA',
-      account_number: `AO00 0000 0000 0000 ${String(index).padStart(4, '0')}`,
+      currency: 'EUR',
+      account_number: `PT50 0000 0000 0000 ${String(index).padStart(4, '0')}`,
       instructions: '',
       is_preferred: false,
       method: 'iban' as const,
       label: `IBAN ${index}`,
     });
-    for (let index = 1; index <= 10; index += 1) {
+    for (let index = 1; index <= 20; index += 1) {
       await backend.saveBankAccount(payload(index));
     }
-    await expect(backend.saveBankAccount(payload(11))).rejects.toThrow(/20/);
+    await expect(backend.saveBankAccount(payload(21))).rejects.toThrow(/20/);
   });
 
   it('guarda a empresa e as empresas parceiras no site público', async () => {
-    const admin = await backend.signUp('Admin Empresa', 'empresa@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin Empresa', 'empresa@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
     const profile = await backend.adminSaveCompanyProfile({
       display_name: 'PUBLYX Angola',
@@ -147,19 +148,19 @@ describe('Requisitos da plataforma', () => {
     expect(updated.iban).toBe('PT50000201231234567890155');
   });
 
-  it('reserva Multicaixa por quatro minutos e não expõe a origem', async () => {
-    await backend.signUp('Lojista Banco', 'banco@example.com', PASSWORD, 'Angola', {
-      iban: 'AO06000000000000000000001',
-      bank_name: 'BAI',
+  it('reserva uma conta IBAN por quatro minutos e não expõe a origem', async () => {
+    await backend.signUp('Lojista Banco', 'banco@example.com', PASSWORD, 'Reino Unido', {
+      iban: 'GB00 0000 0000 0000 0000 00',
+      bank_name: 'Barclays',
       iban_holder: 'Lojista Banco',
     });
     const store = await backend.requestStore({
       name: 'Loja Banco',
-      description: 'Loja para validar a reserva de Multicaixa Express.',
-      country: 'Angola',
+      description: 'Loja para validar a reserva de uma conta IBAN.',
+      country: 'Reino Unido',
     });
-    const bank = await backend.reserveJoinBankAccount(store.id, 'multicaixa');
-    expect(bank?.method).toBe('multicaixa');
+    const bank = await backend.reserveJoinBankAccount(store.id, 'iban');
+    expect(bank?.method).toBe('iban');
     expect(bank?.reserved_until).toBeTruthy();
     expect(new Date(bank!.reserved_until!).getTime()).toBeGreaterThan(Date.now() + 3 * 60 * 1000);
     expect(bank).not.toHaveProperty('created_by');
@@ -186,7 +187,7 @@ describe('Requisitos da plataforma', () => {
     const payout = await backend.submitPayoutAccount(store.id, {
       bank_name: 'Banco de Teste',
       account_holder: 'Loja Cooldown',
-      country: 'Angola',
+      country: 'Reino Unido',
       currency: 'AOA',
       account_number: 'AO06000000000000000000001',
     });
@@ -204,7 +205,7 @@ describe('Requisitos da plataforma', () => {
     expect(admin.id).toBeTruthy();
 
     await backend.signOut();
-    await backend.signUp('Comprador Cooldown', 'comprador.cooldown@example.com', PASSWORD, 'Angola');
+    await backend.signUp('Comprador Cooldown', 'comprador.cooldown@example.com', PASSWORD, 'Reino Unido');
     const purchase = await backend.purchasePackage({
       store_id: store.id,
       package_id: pack.id,

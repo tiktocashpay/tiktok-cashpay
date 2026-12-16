@@ -18,7 +18,7 @@ describe('Números do site', () => {
   });
 
   it('permite ao administrador criar, editar, ocultar e eliminar números', async () => {
-    const admin = await backend.signUp('Admin Números', 'admin.numeros@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin Números', 'admin.numeros@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
     await backend.signOut();
     await backend.signIn('admin.numeros@example.com', PASSWORD);

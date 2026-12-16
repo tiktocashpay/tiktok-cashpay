@@ -2,7 +2,7 @@
   "name": "PUBLYX — Publicidade organizada",
   "short_name": "PUBLYX",
   "description": "Marketplace de publicidade com lojas independentes e distribuição centralizada.",
-  "lang": "pt-AO",
+  "lang": "pt-GB",
   "dir": "ltr",
   "start_url": "/app",
   "scope": "./",

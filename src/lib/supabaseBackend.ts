@@ -73,7 +73,7 @@ import {
   type ExternalManagerSettingsInput,
   type ExternalPayoutMethodInput,
 } from './backend';
-import { supabaseConfig } from './config';
+import { DEFAULT_CURRENCY, supabaseConfig } from './config';
 import { youtubeId } from './youtube';
 
 const EMPTY_METRICS: AdMetrics = {
@@ -116,7 +116,7 @@ function mapAd(row: Row): Ad {
     video_url: String(row.video_url ?? ''),
     category: String(row.category ?? ''),
     price: Number(row.price ?? 0),
-    currency: String(row.currency ?? 'AOA'),
+    currency: String(row.currency ?? DEFAULT_CURRENCY),
     status: row.status as Ad['status'],
     rejection_reason: (row.rejection_reason as string | null) ?? null,
     created_at: String(row.created_at),
@@ -618,7 +618,7 @@ export class SupabaseBackend implements PublyxApi {
       ads_pending: Number(payload.ads_pending ?? 0),
       sales_confirmed: Number(payload.sales_confirmed ?? 0),
       sales_total: Number(payload.sales_total ?? 0),
-      currency: String(payload.currency ?? 'AOA'),
+      currency: String(payload.currency ?? DEFAULT_CURRENCY),
       payout_status: (payload.payout_status as PayoutAccount['status'] | null) ?? null,
       subscription_active: payload.subscription_active === undefined ? true : Boolean(payload.subscription_active),
       subscription_started_at: (payload.subscription_started_at as string | null) ?? null,
@@ -698,7 +698,7 @@ export class SupabaseBackend implements PublyxApi {
       buyer_name: String(row.buyer_name ?? ''),
       buyer_contact: String(row.buyer_contact ?? ''),
       amount: Number(row.amount ?? 0),
-      currency: String(row.currency ?? 'AOA'),
+      currency: String(row.currency ?? DEFAULT_CURRENCY),
       status: row.status as Sale['status'],
       note: (row.note as string | null) ?? null,
       created_at: String(row.created_at),

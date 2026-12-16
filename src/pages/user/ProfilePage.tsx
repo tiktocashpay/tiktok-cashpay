@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, Clock3, HelpCircle, LogOut, Save, ShieldCheck } from 'lucide-react';
-import { COUNTRY_OPTIONS } from '../../lib/config';
+import { COUNTRY_OPTIONS, DEFAULT_COUNTRY } from '../../lib/config';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { useI18n } from '../../lib/i18n';
@@ -24,7 +24,7 @@ export function ProfilePage() {
 
   const verification = verificationState(user, now);
   const [fullName, setFullName] = useState(user?.full_name ?? '');
-  const [country, setCountry] = useState(user?.country ?? 'Angola');
+  const [country, setCountry] = useState(user?.country ?? DEFAULT_COUNTRY);
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [iban, setIban] = useState(user?.iban ?? '');
   const [bankName, setBankName] = useState(user?.bank_name ?? '');
@@ -96,7 +96,7 @@ export function ProfilePage() {
                 value={iban}
                 maxLength={34}
                 onChange={(event) => setIban(event.target.value.toUpperCase())}
-                placeholder="AO00 0000 0000 0000 0000 0"
+                placeholder="GB00 0000 0000 0000 0000 00"
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -124,7 +124,7 @@ export function ProfilePage() {
                 id="profile-phone"
                 value={phone}
                 onValueChange={setPhone}
-                placeholder="+244 9xx xxx xxx"
+                placeholder="+44 7700 900 123"
               />
             </Field>
             <Button type="submit" loading={loading} className="w-full sm:w-auto">

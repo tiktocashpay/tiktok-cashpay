@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import type { Ad, Sale } from '../../types';
 import { api } from '../../lib/api';
-import { CURRENCIES } from '../../lib/config';
+import { CURRENCIES, DEFAULT_CURRENCY } from '../../lib/config';
 import { SALE_STATUS, formatDate, formatMoney } from '../../lib/format';
 import { SALE_TRANSITIONS } from '../../lib/domain';
 import { hasErrors, validateSaleInput, type FieldErrors } from '../../lib/validation';
@@ -17,7 +17,7 @@ const EMPTY = {
   buyer_name: '',
   buyer_contact: '',
   amount: '',
-  currency: 'AOA',
+  currency: DEFAULT_CURRENCY,
   note: '',
 };
 

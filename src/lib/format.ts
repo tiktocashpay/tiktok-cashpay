@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from './config';
 import type {
   AdStatus,
   JoinStatus,
@@ -68,13 +69,13 @@ export const SALE_STATUS: Record<SaleStatus, { label: string; tone: Tone }> = {
   disputed: { label: 'Em disputa', tone: 'danger' },
 };
 
-export function formatMoney(amount: number, currency = 'AOA') {
+export function formatMoney(amount: number, currency = DEFAULT_CURRENCY) {
   const value = Number.isFinite(amount) ? amount : 0;
   try {
     return new Intl.NumberFormat('pt-PT', {
       style: 'currency',
       currency,
-      maximumFractionDigits: currency === 'AOA' ? 0 : 2,
+      maximumFractionDigits: 2,
     }).format(value);
   } catch {
     return `${value.toFixed(2)} ${currency}`;

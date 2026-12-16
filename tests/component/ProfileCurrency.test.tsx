@@ -11,8 +11,8 @@ describe('Moeda do perfil', () => {
   });
 
   it('define a moeda pelo país no registo', async () => {
-    const angola = await backend.signUp('Utilizador Angola', 'ao@example.com', PASSWORD, 'Angola');
-    expect(angola.currency).toBe('AOA');
+    const uk = await backend.signUp('Utilizador Reino Unido', 'uk@example.com', PASSWORD, 'Reino Unido');
+    expect(uk.currency).toBe('GBP');
     await backend.signOut();
     const portugal = await backend.signUp('Utilizador Portugal', 'pt@example.com', PASSWORD, 'Portugal');
     expect(portugal.currency).toBe('EUR');

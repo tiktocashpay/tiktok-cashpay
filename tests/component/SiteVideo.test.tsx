@@ -29,7 +29,7 @@ describe('Vídeo do YouTube', () => {
   });
 
   it('permite ao administrador gerir o vídeo e esconde os inativos', async () => {
-    const admin = await backend.signUp('Admin Vídeo', 'admin.video@example.com', PASSWORD, 'Angola');
+    const admin = await backend.signUp('Admin Vídeo', 'admin.video@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
     await backend.signOut();
     await backend.signIn('admin.video@example.com', PASSWORD);

@@ -11,11 +11,11 @@ function promoteToAdmin(userId: string) {
 }
 
 async function createActiveStore(backend: LocalBackend) {
-  await backend.signUp('Lojista Finanças', 'loja.financas@example.com', PASSWORD, 'Angola');
+  await backend.signUp('Lojista Finanças', 'loja.financas@example.com', PASSWORD, 'Reino Unido');
   const store = await backend.requestStore({
     name: 'Loja Finanças',
     description: 'Loja criada para validar a fundação financeira e os cofres.',
-    country: 'Angola',
+    country: 'Reino Unido',
   });
   await backend.submitJoinProof(store.id, {
     reference: 'TRX-FIN-1',
@@ -25,7 +25,7 @@ async function createActiveStore(backend: LocalBackend) {
   });
   await backend.signOut();
 
-  const admin = await backend.signUp('Admin Finanças', 'admin.financas@example.com', PASSWORD, 'Angola');
+  const admin = await backend.signUp('Admin Finanças', 'admin.financas@example.com', PASSWORD, 'Reino Unido');
   promoteToAdmin(admin.id);
   const payment = (await backend.adminJoinPayments()).find((row) => row.store_id === store.id)!;
   await backend.reviewJoinPayment(payment.id, 'confirmed', 'Comprovativo validado no extrato.');

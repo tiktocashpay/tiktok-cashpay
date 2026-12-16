@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Landmark, Store as StoreIcon } from 'lucide-react';
 import type { Store, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
-import { COUNTRY_OPTIONS } from '../../lib/config';
+import { COUNTRY_OPTIONS, DEFAULT_COUNTRY } from '../../lib/config';
 import { STORE_STATUS, formatUsd } from '../../lib/format';
 import { validateStoreInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
@@ -20,7 +20,7 @@ export function CreateStore() {
   const [planCode, setPlanCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [country, setCountry] = useState('Angola');
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [hasBanks, setHasBanks] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
@@ -167,7 +167,7 @@ export function CreateStore() {
                 id="store-description"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Loja de publicidade focada em comércio e serviços em Luanda…"
+                placeholder="Loja de publicidade focada em comércio e serviços em Londres…"
               />
             </Field>
             <Field label="País" error={errors.country} htmlFor="store-country">

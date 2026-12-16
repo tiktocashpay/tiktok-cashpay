@@ -3,7 +3,7 @@ import { Package, Pencil, Plus } from 'lucide-react';
 import type { AdPackage, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
 import type { PackagePayload, PlanPayload } from '../../lib/backend';
-import { CURRENCIES } from '../../lib/config';
+import { CURRENCIES, DEFAULT_CURRENCY } from '../../lib/config';
 import { formatMoney, formatUsd } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
@@ -45,7 +45,7 @@ const EMPTY_PACKAGE: PackagePayload & { price_text: string; reward_text: string 
   name: '',
   description: '',
   price_amount: 0,
-  currency: 'AOA',
+  currency: DEFAULT_CURRENCY,
   total_views: 0,
   daily_views: 0,
   duration_days: 7,

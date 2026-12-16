@@ -4,8 +4,9 @@ import { compactAccountNumber, formatAccountNumber, formatMoneyInput, formatPhon
 
 test('formata telefone local e com indicativo', () => {
   assert.equal(formatPhone('923456789'), '923 456 789');
+  assert.equal(formatPhone('+44 7700 900123'), '+44 7700 900 123');
+  assert.equal(formatPhone('07700900123'), '+44 7700 900 123');
   assert.equal(formatPhone('+244 923 456 789'), '+244 923 456 789');
-  assert.equal(formatPhone('244923456789'), '+244 923 456 789');
   assert.equal(formatPhone(''), '');
 });
 

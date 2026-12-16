@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Package, Pencil } from 'lucide-react';
 import type { AdPackage, StorePackageOffer } from '../../types';
 import { api } from '../../lib/api';
-import { CURRENCIES } from '../../lib/config';
+import { CURRENCIES, DEFAULT_CURRENCY } from '../../lib/config';
 import { formatMoney, formatUsd } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
@@ -28,7 +28,7 @@ export function StorePackages() {
   const [selected, setSelected] = useState<AdPackage | null>(null);
   const [resale, setResale] = useState('');
   const [commission, setCommission] = useState('0');
-  const [currency, setCurrency] = useState('AOA');
+  const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
   const [active, setActive] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);

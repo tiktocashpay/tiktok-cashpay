@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { canFinance as userCanFinance, canManageStoreStatus } from '../../lib/permissions';
 import { STORE_STATUS, formatDate } from '../../lib/format';
-import { COUNTRIES } from '../../lib/config';
+import { COUNTRIES, DEFAULT_COUNTRY } from '../../lib/config';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import {
@@ -48,7 +48,7 @@ export function AdminStores() {
   const [dailyCap, setDailyCap] = useState('50');
   const [houseName, setHouseName] = useState('');
   const [houseDescription, setHouseDescription] = useState('');
-  const [houseCountry, setHouseCountry] = useState('Angola');
+  const [houseCountry, setHouseCountry] = useState(DEFAULT_COUNTRY);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [debt, setDebt] = useState<StoreDebtNotice | null>(null);
@@ -111,7 +111,7 @@ export function AdminStores() {
     setReason('');
     setHouseName('');
     setHouseDescription('');
-    setHouseCountry('Angola');
+    setHouseCountry(DEFAULT_COUNTRY);
     setError('');
   }
 

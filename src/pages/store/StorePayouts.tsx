@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Landmark, ShieldCheck } from 'lucide-react';
 import type { PayoutAccount } from '../../types';
 import { api } from '../../lib/api';
-import { COUNTRIES, CURRENCIES } from '../../lib/config';
+import { COUNTRIES, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY } from '../../lib/config';
 import { compactAccountNumber, formatAccountNumber } from '../../lib/masks';
 import { PAYOUT_STATUS, formatDateTime } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
@@ -19,8 +19,8 @@ export function StorePayouts() {
   const [form, setForm] = useState({
     bank_name: '',
     account_holder: '',
-    country: 'Angola',
-    currency: 'AOA',
+    country: DEFAULT_COUNTRY,
+    currency: DEFAULT_CURRENCY,
     account_number: '',
   });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -180,7 +180,7 @@ export function StorePayouts() {
                 id="payout-number"
                 value={form.account_number}
                 onValueChange={(account_number) => setForm({ ...form, account_number })}
-                placeholder="0040 0000 0000 0000 0000 0"
+                placeholder="GB00 0000 0000 0000 0000 00"
               />
             </Field>
             <Button type="submit" loading={saving} className="w-full sm:w-auto">

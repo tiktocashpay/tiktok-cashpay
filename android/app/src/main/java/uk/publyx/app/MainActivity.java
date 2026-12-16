@@ -1,4 +1,4 @@
-package ao.publyx.app;
+package uk.publyx.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

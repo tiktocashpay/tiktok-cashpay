@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Copy, Landmark, MessageCircle, Send } from 'lucide-react';
 import type { StorePayoutBeneficiary } from '../../types';
 import { api } from '../../lib/api';
+import { DEFAULT_CURRENCY } from '../../lib/config';
 import { formatDate, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
@@ -121,7 +122,7 @@ export function StoreUserPayments() {
     );
   }
 
-  const totalCurrency = pending[0]?.currency ?? 'AOA';
+  const totalCurrency = pending[0]?.currency ?? DEFAULT_CURRENCY;
   const total = pending
     .filter((row) => row.currency === totalCurrency)
     .reduce((sum, row) => sum + row.amount, 0);

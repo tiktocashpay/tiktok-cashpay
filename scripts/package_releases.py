@@ -19,7 +19,7 @@ HTML_README = """PUBLYX — pacote para HTML to App
 2. No HTML to App, escolha a pasta que contém o index.html.
 3. Definições sugeridas:
    - Nome: PUBLYX
-   - Package/Application ID: ao.publyx.app
+   - Package/Application ID: uk.publyx.app
    - Versão: 1.0.0
    - Orientação: retrato no telemóvel; qualquer no desktop
 4. Ative JavaScript, armazenamento local e acesso à Internet.
@@ -151,6 +151,7 @@ def main() -> None:
     extras = [
         ROOT / 'docs' / 'PUBLYX_6_Documentos_PDF.zip',
         ROOT / 'docs' / 'PUBLYX_7_Interface_Usuario_Loja_Admin.pdf',
+        ROOT / 'docs' / 'AUDITORIA_FRONTEND_2026-12-15.md',
         OUT / 'LEIA-ME.txt',
         OUT / 'AUDITORIA_GO_LIVE.txt',
         OUT / 'SHA256SUMS.txt',

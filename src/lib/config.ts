@@ -13,10 +13,11 @@ export const SUBSCRIPTION_MONTHS = 6;
 export const DEFAULT_DAILY_START_CAP = 50;
 // Mantido para compatibilidade com integrações antigas.
 export const JOIN_FEE_USD = SUBSCRIPTION_FEE_USD;
-export const DEFAULT_CURRENCY = 'USD';
+export const DEFAULT_COUNTRY = 'Reino Unido';
+export const DEFAULT_CURRENCY = 'GBP';
 export { COUNTRIES, COUNTRY_OPTIONS, countryOption, currencyForCountry } from './countries';
 export const CURRENCIES = [
-  'USD', 'AOA', 'EUR', 'BRL', 'MZN', 'CVE', 'GBP', 'CNY', 'JPY', 'CAD', 'AUD',
+  'GBP', 'USD', 'EUR', 'BRL', 'MZN', 'CVE', 'CNY', 'JPY', 'CAD', 'AUD',
   'CHF', 'ZAR', 'NGN', 'KES', 'GHS', 'INR', 'AED', 'SAR', 'TRY', 'MXN', 'ARS',
   'CLP', 'COP', 'PEN', 'EGP', 'MAD', 'RUB', 'KRW', 'SGD', 'HKD', 'NZD', 'SEK',
   'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'ILS', 'PKR', 'BDT', 'LKR',
