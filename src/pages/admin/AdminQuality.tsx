@@ -74,14 +74,16 @@ export function AdminQuality() {
         description="Retenção e reclamações observáveis. Anúncios abaixo da qualidade mínima perdem prioridade na distribuição."
       />
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat label="Inícios observados" value={totalStarts} />
         <Stat
           label="Taxa de conclusão"
           value={totalStarts ? `${Math.round((cappedCompletes / totalStarts) * 100)}%` : '—'}
           hint="Conclusões / inícios"
         />
-        <Stat label="Reclamações" value={events.filter((event) => event.event === 'complaint').length} />
+        <div className="col-span-2 sm:col-span-1">
+          <Stat label="Reclamações" value={events.filter((event) => event.event === 'complaint').length} />
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -101,7 +103,7 @@ export function AdminQuality() {
           <div className="px-5 pt-5">
             <SectionTitle title="Por anúncio" description="Calculado a partir dos eventos registados." />
           </div>
-          <div className="table-wrap">
+          <div className="hidden md:block table-wrap">
             <table className="w-full min-w-[720px]">
               <thead className="bg-slate-50">
                 <tr>
@@ -136,6 +138,40 @@ export function AdminQuality() {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className="divide-y divide-slate-100 md:hidden">
+            {rows.map((row) => {
+              const score = qualityFromCounts(row.starts, row.completes, row.complaints);
+              return (
+                <div key={row.ad_id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-navy-900">{row.ad_title}</p>
+                      <p className="truncate text-xs text-slate-500">{row.store_name}</p>
+                    </div>
+                    <Badge label={score.toFixed(2)} tone={score >= 0.35 ? 'success' : 'warning'} />
+                  </div>
+                  <dl className="mt-3 grid grid-cols-4 gap-2 text-xs">
+                    <div>
+                      <dt className="text-slate-500">Inícios</dt>
+                      <dd className="mt-1 font-semibold text-navy-900">{row.starts}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Conclusões</dt>
+                      <dd className="mt-1 font-semibold text-navy-900">{row.completes}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Abandono</dt>
+                      <dd className="mt-1 font-semibold text-navy-900">{row.abandons}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Reclamações</dt>
+                      <dd className="mt-1 font-semibold text-navy-900">{row.complaints}</dd>
+                    </div>
+                  </dl>
+                </div>
+              );
+            })}
           </div>
         </Card>
       )}

@@ -108,7 +108,7 @@ export function AdminDistribution() {
         description="Regras aplicadas pelo motor: frequência, qualidade mínima, equilíbrio entre lojas e quota de inventário próprio."
       />
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Eventos recentes" value={events.length} hint="Últimos registos" />
         <Stat label="Inícios" value={counts.start ?? 0} />
         <Stat label="Conclusões" value={counts.complete ?? 0} />
@@ -224,7 +224,7 @@ export function AdminDistribution() {
           <div className="px-5 pt-5">
             <SectionTitle title="Eventos recentes" description="Cada distribuição gera um evento rastreável." />
           </div>
-          <div className="table-wrap">
+          <div className="hidden md:block table-wrap">
             <table className="w-full min-w-[700px]">
               <thead className="bg-slate-50">
                 <tr>
@@ -249,6 +249,26 @@ export function AdminDistribution() {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="divide-y divide-slate-100 md:hidden">
+            {events.map((event) => (
+              <div key={event.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-navy-900">{event.ad_title}</p>
+                    <p className="truncate text-xs text-slate-500">{event.store_name}</p>
+                  </div>
+                  <Badge
+                    label={EVENT_LABEL[event.event]?.label ?? event.event}
+                    tone={EVENT_LABEL[event.event]?.tone ?? 'neutral'}
+                  />
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-slate-500">
+                  <span>{event.watched_seconds}s assistidos</span>
+                  <span>{formatDateTime(event.created_at)}</span>
+                </div>
+              </div>
+            ))}
           </div>
           {events.length === 0 && <p className="px-5 py-6 text-sm text-slate-500">Sem eventos registados.</p>}
         </Card>

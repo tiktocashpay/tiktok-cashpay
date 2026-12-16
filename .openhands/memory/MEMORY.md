@@ -332,3 +332,8 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Obrigações, carteira (levantamentos e receitas) e auditoria usam cartões em `md:hidden` e tabela em `md+`; ações extraídas para funções reutilizáveis. Moderação já era cartões, agora com botões 2×2 no mobile.
 - Corrigido overflow da tabela de obrigações com `whitespace-normal` e `min-w-[150px]` na coluna de estado.
 - QA 390/1440 px, 32/32 testes, typecheck/build OK.
+
+## Interface profissional — Pacote B2 (2026-12-15)
+- Recebimentos das lojas, qualidade e eventos de distribuição têm cartões em `md:hidden` e tabela em `md+`. Utilizadores e planos/pacotes já eram responsivos.
+- Em tabelas com muitas colunas, limitar texto longo (`max-w-[220px] whitespace-normal`) e empilhar ações (`md:flex-col`) evita scroll horizontal.
+- Estatísticas com rótulos maiúsculos precisam de 2 colunas no mobile; 3 colunas fazem overflow em 390 px.
