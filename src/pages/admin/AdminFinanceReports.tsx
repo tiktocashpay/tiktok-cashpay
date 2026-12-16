@@ -4,7 +4,11 @@ import type { PackageFinanceReport } from '../../types';
 import { api } from '../../lib/api';
 import { formatDate, formatMoney, formatUsd } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Alert, Button, Card, Field, PageHeader, SectionTitle, Spinner, Stat } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, PageHeader, SectionTitle, Spinner, Stat } from '../../components/ui';
+
+function salesLabel(count: number) {
+  return `${count} ${count === 1 ? 'venda' : 'vendas'}`;
+}
 
 function Money({ amount, currency }: { amount: number; currency: string }) {
   return (
@@ -87,7 +91,7 @@ export function AdminFinanceReports() {
         loading ? <Spinner /> : null
       ) : (
         <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
             <Stat label="Vendas" value={report.totals.sales_count} hint="Pacotes confirmados" />
             <Stat label="Valor bruto" value={formatUsd(report.totals.gross_usd)} />
             <Stat label="Comissões" value={formatUsd(report.totals.commission_usd)} hint="Crédito das lojas" />
@@ -103,7 +107,7 @@ export function AdminFinanceReports() {
             {report.by_store.length === 0 ? (
               <p className="px-5 pb-5 text-sm text-slate-500">Sem vendas de pacotes no período.</p>
             ) : (
-              <div className="table-wrap">
+              <div className="hidden md:block table-wrap">
                 <table className="w-full min-w-[880px]">
                   <thead>
                     <tr>
@@ -135,6 +139,41 @@ export function AdminFinanceReports() {
                 </table>
               </div>
             )}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {report.by_store.map((row) => (
+                <div key={`${row.store_id}-${row.currency}`} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-navy-900">{row.store_name}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{salesLabel(row.sales_count)}</p>
+                    </div>
+                    <Badge label={row.currency} tone="neutral" />
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                    <div>
+                      <dt className="text-slate-500">Bruto</dt>
+                      <dd className="mt-1"><Money amount={row.gross} currency={row.currency} /></dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Comissão</dt>
+                      <dd className="mt-1"><Money amount={row.commission} currency={row.currency} /></dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Plataforma</dt>
+                      <dd className="mt-1"><Money amount={row.recognized} currency={row.currency} /></dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Recebido</dt>
+                      <dd className="mt-1"><Money amount={row.received} currency={row.currency} /></dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-slate-500">Por receber</dt>
+                      <dd className="mt-1"><Money amount={row.pending} currency={row.currency} /></dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
+            </div>
           </Card>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -145,8 +184,8 @@ export function AdminFinanceReports() {
               {report.by_package.length === 0 ? (
                 <p className="px-5 pb-5 text-sm text-slate-500">Sem dados.</p>
               ) : (
-                <div className="table-wrap">
-                  <table className="w-full min-w-[560px]">
+                <div className="hidden md:block table-wrap">
+                  <table className="w-full min-w-[440px]">
                     <thead>
                       <tr>
                         <th className="th text-left">Pacote</th>
@@ -171,6 +210,31 @@ export function AdminFinanceReports() {
                   </table>
                 </div>
               )}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {report.by_package.map((row) => (
+                  <div key={`${row.package_id}-${row.currency}`} className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-navy-900">{row.package_name}</p>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {row.package_code} · {salesLabel(row.sales_count)}
+                        </p>
+                      </div>
+                      <Badge label={row.currency} tone="neutral" />
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                      <div>
+                        <dt className="text-slate-500">Bruto</dt>
+                        <dd className="mt-1"><Money amount={row.gross} currency={row.currency} /></dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500">Receita</dt>
+                        <dd className="mt-1"><Money amount={row.recognized} currency={row.currency} /></dd>
+                      </div>
+                    </dl>
+                  </div>
+                ))}
+              </div>
             </Card>
 
             <Card className="overflow-hidden">
@@ -180,7 +244,7 @@ export function AdminFinanceReports() {
               {report.by_day.length === 0 ? (
                 <p className="px-5 pb-5 text-sm text-slate-500">Sem dados.</p>
               ) : (
-                <div className="table-wrap">
+                <div className="hidden md:block table-wrap">
                   <table className="w-full min-w-[520px]">
                     <thead>
                       <tr>
@@ -205,6 +269,30 @@ export function AdminFinanceReports() {
                   </table>
                 </div>
               )}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {report.by_day.map((row) => (
+                  <div key={row.day} className="p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-semibold text-navy-900">{formatDate(row.day)}</p>
+                      <p className="text-xs text-slate-500">{salesLabel(row.sales_count)}</p>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <dt className="text-slate-500">Bruto</dt>
+                        <dd className="mt-1 font-semibold text-navy-900">{formatUsd(row.gross_usd)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500">Receita</dt>
+                        <dd className="mt-1 font-semibold text-navy-900">{formatUsd(row.revenue_usd)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500">Recebido</dt>
+                        <dd className="mt-1 font-semibold text-navy-900">{formatUsd(row.received_usd)}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                ))}
+              </div>
             </Card>
           </div>
 

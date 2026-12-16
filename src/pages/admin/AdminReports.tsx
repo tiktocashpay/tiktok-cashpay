@@ -8,6 +8,10 @@ import { formatUsd } from '../../lib/format';
 import { Shell } from '../../components/Shell';
 import { PageHeader, Alert, Button, Card, SectionTitle, Spinner, Stat } from '../../components/ui';
 
+function plural(count: number, singular: string, pluralForm: string) {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
 function Row({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex items-center justify-between border-b border-slate-100 py-2 text-sm last:border-0">
@@ -67,11 +71,11 @@ export function AdminReports() {
         </div>
       )}
 
-      <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${canFinance ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-        <Stat label="Lojas ativas" value={reports.stores.active} hint={`${reports.stores.total} lojas no total`} />
+      <div className={`mt-6 grid grid-cols-2 gap-3 sm:gap-4 ${canFinance ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        <Stat label="Lojas ativas" value={reports.stores.active} hint={`${plural(reports.stores.total, 'loja', 'lojas')} no total`} />
         <Stat label="Pedidos de loja" value={reports.stores.pending} hint="À espera de decisão" />
         {canFinance && (
-          <Stat label="Assinaturas confirmadas" value={formatUsd(reports.joins.confirmed_usd)} hint={`${reports.joins.confirmed_count} pagamentos`} />
+          <Stat label="Assinaturas confirmadas" value={formatUsd(reports.joins.confirmed_usd)} hint={plural(reports.joins.confirmed_count, 'pagamento', 'pagamentos')} />
         )}
         <Stat label="Inícios de anúncio 24h" value={reports.distribution.starts_24h} hint={`${reports.distribution.starts_7d} nos últimos 7 dias`} />
       </div>

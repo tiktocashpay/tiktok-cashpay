@@ -150,7 +150,7 @@ export function AdminSiteStats() {
                     {row.suffix ? <span className="ml-1 text-xs font-normal text-slate-500">{row.suffix}</span> : null}
                   </p>
                   {(row.label_en || row.label_fr) && (
-                    <p className="mt-1 truncate text-[11px] text-slate-500">
+                    <p className="mt-1 line-clamp-2 text-[11px] text-slate-500">
                       EN: {row.label_en || '—'} · FR: {row.label_fr || '—'}
                     </p>
                   )}
@@ -159,13 +159,13 @@ export function AdminSiteStats() {
                 <Badge label={row.is_active ? 'Ativo' : 'Oculto'} tone={row.is_active ? 'success' : 'neutral'} />
               </div>
               <div className="mt-3 flex flex-wrap gap-1">
-                <Button size="sm" variant="secondary" onClick={() => startEdit(row)}>
+                <Button size="sm" variant="secondary" className="px-1.5" onClick={() => startEdit(row)}>
                   <Pencil className="h-3.5 w-3.5" /> Editar
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => toggle(row)}>
+                <Button size="sm" variant="ghost" className="px-1.5" onClick={() => toggle(row)}>
                   {row.is_active ? 'Ocultar' : 'Mostrar'}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => remove(row)}>
+                <Button size="sm" variant="ghost" className="px-1.5" onClick={() => remove(row)}>
                   <Trash2 className="h-3.5 w-3.5" /> Eliminar
                 </Button>
               </div>

@@ -318,28 +318,30 @@ function MediaCard({
 }) {
   return (
     <Card className="overflow-hidden">
-      <div className="flex gap-3 p-3">
-        <img src={row.image_url} alt="" className="h-20 w-28 shrink-0 rounded-md object-cover" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <p className="min-w-0 truncate text-sm font-semibold text-navy-900">{row.title || 'Sem título'}</p>
-            <Badge label={row.is_active ? 'Ativo' : 'Oculto'} tone={row.is_active ? 'success' : 'neutral'} />
+      <div className="p-3">
+        <div className="flex gap-3">
+          <img src={row.image_url} alt="" className="h-16 w-20 shrink-0 rounded-md object-cover sm:h-20 sm:w-28" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="line-clamp-2 min-w-0 text-sm font-semibold text-navy-900">{row.title || 'Sem título'}</p>
+              <Badge label={row.is_active ? 'Ativo' : 'Oculto'} tone={row.is_active ? 'success' : 'neutral'} className="shrink-0" />
+            </div>
+            <p className="mt-1 line-clamp-2 text-xs text-slate-500">{row.subtitle}</p>
+            <p className="mt-1 font-mono text-[11px] text-slate-500">
+              {row.slot} · ordem {row.sort_order}
+            </p>
           </div>
-          <p className="mt-1 line-clamp-2 text-xs text-slate-500">{row.subtitle}</p>
-          <p className="mt-1 font-mono text-[11px] text-slate-500">
-            {row.slot} · ordem {row.sort_order}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1">
-            <Button size="sm" variant="secondary" onClick={() => onEdit(row)}>
-              <Pencil className="h-3.5 w-3.5" /> Editar
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => onToggle(row)}>
-              {row.is_active ? 'Ocultar' : 'Mostrar'}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => onDelete(row)}>
-              <Trash2 className="h-3.5 w-3.5" /> Eliminar
-            </Button>
-          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1">
+          <Button size="sm" variant="secondary" onClick={() => onEdit(row)}>
+            <Pencil className="h-3.5 w-3.5" /> Editar
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => onToggle(row)}>
+            {row.is_active ? 'Ocultar' : 'Mostrar'}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => onDelete(row)}>
+            <Trash2 className="h-3.5 w-3.5" /> Eliminar
+          </Button>
         </div>
       </div>
     </Card>
