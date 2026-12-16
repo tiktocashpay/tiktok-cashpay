@@ -322,3 +322,8 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `034_relatorios_financeiros_pacotes.sql` liga `company_revenues.source_type/source_id` à compra e cria `admin_package_finance_report(p_from,p_to)`. Página `/admin/relatorios-financeiros` (Financeiro → Relatórios) mostra totais, por loja, pacote e dia; backend local replica.
 - Produção: pacote `starter` ativado em 2026-12-15 com 100 views totais, 20/dia, 7 dias e 0,001 USD/view (500 AOA). Conta bancária da plataforma continua por configurar; não inventar IBAN.
 - PDFs 01–07: contas bancárias PUBLYX são cadastradas pelo administrador em `/admin/bancos` (país, banco, titular, moeda, IBAN, instruções, estado). Não pedir IBAN por chat nem inventar dados; pacotes/recompensas são configuráveis. `AdminOverview` mostra o estado da configuração inicial.
+
+## Interface profissional — Pacote B1 (2026-12-15)
+- Landing mobile: estatísticas em 2x2/4 colunas e carrossel com teclado (setas), `aria-live` e imagem ativa eager.
+- AdminStores e AdminPayments: tabela só em `md+`; cartões móveis com os mesmos dados e ações (funções `renderStoreActions`/`renderPaymentActions`).
+- QA CDP 390/1440 px; `npm test` 32/32, typecheck e build OK. Servidor demo 12001 temporário foi parado.

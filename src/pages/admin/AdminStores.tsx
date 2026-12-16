@@ -157,6 +157,54 @@ export function AdminStores() {
     });
   }, [stores, query, status, country]);
 
+  function renderStoreActions(store: Store) {
+    return (
+      <RowActions label={`Ações de ${store.name}`}>
+        {isAdminRole && store.status === 'active' && (
+          <RowAction tone="danger" icon={<Ban className="h-4 w-4" />} onSelect={() => openStatus(store, 'suspended')}>
+            Suspender
+          </RowAction>
+        )}
+        {isAdminRole && store.status === 'suspended' && (
+          <RowAction icon={<CheckCircle2 className="h-4 w-4" />} onSelect={() => openStatus(store, 'active')}>
+            Reativar
+          </RowAction>
+        )}
+        {canFinance && ['draft', 'payment_pending', 'under_review'].includes(store.status) && (
+          <RowAction
+            icon={<CreditCard className="h-4 w-4" />}
+            onSelect={() => navigate(`/admin/pagamentos?loja=${store.id}`)}
+          >
+            Ver assinatura
+          </RowAction>
+        )}
+        {isAdminRole && (
+          <RowAction icon={<Gauge className="h-4 w-4" />} onSelect={() => openLimit(store)}>
+            Limite de anúncios
+          </RowAction>
+        )}
+        {canFinance && !store.is_house && (
+          <RowAction icon={<MessageCircle className="h-4 w-4" />} onSelect={() => openDebt(store)}>
+            Cobrança
+          </RowAction>
+        )}
+        {canFinance && !store.is_house && (
+          <RowAction icon={<RefreshCw className="h-4 w-4" />} onSelect={() => openRenew(store)}>
+            Renovar assinatura
+          </RowAction>
+        )}
+        {isAdminRole && (
+          <RowAction
+            icon={<SlidersHorizontal className="h-4 w-4" />}
+            onSelect={() => openDistribution(store)}
+          >
+            Distribuição
+          </RowAction>
+        )}
+      </RowActions>
+    );
+  }
+
   if (stores === null) {
     return (
       <Shell>
@@ -223,7 +271,7 @@ export function AdminStores() {
       )}
 
       <Card className="mt-4 overflow-hidden">
-        <div className="table-wrap">
+        <div className="hidden md:block table-wrap">
           <table className="w-full min-w-[980px]">
             <thead className="bg-slate-50">
               <tr>
@@ -261,55 +309,60 @@ export function AdminStores() {
                         : 'Sem data'}
                   </td>
                   <td className="td text-slate-500">{formatDate(store.created_at)}</td>
-                  <td className="td">
-                    <RowActions label={`Ações de ${store.name}`}>
-                      {isAdminRole && store.status === 'active' && (
-                        <RowAction tone="danger" icon={<Ban className="h-4 w-4" />} onSelect={() => openStatus(store, 'suspended')}>
-                          Suspender
-                        </RowAction>
-                      )}
-                      {isAdminRole && store.status === 'suspended' && (
-                        <RowAction icon={<CheckCircle2 className="h-4 w-4" />} onSelect={() => openStatus(store, 'active')}>
-                          Reativar
-                        </RowAction>
-                      )}
-                      {canFinance && ['draft', 'payment_pending', 'under_review'].includes(store.status) && (
-                        <RowAction
-                          icon={<CreditCard className="h-4 w-4" />}
-                          onSelect={() => navigate(`/admin/pagamentos?loja=${store.id}`)}
-                        >
-                          Ver assinatura
-                        </RowAction>
-                      )}
-                      {isAdminRole && (
-                        <RowAction icon={<Gauge className="h-4 w-4" />} onSelect={() => openLimit(store)}>
-                          Limite de anúncios
-                        </RowAction>
-                      )}
-                      {canFinance && !store.is_house && (
-                        <RowAction icon={<MessageCircle className="h-4 w-4" />} onSelect={() => openDebt(store)}>
-                          Cobrança
-                        </RowAction>
-                      )}
-                      {canFinance && !store.is_house && (
-                        <RowAction icon={<RefreshCw className="h-4 w-4" />} onSelect={() => openRenew(store)}>
-                          Renovar assinatura
-                        </RowAction>
-                      )}
-                      {isAdminRole && (
-                        <RowAction
-                          icon={<SlidersHorizontal className="h-4 w-4" />}
-                          onSelect={() => openDistribution(store)}
-                        >
-                          Distribuição
-                        </RowAction>
-                      )}
-                    </RowActions>
-                  </td>
+                  <td className="td">{renderStoreActions(store)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="divide-y divide-slate-100 md:hidden">
+          {filtered.map((store) => (
+            <div key={store.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-navy-900">{store.name}</p>
+                  <p className="text-xs text-slate-500">/{store.slug}</p>
+                </div>
+                {renderStoreActions(store)}
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                <div>
+                  <p className="text-slate-500">Estado</p>
+                  <div className="mt-1">
+                    <Badge label={STORE_STATUS[store.status].label} tone={STORE_STATUS[store.status].tone} />
+                  </div>
+                </div>
+                <div>
+                  <p className="text-slate-500">País</p>
+                  <p className="mt-1 font-medium text-navy-900">{store.country}</p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Proprietário</p>
+                  <p className="mt-1 truncate font-medium text-navy-900">{store.owner_name}</p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Capacidade</p>
+                  <p className="mt-1 font-medium text-navy-900">
+                    {store.active_ads}/{store.ad_limit} · {store.daily_start_cap ?? 50}/dia
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Assinatura</p>
+                  <p className="mt-1 font-medium text-navy-900">
+                    {store.is_house
+                      ? 'Plataforma'
+                      : store.subscription_expires_at
+                        ? `Até ${formatDate(store.subscription_expires_at)}`
+                        : 'Sem data'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Criada</p>
+                  <p className="mt-1 font-medium text-navy-900">{formatDate(store.created_at)}</p>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
         {filtered.length === 0 && (
           <p className="px-5 py-6 text-sm text-slate-500">Sem lojas para os filtros aplicados.</p>

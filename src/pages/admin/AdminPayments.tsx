@@ -72,6 +72,23 @@ export function AdminPayments() {
 
   const pending = payments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status));
 
+  function renderPaymentActions(payment: Payment) {
+    return ['proof_submitted', 'under_review'].includes(payment.status) ? (
+      <div className="flex flex-col gap-1">
+        <Button size="sm" onClick={() => open(payment, 'confirmed')}>
+          Confirmar
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => open(payment, 'rejected')}>
+          Rejeitar
+        </Button>
+      </div>
+    ) : (
+      <span className="text-xs text-slate-500">
+        {payment.reviewed_by ? `${payment.reviewed_by} · ${formatDate(payment.reviewed_at)}` : '—'}
+      </span>
+    );
+  }
+
   return (
     <Shell>
       <PageHeader
@@ -95,7 +112,7 @@ export function AdminPayments() {
         </div>
       ) : (
       <Card className="mt-6 overflow-hidden">
-        <div className="table-wrap">
+        <div className="hidden md:block table-wrap">
           <table className="w-full min-w-[1080px]">
             <thead className="bg-slate-50">
               <tr>
@@ -149,26 +166,65 @@ export function AdminPayments() {
                   <td className="td">
                     <Badge label={JOIN_STATUS[payment.status].label} tone={JOIN_STATUS[payment.status].tone} />
                   </td>
-                  <td className="td">
-                    {['proof_submitted', 'under_review'].includes(payment.status) ? (
-                      <div className="flex flex-col gap-1">
-                        <Button size="sm" onClick={() => open(payment, 'confirmed')}>
-                          Confirmar
-                        </Button>
-                        <Button size="sm" variant="secondary" onClick={() => open(payment, 'rejected')}>
-                          Rejeitar
-                        </Button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-slate-500">
-                        {payment.reviewed_by ? `${payment.reviewed_by} · ${formatDate(payment.reviewed_at)}` : '—'}
-                      </span>
-                    )}
-                  </td>
+                  <td className="td">{renderPaymentActions(payment)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="divide-y divide-slate-100 md:hidden">
+          {payments.map((payment) => (
+            <div key={payment.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-navy-900">{payment.store_name}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {formatUsd(payment.amount_usd)} · {payment.plan_code || '—'}
+                  </p>
+                </div>
+                <Badge label={JOIN_STATUS[payment.status].label} tone={JOIN_STATUS[payment.status].tone} />
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                <div>
+                  <p className="text-slate-500">Referência</p>
+                  <p className="mt-1 font-medium text-navy-900">{payment.reference || '—'}</p>
+                  <p className="text-slate-500">{formatDate(payment.paid_on)}</p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Conta</p>
+                  <p className="mt-1 font-medium text-navy-900">{payment.bank_name || '—'}</p>
+                  <p className="text-slate-500">
+                    {payment.bank_currency || '—'}
+                    {payment.bank_account_number ? ` · ${formatAccountNumber(payment.bank_account_number)}` : ''}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Período</p>
+                  <p className="mt-1 font-medium text-navy-900">
+                    {payment.period_start && payment.period_end
+                      ? `${formatDate(payment.period_start)} — ${formatDate(payment.period_end)}`
+                      : `${payment.period_months ?? 6} meses`}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Comprovativo</p>
+                  {payment.proof_path ? (
+                    <button
+                      type="button"
+                      onClick={() => void openProof(payment)}
+                      className="mt-1 flex max-w-full items-center gap-1 font-medium text-navy-800 hover:underline"
+                    >
+                      <FileText className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{payment.proof_path.split('/').pop()}</span>
+                    </button>
+                  ) : (
+                    <p className="mt-1 text-slate-500">Não enviado</p>
+                  )}
+                </div>
+              </div>
+              <div className="mt-3 border-t border-slate-100 pt-3">{renderPaymentActions(payment)}</div>
+            </div>
+          ))}
         </div>
       </Card>
       )}

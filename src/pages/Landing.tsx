@@ -221,16 +221,24 @@ export function Landing() {
 
       <section className="border-y border-white/10 bg-navy-950 text-white">
         <div className="container-wide">
-          <div className="flex flex-col gap-px bg-white/10 sm:flex-row sm:flex-wrap">
+          <div className="grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-4">
             {displayStats.map((stat, index) => (
               <div
                 key={stat.id}
-                className={`min-w-[180px] flex-1 bg-navy-950 py-6 ${index === 0 ? 'sm:pr-8' : 'sm:px-8'}`}
+                className={`min-w-0 bg-navy-950 px-4 py-5 sm:px-6 sm:py-6 ${
+                  index % 2 === 0 ? 'sm:pl-0' : ''
+                } ${index === displayStats.length - 1 ? 'sm:pr-0' : ''}`}
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{stat.label}</p>
-                <p className="mt-2 break-words text-3xl font-semibold">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 sm:text-[11px] sm:tracking-[0.18em]">
+                  {stat.label}
+                </p>
+                <p className="mt-2 break-words text-2xl font-semibold sm:text-3xl">
                   {stat.value}
-                  {stat.suffix ? <span className="ml-2 text-sm font-normal text-slate-400">{stat.suffix}</span> : null}
+                  {stat.suffix ? (
+                    <span className="mt-1 block text-xs font-normal text-slate-400 sm:ml-2 sm:mt-0 sm:inline sm:text-sm">
+                      {stat.suffix}
+                    </span>
+                  ) : null}
                 </p>
               </div>
             ))}
@@ -301,17 +309,33 @@ export function Landing() {
             )}
           </div>
 
-          <div className="mt-6 grid gap-5 lg:grid-cols-[1.55fr_0.45fr]">
+          <div
+            className="mt-6 grid gap-5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/70 focus-visible:ring-offset-4 focus-visible:ring-offset-navy-1000 lg:grid-cols-[1.55fr_0.45fr]"
+            role="region"
+            aria-label={t('landing.carousel.title')}
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (slides.length < 2) return;
+              if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                setSlide((value) => (value - 1 + slides.length) % slides.length);
+              }
+              if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                setSlide((value) => (value + 1) % slides.length);
+              }
+            }}
+          >
             <Link to={current.link_url || '/mercado'} className="group relative block min-h-[320px] overflow-hidden bg-white/5">
               <img
                 src={current.image_url}
                 alt={current.title}
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
+              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8" aria-live="polite">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-lime-300">PUBLYX / 0{slide + 1}</p>
                 <h3 className="mt-2 max-w-xl text-2xl font-semibold leading-tight sm:text-3xl">{current.title}</h3>
                 <p className="mt-2 max-w-xl text-sm text-white/75">{current.subtitle}</p>
