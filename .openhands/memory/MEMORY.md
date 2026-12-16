@@ -403,3 +403,10 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `public/sw.js` passou para `publyx-v3`; manifest `pt-GB`.
 - Validação: 27 unit + 57 component, typecheck e build OK; APK debug compilado com JDK 21 + Android SDK 37.
 - `scripts/package_releases.py` inclui `PUBLYX_Android.apk` no pacote completo e nos hashes.
+
+## Prioridades 1–3 (2026-12-16, commit `b6cec2c`)
+- Verificação normal 5 min (UI + migration 052; `account_seconds=300` validado em produção). País default Reino Unido, moeda GBP; Angola/AOA disponível. `handle_new_user` mantém IBAN/afiliado e aceita a moeda escolhida no registo.
+- `PlanCards`/`Plans`/`usePricing`: preços de referência USD convertidos para a moeda do perfil (25 USD -> 19,75 GBP); `public_currency_rates()` pública com 52 câmbios.
+- Policy `plans_select_public` foi corrigida para `using (is_active)`; antes chamava `can_finance()` e `anon` recebia 42501, deixando a UI sem planos. Bandeiras emoji têm fallback de código ISO.
+- Testes atuais: 30 unit + 58 component; typecheck/build OK. SQL runner exige Docker (indisponível aqui).
+- 4.º ponto prioritário por confirmar (resumo cortado; PDFs não esclarecem).
