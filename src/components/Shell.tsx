@@ -365,6 +365,7 @@ export function Shell({ children }: { children: ReactNode }) {
           { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
           { to: '/admin/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
           { to: '/admin/obrigacoes', label: 'Obrigações', icon: <ReceiptText className="h-4 w-4" /> },
+          { to: '/admin/relatorios-financeiros', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
         ],
       });
     }

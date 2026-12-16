@@ -12,6 +12,7 @@ import type {
   DistributionEventRow,
   DistributionRules,
   FinanceSummary,
+  PackageFinanceReport,
   JoinPayment,
   PlatformBankAccount,
   PayoutAccount,
@@ -1031,6 +1032,15 @@ export class SupabaseBackend implements PublyxApi {
     const { data, error } = await this.client.rpc('admin_finance_summary');
     if (error) fail(error);
     return data as FinanceSummary;
+  }
+
+  async adminPackageFinanceReport(from?: string, to?: string): Promise<PackageFinanceReport> {
+    const { data, error } = await this.client.rpc('admin_package_finance_report', {
+      p_from: from || null,
+      p_to: to || null,
+    });
+    if (error) fail(error);
+    return data as PackageFinanceReport;
   }
 
   async adminStoreDebtNotice(storeId: string): Promise<StoreDebtNotice> {

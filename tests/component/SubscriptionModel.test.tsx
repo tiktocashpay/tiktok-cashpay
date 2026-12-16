@@ -262,6 +262,19 @@ describe('Modelo de assinatura e distribuição', () => {
     expect(paidObligation?.payment_reference).toBe('TRX-PAGAMENTO-1');
     const reserveAfter = financeAfter.vaults.find((row) => row.code === 'payment_reserve' && row.currency === 'AOA')?.balance ?? 0;
     expect(Math.round((reserveAfter - reserveBefore) * 100) / 100).toBe(1080);
+
+    const report = await backend.adminPackageFinanceReport();
+    expect(report.totals.sales_count).toBe(1);
+    expect(report.by_currency[0]?.currency).toBe('AOA');
+    expect(report.by_currency[0]?.gross).toBe(1200);
+    expect(report.by_currency[0]?.commission).toBe(120);
+    expect(report.by_currency[0]?.recognized).toBe(1080);
+    expect(report.by_currency[0]?.received).toBe(1080);
+    expect(report.by_currency[0]?.pending).toBe(0);
+    expect(report.by_store[0]?.store_name).toBe(store.name);
+    expect(report.by_package[0]?.package_name).toBe(pack.name);
+    expect(report.by_day).toHaveLength(1);
+    expect((await backend.adminPackageFinanceReport('2099-01-01')).totals.sales_count).toBe(0);
     const withdrawal = adminWallet.withdrawals[0];
     expect(withdrawal.user_name).toBe('Lojista Modelo');
     await backend.reviewWithdrawal(withdrawal.id, 'approved', 'Dados de pagamento confirmados.');

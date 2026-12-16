@@ -39,6 +39,7 @@ const TITLES: Record<string, string> = {
   '/admin/recebimentos': 'Recebimentos · PUBLYX',
   '/admin/carteira': 'Carteira e levantamentos · PUBLYX',
   '/admin/obrigacoes': 'Obrigações das lojas · PUBLYX',
+  '/admin/relatorios-financeiros': 'Relatórios financeiros · PUBLYX',
   '/admin/relatorios': 'Relatórios · PUBLYX',
   '/admin/utilizadores': 'Utilizadores · PUBLYX',
 };

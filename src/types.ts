@@ -497,6 +497,56 @@ export interface FinanceSummary {
   obligations: StoreFinancialObligation[];
 }
 
+export interface PackageFinanceReportRow {
+  currency: string;
+  sales_count: number;
+  gross: number;
+  commission: number;
+  platform: number;
+  recognized: number;
+  received: number;
+  pending: number;
+  gross_usd: number;
+  revenue_usd: number;
+  received_usd: number;
+}
+
+export interface PackageFinanceReportStoreRow extends PackageFinanceReportRow {
+  store_id: string;
+  store_name: string;
+}
+
+export interface PackageFinanceReportPackageRow extends PackageFinanceReportRow {
+  package_id: string;
+  package_code: string;
+  package_name: string;
+}
+
+export interface PackageFinanceReportDayRow {
+  day: string;
+  sales_count: number;
+  gross_usd: number;
+  revenue_usd: number;
+  commission_usd: number;
+  received_usd: number;
+}
+
+export interface PackageFinanceReport {
+  period: { from: string | null; to: string | null };
+  totals: {
+    sales_count: number;
+    gross_usd: number;
+    commission_usd: number;
+    revenue_recognized_usd: number;
+    revenue_received_usd: number;
+    pending_usd: number;
+  };
+  by_currency: PackageFinanceReportRow[];
+  by_store: PackageFinanceReportStoreRow[];
+  by_package: PackageFinanceReportPackageRow[];
+  by_day: PackageFinanceReportDayRow[];
+}
+
 export interface StoreDebtNotice {
   store_id: string;
   store_name: string;
@@ -607,6 +657,8 @@ export interface CompanyRevenue {
   reference: string;
   received_on: string;
   notes: string;
+  source_type?: string | null;
+  source_id?: string | null;
   created_at: string;
 }
 

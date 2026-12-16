@@ -15,6 +15,7 @@ import type {
   FinanceSalesTotal,
   FinanceStoreSummary,
   FinanceSummary,
+  PackageFinanceReport,
   FinanceVault,
   JoinPayment,
   PlatformBankAccount,
@@ -2296,6 +2297,8 @@ export class LocalBackend implements PublyxApi {
           reference: purchase.reference,
           received_on: purchase.reviewed_at.slice(0, 10),
           notes: `Receita da venda do pacote ${purchase.package_name}; obrigação criada para cobrança à loja.`,
+          source_type: 'package_purchase',
+          source_id: purchase.id,
           created_at: purchase.reviewed_at,
         });
         postFinancialTransaction(db, {
@@ -2567,6 +2570,144 @@ export class LocalBackend implements PublyxApi {
       stores: db.stores.map((store) => storeSummary(db, store)).sort((a, b) => a.store_name.localeCompare(b.store_name)),
       movements: financeMovements(db),
       obligations: [...db.obligations].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    };
+  }
+
+  async adminPackageFinanceReport(from?: string, to?: string): Promise<PackageFinanceReport> {
+    const db = readDb();
+    requireFinance(db);
+    const round2 = (value: number) => Math.round(value * 100) / 100;
+    const fromDay = from || null;
+    const toDay = to || null;
+    if (fromDay && toDay && fromDay > toDay) {
+      throw new ApiError('O início do período não pode ser posterior ao fim.', 'invalid_input');
+    }
+
+    const base = db.packagePurchases
+      .filter((purchase) => purchase.status === 'confirmed')
+      .map((purchase) => {
+        const day = (purchase.reviewed_at ?? purchase.created_at).slice(0, 10);
+        const offer = db.packageOffers.find(
+          (row) => row.store_id === purchase.store_id && row.package_id === purchase.package_id,
+        );
+        const commission = round2((purchase.amount * (offer?.commission_pct ?? 0)) / 100);
+        const platform = round2(purchase.amount - commission);
+        const revenue = db.companyRevenues.find(
+          (row) => row.source_type === 'package_purchase' && row.source_id === purchase.id,
+        );
+        const obligations = db.obligations.filter(
+          (row) => row.source_type === 'package_purchase' && row.source_id === purchase.id,
+        );
+        const received = round2(
+          obligations.filter((row) => row.status === 'paid').reduce((sum, row) => sum + row.amount, 0),
+        );
+        const pending = round2(
+          obligations
+            .filter((row) => ['pending', 'approved'].includes(row.status))
+            .reduce((sum, row) => sum + row.amount, 0),
+        );
+        return {
+          id: purchase.id,
+          store_id: purchase.store_id,
+          store_name: purchase.store_name,
+          package_id: purchase.package_id,
+          package_code: purchase.package_code,
+          package_name: purchase.package_name,
+          currency: purchase.currency,
+          day,
+          amount: purchase.amount,
+          commission,
+          platform,
+          recognized: revenue?.amount ?? platform,
+          received,
+          pending,
+          gross_usd: amountToUsd(db, purchase.amount, purchase.currency),
+          commission_usd: amountToUsd(db, commission, purchase.currency),
+          platform_usd: amountToUsd(db, platform, purchase.currency),
+          recognized_usd: amountToUsd(db, revenue?.amount ?? platform, purchase.currency),
+          received_usd: amountToUsd(db, received, purchase.currency),
+          pending_usd: amountToUsd(db, pending, purchase.currency),
+        };
+      })
+      .filter((row) => (!fromDay || row.day >= fromDay) && (!toDay || row.day <= toDay));
+
+    const sum = (rows: typeof base, key: keyof (typeof base)[number]) =>
+      round2(rows.reduce((total, row) => total + Number(row[key]), 0));
+
+    function aggregate(rows: typeof base) {
+      return {
+        sales_count: rows.length,
+        gross: sum(rows, 'amount'),
+        commission: sum(rows, 'commission'),
+        platform: sum(rows, 'platform'),
+        recognized: sum(rows, 'recognized'),
+        received: sum(rows, 'received'),
+        pending: sum(rows, 'pending'),
+        gross_usd: sum(rows, 'gross_usd'),
+        revenue_usd: sum(rows, 'recognized_usd'),
+        received_usd: sum(rows, 'received_usd'),
+      };
+    }
+
+    const groupBy = <T extends { currency: string }>(rows: typeof base, key: (row: (typeof base)[number]) => T) => {
+      const groups = new Map<string, typeof base>();
+      for (const row of rows) {
+        const group = key(row);
+        const groupKey = JSON.stringify(group);
+        const current = groups.get(groupKey) ?? [];
+        current.push(row);
+        groups.set(groupKey, current);
+      }
+      return [...groups.entries()].map(([groupKey, groupRows]) => ({
+        ...(JSON.parse(groupKey) as T),
+        ...aggregate(groupRows),
+      }));
+    };
+
+    const byCurrency = [...new Set(base.map((row) => row.currency))]
+      .sort()
+      .map((currency) => ({
+        currency,
+        ...aggregate(base.filter((row) => row.currency === currency)),
+      }));
+
+    const byStore = groupBy(base, (row) => ({ store_id: row.store_id, store_name: row.store_name, currency: row.currency }))
+      .sort((a, b) => a.store_name.localeCompare(b.store_name) || a.currency.localeCompare(b.currency));
+    const byPackage = groupBy(base, (row) => ({
+      package_id: row.package_id,
+      package_code: row.package_code,
+      package_name: row.package_name,
+      currency: row.currency,
+    })).sort((a, b) => a.package_name.localeCompare(b.package_name) || a.currency.localeCompare(b.currency));
+
+    const byDay = [...new Set(base.map((row) => row.day))]
+      .sort()
+      .map((day) => {
+        const rows = base.filter((row) => row.day === day);
+        return {
+          day,
+          sales_count: rows.length,
+          gross_usd: sum(rows, 'gross_usd'),
+          revenue_usd: sum(rows, 'recognized_usd'),
+          commission_usd: sum(rows, 'commission_usd'),
+          received_usd: sum(rows, 'received_usd'),
+        };
+      });
+
+    return {
+      period: { from: fromDay, to: toDay },
+      totals: {
+        sales_count: base.length,
+        gross_usd: sum(base, 'gross_usd'),
+        commission_usd: sum(base, 'commission_usd'),
+        revenue_recognized_usd: sum(base, 'recognized_usd'),
+        revenue_received_usd: sum(base, 'received_usd'),
+        pending_usd: sum(base, 'pending_usd'),
+      },
+      by_currency: byCurrency,
+      by_store: byStore,
+      by_package: byPackage,
+      by_day: byDay,
     };
   }
 

@@ -316,3 +316,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 
 ## Reconciliação de obrigações (2026-12-15)
 - `033_reconciliacao_obrigacoes.sql` faz `admin_set_store_obligation_status` lançar `obligation_paid` (reserva ↔ platform_profit) ao pagar `platform_fee` e gravar `payment_reference`. Página `/admin/obrigacoes` gere aprovação/pagamento/cancelamento; `StoreFinance` mostra a referência. Teste: 1080 AOA pagos → reserva +1080.
+
+## Produção e relatórios financeiros (2026-12-15)
+- Supabase de produção: projeto `ojlnkhtclzqmgdhlrmhq` (PUBLYX, eu-west-2). Migrações 028–034 aplicadas e registadas em `supabase_migrations.schema_migrations`. QA transacional confirmou compra 1200 AOA, comissão 120, receita/obrigação 1080 paga e relatório com 1 venda; rollback e utilizadores temporários limpos. Nenhum pacote ativo em produção.
+- `034_relatorios_financeiros_pacotes.sql` liga `company_revenues.source_type/source_id` à compra e cria `admin_package_finance_report(p_from,p_to)`. Página `/admin/relatorios-financeiros` (Financeiro → Relatórios) mostra totais, por loja, pacote e dia; backend local replica.

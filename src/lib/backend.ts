@@ -11,6 +11,7 @@ import type {
   DistributionEventRow,
   DistributionRules,
   FinanceSummary,
+  PackageFinanceReport,
   JoinPayment,
   PlatformBankAccount,
   PayoutAccount,
@@ -288,6 +289,7 @@ export interface PublyxApi {
   adminReports(): Promise<AdminReports>;
 
   adminFinanceSummary(): Promise<FinanceSummary>;
+  adminPackageFinanceReport(from?: string, to?: string): Promise<PackageFinanceReport>;
   adminStoreDebtNotice(storeId: string): Promise<StoreDebtNotice>;
   transferToReserve(amount: number, reason: string, currency?: string): Promise<void>;
   createStoreObligation(payload: StoreObligationPayload): Promise<void>;
