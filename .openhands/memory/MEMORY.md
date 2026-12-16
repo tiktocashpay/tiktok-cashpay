@@ -320,3 +320,4 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 ## Produção e relatórios financeiros (2026-12-15)
 - Supabase de produção: projeto `ojlnkhtclzqmgdhlrmhq` (PUBLYX, eu-west-2). Migrações 028–034 aplicadas e registadas em `supabase_migrations.schema_migrations`. QA transacional confirmou compra 1200 AOA, comissão 120, receita/obrigação 1080 paga e relatório com 1 venda; rollback e utilizadores temporários limpos. Nenhum pacote ativo em produção.
 - `034_relatorios_financeiros_pacotes.sql` liga `company_revenues.source_type/source_id` à compra e cria `admin_package_finance_report(p_from,p_to)`. Página `/admin/relatorios-financeiros` (Financeiro → Relatórios) mostra totais, por loja, pacote e dia; backend local replica.
+- Produção: pacote `starter` ativado em 2026-12-15 com 100 views totais, 20/dia, 7 dias e 0,001 USD/view (500 AOA). Conta bancária da plataforma continua por configurar; não inventar IBAN.
