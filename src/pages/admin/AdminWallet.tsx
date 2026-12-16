@@ -37,13 +37,23 @@ export function AdminWallet() {
   const [reference, setReference] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loadingOverview, setLoadingOverview] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   async function reload() {
-    setOverview(await api.adminWalletOverview());
+    setLoadingOverview(true);
+    setLoadError('');
+    try {
+      setOverview(await api.adminWalletOverview());
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Não foi possível carregar a carteira.');
+    } finally {
+      setLoadingOverview(false);
+    }
   }
 
   useEffect(() => {
-    reload().catch(() => setOverview(null));
+    void reload();
   }, []);
 
   function open(row: AdminWithdrawal, next: ModalMode) {
@@ -105,10 +115,23 @@ export function AdminWallet() {
     }
   }
 
-  if (overview === null) {
+  if (loadingOverview && overview === null) {
     return (
       <Shell>
         <TableSkeleton columns={7} rows={5} />
+      </Shell>
+    );
+  }
+
+  if (overview === null) {
+    return (
+      <Shell>
+        <Card className="p-6">
+          <Alert tone="danger">{loadError || 'Não foi possível carregar a carteira.'}</Alert>
+          <Button className="mt-4" variant="secondary" onClick={() => void reload()}>
+            Tentar novamente
+          </Button>
+        </Card>
       </Shell>
     );
   }
@@ -124,6 +147,12 @@ export function AdminWallet() {
         title="Carteira e levantamentos"
         description="Aprovação e pagamento dos levantamentos pedidos por lojistas e utilizadores. Confirme os dados de pagamento antes de marcar como pago."
       />
+
+      {loadError && (
+        <div className="mt-4">
+          <Alert tone="danger">{loadError}</Alert>
+        </div>
+      )}
 
       {pending.length > 0 && (
         <div className="mt-4">

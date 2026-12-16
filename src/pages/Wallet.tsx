@@ -40,13 +40,24 @@ export function WalletPage() {
   const [details, setDetails] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingWallet, setLoadingWallet] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
-    setWallet(await api.myWallet());
+    setLoadingWallet(true);
+    setLoadError('');
+    try {
+      setWallet(await api.myWallet());
+    } catch (err) {
+      setWallet(null);
+      setLoadError(err instanceof Error ? err.message : 'Não foi possível carregar a carteira.');
+    } finally {
+      setLoadingWallet(false);
+    }
   }
 
   useEffect(() => {
-    load().catch(() => setWallet(null));
+    void load();
   }, []);
 
   async function onSubmit(event: FormEvent) {
@@ -76,10 +87,23 @@ export function WalletPage() {
     }
   }
 
-  if (wallet === null) {
+  if (loadingWallet) {
     return (
       <Shell>
         <Spinner />
+      </Shell>
+    );
+  }
+
+  if (wallet === null) {
+    return (
+      <Shell>
+        <Card className="p-6">
+          <Alert tone="danger">{loadError || 'Não foi possível carregar a carteira.'}</Alert>
+          <Button className="mt-4" variant="secondary" onClick={() => void load()}>
+            Tentar novamente
+          </Button>
+        </Card>
       </Shell>
     );
   }

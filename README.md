@@ -113,7 +113,11 @@ retira valores de assinaturas e recebimentos dos relatórios e da auditoria para
 `024_site_media_verificacao.sql` acrescenta o conteúdo editável do site, o bucket `site-media`
 e a verificação temporizada; `025_site_stats.sql` cria os números públicos editáveis
 (lojas, anúncios, downloads e assinatura); `026_site_video.sql` permite ao administrador
-adicionar um vídeo do YouTube à página inicial. A carteira e os levantamentos foram retirados da interface.
+adicionar um vídeo do YouTube à página inicial. `052_verificacao_5min_moeda_local.sql` reduz a
+verificação normal para 5 minutos e expõe os câmbios públicos; `053_moeda_local_confirmacoes_ajustes.sql`
+guarda o valor e a moeda local no pedido de adesão; `054_validacao_video_limites.sql` aplica no SQL
+a mesma validação de links de vídeo do frontend e serializa a verificação de quota por loja.
+A carteira e os levantamentos estão disponíveis em `/app/carteira` e `/admin/carteira`.
 Os limites diários e a quota de inventário próprio ficam apenas nas vistas administrativas,
 nunca nas vistas da loja ou públicas. As contas bancárias da
 plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes

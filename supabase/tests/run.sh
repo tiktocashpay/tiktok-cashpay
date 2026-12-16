@@ -29,6 +29,7 @@ $DOCKER cp "$ROOT/supabase/tests/027_fluxos_financeiros.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/035_permissoes_papeis.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/037_catalogo_videos.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/043_publicidade_externa.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/054_validacao_video.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -52,3 +53,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/037_cat
 
 echo "→ teste de publicidade externa 043"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/043_publicidade_externa.sql
+
+echo "→ teste de validação de vídeo 054"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/054_validacao_video.sql

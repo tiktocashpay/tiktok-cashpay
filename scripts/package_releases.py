@@ -157,6 +157,7 @@ def main() -> None:
         ROOT / 'docs' / 'PUBLYX_6_Documentos_PDF.zip',
         ROOT / 'docs' / 'PUBLYX_7_Interface_Usuario_Loja_Admin.pdf',
         ROOT / 'docs' / 'AUDITORIA_FRONTEND_2026-12-15.md',
+        ROOT / 'docs' / 'AUDITORIA_2026-12-16.md',
         OUT / 'LEIA-ME.txt',
         OUT / 'AUDITORIA_GO_LIVE.txt',
         OUT / 'SHA256SUMS.txt',
