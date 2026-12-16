@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Package, Pencil, Plus } from 'lucide-react';
-import type { AdPackage, SubscriptionPlan } from '../../types';
+import type { AdPackage, CurrencyRate, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
 import type { PackagePayload, PlanPayload } from '../../lib/backend';
 import { CURRENCIES, DEFAULT_CURRENCY } from '../../lib/config';
@@ -8,6 +8,7 @@ import { formatMoney, formatUsd } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -21,7 +22,7 @@ import {
   TextInput,
 } from '../../components/ui';
 
-type Tab = 'plans' | 'packages';
+type Tab = 'plans' | 'packages' | 'rates';
 
 const EMPTY_PLAN: PlanPayload & { features_text: string } = {
   code: '',
@@ -61,6 +62,10 @@ export function AdminPlansPackages() {
   const [tab, setTab] = useState<Tab>('plans');
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
   const [packages, setPackages] = useState<AdPackage[] | null>(null);
+  const [rates, setRates] = useState<CurrencyRate[] | null>(null);
+  const [rateDrafts, setRateDrafts] = useState<Record<string, string>>({});
+  const [savingRate, setSavingRate] = useState<string | null>(null);
+  const [rateError, setRateError] = useState('');
   const [planForm, setPlanForm] = useState({ ...EMPTY_PLAN });
   const [packageForm, setPackageForm] = useState({ ...EMPTY_PACKAGE });
   const [editingPlan, setEditingPlan] = useState<string | null>(null);
@@ -70,17 +75,43 @@ export function AdminPlansPackages() {
   const [saving, setSaving] = useState(false);
 
   async function reload() {
-    const [planRows, packageRows] = await Promise.all([api.adminPlans(), api.adminPackages()]);
+    const [planRows, packageRows, rateRows] = await Promise.all([
+      api.adminPlans(),
+      api.adminPackages(),
+      api.publicCurrencyRates(),
+    ]);
     setPlans(planRows);
     setPackages(packageRows);
+    setRates(rateRows);
+    setRateDrafts(Object.fromEntries(rateRows.map((row) => [row.currency, String(row.units_per_usd)])));
   }
 
   useEffect(() => {
     reload().catch(() => {
       setPlans([]);
       setPackages([]);
+      setRates([]);
     });
   }, []);
+
+  async function saveRate(currency: string) {
+    const value = Number((rateDrafts[currency] ?? '').replace(',', '.'));
+    setRateError('');
+    if (!Number.isFinite(value) || value <= 0) {
+      setRateError('Indique uma taxa positiva.');
+      return;
+    }
+    setSavingRate(currency);
+    try {
+      await api.setCurrencyRate(currency, value);
+      push(`Câmbio de ${currency} atualizado.`, 'success');
+      await reload();
+    } catch (err) {
+      setRateError(err instanceof Error ? err.message : 'Não foi possível guardar o câmbio.');
+    } finally {
+      setSavingRate(null);
+    }
+  }
 
   function startPlan(plan?: SubscriptionPlan) {
     setEditingPlan(plan?.code ?? null);
@@ -151,7 +182,7 @@ export function AdminPlansPackages() {
     }
   }
 
-  if (!plans || !packages) {
+  if (!plans || !packages || !rates) {
     return (
       <Shell>
         <Spinner />
@@ -166,9 +197,11 @@ export function AdminPlansPackages() {
         title="Planos e pacotes"
         description="O admin define os planos das lojas e o catálogo de pacotes. As lojas revendem os pacotes; os valores são editáveis."
         actions={
-          <Button onClick={() => (tab === 'plans' ? startPlan() : startPackage())}>
-            <Plus className="h-4 w-4" /> {tab === 'plans' ? 'Novo plano' : 'Novo pacote'}
-          </Button>
+          tab === 'rates' ? undefined : (
+            <Button onClick={() => (tab === 'plans' ? startPlan() : startPackage())}>
+              <Plus className="h-4 w-4" /> {tab === 'plans' ? 'Novo plano' : 'Novo pacote'}
+            </Button>
+          )
         }
       />
 
@@ -191,9 +224,62 @@ export function AdminPlansPackages() {
         >
           Pacotes de anúncios
         </button>
+        <button
+          type="button"
+          onClick={() => setTab('rates')}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            tab === 'rates' ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-navy-900'
+          }`}
+        >
+          Câmbios
+        </button>
       </div>
 
-      {tab === 'plans' ? (
+      {tab === 'rates' ? (
+        <Card className="mt-5 overflow-hidden">
+          <div className="border-b border-line px-5 py-4">
+            <h2 className="text-sm font-semibold text-navy-900">Câmbios publicados</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              1 USD equivale ao valor indicado em cada moeda. Os preços da plataforma e os pedidos de adesão usam
+              esta tabela.
+            </p>
+          </div>
+          {rateError && (
+            <div className="p-4">
+              <Alert tone="danger">{rateError}</Alert>
+            </div>
+          )}
+          <div className="max-h-[560px] divide-y divide-slate-100 overflow-y-auto">
+            {rates.map((rate) => (
+              <div key={rate.currency} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                <div className="w-16 font-mono text-sm font-semibold text-navy-900">{rate.currency}</div>
+                <p className="text-xs text-slate-500">1 USD = {rate.units_per_usd}</p>
+                <div className="ml-auto flex items-center gap-2">
+                  <div className="w-32">
+                    <TextInput
+                      type="number"
+                      min="0.000001"
+                      step="any"
+                      aria-label={`Câmbio de ${rate.currency}`}
+                      value={rateDrafts[rate.currency] ?? ''}
+                      onChange={(event) =>
+                        setRateDrafts((current) => ({ ...current, [rate.currency]: event.target.value }))
+                      }
+                    />
+                  </div>
+                  <Button
+                    size="sm"
+                    loading={savingRate === rate.currency}
+                    onClick={() => void saveRate(rate.currency)}
+                  >
+                    Guardar
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : tab === 'plans' ? (
         plans.length === 0 ? (
           <div className="mt-6">
             <EmptyState

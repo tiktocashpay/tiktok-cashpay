@@ -49,6 +49,12 @@ A migração 053 já estava aplicada, mas não constava em
 `supabase_migrations.schema_migrations`. As versões 053 e 054 foram registadas
 para que o histórico remoto corresponda ao schema.
 
+### 5. Gestão de câmbios
+
+`Admin > Planos e pacotes` passou a ter o separador **Câmbios**. O admin vê a
+tabela publicada, edita a taxa `1 USD = X moeda` e grava através de
+`admin_set_currency_rate`.
+
 ## O que não foi feito e por quê
 
 - **APK Android atualizado:** não há JDK/Android SDK neste ambiente. O APK
@@ -56,9 +62,8 @@ para que o histórico remoto corresponda ao schema.
 - **CAPTCHA e limite por IP no portal público:** exigem infraestrutura/proxy
   confiável para obter o IP e um serviço de CAPTCHA. Não foi implementado um
   mecanismo caseiro que desse falsa sensação de proteção.
-- **Interface de gestão de câmbios:** o backend já expõe
-  `admin_set_currency_rate` e `setCurrencyRate`, mas não foi criada uma página
-  administrativa nesta sessão.
+- **Teste de concorrência real:** a serialização foi adicionada com
+  `for update`, mas não foi executado um teste com duas transações simultâneas.
 - **Testes SQL/RLS completos:** o ambiente não tem Docker/PostgreSQL local.
   A migração 054 foi testada diretamente em produção com rollback; as restantes
   suites SQL continuam a exigir o ambiente Docker.
