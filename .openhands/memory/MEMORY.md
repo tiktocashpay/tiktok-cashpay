@@ -387,3 +387,10 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Backend local ganhou a mesma prioridade de anúncios externos que a migração 045.
 - Validação: `npm test` (27 unit + 56 component), typecheck e build OK; `pglast` OK em 043/044/045. `npm run test:sql` não correu porque não há daemon Docker neste ambiente.
 - Residuais: portal público não tem rate limit para rascunhos; upload de comprovativo pode ficar órfão se o RPC falhar; 043–045 continuam por aplicar em produção nesta sessão.
+
+## Publicidade externa — validação SQL real (2026-12-16)
+- Commit `063e983`: o teste SQL revelou que `admin_review_external_ad` falhava ao ativar o anúncio porque `enforce_ad_limit` só aceitava `approved -> active`. A função foi substituída na 044: anúncios externos podem passar `submitted -> active` e não contam para o `stores.ad_limit`; anúncios normais continuam a exigir `approved/paused`.
+- Adicionado `supabase/tests/043_publicidade_externa.sql` e incluído no `run.sh`: cobre portal, pedido público, comprovativo, submissão, confirmação do gestor, aprovação admin, prioridade em `next_ad`, rejeição que liberta limite e limite de rascunhos.
+- Testes SQL executados num PostgreSQL 16 local (binários estáticos, sem Docker): migrações 001–045 aplicam; 999, 027, 035, 037 e 043 passam. O `v_public_ads` com `security_invoker=true` exigia `grant select on v_ads_full to anon`; adicionado na 043.
+- Antiabuso: 3 rascunhos por email/24h e `max(2 × external_ad_limit, 10)` rascunhos por loja/24h, no SQL e no backend local. Comprovativo é removido do Storage só quando o RPC devolve código de erro; erros de rede mantêm o ficheiro para não apagar prova válida.
+- Produção continua bloqueada: `external_ad_requests` devolve 404 e `public_external_manager` devolve 404, logo 043–045 **não estão aplicadas**; não há `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` nem service role no ambiente.
