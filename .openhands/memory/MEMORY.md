@@ -396,8 +396,8 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Produção: 043–045 **aplicadas** com o token de acesso fornecido pelo utilizador; histórico `supabase_migrations` atualizado. Smoke transacional do fluxo externo em produção passou (`PUBLYX 043 PUBLICIDADE EXTERNA: OK`) e rollback deixou `requests=0`, `settings=0`, `plano_2_limit=5`, `test_store=0`. `external_ad_requests` continua sem SELECT para `anon` (401), `public_external_manager` responde 200 com loja inexistente e `v_public_ads` responde 200. Produção tem 3 perfis, 0 lojas e 0 anúncios, pelo que o portal só aparece depois de criar uma loja ativa com plano 2+.
 
 ## Frontend Reino Unido (2026-12-15)
-- Identidade do front-end passou de Angola para Reino Unido: `DEFAULT_COUNTRY = 'Reino Unido'`, `DEFAULT_CURRENCY = 'GBP'`.
-- Angola (`AO`) foi retirado dos seletores de país, mas continua resolvível para dados antigos; `AOA` saiu da lista visível de moedas, mantendo-se apenas como compatibilidade de demonstração.
+- Identidade do front-end passou a ter Reino Unido como referência: `DEFAULT_COUNTRY = 'Reino Unido'`, `DEFAULT_CURRENCY = 'GBP'`. Angola continua disponível nos seletores, como Brasil/EUA, com `AOA`.
+- Angola (`AO`) e `AOA` continuam disponíveis nos seletores; apenas deixaram de ser o default. `Multicaixa Express` mantém-se como método de conta bancária no admin.
 - Registo, perfil, criação de loja, admin, lojas, planos/pacotes, vendas, pagamentos e publicidade externa usam defaults UK/GBP; IBAN `GB…`, telefone `+44`, bancos Barclays/HSBC/Lloyds/NatWest/Santander/Nationwide/TSB/Halifax.
 - App ID Android passou para `uk.publyx.app`; pacote Java movido para `android/app/src/main/java/uk/publyx/app`; Gradle, strings e Capacitor sincronizados.
 - `public/sw.js` passou para `publyx-v3`; manifest `pt-GB`.

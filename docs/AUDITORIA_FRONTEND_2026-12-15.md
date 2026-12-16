@@ -5,23 +5,24 @@ Data: 2026-12-15
 
 ## Objetivo
 
-Retirar a identidade Angola do front-end e assumir o projeto com origem em Inglaterra,
-mantendo o idioma português e a operação multi-país.
+Atualizar a referência do projeto para Inglaterra/Reino Unido sem eliminar Angola.
+Angola continua disponível como qualquer outro país (Brasil, EUA, etc.); apenas
+deixa de ser o país e a moeda predefinidos.
 
 ## Alterações aplicadas
 
 - País predefinido: **Reino Unido**.
 - Moeda predefinida: **GBP**.
-- Angola deixou de aparecer nos seletores de país; o código `AO` continua resolvível
-  apenas para leitura de dados históricos.
-- `AOA` deixou de aparecer na lista de moedas selecionáveis; a taxa antiga mantém-se
-  apenas para compatibilidade de dados de demonstração.
+- Angola (`AO`) continua nos seletores de país, com a moeda **AOA**.
+- `AOA` continua na lista de moedas selecionáveis.
+- `Multicaixa Express` continua disponível como método de conta bancária no admin.
 - Registo, perfil, criação de loja, lojas, bancos, planos, pacotes, vendas, pagamentos
-  e publicidade externa usam os novos valores por defeito.
-- Placeholders de IBAN passaram para `GB…`; telefone passou para `+44`.
+  e publicidade externa usam Reino Unido/GBP por defeito.
+- Placeholders de IBAN passaram para `GB…`; telefone passou para `+44` como exemplo.
 - Bancos de demonstração passaram para Barclays, HSBC UK, Lloyds, NatWest, Santander UK,
   Nationwide, TSB e Halifax.
-- Textos de landing, meta tags, manifest e documentação deixaram de mencionar Angola.
+- Textos de landing, meta tags, manifest e documentação usam Inglaterra/Reino Unido
+  como origem, sem tratar Angola como país de referência.
 - App ID Android passou de `ao.publyx.app` para `uk.publyx.app`; pacote Java, Gradle,
   strings e configuração Capacitor sincronizados.
 - Service worker atualizado para `publyx-v3` para invalidar caches antigas.
@@ -32,11 +33,12 @@ mantendo o idioma português e a operação multi-país.
 - `npm run test:unit`: 27/27.
 - `npm run test:component`: 57/57.
 - `npm run build`: OK.
-- `npx cap sync android`: OK; assets Android sem referências a Angola.
-- Pesquisa em `src/pages`, `index.html`, manifest, configuração Android e documentação:
-  sem ocorrências visíveis de Angola, Luanda, Multicaixa, BAI/BFA ou +244.
-- Compatibilidade legada: `AO`/`AOA` permanecem apenas em tipos e dados antigos, fora
-  dos seletores e dos textos públicos.
+- `npx cap sync android`: OK.
+- `COUNTRY_OPTIONS` contém `AO`; `currencyForCountry('Angola')` devolve `AOA`.
+- `CURRENCIES` contém `AOA`; `Multicaixa Express` continua no formulário de admin.
+- APK Android compilado com `uk.publyx.app`, minSdk 26.
+- Verificação visual: landing mostra “REINO UNIDO”; registo abre com Reino Unido/GBP,
+  mantendo Angola selecionável na lista de países.
 
 ## Notas
 

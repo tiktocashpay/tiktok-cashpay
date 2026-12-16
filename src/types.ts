@@ -232,7 +232,7 @@ export interface PlatformBankAccount {
   instructions: string;
   is_preferred: boolean;
   status: BankAccountStatus;
-  method: string;
+  method: 'iban' | 'multicaixa';
   label: string;
   reserved_until?: string | null;
   last_assigned_at?: string | null;

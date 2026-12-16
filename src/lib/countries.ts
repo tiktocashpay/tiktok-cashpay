@@ -40,7 +40,7 @@ export interface CountryOption {
   currency: string;
 }
 
-const ALL_COUNTRY_OPTIONS: CountryOption[] = ISO_CODES
+export const COUNTRY_OPTIONS: CountryOption[] = ISO_CODES
   .map((code) => ({
     code,
     name: regionNames?.of(code) ?? code,
@@ -48,17 +48,10 @@ const ALL_COUNTRY_OPTIONS: CountryOption[] = ISO_CODES
     currency: COUNTRY_CURRENCY[code] ?? 'USD',
   }))
   .sort((a, b) => a.name.localeCompare(b.name, 'pt'));
-
-// Países legados continuam resolvíveis para dados antigos, mas ficam fora dos seletores.
-const HIDDEN_FROM_SELECTORS = new Set(['AO']);
-
-export const COUNTRY_OPTIONS: CountryOption[] = ALL_COUNTRY_OPTIONS.filter(
-  (row) => !HIDDEN_FROM_SELECTORS.has(row.code),
-);
 export const COUNTRIES = COUNTRY_OPTIONS.map((row) => row.name);
 
-const BY_NAME = new Map(ALL_COUNTRY_OPTIONS.map((row) => [row.name.toLocaleLowerCase('pt'), row]));
-const BY_CODE = new Map(ALL_COUNTRY_OPTIONS.map((row) => [row.code, row]));
+const BY_NAME = new Map(COUNTRY_OPTIONS.map((row) => [row.name.toLocaleLowerCase('pt'), row]));
+const BY_CODE = new Map(COUNTRY_OPTIONS.map((row) => [row.code, row]));
 
 export function countryOption(countryOrCode: string): CountryOption | undefined {
   return BY_CODE.get(countryOrCode.toUpperCase()) ?? BY_NAME.get(countryOrCode.toLocaleLowerCase('pt'));

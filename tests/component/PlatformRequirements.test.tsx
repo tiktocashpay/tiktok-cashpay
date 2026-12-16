@@ -54,7 +54,7 @@ describe('Requisitos da plataforma', () => {
     expect(currencyForCountry('Japão')).toBe('JPY');
     expect(currencyForCountry('Reino Unido')).toBe('GBP');
     expect(currencyForCountry('País inexistente')).toBe('GBP');
-    expect(COUNTRY_OPTIONS.some((row) => row.code === 'AO')).toBe(false);
+    expect(COUNTRY_OPTIONS.some((row) => row.code === 'AO')).toBe(true);
   });
 
   it('aceita a moeda escolhida no registo', async () => {

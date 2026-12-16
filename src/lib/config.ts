@@ -17,7 +17,7 @@ export const DEFAULT_COUNTRY = 'Reino Unido';
 export const DEFAULT_CURRENCY = 'GBP';
 export { COUNTRIES, COUNTRY_OPTIONS, countryOption, currencyForCountry } from './countries';
 export const CURRENCIES = [
-  'GBP', 'USD', 'EUR', 'BRL', 'MZN', 'CVE', 'CNY', 'JPY', 'CAD', 'AUD',
+  'GBP', 'USD', 'AOA', 'EUR', 'BRL', 'MZN', 'CVE', 'CNY', 'JPY', 'CAD', 'AUD',
   'CHF', 'ZAR', 'NGN', 'KES', 'GHS', 'INR', 'AED', 'SAR', 'TRY', 'MXN', 'ARS',
   'CLP', 'COP', 'PEN', 'EGP', 'MAD', 'RUB', 'KRW', 'SGD', 'HKD', 'NZD', 'SEK',
   'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'ILS', 'PKR', 'BDT', 'LKR',

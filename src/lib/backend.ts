@@ -114,7 +114,7 @@ export interface BankAccountPayload {
   account_number: string;
   instructions: string;
   is_preferred: boolean;
-  method: string;
+  method: 'iban' | 'multicaixa';
   label: string;
 }
 
@@ -305,7 +305,7 @@ export interface PublyxApi {
   myJoinPayments(): Promise<JoinPayment[]>;
   joinBankAvailability(country: string): Promise<boolean>;
   assignedJoinBankAccount(storeId: string): Promise<PlatformBankAccount | null>;
-  reserveJoinBankAccount(storeId: string, method: string): Promise<PlatformBankAccount | null>;
+  reserveJoinBankAccount(storeId: string, method: 'iban' | 'multicaixa'): Promise<PlatformBankAccount | null>;
   requestStore(input: NewStoreInput): Promise<Store>;
   submitJoinProof(storeId: string, payload: JoinProofPayload): Promise<JoinPayment>;
   proofUrl(path: string): Promise<string | null>;
