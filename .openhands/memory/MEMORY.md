@@ -355,3 +355,11 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `VideoCatalog` e `adminVideoCatalog()` no backend local/Supabase; helpers em `src/lib/videoCatalog.ts`; RPC `admin_video_catalog()` (security definer, exige `is_admin`).
 - Testes: 27 unit + 42 component, typecheck e build OK; SQL 037 + smoke/027/035 OK com `DOCKER="sudo docker" bash supabase/tests/run.sh`; QA CDP a 390/1440 px sem overflow.
 - A migração 037 ainda não foi aplicada no Supabase de produção; aplicá-la antes de usar a página no deploy.
+
+## Produção PUBLYX — migrações e Vercel (2026-12-16)
+- Supabase de produção `ojlnkhtclzqmgdhlrmhq`: migrações **035, 036 e 037** aplicadas e registadas em `supabase_migrations.schema_migrations`. A 037 criou `admin_video_catalog()`.
+- Smoke autenticado com o admin real: login OK, papel `admin`, `admin_video_catalog()` devolve `{platform, store}` e `admin_finance_summary()` responde; chamada anónima ao catálogo devolve 401/42501.
+- Vercel: projeto `publyx` (team `adexpress-projects`) em **https://publyx.vercel.app**, com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PUBLIC_URL`, `VITE_DEMO_MODE=false` e `VITE_FORCE_APP=false`. Deploy por CLI; projeto sem integração Git.
+- Supabase Auth: `site_url` passou de `http://localhost:3000` para `https://publyx.vercel.app`; `uri_allow_list` inclui o domínio. `mailer_autoconfirm=false`, `smtp_host=null` e `platform_settings.require_email_confirmation=true` — **registo público continua bloqueado até configurar SMTP ou desativar a confirmação**.
+- Conta bancária da plataforma continua por configurar; a UI mostra “Conta bancária de adesão — Por configurar”.
+- Corrigido o título de `/admin/videos` em `RouteEffects.tsx` (commit `8692b14`) e redesenhado o deploy.
