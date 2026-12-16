@@ -194,8 +194,8 @@ export function AdminPlansPackages() {
     <Shell>
       <PageHeader
         eyebrow="Financeiro"
-        title="Planos e pacotes"
-        description="O admin define os planos das lojas e o catálogo de pacotes. As lojas revendem os pacotes; os valores são editáveis."
+        title="Planos, pacotes e câmbios"
+        description="O admin define os planos das lojas, o catálogo de pacotes e os câmbios usados nos preços."
         actions={
           tab === 'rates' ? undefined : (
             <Button onClick={() => (tab === 'plans' ? startPlan() : startPackage())}>
