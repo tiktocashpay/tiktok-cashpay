@@ -11,7 +11,7 @@ import { AccountInput, PageHeader, Badge, Button, Card, EmptyState, Field, Modal
 
 const EMPTY = {
   country: DEFAULT_COUNTRY,
-  method: 'iban' as 'iban' | 'multicaixa',
+  method: 'iban',
   label: '',
   bank_name: '',
   account_holder: '',
@@ -51,7 +51,7 @@ export function AdminBanks() {
     setEditingId(account.id);
     setForm({
       country: account.country,
-      method: account.method === 'multicaixa' ? 'iban' : account.method,
+      method: 'iban',
       label: account.label,
       bank_name: account.bank_name,
       account_holder: account.account_holder,
@@ -133,7 +133,7 @@ export function AdminBanks() {
                   {account.bank_name} · {account.currency}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {account.country} · {account.method === 'multicaixa' ? 'Conta bancária' : 'IBAN'}
+                  {account.country} · {account.method === 'iban' ? 'IBAN' : 'Conta bancária'}
                   {account.label ? ` · ${account.label}` : ''}
                 </p>
               </div>
@@ -201,7 +201,7 @@ export function AdminBanks() {
               <Select
                 id="bank-method"
                 value={form.method}
-                onChange={(event) => setForm({ ...form, method: event.target.value as 'iban' | 'multicaixa' })}
+                onChange={(event) => setForm({ ...form, method: event.target.value })}
               >
                 <option value="iban">IBAN / conta bancária</option>
               </Select>

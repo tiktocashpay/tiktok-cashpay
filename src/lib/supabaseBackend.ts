@@ -566,7 +566,7 @@ export class SupabaseBackend implements PublyxApi {
 
   async reserveJoinBankAccount(
     storeId: string,
-    method: 'iban' | 'multicaixa',
+    method: string,
   ): Promise<PlatformBankAccount | null> {
     const { data, error } = await this.client.rpc('reserve_join_bank_account', {
       p_store_id: storeId,

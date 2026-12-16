@@ -140,8 +140,13 @@ def main() -> None:
     shutil.rmtree(web_stage)
     shutil.rmtree(html_stage)
 
+    apk = ROOT / 'android' / 'app' / 'build' / 'outputs' / 'apk' / 'debug' / 'app-debug.apk'
+    if apk.exists():
+        shutil.copy2(apk, OUT / 'PUBLYX_Android.apk')
+        print(f'  PUBLYX_Android.apk: {apk.stat().st_size / 1024 / 1024:.1f} MB')
+
     lines = []
-    for path in sorted(OUT.glob('PUBLYX_*.zip')):
+    for path in sorted(OUT.glob('PUBLYX_*')):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         lines.append(f'{digest}  {path.name}')
     (OUT / 'SHA256SUMS.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
@@ -155,6 +160,7 @@ def main() -> None:
         OUT / 'LEIA-ME.txt',
         OUT / 'AUDITORIA_GO_LIVE.txt',
         OUT / 'SHA256SUMS.txt',
+        OUT / 'PUBLYX_Android.apk',
     ]
     with zipfile.ZipFile(complete, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(OUT.glob('PUBLYX_[123]_*.zip')):

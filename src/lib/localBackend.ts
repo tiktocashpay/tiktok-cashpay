@@ -1533,7 +1533,7 @@ export class LocalBackend implements PublyxApi {
 
   async reserveJoinBankAccount(
     storeId: string,
-    method: 'iban' | 'multicaixa',
+    method: string,
   ): Promise<PlatformBankAccount | null> {
     const db = readDb();
     requireOwner(db, storeId);
@@ -2077,7 +2077,7 @@ export class LocalBackend implements PublyxApi {
     const db = readDb();
     const admin = requireFinance(db);
     let account = payload.id ? db.bankAccounts.find((b) => b.id === payload.id) : undefined;
-    if (payload.method !== 'iban' && payload.method !== 'multicaixa') {
+    if (!payload.method.trim()) {
       throw new ApiError('Método inválido.', 'invalid_input');
     }
     const activeSameMethod = db.bankAccounts.filter(
