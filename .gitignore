@@ -30,3 +30,4 @@ supabase/.temp/
 
 dist-htmltoapp
 entrega/
+.env*

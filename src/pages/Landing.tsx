@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
+  Globe2,
   LogIn,
   ShieldCheck,
   UserPlus,
@@ -156,93 +157,126 @@ export function Landing() {
 
   return (
     <PublicLayout wide>
-      <section className="bg-navy-1000 text-white">
-        <div className="container-wide">
-          <div className="grid min-h-[600px] gap-0 lg:grid-cols-[1.02fr_0.98fr]">
-            <div className="flex flex-col justify-between py-12 lg:py-16 lg:pr-14">
+      <section className="relative isolate overflow-hidden bg-navy-1000 text-white">
+        <div className="pointer-events-none absolute inset-0 luxe-grid opacity-60" />
+        <div className="pointer-events-none absolute -left-48 top-0 h-[540px] w-[540px] rounded-full bg-lime-400/10 blur-[150px]" />
+        <div className="pointer-events-none absolute -right-24 top-1/4 h-[460px] w-[460px] rounded-full bg-champagne/10 blur-[150px]" />
+
+        <div className="container-wide relative">
+          <div className="grid gap-12 py-14 lg:grid-cols-[1.02fr_0.98fr] lg:items-stretch lg:gap-16 lg:py-20">
+            <div className="flex flex-col justify-between">
               <div>
-                <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">
-                  <span className="h-px w-8 bg-lime-400" />
-                  {t('landing.badge')}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.3em]">
+                  <span className="text-lime-300">PUBLYX</span>
+                  <span className="text-white/20">/</span>
+                  <span className="text-white/50">{t('landing.badge')}</span>
                 </div>
-                <h1 className="mt-7 max-w-2xl text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] sm:text-[2.6rem] lg:text-[3rem]">
+
+                <h1 className="mt-8 max-w-[34rem] font-display text-[2.75rem] font-normal leading-[0.98] tracking-[-0.03em] text-white sm:text-[3.15rem] lg:text-[3.4rem]">
                   {t('landing.title1')}
                   <br />
-                  <span className="text-lime-300">{t('landing.title2')}</span>
+                  <em className="font-normal italic text-lime-300">{t('landing.title2')}</em>
                 </h1>
-                <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+
+                <p className="mt-7 max-w-[32rem] text-[15px] leading-7 text-white/60">
                   {t('landing.subtitle')}
                 </p>
               </div>
 
-              <div className="mt-12 border-t border-white/15 pt-5">
+              <div className="mt-10">
                 <div className="flex flex-wrap items-center gap-3">
                   <Link to="/entrar">
-                    <Button>
+                    <Button className="rounded-full px-5 shadow-[0_18px_50px_-20px_rgba(198,242,78,0.8)]">
                       <LogIn className="h-4 w-4" /> {t('landing.ctaLogin')}
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </Link>
                   <Link to="/registar">
-                    <Button variant="ghost" className="border border-white/25 text-white hover:bg-white/10">
+                    <Button variant="ghost" className="rounded-full border border-white/10 px-5 text-white hover:bg-white/10">
                       <UserPlus className="h-4 w-4" /> {t('landing.ctaCreate')}
                     </Button>
                   </Link>
                   <Link
                     to="/mercado"
-                    className="text-sm font-semibold text-slate-300 underline decoration-white/30 underline-offset-4 hover:text-white"
+                    className="group inline-flex items-center gap-2 px-1 text-[13px] font-semibold text-white/60 transition hover:text-white"
                   >
                     {t('landing.ctaExplore')}
+                    <ArrowUpRight className="h-4 w-4 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </Link>
                 </div>
-                <p className="mt-4 max-w-lg text-xs leading-relaxed text-slate-400">{t('landing.siteNote')}</p>
+
+                <p className="mt-5 max-w-lg text-[11px] leading-5 text-white/30">{t('landing.siteNote')}</p>
+
+                <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                  <span className="inline-flex items-center gap-2">
+                    <ShieldCheck className="h-3.5 w-3.5 text-lime-300" /> Contas verificadas
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <BadgeCheck className="h-3.5 w-3.5 text-champagne" /> Revisão humana
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <Globe2 className="h-3.5 w-3.5 text-white/40" /> Multi-país
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="relative min-h-[380px] overflow-hidden lg:min-h-full">
-              <img src={hero.image_url} alt="" loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#08111f] via-[#08111f]/15 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10">
-                <p className="max-w-md text-sm leading-relaxed text-white/90">
-                  {hero.subtitle || t('landing.heroCaption')}
-                </p>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {[DEFAULT_COUNTRY, 'Marketplace', 'PUBLYX'].map((label, index) => (
-                    <span
-                      key={label}
-                      className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ${
-                        index === 2
-                          ? 'border-lime-400/50 text-lime-300'
-                          : 'border-white/25 text-white/80'
-                      }`}
-                    >
-                      {label}
-                    </span>
-                  ))}
+            <div className="relative min-h-[420px] lg:min-h-[560px]">
+              <div className="absolute inset-0 overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/5 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]">
+                <img
+                  src={hero.image_url}
+                  alt=""
+                  loading="eager"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050d18] via-[#050d18]/20 to-transparent" />
+                <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5">
+                  <span className="rounded-full border border-white/20 bg-black/20 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/70 backdrop-blur">
+                    01 / Editorial
+                  </span>
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/50">PUBLYX / 2026</span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md sm:p-5">
+                    <p className="max-w-md text-[13px] leading-6 text-white/80">
+                      {hero.subtitle || t('landing.heroCaption')}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {[DEFAULT_COUNTRY, 'Marketplace', 'PUBLYX'].map((label, index) => (
+                        <span
+                          key={label}
+                          className={`rounded-full border px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] ${
+                            index === 2
+                              ? 'border-lime-400/50 text-lime-300'
+                              : 'border-white/20 text-white/70'
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
+
             </div>
           </div>
         </div>
       </section>
 
-      <section className="border-y border-white/10 bg-navy-950 text-white">
+      <section className="border-y border-white/10 bg-[#0b1626] text-white">
         <div className="container-wide">
           <div className="grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-4">
-            {displayStats.map((stat, index) => (
-              <div
-                key={stat.id}
-                className={`min-w-0 bg-navy-950 px-4 py-5 sm:px-6 sm:py-6 ${
-                  index % 2 === 0 ? 'sm:pl-0' : ''
-                } ${index === displayStats.length - 1 ? 'sm:pr-0' : ''}`}
-              >
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 sm:text-[11px] sm:tracking-[0.18em]">
+            {displayStats.map((stat) => (
+              <div key={stat.id} className="min-w-0 bg-[#0b1626] px-4 py-6 sm:px-6">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40 sm:text-[10px]">
                   {stat.label}
                 </p>
-                <p className="mt-2 break-words text-2xl font-semibold sm:text-3xl">
+                <p className="mt-2 break-words font-display text-[1.65rem] leading-none text-white sm:text-[2rem]">
                   {stat.value}
                   {stat.suffix ? (
-                    <span className="mt-1 block text-xs font-normal text-slate-400 sm:ml-2 sm:mt-0 sm:inline sm:text-sm">
+                    <span className="mt-1 block font-sans text-[10px] font-medium uppercase tracking-[0.14em] text-white/50 sm:ml-2 sm:mt-0 sm:inline">
                       {stat.suffix}
                     </span>
                   ) : null}
@@ -254,191 +288,195 @@ export function Landing() {
       </section>
 
       {video && (
-        <section className="bg-navy-1000 py-12 text-white sm:py-16">
-          <div className="mx-auto max-w-5xl px-5 sm:px-8">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-6">
+        <section className="bg-navy-1000 py-14 text-white sm:py-20">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <div className="grid gap-7 border-t border-white/10 pt-7 lg:grid-cols-[0.72fr_1.28fr] lg:gap-12">
               <div>
-                <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">
-                  <span className="h-px w-8 bg-lime-400" />
-                  {t('landing.video.label')}
-                </div>
-                <h2 className="mt-4 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
+                <Kicker light>{t('landing.video.label')}</Kicker>
+                <h2 className="mt-4 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
                   {video.title || t('landing.video.title')}
                 </h2>
-                <p className="mt-1 max-w-xl text-sm text-slate-400">
+                <p className="mt-3 max-w-sm text-[13px] leading-6 text-white/60">
                   {video.subtitle || t('landing.video.subtitle')}
                 </p>
+                <a
+                  href={video.youtube_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-6 inline-flex items-center gap-2 border-b border-champagne/40 pb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-champagne transition hover:border-lime-300 hover:text-lime-300"
+                >
+                  {t('landing.video.open')} <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
               </div>
-              <a
-                href={video.youtube_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-slate-300 underline decoration-white/30 underline-offset-4 hover:text-white"
-              >
-                {t('landing.video.open')} <ArrowUpRight className="h-4 w-4" />
-              </a>
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
+                <YouTubeVideo video={video} />
+              </div>
             </div>
-            <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl">
-              <YouTubeVideo video={video} />
-            </div>
-            {video.autoplay && <p className="mt-3 text-xs text-slate-500">{t('landing.video.note')}</p>}
+            {video.autoplay && <p className="mt-3 text-[11px] text-white/30">{t('landing.video.note')}</p>}
           </div>
         </section>
       )}
 
       <Reveal>
-      <section className="bg-navy-1000 py-12 text-white sm:py-16">
-        <div className="container-wide">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-6">
-            <div>
-              <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">{t('landing.carousel.title')}</h2>
-              <p className="mt-1 text-sm text-slate-400">{t('landing.carousel.subtitle')}</p>
-            </div>
-            {slides.length > 1 && (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  aria-label="Anterior"
-                  onClick={() => setSlide((value) => (value - 1 + slides.length) % slides.length)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Seguinte"
-                  onClick={() => setSlide((value) => (value + 1) % slides.length)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
+        <section className="bg-ivory py-14 text-navy-950 sm:py-20">
+          <div className="container-wide">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Kicker>Editorial</Kicker>
+                <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
+                  {t('landing.carousel.title')}
+                </h2>
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-slate-600">{t('landing.carousel.subtitle')}</p>
               </div>
-            )}
-          </div>
+              {slides.length > 1 && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    aria-label="Anterior"
+                    onClick={() => setSlide((value) => (value - 1 + slides.length) % slides.length)}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-navy-900/20 text-navy-900 transition hover:bg-navy-900 hover:text-white"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Seguinte"
+                    onClick={() => setSlide((value) => (value + 1) % slides.length)}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-navy-900/20 text-navy-900 transition hover:bg-navy-900 hover:text-white"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </div>
 
-          <div
-            className="mt-6 grid gap-5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/70 focus-visible:ring-offset-4 focus-visible:ring-offset-navy-1000 lg:grid-cols-[1.55fr_0.45fr]"
-            role="region"
-            aria-label={t('landing.carousel.title')}
-            tabIndex={0}
-            onKeyDown={(event) => {
-              if (slides.length < 2) return;
-              if (event.key === 'ArrowLeft') {
-                event.preventDefault();
-                setSlide((value) => (value - 1 + slides.length) % slides.length);
-              }
-              if (event.key === 'ArrowRight') {
-                event.preventDefault();
-                setSlide((value) => (value + 1) % slides.length);
-              }
-            }}
-          >
-            <Link to={current.link_url || '/mercado'} className="group relative block min-h-[320px] overflow-hidden bg-white/5">
-              <img
-                src={current.image_url}
-                alt={current.title}
-                loading="eager"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8" aria-live="polite">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-lime-300">PUBLYX / 0{slide + 1}</p>
-                <h3 className="mt-2 max-w-xl text-2xl font-semibold leading-tight sm:text-3xl">{current.title}</h3>
-                <p className="mt-2 max-w-xl text-sm text-white/75">{current.subtitle}</p>
+            <div
+              className="mt-8 grid gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500/70 focus-visible:ring-offset-4 focus-visible:ring-offset-ivory lg:grid-cols-[1.55fr_0.45fr]"
+              role="region"
+              aria-label={t('landing.carousel.title')}
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (slides.length < 2) return;
+                if (event.key === 'ArrowLeft') {
+                  event.preventDefault();
+                  setSlide((value) => (value - 1 + slides.length) % slides.length);
+                }
+                if (event.key === 'ArrowRight') {
+                  event.preventDefault();
+                  setSlide((value) => (value + 1) % slides.length);
+                }
+              }}
+            >
+              <Link to={current.link_url || '/mercado'} className="group relative block min-h-[360px] overflow-hidden rounded-[1.5rem] bg-navy-900">
+                <img
+                  src={current.image_url}
+                  alt={current.title}
+                  loading="eager"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8" aria-live="polite">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-champagne">PUBLYX / 0{slide + 1}</p>
+                  <h3 className="mt-2 max-w-xl font-display text-[1.8rem] font-normal leading-tight text-white sm:text-[2.3rem]">
+                    {current.title}
+                  </h3>
+                  <p className="mt-2 max-w-xl text-[13px] leading-6 text-white/70">{current.subtitle}</p>
+                </div>
+              </Link>
+
+              <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
+                {slides.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSlide(index)}
+                    className={`group relative min-h-[96px] overflow-hidden rounded-xl text-left ring-1 transition ${
+                      index === slide ? 'ring-lime-500' : 'ring-navy-900/10 hover:ring-navy-900/30'
+                    }`}
+                  >
+                    <img src={item.image_url} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />
+                    <div className="absolute inset-0 bg-black/40" />
+                    <div className="relative flex h-full min-h-[96px] flex-col justify-between p-3">
+                      <span className="font-display text-sm text-champagne">0{index + 1}</span>
+                      <span className="line-clamp-2 text-[11px] font-semibold leading-snug text-white">{item.title}</span>
+                    </div>
+                  </button>
+                ))}
               </div>
-            </Link>
-
-            <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
-              {slides.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSlide(index)}
-                  className={`group relative min-h-[92px] overflow-hidden text-left ring-1 transition ${
-                    index === slide ? 'ring-lime-400' : 'ring-white/10 hover:ring-white/30'
-                  }`}
-                >
-                  <img src={item.image_url} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-70 transition group-hover:opacity-90" />
-                  <div className="absolute inset-0 bg-black/35" />
-                  <div className="relative flex h-full min-h-[92px] flex-col justify-between p-3">
-                    <span className="text-[10px] font-semibold text-white/70">0{index + 1}</span>
-                    <span className="line-clamp-2 text-xs font-semibold leading-snug text-white">{item.title}</span>
-                  </div>
-                </button>
-              ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
       </Reveal>
 
       <Reveal>
-      <section className="bg-cream py-14 sm:py-20">
-        <div className="container-wide">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-2xl font-semibold tracking-[-0.02em] text-navy-900 sm:text-3xl">{t('landing.featured.title')}</h2>
-              <p className="mt-1 text-sm text-slate-600">{t('landing.featured.subtitle')}</p>
+        <section className="bg-[#fbf8f1] py-14 sm:py-20">
+          <div className="container-wide">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Kicker>Portfolio</Kicker>
+                <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-navy-950 sm:text-[2.5rem]">
+                  {t('landing.featured.title')}
+                </h2>
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-slate-600">{t('landing.featured.subtitle')}</p>
+              </div>
+              <Link to="/lojas" className="inline-flex items-center gap-2 border-b border-navy-900/20 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-navy-900 transition hover:border-lime-500">
+                {t('landing.featured.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <Link to="/lojas" className="inline-flex items-center gap-1 text-sm font-semibold text-navy-900 hover:text-navy-700">
-              {t('landing.featured.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          {loading ? (
-            <Spinner />
-          ) : featured.length === 0 ? (
-            <p className="mt-8 border-y border-slate-300 py-8 text-sm text-slate-600">{t('landing.featured.empty')}</p>
-          ) : (
-            <div className="mt-6 divide-y divide-slate-300 border-y border-slate-300">
-              {featured.map((store, index) => (
-                <Link
-                  key={store.id}
-                  to={`/loja/${store.slug}`}
-                  className="group grid gap-4 py-6 sm:grid-cols-[52px_1fr_auto] sm:items-center"
-                >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-navy-900 text-lg font-semibold text-lime-300">
-                    {store.name.slice(0, 1)}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <p className="text-lg font-semibold text-navy-900 group-hover:text-navy-700">{store.name}</p>
-                      <p className="text-xs uppercase tracking-wide text-slate-500">{store.country}</p>
-                    </div>
-                    <p className="mt-1 line-clamp-2 max-w-2xl text-sm leading-relaxed text-slate-600">{store.description}</p>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs text-slate-500 sm:flex-col sm:items-end sm:gap-1">
-                    <span className="font-mono text-slate-500">0{index + 1}</span>
-                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
-                      <BadgeCheck className="h-4 w-4 text-emerald-600" /> {store.active_ads} anúncios
+
+            {loading ? (
+              <Spinner />
+            ) : featured.length === 0 ? (
+              <p className="mt-8 border-y border-navy-900/10 py-8 text-[13px] text-slate-600">{t('landing.featured.empty')}</p>
+            ) : (
+              <div className="mt-8 grid gap-3">
+                {featured.map((store, index) => (
+                  <Link
+                    key={store.id}
+                    to={`/loja/${store.slug}`}
+                    className="group grid gap-4 rounded-2xl border border-navy-900/10 bg-white/60 px-4 py-5 transition hover:border-navy-900/20 hover:bg-white sm:grid-cols-[44px_1fr_auto] sm:items-center"
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-950 font-display text-xl text-champagne">
+                      {store.name.slice(0, 1)}
                     </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <p className="text-[15px] font-semibold text-navy-950 group-hover:text-navy-700">{store.name}</p>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">{store.country}</p>
+                      </div>
+                      <p className="mt-1 line-clamp-2 max-w-2xl text-[13px] leading-6 text-slate-600">{store.description}</p>
+                    </div>
+                    <div className="flex items-center gap-4 text-[11px] text-slate-500 sm:flex-col sm:items-end sm:gap-1">
+                      <span className="font-display text-sm text-slate-400">0{index + 1}</span>
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+                        <BadgeCheck className="h-4 w-4 text-emerald-600" /> {store.active_ads} anúncios
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
       </Reveal>
 
       {partners.length > 0 && (
         <Reveal>
-          <section className="border-y border-slate-200 bg-white py-12 sm:py-16">
+          <section className="border-y border-navy-900/10 bg-white py-14 sm:py-20">
             <div className="container-wide">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                {t('landing.partners.label')}
-              </p>
-              <h2 className="mt-2 max-w-3xl text-2xl font-semibold tracking-[-0.02em] text-navy-900 sm:text-3xl">
+              <Kicker>{t('landing.partners.label')}</Kicker>
+              <h2 className="mt-3 max-w-3xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-navy-950 sm:text-[2.5rem]">
                 {t('landing.partners.title')}
               </h2>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {partners.map((partner) => (
                   <a
                     key={partner.id}
                     href={partner.website || undefined}
                     target={partner.website ? '_blank' : undefined}
                     rel={partner.website ? 'noreferrer' : undefined}
-                    className="flex min-h-[132px] flex-col justify-between rounded-2xl border border-slate-200 p-4 transition hover:border-navy-300 hover:bg-slate-50"
+                    className="flex min-h-[136px] flex-col justify-between rounded-2xl border border-navy-900/10 p-4 transition hover:border-navy-900/25 hover:bg-ivory"
                   >
                     <div className="flex items-center gap-3">
                       {partner.logo_url ? (
@@ -449,19 +487,19 @@ export function Landing() {
                           className="h-10 w-10 rounded-lg object-contain"
                         />
                       ) : (
-                        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-900 text-sm font-bold text-lime-300">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-950 font-display text-sm text-champagne">
                           {partner.name.slice(0, 1)}
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-navy-900">{partner.name}</p>
+                        <p className="truncate text-[13px] font-semibold text-navy-950">{partner.name}</p>
                         {partner.partnership_type && (
-                          <p className="truncate text-xs text-slate-500">{partner.partnership_type}</p>
+                          <p className="truncate text-[10px] uppercase tracking-[0.1em] text-slate-500">{partner.partnership_type}</p>
                         )}
                       </div>
                     </div>
                     {partner.description && (
-                      <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">{partner.description}</p>
+                      <p className="mt-3 line-clamp-2 text-[12px] leading-5 text-slate-600">{partner.description}</p>
                     )}
                   </a>
                 ))}
@@ -472,53 +510,73 @@ export function Landing() {
       )}
 
       <Reveal>
-      <section className="bg-white py-14 sm:py-20">
-        <div className="container-wide">
-          <h2 className="max-w-3xl text-2xl font-semibold tracking-[-0.02em] text-navy-900 sm:text-4xl">{t('landing.how.title')}</h2>
-          <div className="mt-10 grid gap-12 lg:grid-cols-2">
-            {[
-              { label: t('landing.stores.label'), icon: <Building2 className="h-4 w-4" />, prefix: 'store' },
-              { label: t('landing.advertisers.label'), icon: <ChartNoAxesCombined className="h-4 w-4" />, prefix: 'adv' },
-            ].map((column) => (
-              <div key={column.prefix}>
-                <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-navy-700">
-                  {column.icon} {column.label}
-                </p>
-                <ol className="mt-5 border-t border-slate-200">
-                  {STEPS.map((step) => (
-                    <li key={step} className="grid gap-4 border-b border-slate-200 py-5 sm:grid-cols-[42px_1fr]">
-                      <span className="font-mono text-sm text-slate-500">0{step}</span>
-                      <div>
-                        <p className="font-semibold text-navy-900">{t(`landing.steps.${column.prefix}.${step}.title`)}</p>
-                        <p className="mt-1 text-sm leading-relaxed text-slate-600">{t(`landing.steps.${column.prefix}.${step}.text`)}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+        <section className="relative overflow-hidden bg-navy-1000 py-14 text-white sm:py-20">
+          <div className="pointer-events-none absolute inset-0 luxe-grid opacity-40" />
+          <div className="container-wide relative">
+            <div className="flex flex-wrap items-end justify-between gap-5 border-b border-white/10 pb-7">
+              <div>
+                <Kicker light>Protocolo</Kicker>
+                <h2 className="mt-3 max-w-2xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
+                  {t('landing.how.title')}
+                </h2>
               </div>
-            ))}
+              <p className="max-w-xs text-[12px] leading-5 text-white/60">Uma operação clara, do primeiro contacto à confirmação da venda.</p>
+            </div>
+
+            <div className="mt-10 grid gap-12 lg:grid-cols-2">
+              {[
+                { label: t('landing.stores.label'), icon: <Building2 className="h-4 w-4" />, prefix: 'store' },
+                { label: t('landing.advertisers.label'), icon: <ChartNoAxesCombined className="h-4 w-4" />, prefix: 'adv' },
+              ].map((column) => (
+                <div key={column.prefix}>
+                  <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-champagne">
+                    {column.icon} {column.label}
+                  </p>
+                  <ol className="mt-5 border-t border-white/10">
+                    {STEPS.map((step) => (
+                      <li key={step} className="grid gap-4 border-b border-white/10 py-5 sm:grid-cols-[42px_1fr]">
+                        <span className="font-display text-xl text-champagne/80">0{step}</span>
+                        <div>
+                          <p className="text-[13px] font-semibold text-white">{t(`landing.steps.${column.prefix}.${step}.title`)}</p>
+                          <p className="mt-1 max-w-md text-[12px] leading-5 text-white/60">{t(`landing.steps.${column.prefix}.${step}.text`)}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       </Reveal>
 
       <Reveal>
-      <section className="border-t border-slate-200 bg-cream py-12 sm:py-16">
-        <div className="container-wide grid gap-8 sm:grid-cols-3">
-          {[
-            { icon: <ShieldCheck className="h-5 w-5" />, title: t('landing.trust.1.title'), text: t('landing.trust.1.text') },
-            { icon: <Video className="h-5 w-5" />, title: t('landing.trust.2.title'), text: t('landing.trust.2.text') },
-            { icon: <ChartNoAxesCombined className="h-5 w-5" />, title: t('landing.trust.3.title'), text: t('landing.trust.3.text') },
-          ].map((item) => (
-            <div key={item.title} className="border-t border-navy-900/20 pt-5">
-              <span className="text-navy-800">{item.icon}</span>
-              <p className="mt-4 font-semibold text-navy-900">{item.title}</p>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+        <section className="border-t border-navy-900/10 bg-ivory py-14 sm:py-20">
+          <div className="container-wide grid gap-8 sm:grid-cols-3">
+            {[
+              { icon: <ShieldCheck className="h-5 w-5" />, title: t('landing.trust.1.title'), text: t('landing.trust.1.text') },
+              { icon: <Video className="h-5 w-5" />, title: t('landing.trust.2.title'), text: t('landing.trust.2.text') },
+              { icon: <ChartNoAxesCombined className="h-5 w-5" />, title: t('landing.trust.3.title'), text: t('landing.trust.3.text') },
+            ].map((item) => (
+              <div key={item.title} className="border-t border-navy-900/15 pt-5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-navy-900/15 text-navy-800">
+                  {item.icon}
+                </span>
+                <p className="mt-4 text-[13px] font-semibold text-navy-950">{item.title}</p>
+                <p className="mt-1 text-[12px] leading-5 text-slate-600">{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </Reveal>
     </PublicLayout>
+  );
+}
+
+function Kicker({ children, light = false }: { children: ReactNode; light?: boolean }) {
+  return (
+    <p className={`text-[10px] font-semibold uppercase tracking-[0.28em] ${light ? 'text-white/40' : 'text-slate-500'}`}>
+      {children}
+    </p>
   );
 }

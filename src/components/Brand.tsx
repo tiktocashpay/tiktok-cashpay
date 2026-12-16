@@ -29,7 +29,7 @@ export function Brand({ light = false, to = '/' }: { light?: boolean; to?: strin
         />
         <path d="M14.5 15.3 33 22l-18.5 6.7V15.3Z" fill={`url(#${gradientId})`} />
       </svg>
-      <span className={`text-[1.08rem] font-extrabold leading-none tracking-[0.2em] ${light ? 'text-white' : 'text-navy-950'}`}>
+      <span className={`font-display text-[1.35rem] font-medium leading-none tracking-[0.16em] ${light ? 'text-white' : 'text-navy-950'}`}>
         PUBLY<span className="bg-gradient-to-br from-lime-400 to-emerald-500 bg-clip-text text-transparent">X</span>
       </span>
     </Link>
