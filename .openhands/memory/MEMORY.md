@@ -418,3 +418,9 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Backend demo tem 20 bancos (16 Reino Unido/GBP + 4 Angola/AOA) para manter a rotação e os testes de Angola.
 - Testes: 30 unit + 59 component; typecheck e build OK; `pglast` 14 statements. **053 aplicada em produção** em 2026-12-16 via Management API; colunas, `plano_2` em destaque, estatística e funções confirmadas. QA transacional: perfil AOA + `plano_2` gerou `amount_usd=45`, `amount_local=41400`, `local_currency=AOA`, `exchange_rate=920`; rollback deixou 0 lojas/pagamentos/bancos QA.
 
+
+## Auditoria prática e hardening (2026-12-16, commits `8d7bef9`/`3e69019`/`aecba73`)
+- Produção: 48 migrações locais e 48 no histórico remoto; 053 estava aplicada mas fora do histórico, 053/054 registadas. 054 (`054_validacao_video_limites.sql`) aplicada e testada em transação: `PUBLYX 054 VIDEO: OK`.
+- 054 adiciona `public.is_supported_video_url(text)` + triggers em `ads.video_url` e `external_ad_requests.video_url` (YouTube/Vimeo/MP4/WebM/OGV), e `for update` em `enforce_ad_limit()` e `create_external_ad_request()`.
+- `Wallet.tsx`/`AdminWallet.tsx` distinguem loading/erro/dados; mostram erro e "Tentar novamente". `AdminPlansPackages` ganhou separador **Câmbios** usando `publicCurrencyRates`/`setCurrencyRate`.
+- Validação: 30 unit + 59 component, typecheck, build OK. Pacotes regenerados; APK continua build anterior por falta de JDK/Android SDK. Servidor de downloads na porta 12001.
