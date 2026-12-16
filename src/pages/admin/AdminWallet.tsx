@@ -54,6 +54,36 @@ export function AdminWallet() {
     setError('');
   }
 
+  function renderWithdrawalActions(row: AdminWithdrawal) {
+    return (
+      <div className="flex flex-col gap-1">
+        {row.status === 'requested' && (
+          <Button size="sm" variant="secondary" onClick={() => open(row, 'under_review')}>
+            Em análise
+          </Button>
+        )}
+        {['requested', 'under_review'].includes(row.status) && (
+          <>
+            <Button size="sm" onClick={() => open(row, 'approved')}>
+              Aprovar
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => open(row, 'rejected')}>
+              Rejeitar
+            </Button>
+          </>
+        )}
+        {row.status === 'approved' && (
+          <Button size="sm" onClick={() => open(row, 'paid')}>
+            Marcar pago
+          </Button>
+        )}
+        {['paid', 'rejected', 'cancelled'].includes(row.status) && (
+          <span className="text-xs text-slate-500">{row.decision_reason ?? '—'}</span>
+        )}
+      </div>
+    );
+  }
+
   async function confirm() {
     if (!selected) return;
     setError('');
@@ -109,7 +139,7 @@ export function AdminWallet() {
       </section>
 
       <Card className="mt-6 overflow-hidden">
-        <div className="table-wrap">
+        <div className="hidden md:block table-wrap">
           <table className="w-full min-w-[980px]">
             <thead className="bg-slate-50">
               <tr>
@@ -142,38 +172,47 @@ export function AdminWallet() {
                     </td>
                     <td className="td text-xs text-slate-500">{formatDateTime(row.requested_at)}</td>
                     <td className="td text-xs text-slate-500">{formatDateTime(row.due_at)}</td>
-                    <td className="td">
-                      <div className="flex flex-col gap-1">
-                        {row.status === 'requested' && (
-                          <Button size="sm" variant="secondary" onClick={() => open(row, 'under_review')}>
-                            Em análise
-                          </Button>
-                        )}
-                        {['requested', 'under_review'].includes(row.status) && (
-                          <>
-                            <Button size="sm" onClick={() => open(row, 'approved')}>
-                              Aprovar
-                            </Button>
-                            <Button size="sm" variant="secondary" onClick={() => open(row, 'rejected')}>
-                              Rejeitar
-                            </Button>
-                          </>
-                        )}
-                        {row.status === 'approved' && (
-                          <Button size="sm" onClick={() => open(row, 'paid')}>
-                            Marcar pago
-                          </Button>
-                        )}
-                        {['paid', 'rejected', 'cancelled'].includes(row.status) && (
-                          <span className="text-xs text-slate-500">{row.decision_reason ?? '—'}</span>
-                        )}
-                      </div>
-                    </td>
+                    <td className="td">{renderWithdrawalActions(row)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        </div>
+        <div className="divide-y divide-slate-100 md:hidden">
+          {overview.withdrawals.map((row) => {
+            const status = STATUS[row.status];
+            return (
+              <div key={row.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-navy-900">{row.user_name}</p>
+                    <p className="truncate text-xs text-slate-500">{row.user_email}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-navy-900">{formatMoney(row.amount, row.currency)}</p>
+                    <div className="mt-1 flex justify-end">
+                      <Badge label={status.label} tone={status.tone} />
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                  <div>
+                    <p className="text-slate-500">Método</p>
+                    <p className="mt-1 font-medium text-navy-900">{row.payout_method}</p>
+                    <p className="break-all font-mono text-slate-500">{row.payout_details}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Pedido</p>
+                    <p className="mt-1 font-medium text-navy-900">{formatDateTime(row.requested_at)}</p>
+                    <p className="text-slate-500">Prazo {formatDateTime(row.due_at)}</p>
+                  </div>
+                </div>
+                {row.suspicion && <p className="mt-2 text-xs font-medium text-amber-700">Sinalizado</p>}
+                <div className="mt-3 border-t border-slate-100 pt-3">{renderWithdrawalActions(row)}</div>
+              </div>
+            );
+          })}
         </div>
         {overview.withdrawals.length === 0 && (
           <p className="px-5 py-6 text-sm text-slate-500">Sem levantamentos registados.</p>
@@ -188,31 +227,50 @@ export function AdminWallet() {
         {overview.revenues.length === 0 ? (
           <p className="px-5 py-6 text-sm text-slate-500">Sem receitas registadas.</p>
         ) : (
-          <div className="table-wrap">
-            <table className="w-full min-w-[620px]">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="th">Origem</th>
-                  <th className="th">Valor</th>
-                  <th className="th">Referência</th>
-                  <th className="th">Data</th>
-                </tr>
-              </thead>
-              <tbody>
-                {overview.revenues.slice(0, 20).map((row) => (
-                  <tr key={row.id}>
-                    <td className="td">
-                      <p className="font-medium text-navy-900">{row.company_name}</p>
-                      <p className="text-xs text-slate-500">{row.notes}</p>
-                    </td>
-                    <td className="td font-semibold text-emerald-700">{formatMoney(row.amount, row.currency)}</td>
-                    <td className="td font-mono text-xs text-slate-600">{row.reference || '—'}</td>
-                    <td className="td text-xs text-slate-500">{formatDateTime(row.created_at)}</td>
+          <>
+            <div className="hidden md:block table-wrap">
+              <table className="w-full min-w-[620px]">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="th">Origem</th>
+                    <th className="th">Valor</th>
+                    <th className="th">Referência</th>
+                    <th className="th">Data</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {overview.revenues.slice(0, 20).map((row) => (
+                    <tr key={row.id}>
+                      <td className="td">
+                        <p className="font-medium text-navy-900">{row.company_name}</p>
+                        <p className="text-xs text-slate-500">{row.notes}</p>
+                      </td>
+                      <td className="td font-semibold text-emerald-700">{formatMoney(row.amount, row.currency)}</td>
+                      <td className="td font-mono text-xs text-slate-600">{row.reference || '—'}</td>
+                      <td className="td text-xs text-slate-500">{formatDateTime(row.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="divide-y divide-slate-100 md:hidden">
+              {overview.revenues.slice(0, 20).map((row) => (
+                <div key={row.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-navy-900">{row.company_name}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{row.notes}</p>
+                    </div>
+                    <p className="shrink-0 font-semibold text-emerald-700">{formatMoney(row.amount, row.currency)}</p>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3 text-xs text-slate-500">
+                    <span className="truncate font-mono">{row.reference || '—'}</span>
+                    <span className="shrink-0">{formatDateTime(row.created_at)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </Card>
 

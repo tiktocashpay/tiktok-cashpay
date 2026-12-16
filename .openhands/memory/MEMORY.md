@@ -327,3 +327,8 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Landing mobile: estatísticas em 2x2/4 colunas e carrossel com teclado (setas), `aria-live` e imagem ativa eager.
 - AdminStores e AdminPayments: tabela só em `md+`; cartões móveis com os mesmos dados e ações (funções `renderStoreActions`/`renderPaymentActions`).
 - QA CDP 390/1440 px; `npm test` 32/32, typecheck e build OK. Servidor demo 12001 temporário foi parado.
+
+## Interface profissional — Pacote B1b (2026-12-15)
+- Obrigações, carteira (levantamentos e receitas) e auditoria usam cartões em `md:hidden` e tabela em `md+`; ações extraídas para funções reutilizáveis. Moderação já era cartões, agora com botões 2×2 no mobile.
+- Corrigido overflow da tabela de obrigações com `whitespace-normal` e `min-w-[150px]` na coluna de estado.
+- QA 390/1440 px, 32/32 testes, typecheck/build OK.

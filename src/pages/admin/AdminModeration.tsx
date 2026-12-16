@@ -103,17 +103,32 @@ export function AdminModeration() {
                       <ExternalLink className="h-3.5 w-3.5" /> Abrir link original
                     </a>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => setPreviewId(previewId === ad.id ? null : ad.id)}>
+                  <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="w-full sm:w-auto"
+                      onClick={() => setPreviewId(previewId === ad.id ? null : ad.id)}
+                    >
                       <Play className="h-3.5 w-3.5" /> {previewId === ad.id ? 'Fechar' : 'Pré-visualizar'}
                     </Button>
-                    <Button size="sm" onClick={() => open(ad, 'approved')}>
+                    <Button size="sm" className="w-full sm:w-auto" onClick={() => open(ad, 'approved')}>
                       Aprovar
                     </Button>
-                    <Button size="sm" variant="secondary" onClick={() => open(ad, 'changes_requested')}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="w-full sm:w-auto"
+                      onClick={() => open(ad, 'changes_requested')}
+                    >
                       Pedir alteração
                     </Button>
-                    <Button size="sm" variant="danger" onClick={() => open(ad, 'rejected')}>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      className="w-full sm:w-auto"
+                      onClick={() => open(ad, 'rejected')}
+                    >
                       Rejeitar
                     </Button>
                   </div>

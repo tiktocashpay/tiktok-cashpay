@@ -101,7 +101,7 @@ export function AdminAudit() {
       )}
 
       <Card className="mt-6 overflow-hidden">
-        <div className="table-wrap">
+        <div className="hidden md:block table-wrap">
           <table className="w-full min-w-[880px]">
             <thead className="bg-slate-50">
               <tr>
@@ -135,6 +135,27 @@ export function AdminAudit() {
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="divide-y divide-slate-100 md:hidden">
+          {filtered.map((log) => (
+            <div key={log.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-navy-900">{log.actor_name}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{formatDateTime(log.created_at)}</p>
+                </div>
+                <Badge label={log.action} tone="info" />
+              </div>
+              <p className="mt-2 font-mono text-xs text-slate-600">{log.entity}</p>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">{log.reason ?? '—'}</p>
+              <details className="mt-3 border-t border-slate-100 pt-3">
+                <summary className="cursor-pointer text-xs font-semibold text-navy-800">Ver alteração</summary>
+                <pre className="mt-2 max-w-full overflow-x-auto rounded bg-slate-50 p-2 text-[11px]">
+                  {JSON.stringify({ before: log.before, after: log.after }, null, 2)}
+                </pre>
+              </details>
+            </div>
+          ))}
         </div>
         {filtered.length === 0 && <p className="px-5 py-6 text-sm text-slate-500">Sem registos para a pesquisa.</p>}
       </Card>

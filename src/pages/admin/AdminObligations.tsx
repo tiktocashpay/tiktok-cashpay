@@ -59,6 +59,31 @@ export function AdminObligations() {
     setError('');
   }
 
+  function renderObligationActions(row: StoreFinancialObligation) {
+    return (
+      <div className="flex flex-col gap-1">
+        {row.status === 'pending' && (
+          <Button size="sm" onClick={() => open(row, 'approved')}>
+            Aprovar
+          </Button>
+        )}
+        {row.status === 'approved' && (
+          <Button size="sm" onClick={() => open(row, 'paid')}>
+            Marcar paga
+          </Button>
+        )}
+        {['pending', 'approved'].includes(row.status) && (
+          <Button size="sm" variant="secondary" onClick={() => open(row, 'cancelled')}>
+            Cancelar
+          </Button>
+        )}
+        {['paid', 'cancelled'].includes(row.status) && (
+          <span className="text-xs text-slate-500">—</span>
+        )}
+      </div>
+    );
+  }
+
   async function confirm() {
     if (!selected) return;
     setError('');
@@ -96,7 +121,7 @@ export function AdminObligations() {
       </div>
 
       <Card className="mt-5 overflow-hidden">
-        <div className="table-wrap">
+        <div className="hidden md:block table-wrap">
           <table className="w-full min-w-[960px]">
             <thead className="bg-slate-50">
               <tr>
@@ -116,42 +141,50 @@ export function AdminObligations() {
                   <tr key={row.id}>
                     <td className="td font-medium text-navy-900">{row.store_name}</td>
                     <td className="td text-sm text-slate-600">{KIND[row.kind] ?? row.kind}</td>
-                    <td className="td max-w-[320px] text-sm text-slate-600">{row.description}</td>
+                    <td className="td max-w-[320px] whitespace-normal text-sm text-slate-600">{row.description}</td>
                     <td className="td text-xs text-slate-500">{formatDate(row.due_date)}</td>
-                    <td className="td">
+                    <td className="td min-w-[150px] whitespace-normal">
                       <Badge label={status.label} tone={status.tone} />
                       {row.payment_reference && (
                         <p className="mt-1 break-all text-[11px] text-slate-500">{row.payment_reference}</p>
                       )}
                     </td>
                     <td className="td font-semibold text-navy-900">{formatMoney(row.amount, row.currency)}</td>
-                    <td className="td">
-                      <div className="flex flex-col gap-1">
-                        {row.status === 'pending' && (
-                          <Button size="sm" onClick={() => open(row, 'approved')}>
-                            Aprovar
-                          </Button>
-                        )}
-                        {row.status === 'approved' && (
-                          <Button size="sm" onClick={() => open(row, 'paid')}>
-                            Marcar paga
-                          </Button>
-                        )}
-                        {['pending', 'approved'].includes(row.status) && (
-                          <Button size="sm" variant="secondary" onClick={() => open(row, 'cancelled')}>
-                            Cancelar
-                          </Button>
-                        )}
-                        {['paid', 'cancelled'].includes(row.status) && (
-                          <span className="text-xs text-slate-500">—</span>
-                        )}
-                      </div>
-                    </td>
+                    <td className="td">{renderObligationActions(row)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        </div>
+        <div className="divide-y divide-slate-100 md:hidden">
+          {summary.obligations.map((row) => {
+            const status = STATUS[row.status] ?? { label: row.status, tone: 'neutral' as const };
+            return (
+              <div key={row.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-navy-900">{row.store_name}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{KIND[row.kind] ?? row.kind}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-navy-900">{formatMoney(row.amount, row.currency)}</p>
+                    <div className="mt-1 flex justify-end">
+                      <Badge label={status.label} tone={status.tone} />
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{row.description}</p>
+                <div className="mt-3 flex items-center justify-between gap-3 text-xs">
+                  <span className="text-slate-500">Vence {formatDate(row.due_date)}</span>
+                  {row.payment_reference && (
+                    <span className="break-all text-right text-slate-500">{row.payment_reference}</span>
+                  )}
+                </div>
+                <div className="mt-3 border-t border-slate-100 pt-3">{renderObligationActions(row)}</div>
+              </div>
+            );
+          })}
         </div>
         {summary.obligations.length === 0 && (
           <p className="px-5 py-6 text-sm text-slate-500">Sem obrigações registadas.</p>
