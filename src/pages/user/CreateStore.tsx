@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Landmark, Store as StoreIcon } from 'lucide-react';
-import type { Store } from '../../types';
+import type { Store, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
-import { COUNTRIES, JOIN_FEE_USD } from '../../lib/config';
+import { COUNTRIES } from '../../lib/config';
 import { STORE_STATUS, formatUsd } from '../../lib/format';
 import { validateStoreInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
@@ -16,6 +16,8 @@ export function CreateStore() {
   const { push } = useToast();
   const { refresh } = useAuth();
   const [stores, setStores] = useState<Store[] | null>(null);
+  const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
+  const [planCode, setPlanCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [country, setCountry] = useState('Angola');
@@ -26,6 +28,23 @@ export function CreateStore() {
 
   useEffect(() => {
     api.myStores().then(setStores).catch(() => setStores([]));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .plans()
+      .then((rows) => {
+        if (!active) return;
+        setPlans(rows);
+        setPlanCode(rows.find((row) => row.is_featured)?.code ?? rows[0]?.code ?? '');
+      })
+      .catch(() => {
+        if (active) setPlans([]);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -51,9 +70,13 @@ export function CreateStore() {
     setErrors(found);
     setError('');
     if (Object.keys(found).length > 0) return;
+    if (!planCode) {
+      setError('Escolha um plano de assinatura.');
+      return;
+    }
     setLoading(true);
     try {
-      await api.requestStore({ name, description, country });
+      await api.requestStore({ name, description, country, plan_code: planCode });
       await refresh();
       push('Pedido de loja criado. Envie o comprovativo da assinatura.', 'success');
       navigate('/app/assinatura');
@@ -64,7 +87,7 @@ export function CreateStore() {
     }
   }
 
-  if (stores === null) {
+  if (stores === null || plans === null) {
     return (
       <Shell>
         <Spinner />
@@ -72,6 +95,7 @@ export function CreateStore() {
     );
   }
 
+  const selectedPlan = plans.find((plan) => plan.code === planCode) ?? null;
   const existing = stores.find((store) => store.status !== 'closed');
 
   if (existing) {
@@ -110,7 +134,7 @@ export function CreateStore() {
       <h1 className="text-2xl font-bold text-navy-900">Criar loja</h1>
       <p className="mt-1 text-sm text-slate-600">
         {hasBanks
-          ? `Preencha os dados. Depois recebe os dados bancários e envia o comprovativo da assinatura de ${formatUsd(JOIN_FEE_USD)}.`
+          ? 'Escolha o plano, preencha os dados da loja e envie o comprovativo da assinatura no passo seguinte.'
           : 'A assinatura está temporariamente indisponível até a equipa configurar uma conta bancária para o país escolhido.'}
       </p>
 
@@ -155,7 +179,54 @@ export function CreateStore() {
                 ))}
               </Select>
             </Field>
-            <Button type="submit" loading={loading} disabled={!hasBanks} className="w-full sm:w-auto">
+
+            <Field label="Plano de assinatura" htmlFor="store-plan">
+              {plans.length === 0 ? (
+                <Alert tone="warning">Ainda não há planos ativos. A equipa tem de publicar um plano antes da adesão.</Alert>
+              ) : (
+                <div id="store-plan" role="radiogroup" aria-label="Plano de assinatura" className="grid gap-3 sm:grid-cols-2">
+                  {plans.map((plan) => {
+                    const selected = plan.code === planCode;
+                    return (
+                      <label
+                        key={plan.code}
+                        className={`cursor-pointer rounded-xl border p-4 transition ${
+                          selected
+                            ? 'border-navy-900 bg-navy-50 ring-2 ring-navy-900/10'
+                            : 'border-line bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="plan"
+                          value={plan.code}
+                          checked={selected}
+                          onChange={() => setPlanCode(plan.code)}
+                          className="sr-only"
+                        />
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="font-semibold text-navy-900">{plan.name}</span>
+                          {plan.is_featured && <Badge label="Recomendado" tone="success" />}
+                        </span>
+                        <span className="mt-2 block text-2xl font-extrabold text-navy-900">{formatUsd(plan.price_usd)}</span>
+                        <span className="mt-1 block text-xs text-slate-500">
+                          {plan.period_months} meses · {plan.ad_limit} anúncios · {plan.daily_start_cap} inícios/dia
+                        </span>
+                        {plan.features.length > 0 && (
+                          <span className="mt-2 block space-y-1 text-xs text-slate-600">
+                            {plan.features.slice(0, 3).map((feature) => (
+                              <span key={feature} className="block">• {feature}</span>
+                            ))}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </Field>
+
+            <Button type="submit" loading={loading} disabled={!hasBanks || !selectedPlan} className="w-full sm:w-auto">
               <StoreIcon className="h-4 w-4" /> Submeter pedido de loja
             </Button>
           </form>
@@ -163,11 +234,22 @@ export function CreateStore() {
 
         <div className="space-y-4">
           <Card className="p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Assinatura semestral</p>
-            <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(JOIN_FEE_USD)}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Assinatura semestral de 25 USD. A loja só é ativada após confirmação do pagamento.
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Plano selecionado</p>
+            {selectedPlan ? (
+              <>
+                <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatUsd(selectedPlan.price_usd)}</p>
+                <p className="mt-1 text-sm font-semibold text-navy-900">{selectedPlan.name}</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {selectedPlan.period_months} meses · {selectedPlan.ad_limit} anúncios ativos ·{' '}
+                  {selectedPlan.daily_start_cap} inícios/dia
+                </p>
+                <p className="mt-3 text-xs text-slate-500">
+                  A loja só é ativada após confirmação do pagamento.
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">Escolha um plano para continuar.</p>
+            )}
           </Card>
           <Card className="p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
@@ -178,7 +260,7 @@ export function CreateStore() {
               encontra o IBAN e a referência para a transferência.
             </p>
             <p className="mt-3 text-xs text-slate-500">
-              A assinatura é semestral. A loja é ativada depois da confirmação do pagamento.
+              O valor e o período dependem do plano escolhido. A loja é ativada depois da confirmação do pagamento.
             </p>
           </Card>
         </div>

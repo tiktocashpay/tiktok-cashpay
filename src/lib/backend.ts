@@ -54,6 +54,7 @@ export interface NewStoreInput {
   name: string;
   description: string;
   country: string;
+  plan_code?: string;
 }
 
 export interface JoinProofPayload {

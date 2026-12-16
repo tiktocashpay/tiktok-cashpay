@@ -68,6 +68,40 @@ describe('Modelo de assinatura e distribuição', () => {
     expect(new Date(renewed.subscription_expires_at!).getTime()).toBeGreaterThan(firstExpiry);
   });
 
+  it('pedido guarda o plano escolhido e aplica os limites na confirmação', async () => {
+    await backend.signUp('Lojista Pro', 'loja.pro@example.com', PASSWORD, 'Angola');
+    const store = await backend.requestStore({
+      name: 'Loja Pro',
+      description: 'Loja criada para validar a escolha do plano Pro na adesão.',
+      country: 'Angola',
+      plan_code: 'loja_pro',
+    });
+    expect(store.plan_code).toBe('loja_pro');
+    expect(store.ad_limit).toBe(10);
+
+    const payment = (await backend.myJoinPayments())[0];
+    expect(payment.plan_code).toBe('loja_pro');
+    expect(payment.amount_usd).toBe(45);
+    expect(payment.period_months).toBe(6);
+
+    await backend.submitJoinProof(store.id, {
+      reference: 'TRX-PLANO-PRO',
+      paid_on: '2026-12-15',
+      proof_name: 'comprovativo.pdf',
+      bank_account_id: null,
+    });
+    await backend.signOut();
+    const admin = await backend.signUp('Admin Plano Pro', 'admin.plano.pro@example.com', PASSWORD, 'Angola');
+    promoteToAdmin(admin.id);
+    const pending = (await backend.adminJoinPayments()).find((row) => row.store_id === store.id)!;
+    await backend.reviewJoinPayment(pending.id, 'confirmed', 'Pagamento do plano Pro validado.');
+
+    const active = (await backend.adminStores()).find((row) => row.id === store.id)!;
+    expect(active.plan_code).toBe('loja_pro');
+    expect(active.ad_limit).toBe(10);
+    expect(active.daily_start_cap).toBe(100);
+  });
+
   it('admin cria planos e só os ativos aparecem às lojas', async () => {
     const admin = await backend.signUp('Admin Planos', 'admin.planos@example.com', PASSWORD, 'Angola');
     promoteToAdmin(admin.id);

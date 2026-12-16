@@ -356,6 +356,40 @@ function demoPlans(): SubscriptionPlan[] {
       max_stores: 1,
       features: ['3 anúncios ativos', '50 inícios por dia'],
       is_active: true,
+      is_featured: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      code: 'loja_pro',
+      name: 'Loja Pro',
+      description: 'Plano para lojas com mais inventário.',
+      price_usd: 45,
+      period_months: 6,
+      daily_start_cap: 100,
+      ad_limit: 10,
+      retention_pct: 40,
+      priority: 10,
+      max_stores: 1,
+      features: ['10 anúncios ativos', '100 inícios por dia', 'Prioridade na distribuição'],
+      is_active: true,
+      is_featured: false,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      code: 'loja_anual',
+      name: 'Loja Anual',
+      description: 'Plano anual com condições alargadas.',
+      price_usd: 80,
+      period_months: 12,
+      daily_start_cap: 150,
+      ad_limit: 20,
+      retention_pct: 35,
+      priority: 20,
+      max_stores: 1,
+      features: ['20 anúncios ativos', '150 inícios por dia', 'Renovação anual'],
+      is_active: true,
       is_featured: false,
       created_at: now,
       updated_at: now,
@@ -1382,6 +1416,12 @@ export class LocalBackend implements PublyxApi {
     if (db.stores.some((s) => s.owner_id === user.id && s.status !== 'closed')) {
       throw new ApiError('Já tem uma loja em processo. Acompanhe o pedido na área de utilizador.', 'store_exists');
     }
+    const plan = db.plans.find(
+      (row) => row.code === (input.plan_code || 'loja_semestral') && row.is_active,
+    );
+    if (!plan) {
+      throw new ApiError('O plano de assinatura escolhido não está disponível.', 'plan_unavailable');
+    }
     const bank = demoAssignedBank(db, input.country);
     if (!bank) {
       throw new ApiError(`Ainda não há conta bancária ativa para ${input.country}.`, 'bank_unavailable');
@@ -1395,11 +1435,12 @@ export class LocalBackend implements PublyxApi {
       description: input.description.trim(),
       country: input.country,
       status: 'payment_pending',
-      ad_limit: 3,
+      ad_limit: plan.ad_limit,
       active_ads: 0,
       created_at: new Date().toISOString(),
-      plan_code: 'loja_semestral',
-      daily_start_cap: 50,
+      plan_code: plan.code,
+      daily_start_cap: plan.daily_start_cap,
+      retention_pct: plan.retention_pct,
     };
     db.stores.push(store);
     const profile = db.profiles.find((row) => row.id === user.id);
@@ -1411,7 +1452,7 @@ export class LocalBackend implements PublyxApi {
       store_id: store.id,
       store_name: store.name,
       requested_by: user.id,
-      amount_usd: 25,
+      amount_usd: plan.price_usd,
       currency: 'USD',
       reference: '',
       paid_on: null,
@@ -1422,8 +1463,8 @@ export class LocalBackend implements PublyxApi {
       reviewed_by: null,
       reviewed_at: null,
       created_at: new Date().toISOString(),
-      plan_code: 'loja_semestral',
-      period_months: 6,
+      plan_code: plan.code,
+      period_months: plan.period_months,
     };
     db.joinPayments.unshift(payment);
     audit(db, user.full_name, 'store.requested', 'stores', store.id, null, null, { status: store.status });
@@ -1748,9 +1789,16 @@ export class LocalBackend implements PublyxApi {
       payment.period_start = start.toISOString().slice(0, 10);
       payment.period_end = end.toISOString().slice(0, 10);
       if (store) {
+        const plan = db.plans.find((row) => row.code === (payment.plan_code || store.plan_code));
         store.status = 'active';
         store.subscription_started_at = start.toISOString();
         store.subscription_expires_at = end.toISOString();
+        if (plan) {
+          store.plan_code = plan.code;
+          store.ad_limit = plan.ad_limit;
+          store.daily_start_cap = plan.daily_start_cap;
+          store.retention_pct = plan.retention_pct;
+        }
       }
     } else if (store) {
       store.status = 'rejected';

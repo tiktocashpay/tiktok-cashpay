@@ -513,10 +513,11 @@ export class SupabaseBackend implements PublyxApi {
   }
 
   async requestStore(input: NewStoreInput): Promise<Store> {
-    const { data, error } = await this.client.rpc('create_store_request', {
+    const { data, error } = await this.client.rpc('create_store_request_v2', {
       p_name: input.name,
       p_description: input.description,
       p_country: input.country,
+      p_plan_code: input.plan_code ?? 'loja_semestral',
     });
     if (error) fail(error);
     return mapStore(data as Row);

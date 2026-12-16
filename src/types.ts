@@ -114,6 +114,7 @@ export interface Store {
   subscription_started_at?: string | null;
   subscription_expires_at?: string | null;
   daily_start_cap?: number;
+  retention_pct?: number;
   is_house?: boolean;
 }
 

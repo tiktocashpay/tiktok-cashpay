@@ -96,10 +96,11 @@ export function AdminPayments() {
       ) : (
       <Card className="mt-6 overflow-hidden">
         <div className="table-wrap">
-          <table className="w-full min-w-[980px]">
+          <table className="w-full min-w-[1080px]">
             <thead className="bg-slate-50">
               <tr>
                 <th className="th">Loja</th>
+                <th className="th">Plano</th>
                 <th className="th">Montante</th>
                 <th className="th">Referência</th>
                 <th className="th">Comprovativo</th>
@@ -113,6 +114,7 @@ export function AdminPayments() {
               {payments.map((payment) => (
                 <tr key={payment.id}>
                   <td className="td font-medium">{payment.store_name}</td>
+                  <td className="td text-xs text-slate-600">{payment.plan_code || '—'}</td>
                   <td className="td font-semibold">{formatUsd(payment.amount_usd)}</td>
                   <td className="td whitespace-nowrap">
                     <p>{payment.reference || '—'}</p>
@@ -191,7 +193,7 @@ export function AdminPayments() {
             <div className="rounded-lg bg-slate-50 p-3">
               <p className="font-semibold text-navy-900">{selected.store_name}</p>
               <p className="mt-1 text-xs text-slate-600">
-                {formatUsd(selected.amount_usd)} · Ref. {selected.reference || '—'} ·{' '}
+                {formatUsd(selected.amount_usd)} · Plano {selected.plan_code || '—'} · Ref. {selected.reference || '—'} ·{' '}
                 {formatDate(selected.paid_on)} · Submetido {formatDateTime(selected.created_at)}
                 {' '}· Período {selected.period_months ?? 6} meses
               </p>

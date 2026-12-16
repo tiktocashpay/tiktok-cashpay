@@ -1,9 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Copy, FileUp, Landmark } from 'lucide-react';
-import type { JoinPayment as Payment, PlatformBankAccount, Store } from '../../types';
+import type { JoinPayment as Payment, PlatformBankAccount, Store, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
-import { JOIN_FEE_USD } from '../../lib/config';
 import { JOIN_STATUS, formatDate, formatDateTime, formatUsd } from '../../lib/format';
 import { formatAccountNumber } from '../../lib/masks';
 import { PROOF_ACCEPT, validateJoinProof, validateProofFile, type FieldErrors } from '../../lib/validation';
@@ -17,6 +16,7 @@ export function JoinPayment() {
   const { push } = useToast();
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [bank, setBank] = useState<PlatformBankAccount | null>(null);
   const [reference, setReference] = useState('');
   const [paidOn, setPaidOn] = useState('');
@@ -29,11 +29,17 @@ export function JoinPayment() {
 
   const payment = payments?.[0] ?? null;
   const store = stores.find((item) => item.id === payment?.store_id) ?? stores[0] ?? null;
+  const plan = plans.find((item) => item.code === payment?.plan_code) ?? null;
 
   async function load() {
-    const [paymentRows, storeRows] = await Promise.all([api.myJoinPayments(), api.myStores()]);
+    const [paymentRows, storeRows, planRows] = await Promise.all([
+      api.myJoinPayments(),
+      api.myStores(),
+      api.plans(),
+    ]);
     setPayments(paymentRows);
     setStores(storeRows);
+    setPlans(planRows);
   }
 
   useEffect(() => {
@@ -154,7 +160,11 @@ export function JoinPayment() {
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-slate-500">Montante</dt>
-                <dd className="font-semibold text-navy-900">{formatUsd(payment.amount_usd || JOIN_FEE_USD)}</dd>
+                <dd className="font-semibold text-navy-900">{formatUsd(payment.amount_usd || plan?.price_usd || 0)}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Plano</dt>
+                <dd className="font-semibold text-navy-900">{plan?.name ?? payment.plan_code ?? '—'}</dd>
               </div>
               <div>
                 <dt className="text-slate-500">Referência</dt>
