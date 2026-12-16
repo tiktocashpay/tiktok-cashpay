@@ -158,6 +158,7 @@ export interface PackagePurchasePayload {
   paid_on: string;
   proof_name: string;
   proof_file?: File | null;
+  ad_id?: string | null;
 }
 
 export interface PublyxApi {
@@ -328,6 +329,7 @@ export interface PublyxApi {
   updateFinanceSettings(limitUsd: number, feePct: number, slaHours: number): Promise<void>;
 
   nextAd(viewerRef: string): Promise<AdSession | null>;
+  myAds(): Promise<Ad[]>;
   recordAdEvent(
     adId: string,
     event: DistributionEvent,

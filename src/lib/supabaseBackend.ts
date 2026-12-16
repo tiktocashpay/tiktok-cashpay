@@ -894,12 +894,13 @@ export class SupabaseBackend implements PublyxApi {
       .from('package-proofs')
       .upload(path, payload.proof_file, { upsert: false });
     if (uploadError) fail(uploadError);
-    const { data, error } = await this.client.rpc('purchase_package', {
+    const { data, error } = await this.client.rpc('purchase_package_v2', {
       p_store_id: payload.store_id,
       p_package_id: payload.package_id,
       p_reference: payload.reference,
       p_paid_on: payload.paid_on,
       p_proof_path: path,
+      p_ad_id: payload.ad_id ?? null,
     });
     if (error) fail(error);
     return data as PackagePurchase;
@@ -1198,6 +1199,12 @@ export class SupabaseBackend implements PublyxApi {
       p_sla_hours: slaHours,
     });
     if (error) fail(error);
+  }
+
+  async myAds(): Promise<Ad[]> {
+    const { data, error } = await this.client.rpc('my_ads');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map(mapAd);
   }
 
   async nextAd(viewerRef: string): Promise<AdSession | null> {

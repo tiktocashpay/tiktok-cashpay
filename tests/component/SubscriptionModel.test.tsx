@@ -240,13 +240,17 @@ describe('Modelo de assinatura e distribuição', () => {
     expect(wallet.earnings[0]?.amount).toBe(120);
     expect(wallet.earnings[0]?.store_name).toBe(store.name);
     expect(wallet.balance.available).toBe(120);
+    const finance = await backend.storeFinance(store.id);
+    expect(finance.obligations.some((row) => row.kind === 'platform_fee' && row.amount === 1080)).toBe(true);
 
     await backend.requestWithdrawal(50, 'Transferência bancária', 'AO06000000000000000000001');
     expect((await backend.myWallet()).withdrawals[0]?.amount).toBe(50);
 
     await backend.signOut();
     await backend.signIn('admin.modelo@example.com', PASSWORD);
-    const withdrawal = (await backend.adminWalletOverview()).withdrawals[0];
+    const adminWallet = await backend.adminWalletOverview();
+    expect(adminWallet.revenues.some((row) => row.amount === 1080 && row.currency === 'AOA')).toBe(true);
+    const withdrawal = adminWallet.withdrawals[0];
     expect(withdrawal.user_name).toBe('Lojista Modelo');
     await backend.reviewWithdrawal(withdrawal.id, 'approved', 'Dados de pagamento confirmados.');
     expect((await backend.adminWalletOverview()).withdrawals[0]?.status).toBe('approved');
@@ -313,5 +317,108 @@ describe('Modelo de assinatura e distribuição', () => {
 
     await expect(backend.renewSubscription(house.id, 6, 'Não aplicável.')).rejects.toThrow(/plataforma/i);
     await expect(backend.setStoreDistribution(house.id, 1200, false, 'Não aplicável.')).rejects.toThrow(/marcador/i);
+  });
+});
+
+describe('Consumo de visualizações de pacotes', () => {
+  const backend = new LocalBackend();
+
+  beforeEach(() => {
+    resetDemoData();
+  });
+
+  it('desconta uma visualização quando o anúncio associado é servido', async () => {
+    const { store: sellerStore } = await createActiveStore(backend, 'loja.vendedora@example.com');
+    const pack = await backend.savePackage({
+      code: 'pacote-consumo',
+      name: 'Pacote Consumo',
+      description: 'Pacote para validar o consumo de visualizações.',
+      price_amount: 1000,
+      currency: 'AOA',
+      total_views: 100,
+      daily_views: 20,
+      duration_days: 7,
+      reward_per_view_usd: 0.01,
+      is_active: true,
+      sort_order: 3,
+    });
+
+    await backend.signOut();
+    await backend.signIn('loja.vendedora@example.com', PASSWORD);
+    const payout = await backend.submitPayoutAccount(sellerStore.id, {
+      bank_name: 'Banco de Teste',
+      account_holder: 'Loja Vendedora',
+      country: 'Angola',
+      currency: 'AOA',
+      account_number: 'AO06000000000000000000002',
+    });
+    await backend.signOut();
+    await backend.signIn('admin.modelo@example.com', PASSWORD);
+    await backend.reviewPayoutAccount(payout.id, 'verified', 'Conta validada.');
+    await backend.saveStorePackageOffer({
+      store_id: sellerStore.id,
+      package_id: pack.id,
+      resale_amount: 1200,
+      currency: 'AOA',
+      commission_pct: 10,
+      is_active: true,
+    });
+
+    await backend.signOut();
+    await backend.signUp('Comprador Loja', 'loja.compradora@example.com', PASSWORD, 'Angola');
+    const buyerStore = await backend.requestStore({
+      name: 'Loja Compradora',
+      description: 'Loja usada para validar o consumo de visualizações de pacotes.',
+      country: 'Angola',
+    });
+    await backend.submitJoinProof(buyerStore.id, {
+      reference: 'TRX-COMPRADOR',
+      paid_on: '2026-12-15',
+      proof_name: 'comprovativo.pdf',
+      bank_account_id: null,
+    });
+    await backend.signOut();
+    await backend.signIn('admin.modelo@example.com', PASSWORD);
+    const buyerPayment = (await backend.adminJoinPayments()).find((row) => row.store_id === buyerStore.id)!;
+    await backend.reviewJoinPayment(buyerPayment.id, 'confirmed', 'Comprovativo validado.');
+
+    await backend.signOut();
+    await backend.signIn('loja.compradora@example.com', PASSWORD);
+    const ad = await backend.createAd(buyerStore.id, {
+      title: 'Anúncio do comprador',
+      description: 'Anúncio para consumir as visualizações do pacote.',
+      video_url: 'https://example.com/video.mp4',
+      category: 'Tecnologia',
+      price: 100,
+      currency: 'AOA',
+    });
+    await backend.submitAd(ad.id);
+    await backend.signOut();
+    await backend.signIn('admin.modelo@example.com', PASSWORD);
+    await backend.reviewAd(ad.id, 'approved', 'Anúncio validado.');
+    await backend.signOut();
+    await backend.signIn('loja.compradora@example.com', PASSWORD);
+    await backend.setAdStatus(ad.id, 'active');
+
+    const purchase = await backend.purchasePackage({
+      store_id: sellerStore.id,
+      package_id: pack.id,
+      reference: 'TRX-CONSUMO-1',
+      paid_on: '2026-12-15',
+      proof_name: 'comprovativo.pdf',
+      ad_id: ad.id,
+    });
+    expect(purchase.ad_id).toBe(ad.id);
+
+    await backend.signOut();
+    await backend.signIn('loja.vendedora@example.com', PASSWORD);
+    await backend.reviewPackagePurchase(purchase.id, 'confirmed', 'Comprovativo validado.');
+    await backend.signOut();
+    await backend.signIn('loja.compradora@example.com', PASSWORD);
+    expect((await backend.myPackagePurchases())[0]?.views_remaining).toBe(100);
+
+    const session = await backend.nextAd('viewer-package-1');
+    expect(session?.ad.id).toBe(ad.id);
+    expect((await backend.myPackagePurchases())[0]?.views_remaining).toBe(99);
   });
 });

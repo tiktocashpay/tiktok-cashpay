@@ -304,3 +304,12 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Pacote completo `entrega/PUBLYX_Completo.zip` inclui `SHA256SUMS.txt` e docs; hash SHA256 `bb0a681d2d26a1aa8e7d7ced3960715ee62f63a9b213b1b912b89135510e838d`.
 - Ainda em falta por decisão de produto: tabela/UI de preços de anúncios configuráveis e catálogo central de vídeos.
 - Produção Auth: `mailer_autoconfirm=false` e sem SMTP custom (`smtp_host=null`). Com `require_email_confirmation=true`, o registo exige confirmação por email; configurar SMTP ou desativar a exigência antes de testes de registo em massa.
+
+## Pacote A visual e documentos (2026-12-15)
+- Documentos: PUBLYX 6 PDFs + PDF 7 definem marketplace; `PUBLIX.7z` inclui também o deck PUBLX (modelo rewards diferente, não escolhido). `PUBLYX_Orientacoes_Desenvolvimento.pdf` pede finanças/cofres/catálogo de vídeos, mas carteira/levantamentos foram retirados da UI por decisão posterior.
+- Visual: containers wide alinhados, stats do Landing corrigidos, motion/reduced-motion, focus trap modal/drawer, skip link, títulos por rota, skeletons, filtros mobile, OG image em `public/og/og-default.png`.
+- QA: desktop 1920 + mobile 390; modal de filtros com foco/inert OK; `npm test` 18+27, typecheck e build OK.
+
+## Consumo/receita de pacotes (2026-12-15)
+- Migração `032_consumo_visualizacoes_pacotes.sql`: `package_purchases.ad_id`, `ad_distributions.package_purchase_id`, `my_ads()`, `purchase_package_v2`, `next_ad` prioriza pacotes e desconta visualizações, e `review_package_purchase` regista receita (`company_revenues`) + obrigação `platform_fee` da loja. UI tem seletor de anúncio e receitas no admin. Teste: 1200 AOA → 120 loja / 1080 plataforma; 100→99 views.
+- `031` usa kind `adjustment` (não `user_earning`, que viola a constraint).

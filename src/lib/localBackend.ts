@@ -2131,6 +2131,10 @@ export class LocalBackend implements PublyxApi {
     if (!offer) throw new ApiError('Esta loja não está a revender o pacote.', 'not_found');
     const account = db.payoutAccounts.find((row) => row.store_id === payload.store_id && row.status === 'verified');
     if (!account) throw new ApiError('A loja ainda não tem conta de recebimento verificada.', 'payment_unavailable');
+    const ad = payload.ad_id ? db.ads.find((row) => row.id === payload.ad_id) : null;
+    if (payload.ad_id && (!ad || !db.stores.some((row) => row.id === ad.store_id && row.owner_id === user.id))) {
+      throw new ApiError('O anúncio escolhido não pertence à sua loja.', 'invalid_input');
+    }
     if (payload.reference.trim().length < 4) throw new ApiError('Indique a referência da transferência.', 'invalid_input');
     if (!payload.paid_on || payload.paid_on > new Date().toISOString().slice(0, 10)) {
       throw new ApiError('Indique uma data de transferência válida.', 'invalid_input');
@@ -2158,6 +2162,7 @@ export class LocalBackend implements PublyxApi {
       package_id: pack.id,
       package_name: pack.name,
       package_code: pack.code,
+      ad_id: ad?.id ?? null,
       amount: offer.resale_amount,
       currency: offer.currency,
       status: 'proof_submitted',
@@ -2189,7 +2194,12 @@ export class LocalBackend implements PublyxApi {
   async myPackagePurchases(): Promise<PackagePurchase[]> {
     const db = readDb();
     const user = requireUser(db);
-    return db.packagePurchases.filter((row) => row.buyer_id === user.id);
+    return db.packagePurchases
+      .filter((row) => row.buyer_id === user.id)
+      .map((row) => ({
+        ...row,
+        ad_title: row.ad_id ? db.ads.find((ad) => ad.id === row.ad_id)?.title ?? null : null,
+      }));
   }
 
   async storePackagePurchases(storeId: string): Promise<PackagePurchase[]> {
@@ -2198,7 +2208,12 @@ export class LocalBackend implements PublyxApi {
     const store = db.stores.find((row) => row.id === storeId);
     if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
     if (!user.isAdmin && store.owner_id !== user.id) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
-    return db.packagePurchases.filter((row) => row.store_id === storeId);
+    return db.packagePurchases
+      .filter((row) => row.store_id === storeId)
+      .map((row) => ({
+        ...row,
+        ad_title: row.ad_id ? db.ads.find((ad) => ad.id === row.ad_id)?.title ?? null : null,
+      }));
   }
 
   async reviewPackagePurchase(
@@ -2233,14 +2248,16 @@ export class LocalBackend implements PublyxApi {
         (row) => row.store_id === purchase.store_id && row.package_id === purchase.package_id,
       );
       const owner = db.profiles.find((row) => row.id === store.owner_id);
-      if (offer && owner) {
-        let amount = Math.round((purchase.amount * offer.commission_pct) / 100 * 100) / 100;
+      const storeShare = Math.round((purchase.amount * (offer?.commission_pct ?? 0)) / 100 * 100) / 100;
+      if (offer && owner && storeShare > 0) {
+        let amount = storeShare;
         if (purchase.currency !== owner.currency) {
           amount = Math.round(amountToUsd(db, amount, purchase.currency) * unitsPerUsd(db, owner.currency) * 100) / 100;
         }
         if (amount > 0) {
+          const earningId = uid();
           db.earnings.unshift({
-            id: uid(),
+            id: earningId,
             user_id: owner.id,
             amount,
             currency: owner.currency,
@@ -2251,7 +2268,65 @@ export class LocalBackend implements PublyxApi {
             description: `Comissão da venda do pacote ${purchase.package_name}`,
             created_at: purchase.reviewed_at,
           });
+          postFinancialTransaction(db, {
+            kind: 'adjustment',
+            referenceType: 'user_earnings',
+            referenceId: earningId,
+            description: 'Comissão de venda de pacote',
+            currency: owner.currency,
+            idempotencyKey: `package_sale:${earningId}:liability`,
+            debitCode: 'platform_expense',
+            creditCode: 'user_wallet_liability',
+            amount,
+            actorId: user.id,
+          });
         }
+      }
+
+      const platformShare = Math.round((purchase.amount - storeShare) * 100) / 100;
+      if (platformShare > 0) {
+        const revenueId = uid();
+        const amountUsd = amountToUsd(db, platformShare, purchase.currency);
+        db.companyRevenues.unshift({
+          id: revenueId,
+          company_name: store.name,
+          amount: platformShare,
+          currency: purchase.currency,
+          amount_usd: amountUsd,
+          reference: purchase.reference,
+          received_on: purchase.reviewed_at.slice(0, 10),
+          notes: `Receita da venda do pacote ${purchase.package_name}; obrigação criada para cobrança à loja.`,
+          created_at: purchase.reviewed_at,
+        });
+        postFinancialTransaction(db, {
+          kind: 'adjustment',
+          referenceType: 'company_revenues',
+          referenceId: revenueId,
+          description: 'Receita de venda de pacote',
+          currency: purchase.currency,
+          idempotencyKey: `package_revenue:${revenueId}:profit`,
+          debitCode: 'platform_profit',
+          creditCode: 'platform_revenue',
+          amount: platformShare,
+          actorId: user.id,
+        });
+        const dueDays = db.financeSettings.store_obligation_due_days ?? 7;
+        db.obligations.unshift({
+          id: uid(),
+          store_id: store.id,
+          store_name: store.name,
+          kind: 'platform_fee',
+          amount: platformShare,
+          currency: purchase.currency,
+          status: 'pending',
+          due_date: new Date(Date.now() + dueDays * 86_400_000).toISOString().slice(0, 10),
+          description: `Comissão da plataforma na venda do pacote ${purchase.package_name}`,
+          payment_reference: null,
+          source_type: 'package_purchase',
+          source_id: purchase.id,
+          created_at: purchase.reviewed_at,
+          paid_at: null,
+        });
       }
     }
     audit(db, user.full_name, `package.purchase_${decision}`, 'package_purchases', purchase.id, reason.trim(), before, {
@@ -3048,6 +3123,15 @@ export class LocalBackend implements PublyxApi {
     writeDb(db);
   }
 
+  async myAds(): Promise<Ad[]> {
+    const db = readDb();
+    const user = requireUser(db);
+    return db.ads
+      .filter((ad) => db.stores.some((store) => store.id === ad.store_id && store.owner_id === user.id))
+      .map((ad) => hydrateAd(db, ad))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
   async nextAd(viewerRef: string): Promise<AdSession | null> {
     const db = readDb();
     const rules = db.rules;
@@ -3075,8 +3159,36 @@ export class LocalBackend implements PublyxApi {
     const available = db.ads
       .filter((ad) => ad.status === 'active' && activeStores.has(ad.store_id))
       .map((ad) => ({ ad, store: activeStores.get(ad.store_id)! }));
+
+    const packageByAd = new Map<string, PackagePurchase>();
+    const now = Date.now();
+    for (const purchase of db.packagePurchases) {
+      if (
+        !purchase.ad_id ||
+        purchase.status !== 'confirmed' ||
+        purchase.views_remaining <= 0 ||
+        !purchase.starts_at ||
+        !purchase.expires_at ||
+        new Date(purchase.starts_at).getTime() > now ||
+        new Date(purchase.expires_at).getTime() <= now
+      ) {
+        continue;
+      }
+      if (purchase.views_daily > 0) {
+        const usedToday = db.distributions.filter(
+          (row) =>
+            row.package_purchase_id === purchase.id &&
+            row.event === 'start' &&
+            new Date(row.created_at).toDateString() === today,
+        ).length;
+        if (usedToday >= purchase.views_daily) continue;
+      }
+      if (!packageByAd.has(purchase.ad_id)) packageByAd.set(purchase.ad_id, purchase);
+    }
+
+    const packageAvailable = available.filter((item) => packageByAd.has(item.ad.id));
     const preferred = available.filter((item) => Boolean(item.store.is_house) === preferHouse);
-    const pool = preferred.length > 0 ? preferred : available;
+    const pool = packageAvailable.length > 0 ? packageAvailable : preferred.length > 0 ? preferred : available;
 
     const candidates = pool.map(({ ad }) => {
       const served = db.distributions.filter((d) => d.ad_id === ad.id && d.viewer_ref === viewerRef && d.event === 'start');
@@ -3107,6 +3219,11 @@ export class LocalBackend implements PublyxApi {
     const ad = db.ads.find((a) => a.id === result.ad!.id)!;
     ad.metrics.impressions += 1;
     ad.metrics.starts += 1;
+    const packagePurchase = packageByAd.get(ad.id);
+    if (packagePurchase) {
+      packagePurchase.views_remaining = Math.max(0, packagePurchase.views_remaining - 1);
+      packagePurchase.updated_at = new Date().toISOString();
+    }
     const token = uid();
     db.distributions.unshift({
       id: uid(),
@@ -3116,6 +3233,7 @@ export class LocalBackend implements PublyxApi {
       event: 'start',
       watched_seconds: 0,
       viewer_ref: viewerRef,
+      package_purchase_id: packagePurchase?.id ?? null,
       session_token: token,
       closed_at: null,
       created_at: new Date().toISOString(),

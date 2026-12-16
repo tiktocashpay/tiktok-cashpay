@@ -188,6 +188,8 @@ export interface PackagePurchase {
   package_id: string;
   package_name: string;
   package_code: string;
+  ad_id?: string | null;
+  ad_title?: string | null;
   amount: number;
   currency: string;
   status: PackagePurchaseStatus;
@@ -321,6 +323,7 @@ export interface DistributionEventRow {
   event: DistributionEvent;
   watched_seconds: number;
   viewer_ref: string;
+  package_purchase_id?: string | null;
   session_token?: string;
   closed_at?: string | null;
   created_at: string;

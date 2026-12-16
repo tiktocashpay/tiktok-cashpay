@@ -235,7 +235,7 @@ begin
       returning id into v_earning_id;
 
       perform public._post_financial_transaction(
-        'user_earning', 'user_earnings', v_earning_id,
+        'adjustment', 'user_earnings', v_earning_id,
         'Comissão de venda de pacote', v_owner.currency,
         'package_sale:' || v_earning_id::text || ':liability',
         'platform_expense', 'user_wallet_liability', v_earning

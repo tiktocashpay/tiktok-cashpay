@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, FileUp, Landmark } from 'lucide-react';
-import type { AdPackage, PayoutAccount, Store, StorePackageOffer } from '../types';
+import type { Ad, AdPackage, PayoutAccount, Store, StorePackageOffer } from '../types';
 import { api } from '../lib/api';
 import { formatMoney, formatUsd } from '../lib/format';
 import { PROOF_ACCEPT, validateProofFile } from '../lib/validation';
 import { useToast } from '../lib/toast';
 import { Shell } from '../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, Field, Spinner, TextInput } from '../components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInput } from '../components/ui';
 
 export function BuyPackage() {
   const { slug = '', packageId = '' } = useParams();
@@ -17,6 +17,8 @@ export function BuyPackage() {
   const [pack, setPack] = useState<AdPackage | null>(null);
   const [offer, setOffer] = useState<StorePackageOffer | null>(null);
   const [account, setAccount] = useState<PayoutAccount | null>(null);
+  const [ads, setAds] = useState<Ad[]>([]);
+  const [adId, setAdId] = useState('');
   const [loading, setLoading] = useState(true);
   const [reference, setReference] = useState('');
   const [paidOn, setPaidOn] = useState('');
@@ -33,15 +35,18 @@ export function BuyPackage() {
         if (!active) return;
         setStore(row);
         if (!row) return;
-        const [packageRows, offerRows, accountRow] = await Promise.all([
+        const [packageRows, offerRows, accountRow, adRows] = await Promise.all([
           api.packages(),
           api.storePackageOffers(row.id),
           api.storePaymentAccount(row.id),
+          api.myAds(),
         ]);
         if (!active) return;
         setPack(packageRows.find((item) => item.id === packageId) ?? null);
         setOffer(offerRows.find((item) => item.package_id === packageId && item.is_active) ?? null);
         setAccount(accountRow);
+        setAds(adRows);
+        setAdId(adRows.find((item) => item.status === 'active')?.id ?? adRows[0]?.id ?? '');
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : 'Não foi possível carregar o pacote.');
@@ -84,6 +89,7 @@ export function BuyPackage() {
         paid_on: paidOn,
         proof_name: file.name,
         proof_file: file,
+        ad_id: adId || null,
       });
       push('Compra registada. A loja vai validar o comprovativo.', 'success');
       navigate('/app/compras');
@@ -175,6 +181,22 @@ export function BuyPackage() {
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
+            {ads.length > 0 ? (
+              <Field label="Anúncio a promover" htmlFor="purchase-ad" hint="As visualizações do pacote são descontadas quando este anúncio é exibido.">
+                <Select id="purchase-ad" value={adId} onChange={(event) => setAdId(event.target.value)}>
+                  <option value="">Sem anúncio associado</option>
+                  {ads.map((ad) => (
+                    <option key={ad.id} value={ad.id}>
+                      {ad.title} · {ad.status}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : (
+              <Alert tone="info">
+                Ainda não tem anúncios. A compra fica registada, mas não será possível descontar visualizações sem um anúncio associado.
+              </Alert>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Referência da transferência" htmlFor="purchase-reference">
                 <TextInput

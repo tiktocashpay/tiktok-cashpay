@@ -79,6 +79,7 @@ export function MyPurchases() {
                     <p className="mt-1 text-sm text-slate-500">
                       {row.store_name} · {formatDateTime(row.created_at)}
                     </p>
+                    {row.ad_title && <p className="mt-1 text-xs font-medium text-slate-600">Anúncio: {row.ad_title}</p>}
                   </div>
                   <Badge label={status.label} tone={status.tone} />
                 </div>

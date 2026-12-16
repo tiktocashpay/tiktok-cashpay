@@ -180,6 +180,42 @@ export function AdminWallet() {
         )}
       </Card>
 
+      <Card className="mt-6 overflow-hidden">
+        <div className="border-b border-line px-5 py-4">
+          <h2 className="text-sm font-semibold text-navy-900">Receitas de pacotes e empresas</h2>
+          <p className="mt-1 text-xs text-slate-500">Valores reconhecidos na confirmação das compras.</p>
+        </div>
+        {overview.revenues.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-slate-500">Sem receitas registadas.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="w-full min-w-[620px]">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="th">Origem</th>
+                  <th className="th">Valor</th>
+                  <th className="th">Referência</th>
+                  <th className="th">Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {overview.revenues.slice(0, 20).map((row) => (
+                  <tr key={row.id}>
+                    <td className="td">
+                      <p className="font-medium text-navy-900">{row.company_name}</p>
+                      <p className="text-xs text-slate-500">{row.notes}</p>
+                    </td>
+                    <td className="td font-semibold text-emerald-700">{formatMoney(row.amount, row.currency)}</td>
+                    <td className="td font-mono text-xs text-slate-600">{row.reference || '—'}</td>
+                    <td className="td text-xs text-slate-500">{formatDateTime(row.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
       <Modal
         open={selected !== null}
         onClose={() => setSelected(null)}
