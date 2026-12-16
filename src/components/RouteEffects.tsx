@@ -28,6 +28,7 @@ const TITLES: Record<string, string> = {
   '/app/loja/financas': 'Finanças · PUBLYX',
   '/admin': 'Resumo · PUBLYX',
   '/admin/site': 'Conteúdo do site · PUBLYX',
+  '/admin/videos': 'Catálogo de vídeos · PUBLYX',
   '/admin/lojas': 'Lojas · PUBLYX',
   '/admin/pagamentos': 'Assinaturas · PUBLYX',
   '/admin/planos': 'Planos e pacotes · PUBLYX',
