@@ -24,9 +24,11 @@ export function AdCard({ ad }: { ad: Ad }) {
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1 text-xs text-slate-500">
             <Store className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{ad.store_name}</span>
+            <span className="truncate">{ad.external_company_name ?? ad.store_name}</span>
           </span>
-          <span className="shrink-0 text-sm font-bold text-navy-900">{formatMoney(ad.price, ad.currency)}</span>
+          <span className="shrink-0 text-sm font-bold text-navy-900">
+            {ad.is_external ? 'Publicidade' : formatMoney(ad.price, ad.currency)}
+          </span>
         </div>
       </div>
     </Link>

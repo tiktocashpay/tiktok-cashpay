@@ -43,6 +43,13 @@ import type {
   CompanyProfile,
   PackageCooldown,
   StorePayoutBeneficiary,
+  ExternalManagerPublic,
+  ExternalAdRequestCreated,
+  ExternalManagerData,
+  ExternalManagerSettings,
+  ExternalPayoutMethod,
+  AdminExternalAds,
+  ValidationSettings,
 } from '../types';
 import {
   ApiError,
@@ -61,6 +68,10 @@ import {
   type StoreFilters,
   type StoreObligationPayload,
   type StorePackageOfferPayload,
+  type ExternalAdPaymentPayload,
+  type ExternalAdRequestPayload,
+  type ExternalManagerSettingsInput,
+  type ExternalPayoutMethodInput,
 } from './backend';
 import { supabaseConfig } from './config';
 import { youtubeId } from './youtube';
@@ -1169,6 +1180,159 @@ export class SupabaseBackend implements PublyxApi {
     const { data, error } = await this.client.rpc('my_affiliate');
     if (error) fail(error);
     return data as AffiliateSummary;
+  }
+
+  async publicExternalManager(slug: string): Promise<ExternalManagerPublic> {
+    const { data, error } = await this.client.rpc('public_external_manager', { p_slug: slug });
+    if (error) fail(error);
+    return data as ExternalManagerPublic;
+  }
+
+  async createExternalAdRequest(
+    slug: string,
+    payload: ExternalAdRequestPayload,
+  ): Promise<ExternalAdRequestCreated> {
+    const { data, error } = await this.client.rpc('create_external_ad_request', {
+      p_slug: slug,
+      p_company_name: payload.company_name,
+      p_contact_name: payload.contact_name,
+      p_contact_email: payload.contact_email,
+      p_contact_phone: payload.contact_phone,
+      p_video_url: payload.video_url,
+      p_company_description: payload.company_description,
+      p_products_description: payload.products_description,
+      p_benefits: payload.benefits,
+      p_location: payload.location,
+      p_extra_info: payload.extra_info,
+    });
+    if (error) fail(error);
+    return data as ExternalAdRequestCreated;
+  }
+
+  async submitExternalAdPayment(
+    requestId: string,
+    publicToken: string,
+    payload: ExternalAdPaymentPayload,
+  ): Promise<void> {
+    const safeName = payload.proof_name.replace(/[^\w.-]+/g, '_');
+    const path = `${requestId}/${publicToken}/${Date.now()}-${safeName}`;
+    const { error: uploadError } = await this.client.storage
+      .from('external-ad-proofs')
+      .upload(path, payload.proof_file, { upsert: false });
+    if (uploadError) fail(uploadError);
+    const { error } = await this.client.rpc('submit_external_ad_payment', {
+      p_request_id: requestId,
+      p_public_token: publicToken,
+      p_method_id: payload.method_id,
+      p_reference: payload.reference,
+      p_paid_on: payload.paid_on,
+      p_proof_path: path,
+    });
+    if (error) fail(error);
+  }
+
+  async externalAdProofUrl(path: string): Promise<string | null> {
+    const { data, error } = await this.client.storage
+      .from('external-ad-proofs')
+      .createSignedUrl(path, 300);
+    if (error) fail(error);
+    return data?.signedUrl ?? null;
+  }
+
+  async myExternalAds(storeId: string): Promise<ExternalManagerData> {
+    const { data, error } = await this.client.rpc('my_external_ads', { p_store_id: storeId });
+    if (error) fail(error);
+    return data as ExternalManagerData;
+  }
+
+  async saveExternalManagerSettings(input: ExternalManagerSettingsInput): Promise<ExternalManagerSettings> {
+    const { data, error } = await this.client.rpc('save_external_manager_settings', {
+      p_payload: input,
+    });
+    if (error) fail(error);
+    return data as ExternalManagerSettings;
+  }
+
+  async saveExternalPayoutMethod(input: ExternalPayoutMethodInput): Promise<ExternalPayoutMethod> {
+    const { data, error } = await this.client.rpc('save_external_payout_method', {
+      p_payload: input,
+    });
+    if (error) fail(error);
+    return data as ExternalPayoutMethod;
+  }
+
+  async deleteExternalPayoutMethod(id: string): Promise<void> {
+    const { error } = await this.client.rpc('delete_external_payout_method', { p_id: id });
+    if (error) fail(error);
+  }
+
+  async managerReviewExternalPayment(
+    requestId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('manager_review_external_payment', {
+      p_request_id: requestId,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async adminExternalAds(): Promise<AdminExternalAds> {
+    const { data, error } = await this.client.rpc('admin_external_ads');
+    if (error) fail(error);
+    return data as AdminExternalAds;
+  }
+
+  async adminReviewExternalAd(
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_external_ad', {
+      p_request_id: requestId,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async adminSaveExternalPlanLimits(code: string, limit: number, redotpay: boolean): Promise<void> {
+    const { error } = await this.client.rpc('admin_save_external_plan_limits', {
+      p_code: code,
+      p_limit: limit,
+      p_redotpay: redotpay,
+    });
+    if (error) fail(error);
+  }
+
+  async adminValidationSettings(): Promise<ValidationSettings> {
+    const { data, error } = await this.client.rpc('admin_validation_settings');
+    if (error) fail(error);
+    return data as ValidationSettings;
+  }
+
+  async adminSaveValidationSettings(input: ValidationSettings): Promise<ValidationSettings> {
+    const { data, error } = await this.client.rpc('admin_save_validation_settings', {
+      p_payload: input,
+    });
+    if (error) fail(error);
+    return data as ValidationSettings;
+  }
+
+  async adminSuspendUser(userId: string, days: number, reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_suspend_user', {
+      p_user_id: userId,
+      p_days: days,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async adminLiftSuspension(id: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_lift_suspension', { p_id: id });
+    if (error) fail(error);
   }
 
   async companyProfile(): Promise<CompanyProfile> {

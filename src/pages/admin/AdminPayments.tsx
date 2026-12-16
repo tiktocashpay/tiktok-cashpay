@@ -71,6 +71,9 @@ export function AdminPayments() {
   }
 
   const pending = payments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status));
+  const overdue = pending.filter(
+    (payment) => payment.review_due_at && new Date(payment.review_due_at).getTime() < Date.now(),
+  );
 
   function renderPaymentActions(payment: Payment) {
     return ['proof_submitted', 'under_review'].includes(payment.status) ? (
@@ -100,6 +103,13 @@ export function AdminPayments() {
       {pending.length > 0 && (
         <div className="mt-4">
           <Alert tone="warning">{pending.length} pedido(s) à espera de verificação.</Alert>
+        </div>
+      )}
+      {overdue.length > 0 && (
+        <div className="mt-2">
+          <Alert tone="danger">
+            {overdue.length} pedido(s) ultrapassaram o prazo de validação definido pela administração.
+          </Alert>
         </div>
       )}
 

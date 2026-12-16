@@ -193,10 +193,12 @@ export function Audience() {
                     <div>
                       <p className="text-lg font-bold text-navy-900">{ad.title}</p>
                       <p className="mt-1 flex items-center gap-1 text-sm text-slate-600">
-                        <Store className="h-4 w-4" /> {ad.store_name} · {ad.category}
+                        <Store className="h-4 w-4" /> {ad.external_company_name ?? ad.store_name} · {ad.category}
                       </p>
                     </div>
-                    <p className="text-lg font-bold text-navy-900">{formatMoney(ad.price, ad.currency)}</p>
+                    <p className="text-lg font-bold text-navy-900">
+                      {ad.is_external ? 'Publicidade externa' : formatMoney(ad.price, ad.currency)}
+                    </p>
                   </div>
                   <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">{ad.description}</p>
                   <div className="mt-4 flex flex-wrap gap-2">

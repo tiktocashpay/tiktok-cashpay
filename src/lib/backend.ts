@@ -43,6 +43,13 @@ import type {
   CompanyProfile,
   PackageCooldown,
   StorePayoutBeneficiary,
+  ExternalManagerPublic,
+  ExternalAdRequestCreated,
+  ExternalManagerData,
+  ExternalManagerSettings,
+  ExternalPayoutMethod,
+  AdminExternalAds,
+  ValidationSettings,
 } from '../types';
 
 export interface StoreFilters {
@@ -126,6 +133,51 @@ export interface StoreObligationPayload {
   currency: string;
   due_date: string;
   description: string;
+}
+
+export interface ExternalAdRequestPayload {
+  company_name: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+  video_url: string;
+  company_description: string;
+  products_description: string;
+  benefits: string;
+  location: string;
+  extra_info: string;
+}
+
+export interface ExternalAdPaymentPayload {
+  method_id: string;
+  reference: string;
+  paid_on: string;
+  proof_name: string;
+  proof_file: File;
+}
+
+export interface ExternalManagerSettingsInput {
+  store_id: string;
+  headline: string;
+  description: string;
+  benefits: string[];
+  price_amount: number;
+  currency: string;
+  payment_instructions: string;
+  is_active: boolean;
+}
+
+export interface ExternalPayoutMethodInput {
+  id?: string;
+  store_id: string;
+  method: ExternalPayoutMethod['method'];
+  label: string;
+  account_holder: string;
+  account_number: string;
+  bank_name: string;
+  country: string;
+  currency: string;
+  is_default: boolean;
 }
 
 export interface PlanPayload {
@@ -334,6 +386,31 @@ export interface PublyxApi {
   storePayoutBeneficiaries(storeId: string): Promise<StorePayoutBeneficiary[]>;
   storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string): Promise<void>;
   myAffiliate(): Promise<AffiliateSummary>;
+
+  publicExternalManager(slug: string): Promise<ExternalManagerPublic>;
+  createExternalAdRequest(slug: string, payload: ExternalAdRequestPayload): Promise<ExternalAdRequestCreated>;
+  submitExternalAdPayment(
+    requestId: string,
+    publicToken: string,
+    payload: ExternalAdPaymentPayload,
+  ): Promise<void>;
+  externalAdProofUrl(path: string): Promise<string | null>;
+  myExternalAds(storeId: string): Promise<ExternalManagerData>;
+  saveExternalManagerSettings(input: ExternalManagerSettingsInput): Promise<ExternalManagerSettings>;
+  saveExternalPayoutMethod(input: ExternalPayoutMethodInput): Promise<ExternalPayoutMethod>;
+  deleteExternalPayoutMethod(id: string): Promise<void>;
+  managerReviewExternalPayment(
+    requestId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void>;
+  adminExternalAds(): Promise<AdminExternalAds>;
+  adminReviewExternalAd(requestId: string, decision: 'approved' | 'rejected', reason: string): Promise<void>;
+  adminSaveExternalPlanLimits(code: string, limit: number, redotpay: boolean): Promise<void>;
+  adminValidationSettings(): Promise<ValidationSettings>;
+  adminSaveValidationSettings(input: ValidationSettings): Promise<ValidationSettings>;
+  adminSuspendUser(userId: string, days: number, reason: string): Promise<void>;
+  adminLiftSuspension(id: string): Promise<void>;
 
   companyProfile(): Promise<CompanyProfile>;
   companyPartners(): Promise<CompanyPartner[]>;

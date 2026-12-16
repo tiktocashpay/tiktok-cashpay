@@ -28,6 +28,7 @@ const TITLES: Record<string, string> = {
   '/app/loja/compras': 'Compras de pacotes · PUBLYX',
   '/app/loja/relatorios': 'Relatórios · PUBLYX',
   '/app/loja/financas': 'Finanças · PUBLYX',
+  '/app/publicidade-externa': 'Publicidade externa · PUBLYX',
   '/admin': 'Resumo · PUBLYX',
   '/admin/site': 'Conteúdo do site · PUBLYX',
   '/admin/empresa': 'Empresa e parceiros · PUBLYX',
@@ -46,11 +47,13 @@ const TITLES: Record<string, string> = {
   '/admin/relatorios-financeiros': 'Relatórios financeiros · PUBLYX',
   '/admin/relatorios': 'Relatórios · PUBLYX',
   '/admin/utilizadores': 'Utilizadores · PUBLYX',
+  '/admin/publicidade-externa': 'Publicidade externa · PUBLYX',
 };
 
 function titleFor(pathname: string) {
   if (TITLES[pathname]) return TITLES[pathname];
   if (pathname.startsWith('/loja/')) return 'Loja · PUBLYX';
+  if (pathname.startsWith('/publicidade/')) return 'Publicidade externa · PUBLYX';
   if (pathname.startsWith('/anuncio/')) return 'Anúncio · PUBLYX';
   return 'PUBLYX — Publicidade organizada';
 }

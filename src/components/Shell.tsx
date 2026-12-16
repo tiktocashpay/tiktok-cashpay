@@ -352,6 +352,7 @@ export function Shell({ children }: { children: ReactNode }) {
         { to: '/app/loja/compras', label: 'Compras', icon: <Receipt className="h-4 w-4" /> },
         { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
         { to: '/app/loja/financas', label: 'Finanças', icon: <Wallet className="h-4 w-4" /> },
+        { to: '/app/publicidade-externa', label: 'Publicidade externa', icon: <Megaphone className="h-4 w-4" /> },
       ],
     });
   }
@@ -373,6 +374,7 @@ export function Shell({ children }: { children: ReactNode }) {
           ? [{ to: '/admin/distribuicao', label: 'Distribuição', icon: <SlidersHorizontal className="h-4 w-4" /> }]
           : []),
         { to: '/admin/qualidade', label: 'Qualidade', icon: <Flag className="h-4 w-4" /> },
+        { to: '/admin/publicidade-externa', label: 'Publicidade externa', icon: <Megaphone className="h-4 w-4" /> },
       ],
     });
 

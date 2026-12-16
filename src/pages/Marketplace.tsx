@@ -49,7 +49,8 @@ export function Marketplace() {
       return (
         ad.title.toLowerCase().includes(term) ||
         ad.description.toLowerCase().includes(term) ||
-        ad.store_name.toLowerCase().includes(term)
+        ad.store_name.toLowerCase().includes(term) ||
+        (ad.external_company_name ?? '').toLowerCase().includes(term)
       );
     });
   }, [ads, stores, query, category, country, storeSlug]);

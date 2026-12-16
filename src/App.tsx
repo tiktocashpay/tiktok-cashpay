@@ -54,6 +54,9 @@ import { AdminUsers } from './pages/admin/AdminUsers';
 import { AdminSiteContent } from './pages/admin/AdminSiteContent';
 import { AdminVideos } from './pages/admin/AdminVideos';
 import { AdminCompany } from './pages/admin/AdminCompany';
+import { AdminExternalAds } from './pages/admin/AdminExternalAds';
+import { ExternalAdsManager } from './pages/store/ExternalAdsManager';
+import { ExternalAdPortal } from './pages/ExternalAdPortal';
 
 function NotFound() {
   return (
@@ -121,6 +124,7 @@ export default function App() {
           <Route path="/mercado" element={<Marketplace />} />
           <Route path="/lojas" element={<StoresPage />} />
           <Route path="/loja/:slug" element={<StorePublic />} />
+          <Route path="/publicidade/:slug" element={<ExternalAdPortal />} />
           <Route path="/anuncio/:id" element={<AdDetail />} />
           <Route path="/como-funciona" element={<HowItWorks />} />
           <Route path="/aplicativo" element={<AppPage />} />
@@ -206,6 +210,16 @@ export default function App() {
               element={
                 <RequireAuth>
                   <ProfilePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/publicidade-externa"
+              element={
+                <RequireAuth>
+                  <RequireVerified>
+                    <ExternalAdsManager />
+                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -329,6 +343,14 @@ export default function App() {
               element={
                 <RequireStaff>
                   <AdminCompany />
+                </RequireStaff>
+              }
+            />
+            <Route
+              path="/admin/publicidade-externa"
+              element={
+                <RequireStaff>
+                  <AdminExternalAds />
                 </RequireStaff>
               }
             />

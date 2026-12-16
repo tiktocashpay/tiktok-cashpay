@@ -147,6 +147,8 @@ export interface SubscriptionPlan {
   features: string[];
   is_active: boolean;
   is_featured: boolean;
+  external_ad_limit: number;
+  external_redotpay: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -289,6 +291,170 @@ export interface StorePayoutBeneficiary {
   affiliate_name: string | null;
 }
 
+export type ExternalPayoutMethodType = 'bank_transfer' | 'paypal' | 'redotpay' | 'visa';
+
+export interface ExternalPayoutMethod {
+  id: string;
+  store_id?: string;
+  method: ExternalPayoutMethodType;
+  label: string;
+  account_holder: string;
+  account_number: string;
+  bank_name: string;
+  country: string;
+  currency: string;
+  details?: Record<string, unknown>;
+  is_default: boolean;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ExternalManagerSettings {
+  store_id?: string;
+  headline: string;
+  description: string;
+  benefits: string[];
+  price_amount: number;
+  currency: string;
+  payment_instructions: string;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ExternalManagerPublic {
+  available: boolean;
+  reason?: string;
+  manager?: {
+    store_id: string;
+    store_name: string;
+    store_slug: string;
+    owner_name: string;
+    country: string;
+    plan_code: string;
+    plan_name: string;
+    limit: number;
+    redotpay: boolean;
+  };
+  settings?: ExternalManagerSettings;
+  methods?: ExternalPayoutMethod[];
+}
+
+export interface ExternalAdRequestCreated {
+  request_id: string;
+  public_token: string;
+  code: string;
+  amount: number;
+  currency: string;
+  manager_name: string;
+}
+
+export interface ExternalAdRequest {
+  id: string;
+  code: string;
+  public_token?: string;
+  manager_store_id?: string;
+  manager_id?: string;
+  payment_method_id?: string | null;
+  company_name: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+  video_url: string;
+  company_description: string;
+  products_description: string;
+  benefits: string;
+  location: string;
+  extra_info: string;
+  amount: number;
+  currency: string;
+  status: 'draft' | 'submitted' | 'cancelled';
+  payment_status: 'pending' | 'declared' | 'confirmed' | 'rejected';
+  ad_status: 'pending' | 'approved' | 'rejected';
+  payment_reference: string | null;
+  paid_on: string | null;
+  proof_path: string | null;
+  payment_declared_at: string | null;
+  payment_confirm_due_at: string | null;
+  review_due_at: string | null;
+  manager_confirmed_at: string | null;
+  manager_rejected_at: string | null;
+  manager_rejection_reason: string | null;
+  admin_reviewed_at?: string | null;
+  admin_rejection_reason: string | null;
+  ad_id: string | null;
+  created_at: string;
+  overdue_payment: boolean;
+  overdue_review: boolean;
+  metrics: {
+    impressions: number;
+    starts: number;
+    completions: number;
+    abandonments: number;
+    complaints: number;
+    avg_watched_seconds: number;
+  };
+  manager?: {
+    store_id: string;
+    store_name: string;
+    store_slug: string;
+    owner_id: string;
+    owner_name: string;
+    owner_email: string;
+    owner_phone: string | null;
+    country: string;
+    plan_code: string;
+  };
+  payment_method?: {
+    method: ExternalPayoutMethodType;
+    label: string;
+    account_holder: string;
+    account_number: string;
+    bank_name: string;
+    currency: string;
+  } | null;
+}
+
+export interface ExternalManagerData {
+  available: boolean;
+  reason?: string;
+  store?: Store;
+  plan?: SubscriptionPlan;
+  settings: ExternalManagerSettings | null;
+  methods: ExternalPayoutMethod[];
+  requests: ExternalAdRequest[];
+  usage: { used: number; limit: number };
+  suspended: boolean;
+  link_path: string;
+}
+
+export interface ValidationSettings {
+  store_request_hours: number;
+  external_ad_review_hours: number;
+  external_payment_confirm_hours: number;
+  external_payment_suspension_days: number;
+}
+
+export interface UserSuspension {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  reason: string;
+  starts_at: string;
+  ends_at: string;
+  status: 'active' | 'lifted';
+}
+
+export interface AdminExternalAds {
+  settings: ValidationSettings;
+  plans: Array<Pick<SubscriptionPlan, 'code' | 'name' | 'price_usd' | 'is_active' | 'external_ad_limit' | 'external_redotpay'>>;
+  requests: ExternalAdRequest[];
+  suspensions: UserSuspension[];
+  store_requests_overdue: number;
+}
+
 export interface CompanyProfile {
   id: number;
   display_name: string;
@@ -354,6 +520,7 @@ export interface JoinPayment {
   period_months?: number;
   period_start?: string | null;
   period_end?: string | null;
+  review_due_at?: string | null;
 }
 
 export interface Ad {
@@ -373,6 +540,9 @@ export interface Ad {
   submitted_at: string | null;
   approved_at: string | null;
   metrics: AdMetrics;
+  is_external?: boolean;
+  external_company_name?: string | null;
+  external_request_id?: string | null;
 }
 
 export interface AdReview {

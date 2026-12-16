@@ -57,6 +57,15 @@ import type {
   CompanyProfile,
   PackageCooldown,
   StorePayoutBeneficiary,
+  ExternalManagerPublic,
+  ExternalAdRequestCreated,
+  ExternalAdRequest,
+  ExternalManagerData,
+  ExternalManagerSettings,
+  ExternalPayoutMethod,
+  AdminExternalAds,
+  ValidationSettings,
+  UserSuspension,
 } from '../types';
 import {
   ApiError,
@@ -75,6 +84,10 @@ import {
   type StoreFilters,
   type StoreObligationPayload,
   type StorePackageOfferPayload,
+  type ExternalAdPaymentPayload,
+  type ExternalAdRequestPayload,
+  type ExternalManagerSettingsInput,
+  type ExternalPayoutMethodInput,
 } from './backend';
 import { youtubeId } from './youtube';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
@@ -158,6 +171,11 @@ interface DemoDb {
   siteVideos: SiteVideo[];
   companyProfile: CompanyProfile;
   companyPartners: CompanyPartner[];
+  externalSettings: Record<string, ExternalManagerSettings>;
+  externalMethods: ExternalPayoutMethod[];
+  externalRequests: ExternalAdRequest[];
+  suspensions: UserSuspension[];
+  validation: ValidationSettings;
 }
 
 function uid() {
@@ -298,6 +316,15 @@ function defaultFinanceSettings(): WalletSettings {
   };
 }
 
+function defaultValidationSettings(): ValidationSettings {
+  return {
+    store_request_hours: 48,
+    external_ad_review_hours: 24,
+    external_payment_confirm_hours: 48,
+    external_payment_suspension_days: 10,
+  };
+}
+
 function buildSeed(): DemoDb {
   return {
     profiles: [],
@@ -338,6 +365,11 @@ function buildSeed(): DemoDb {
     siteVideos: [],
     companyProfile: demoCompanyProfile(),
     companyPartners: [],
+    externalSettings: {},
+    externalMethods: [],
+    externalRequests: [],
+    suspensions: [],
+    validation: defaultValidationSettings(),
   };
 }
 
@@ -371,11 +403,11 @@ function demoCurrencyRates(): CurrencyRate[] {
 function demoPlans(): SubscriptionPlan[] {
   const now = new Date().toISOString();
   return [
-    ['loja_semestral', 'Plano mínimo', 25, 50, 3, 1],
-    ['plano_2', 'Plano 2', 45, 100, 10, 1],
-    ['plano_3', 'Plano 3', 80, 200, 25, 2],
-    ['plano_4', 'Plano 4', 100, 400, 50, 3],
-  ].map(([code, name, price, daily, ads, stores], index) => ({
+    ['loja_semestral', 'Plano mínimo', 25, 50, 3, 1, 0],
+    ['plano_2', 'Plano 2', 45, 100, 10, 1, 5],
+    ['plano_3', 'Plano 3', 80, 200, 25, 2, 15],
+    ['plano_4', 'Plano 4', 100, 400, 50, 3, 30],
+  ].map(([code, name, price, daily, ads, stores, external], index) => ({
     code: String(code),
     name: String(name),
     description: 'Plano de loja PUBLYX.',
@@ -389,6 +421,8 @@ function demoPlans(): SubscriptionPlan[] {
     features: [`${ads} anúncios ativos`, `${daily} inícios por dia`, `${stores} loja(s)`],
     is_active: true,
     is_featured: index === 0,
+    external_ad_limit: Number(external),
+    external_redotpay: String(code) === 'plano_4',
     created_at: now,
     updated_at: now,
   }));
@@ -492,6 +526,11 @@ function readDb(): DemoDb {
       db.companyProfile ??= demoCompanyProfile();
       db.companyPartners ??= [];
       db.siteVideos ??= [];
+      db.externalSettings ??= {};
+      db.externalMethods ??= [];
+      db.externalRequests ??= [];
+      db.suspensions ??= [];
+      db.validation ??= defaultValidationSettings();
       for (const profile of db.profiles) {
         profile.advertiser_verification_until ??= null;
       }
@@ -514,6 +553,11 @@ function readDb(): DemoDb {
       for (const plan of demoPlans()) {
         if (!db.plans.some((row) => row.code === plan.code)) db.plans.push(plan);
       }
+      db.plans = db.plans.map((plan) => ({
+        ...plan,
+        external_ad_limit: plan.external_ad_limit ?? 0,
+        external_redotpay: plan.external_redotpay ?? false,
+      }));
       for (const pack of demoPackages()) {
         if (!db.packages.some((row) => row.code === pack.code)) db.packages.push(pack);
       }
@@ -607,6 +651,38 @@ function requireOwner(db: DemoDb, storeId: string): { user: SessionUser; store: 
   if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
   if (!isOwner(db, user, storeId)) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
   return { user, store };
+}
+
+function externalPlan(db: DemoDb, store: Store): SubscriptionPlan | undefined {
+  return db.plans.find((plan) => plan.code === store.plan_code);
+}
+
+function externalEligible(db: DemoDb, store: Store): boolean {
+  const plan = externalPlan(db, store);
+  const notExpired = !store.subscription_expires_at || new Date(store.subscription_expires_at).getTime() > Date.now();
+  return store.status === 'active' && Boolean(plan?.is_active) && (plan?.external_ad_limit ?? 0) > 0 && notExpired;
+}
+
+function activeSuspension(db: DemoDb, userId: string): UserSuspension | undefined {
+  const now = Date.now();
+  return db.suspensions.find(
+    (row) =>
+      row.user_id === userId &&
+      row.status === 'active' &&
+      new Date(row.starts_at).getTime() <= now &&
+      new Date(row.ends_at).getTime() > now,
+  );
+}
+
+function requireExternalManager(db: DemoDb, storeId: string) {
+  const { user, store } = requireOwner(db, storeId);
+  if (!externalEligible(db, store)) {
+    throw new ApiError('O plano da loja não inclui gestão de publicidade externa.', 'forbidden');
+  }
+  if (activeSuspension(db, user.id)) {
+    throw new ApiError('A conta está suspensa para publicidade externa.', 'forbidden');
+  }
+  return { user, store, plan: externalPlan(db, store)! };
 }
 
 function requireStaff(db: DemoDb): SessionUser {
@@ -1567,6 +1643,7 @@ export class LocalBackend implements PublyxApi {
     payment.bank_account_id = bankId;
     payment.status = 'proof_submitted';
     payment.review_reason = null;
+    payment.review_due_at = new Date(Date.now() + db.validation.store_request_hours * 3600_000).toISOString();
     store.status = 'under_review';
     audit(
       db, user.full_name, 'join_payment.proof_submitted', 'store_join_payments', payment.id,
@@ -2098,6 +2175,8 @@ export class LocalBackend implements PublyxApi {
       features: payload.features,
       is_active: payload.is_active,
       is_featured: payload.is_featured,
+      external_ad_limit: existing?.external_ad_limit ?? 0,
+      external_redotpay: existing?.external_redotpay ?? false,
       created_at: existing?.created_at ?? now,
       updated_at: now,
     };
@@ -2487,10 +2566,19 @@ export class LocalBackend implements PublyxApi {
     if (!ad) throw new ApiError('Anúncio não encontrado.', 'not_found');
     if (!reason.trim()) throw new ApiError('Indique o motivo da decisão.', 'reason_required');
     const before = { status: ad.status };
-    const nextStatus = decision === 'approved' ? 'approved' : decision === 'rejected' ? 'rejected' : 'draft';
+    const nextStatus =
+      decision === 'approved' ? (ad.is_external ? 'active' : 'approved') : decision === 'rejected' ? 'rejected' : 'draft';
     ad.status = nextStatus;
     ad.rejection_reason = decision === 'approved' ? null : reason.trim();
     if (decision === 'approved') ad.approved_at = new Date().toISOString();
+    if (ad.is_external && ad.external_request_id) {
+      const request = db.externalRequests.find((row) => row.id === ad.external_request_id);
+      if (request) {
+        request.ad_status = decision === 'approved' ? 'approved' : decision === 'rejected' ? 'rejected' : 'pending';
+        request.admin_reviewed_at = new Date().toISOString();
+        request.admin_rejection_reason = decision === 'rejected' ? reason.trim() : null;
+      }
+    }
     db.reviews.unshift({
       id: uid(),
       ad_id: ad.id,
@@ -3090,6 +3178,679 @@ export class LocalBackend implements PublyxApi {
       referrals: [],
       commissions: [],
     };
+  }
+
+  async publicExternalManager(slug: string): Promise<ExternalManagerPublic> {
+    const db = readDb();
+    const store = db.stores.find((row) => row.slug === slug && row.status === 'active');
+    if (!store) return { available: false, reason: 'Link inválido ou loja inativa.' };
+    if (!externalEligible(db, store)) {
+      return { available: false, reason: 'O gestor ainda não tem um plano elegível.' };
+    }
+    const plan = externalPlan(db, store)!;
+    const settings = db.externalSettings[store.id];
+    if (!settings?.is_active) {
+      return { available: false, reason: 'O gestor ainda não ativou o portal de publicidade.' };
+    }
+    if (activeSuspension(db, store.owner_id)) {
+      return { available: false, reason: 'O gestor está temporariamente suspenso.' };
+    }
+    const owner = db.profiles.find((row) => row.id === store.owner_id);
+    return {
+      available: true,
+      manager: {
+        store_id: store.id,
+        store_name: store.name,
+        store_slug: store.slug,
+        owner_name: owner?.full_name ?? '',
+        country: store.country,
+        plan_code: plan.code,
+        plan_name: plan.name,
+        limit: plan.external_ad_limit,
+        redotpay: plan.external_redotpay,
+      },
+      settings,
+      methods: db.externalMethods
+        .filter((row) => row.store_id === store.id && row.is_active !== false)
+        .filter((row) => row.method !== 'redotpay' || plan.external_redotpay),
+    };
+  }
+
+  async createExternalAdRequest(
+    slug: string,
+    payload: ExternalAdRequestPayload,
+  ): Promise<ExternalAdRequestCreated> {
+    const db = readDb();
+    const store = db.stores.find((row) => row.slug === slug && row.status === 'active');
+    if (!store) throw new ApiError('Link de publicidade inválido.', 'not_found');
+    if (!externalEligible(db, store)) throw new ApiError('O gestor não tem um plano elegível.', 'forbidden');
+    if (activeSuspension(db, store.owner_id)) {
+      throw new ApiError('O gestor está temporariamente suspenso.', 'forbidden');
+    }
+    const plan = externalPlan(db, store)!;
+    const settings = db.externalSettings[store.id];
+    if (!settings?.is_active || settings.price_amount <= 0) {
+      throw new ApiError('O portal de publicidade não está disponível.', 'unavailable');
+    }
+    const used = db.externalRequests.filter(
+      (row) => row.manager_store_id === store.id && row.status === 'submitted' && row.ad_status !== 'rejected',
+    ).length;
+    if (used >= plan.external_ad_limit) {
+      throw new ApiError('O limite de anúncios externos deste plano foi atingido.', 'limit_reached');
+    }
+    if (payload.company_name.trim().length < 2) throw new ApiError('Indique o nome da empresa.', 'invalid_input');
+    if (payload.contact_name.trim().length < 2) throw new ApiError('Indique o nome do contacto.', 'invalid_input');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.contact_email.trim())) {
+      throw new ApiError('Indique um email de contacto válido.', 'invalid_input');
+    }
+    if (!/^https?:\/\//i.test(payload.video_url.trim())) {
+      throw new ApiError('Indique um link de vídeo ou anúncio válido.', 'invalid_input');
+    }
+    if (payload.company_description.trim().length < 10) {
+      throw new ApiError('Descreva a empresa com pelo menos 10 caracteres.', 'invalid_input');
+    }
+    if (payload.products_description.trim().length < 10) {
+      throw new ApiError('Descreva os produtos ou serviços.', 'invalid_input');
+    }
+    if (payload.benefits.trim().length < 5) {
+      throw new ApiError('Indique os benefícios da publicidade.', 'invalid_input');
+    }
+    if (payload.location.trim().length < 2) {
+      throw new ApiError('Indique a localização da empresa.', 'invalid_input');
+    }
+    const now = new Date().toISOString();
+    const token = uid();
+    const request: ExternalAdRequest = {
+      id: uid(),
+      code: `EXT-${uid().replace(/-/g, '').slice(0, 10).toUpperCase()}`,
+      public_token: token,
+      manager_store_id: store.id,
+      manager_id: store.owner_id,
+      company_name: payload.company_name.trim(),
+      contact_name: payload.contact_name.trim(),
+      contact_email: payload.contact_email.trim().toLowerCase(),
+      contact_phone: payload.contact_phone.trim(),
+      video_url: payload.video_url.trim(),
+      company_description: payload.company_description.trim(),
+      products_description: payload.products_description.trim(),
+      benefits: payload.benefits.trim(),
+      location: payload.location.trim(),
+      extra_info: payload.extra_info.trim(),
+      amount: settings.price_amount,
+      currency: settings.currency,
+      status: 'draft',
+      payment_status: 'pending',
+      ad_status: 'pending',
+      payment_reference: null,
+      paid_on: null,
+      proof_path: null,
+      payment_declared_at: null,
+      payment_confirm_due_at: null,
+      review_due_at: null,
+      manager_confirmed_at: null,
+      manager_rejected_at: null,
+      manager_rejection_reason: null,
+      admin_rejection_reason: null,
+      ad_id: null,
+      created_at: now,
+      overdue_payment: false,
+      overdue_review: false,
+      metrics: emptyMetrics(),
+    };
+    db.externalRequests.unshift(request);
+    audit(db, 'sistema', 'external_ad.requested', 'external_ad_requests', request.id, request.company_name, null, {
+      code: request.code,
+      amount: request.amount,
+      currency: request.currency,
+    });
+    writeDb(db);
+    return {
+      request_id: request.id,
+      public_token: token,
+      code: request.code,
+      amount: request.amount,
+      currency: request.currency,
+      manager_name: store.name,
+    };
+  }
+
+  async submitExternalAdPayment(
+    requestId: string,
+    publicToken: string,
+    payload: ExternalAdPaymentPayload,
+  ): Promise<void> {
+    const db = readDb();
+    const request = db.externalRequests.find(
+      (row) => row.id === requestId && row.public_token === publicToken,
+    );
+    if (!request || request.status !== 'draft') {
+      throw new ApiError('Pedido não encontrado ou já submetido.', 'not_found');
+    }
+    const store = db.stores.find((row) => row.id === request.manager_store_id);
+    if (!store || !externalEligible(db, store)) {
+      throw new ApiError('O gestor já não tem um plano elegível.', 'forbidden');
+    }
+    if (activeSuspension(db, store.owner_id)) {
+      throw new ApiError('O gestor está temporariamente suspenso.', 'forbidden');
+    }
+    const method = db.externalMethods.find(
+      (row) => row.id === payload.method_id && row.store_id === store.id && row.is_active !== false,
+    );
+    if (!method) throw new ApiError('Método de pagamento inválido.', 'invalid_input');
+    const plan = externalPlan(db, store)!;
+    if (method.method === 'redotpay' && !plan.external_redotpay) {
+      throw new ApiError('RedotPay indisponível para este plano.', 'forbidden');
+    }
+    if (payload.reference.trim().length < 3) {
+      throw new ApiError('Indique a referência do pagamento.', 'invalid_input');
+    }
+    if (!payload.paid_on || new Date(payload.paid_on).getTime() > Date.now()) {
+      throw new ApiError('Indique uma data de pagamento válida.', 'invalid_input');
+    }
+
+    const now = new Date();
+    const adId = uid();
+    const ad: Ad = {
+      id: adId,
+      store_id: store.id,
+      store_name: store.name,
+      store_slug: store.slug,
+      title: request.company_name.slice(0, 120),
+      description: request.products_description || request.company_description || 'Publicidade externa',
+      video_url: request.video_url,
+      category: 'Publicidade externa',
+      price: 0,
+      currency: request.currency,
+      status: 'submitted',
+      rejection_reason: null,
+      created_at: now.toISOString(),
+      submitted_at: now.toISOString(),
+      approved_at: null,
+      metrics: emptyMetrics(),
+      is_external: true,
+      external_company_name: request.company_name,
+      external_request_id: request.id,
+    };
+    db.ads.unshift(ad);
+
+    request.status = 'submitted';
+    request.payment_status = 'declared';
+    request.payment_reference = payload.reference.trim();
+    request.paid_on = payload.paid_on;
+    request.proof_path = `${request.id}/${publicToken}/${payload.proof_name}`;
+    request.payment_declared_at = now.toISOString();
+    request.payment_confirm_due_at = new Date(
+      now.getTime() + db.validation.external_payment_confirm_hours * 3600_000,
+    ).toISOString();
+    request.review_due_at = new Date(
+      now.getTime() + db.validation.external_ad_review_hours * 3600_000,
+    ).toISOString();
+    request.ad_id = adId;
+    request.payment_method_id = method.id;
+
+    audit(db, 'sistema', 'external_ad.payment_declared', 'external_ad_requests', request.id, request.company_name, null, {
+      ad_id: adId,
+      method: method.method,
+      amount: request.amount,
+      currency: request.currency,
+    });
+    writeDb(db);
+  }
+
+  async externalAdProofUrl(): Promise<string | null> {
+    return null;
+  }
+
+  async myExternalAds(storeId: string): Promise<ExternalManagerData> {
+    const db = readDb();
+    const { store } = requireOwner(db, storeId);
+    const plan = externalPlan(db, store);
+    if (!plan || !externalEligible(db, store)) {
+      return {
+        available: false,
+        reason: 'Este plano não inclui gestão de publicidade externa.',
+        store,
+        plan,
+        settings: null,
+        methods: [],
+        requests: [],
+        usage: { used: 0, limit: plan?.external_ad_limit ?? 0 },
+        suspended: Boolean(activeSuspension(db, store.owner_id)),
+        link_path: `/publicidade/${store.slug}`,
+      };
+    }
+    const requests = db.externalRequests
+      .filter((row) => row.manager_store_id === store.id)
+      .map((row) => {
+        const ad = row.ad_id ? db.ads.find((item) => item.id === row.ad_id) : undefined;
+        return {
+          ...row,
+          metrics: ad?.metrics ?? emptyMetrics(),
+          overdue_payment:
+            row.payment_status === 'declared' &&
+            Boolean(row.payment_confirm_due_at) &&
+            new Date(row.payment_confirm_due_at!).getTime() < Date.now(),
+          overdue_review:
+            row.ad_status === 'pending' &&
+            Boolean(row.review_due_at) &&
+            new Date(row.review_due_at!).getTime() < Date.now(),
+        };
+      });
+    return {
+      available: true,
+      store: withActiveAds(db, store),
+      plan,
+      settings: db.externalSettings[store.id] ?? null,
+      methods: db.externalMethods.filter((row) => row.store_id === store.id && row.is_active !== false),
+      requests,
+      usage: {
+        used: requests.filter((row) => row.status === 'submitted' && row.ad_status !== 'rejected').length,
+        limit: plan.external_ad_limit,
+      },
+      suspended: Boolean(activeSuspension(db, store.owner_id)),
+      link_path: `/publicidade/${store.slug}`,
+    };
+  }
+
+  async saveExternalManagerSettings(input: ExternalManagerSettingsInput): Promise<ExternalManagerSettings> {
+    const db = readDb();
+    const { user, store } = requireExternalManager(db, input.store_id);
+    if (input.headline.trim().length < 3) {
+      throw new ApiError('Indique um título com pelo menos 3 caracteres.', 'invalid_input');
+    }
+    if (input.is_active && input.description.trim().length < 10) {
+      throw new ApiError('Descreva a oferta com pelo menos 10 caracteres.', 'invalid_input');
+    }
+    if (input.is_active && (!Number.isFinite(input.price_amount) || input.price_amount <= 0)) {
+      throw new ApiError('Defina um preço superior a zero.', 'invalid_input');
+    }
+    if (input.currency.trim().length !== 3) throw new ApiError('Moeda inválida.', 'invalid_input');
+    const now = new Date().toISOString();
+    const settings: ExternalManagerSettings = {
+      store_id: store.id,
+      headline: input.headline.trim(),
+      description: input.description.trim(),
+      benefits: input.benefits.map((row) => row.trim()).filter(Boolean),
+      price_amount: input.price_amount,
+      currency: input.currency.trim().toUpperCase(),
+      payment_instructions: input.payment_instructions.trim(),
+      is_active: input.is_active,
+      created_at: db.externalSettings[store.id]?.created_at ?? now,
+      updated_at: now,
+    };
+    db.externalSettings[store.id] = settings;
+    audit(
+      db,
+      user.full_name,
+      'external_ad.settings_saved',
+      'external_ad_manager_settings',
+      store.id,
+      settings.headline,
+      null,
+      settings as unknown as Record<string, unknown>,
+    );
+    writeDb(db);
+    return settings;
+  }
+
+  async saveExternalPayoutMethod(input: ExternalPayoutMethodInput): Promise<ExternalPayoutMethod> {
+    const db = readDb();
+    const { user, store, plan } = requireExternalManager(db, input.store_id);
+    if (!['bank_transfer', 'paypal', 'redotpay', 'visa'].includes(input.method)) {
+      throw new ApiError('Método de recebimento inválido.', 'invalid_input');
+    }
+    if (input.method === 'redotpay' && !plan.external_redotpay) {
+      throw new ApiError('RedotPay está disponível apenas no último plano.', 'forbidden');
+    }
+    if (
+      input.method === 'bank_transfer' &&
+      (!input.account_holder.trim() || !input.bank_name.trim() || !input.account_number.trim())
+    ) {
+      throw new ApiError('Preencha titular, banco e conta bancária.', 'invalid_input');
+    }
+    if (input.method === 'paypal' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.account_number.trim())) {
+      throw new ApiError('Indique um email PayPal válido.', 'invalid_input');
+    }
+    if (input.method === 'redotpay' && !input.account_number.trim()) {
+      throw new ApiError('Indique o identificador RedotPay.', 'invalid_input');
+    }
+    if (input.method === 'visa' && (!input.account_holder.trim() || !input.account_number.trim())) {
+      throw new ApiError('Indique o titular e o identificador Visa Direct.', 'invalid_input');
+    }
+    if (input.is_default) {
+      for (const row of db.externalMethods) {
+        if (row.store_id === store.id) row.is_default = false;
+      }
+    }
+    const now = new Date().toISOString();
+    const existing = input.id
+      ? db.externalMethods.find((row) => row.id === input.id && row.store_id === store.id)
+      : undefined;
+    const labels: Record<ExternalPayoutMethod['method'], string> = {
+      bank_transfer: 'Transferência bancária',
+      paypal: 'PayPal',
+      redotpay: 'RedotPay',
+      visa: 'Visa Direct',
+    };
+    const method: ExternalPayoutMethod = {
+      id: existing?.id ?? uid(),
+      store_id: store.id,
+      method: input.method,
+      label: input.label.trim() || labels[input.method],
+      account_holder: input.account_holder.trim(),
+      account_number: input.account_number.trim(),
+      bank_name: input.bank_name.trim(),
+      country: input.country.trim(),
+      currency: input.currency.trim().toUpperCase() || 'USD',
+      details: {},
+      is_default: input.is_default,
+      is_active: true,
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
+    };
+    if (existing) Object.assign(existing, method);
+    else db.externalMethods.push(method);
+    audit(
+      db,
+      user.full_name,
+      'external_ad.payout_method_saved',
+      'external_payout_methods',
+      method.id,
+      method.label,
+      null,
+      method as unknown as Record<string, unknown>,
+    );
+    writeDb(db);
+    return method;
+  }
+
+  async deleteExternalPayoutMethod(id: string): Promise<void> {
+    const db = readDb();
+    const method = db.externalMethods.find((row) => row.id === id);
+    if (!method || !method.store_id) throw new ApiError('Método não encontrado.', 'not_found');
+    const { user } = requireOwner(db, method.store_id);
+    db.externalMethods = db.externalMethods.filter((row) => row.id !== id);
+    audit(
+      db,
+      user.full_name,
+      'external_ad.payout_method_deleted',
+      'external_payout_methods',
+      id,
+      method.label,
+      method as unknown as Record<string, unknown>,
+      null,
+    );
+    writeDb(db);
+  }
+
+  async managerReviewExternalPayment(
+    requestId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const db = readDb();
+    const request = db.externalRequests.find((row) => row.id === requestId);
+    if (!request || !request.manager_store_id) throw new ApiError('Pedido não encontrado.', 'not_found');
+    const { user } = requireOwner(db, request.manager_store_id);
+    if (request.payment_status !== 'declared') {
+      throw new ApiError('O pagamento não está pendente de confirmação.', 'invalid_input');
+    }
+    if (decision === 'rejected' && reason.trim().length < 3) {
+      throw new ApiError('Indique o motivo da rejeição.', 'reason_required');
+    }
+    const now = new Date().toISOString();
+    if (decision === 'confirmed') {
+      request.payment_status = 'confirmed';
+      request.manager_confirmed_at = now;
+      request.manager_rejection_reason = null;
+    } else {
+      request.payment_status = 'rejected';
+      request.manager_rejected_at = now;
+      request.manager_rejection_reason = reason.trim();
+      if (request.ad_id) {
+        const ad = db.ads.find((row) => row.id === request.ad_id);
+        if (ad) {
+          ad.status = 'paused';
+          ad.rejection_reason = `Pagamento externo rejeitado pelo gestor: ${reason.trim()}`;
+        }
+      }
+    }
+    audit(
+      db,
+      user.full_name,
+      `external_ad.payment_${decision}`,
+      'external_ad_requests',
+      request.id,
+      reason.trim() || 'Pagamento externo confirmado.',
+      { payment_status: 'declared' },
+      { payment_status: decision },
+    );
+    writeDb(db);
+  }
+
+  async adminExternalAds(): Promise<AdminExternalAds> {
+    const db = readDb();
+    requireStaff(db);
+    const requests = db.externalRequests.map((row) => {
+      const store = db.stores.find((item) => item.id === row.manager_store_id);
+      const owner = db.profiles.find((item) => item.id === store?.owner_id);
+      const ad = row.ad_id ? db.ads.find((item) => item.id === row.ad_id) : undefined;
+      const method = row.payment_method_id
+        ? db.externalMethods.find((item) => item.id === row.payment_method_id)
+        : undefined;
+      return {
+        ...row,
+        metrics: ad?.metrics ?? emptyMetrics(),
+        overdue_payment:
+          row.payment_status === 'declared' &&
+          Boolean(row.payment_confirm_due_at) &&
+          new Date(row.payment_confirm_due_at!).getTime() < Date.now(),
+        overdue_review:
+          row.ad_status === 'pending' &&
+          Boolean(row.review_due_at) &&
+          new Date(row.review_due_at!).getTime() < Date.now(),
+        manager: store
+          ? {
+              store_id: store.id,
+              store_name: store.name,
+              store_slug: store.slug,
+              owner_id: store.owner_id,
+              owner_name: owner?.full_name ?? '',
+              owner_email: owner?.email ?? '',
+              owner_phone: owner?.phone ?? null,
+              country: store.country,
+              plan_code: store.plan_code ?? '',
+            }
+          : undefined,
+        payment_method: method
+          ? {
+              method: method.method,
+              label: method.label,
+              account_holder: method.account_holder,
+              account_number: method.account_number,
+              bank_name: method.bank_name,
+              currency: method.currency,
+            }
+          : null,
+      };
+    });
+    return {
+      settings: db.validation,
+      plans: db.plans
+        .slice()
+        .sort((a, b) => a.price_usd - b.price_usd)
+        .map((plan) => ({
+          code: plan.code,
+          name: plan.name,
+          price_usd: plan.price_usd,
+          is_active: plan.is_active,
+          external_ad_limit: plan.external_ad_limit,
+          external_redotpay: plan.external_redotpay,
+        })),
+      requests,
+      suspensions: db.suspensions,
+      store_requests_overdue: db.joinPayments.filter(
+        (row) =>
+          ['proof_submitted', 'under_review'].includes(row.status) &&
+          Boolean(row.review_due_at) &&
+          new Date(row.review_due_at!).getTime() < Date.now(),
+      ).length,
+    };
+  }
+
+  async adminReviewExternalAd(
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireModerate(db);
+    const request = db.externalRequests.find((row) => row.id === requestId);
+    if (!request || !request.ad_id) throw new ApiError('Pedido ou anúncio não encontrado.', 'not_found');
+    if (request.payment_status === 'rejected') {
+      throw new ApiError('O pagamento foi rejeitado pelo gestor.', 'invalid_input');
+    }
+    const ad = db.ads.find((row) => row.id === request.ad_id);
+    if (!ad || !['submitted', 'under_review'].includes(ad.status)) {
+      throw new ApiError('O anúncio não está em revisão.', 'invalid_input');
+    }
+    if (reason.trim().length < 3) throw new ApiError('Indique o motivo da decisão.', 'reason_required');
+    const before = { status: ad.status, ad_status: request.ad_status };
+    ad.status = decision === 'approved' ? 'active' : 'rejected';
+    ad.rejection_reason = decision === 'approved' ? null : reason.trim();
+    if (decision === 'approved') ad.approved_at = new Date().toISOString();
+    request.ad_status = decision === 'approved' ? 'approved' : 'rejected';
+    request.admin_reviewed_at = new Date().toISOString();
+    request.admin_rejection_reason = decision === 'rejected' ? reason.trim() : null;
+    db.reviews.unshift({
+      id: uid(),
+      ad_id: ad.id,
+      ad_title: ad.title,
+      reviewer_name: admin.full_name,
+      decision,
+      reason: reason.trim(),
+      created_at: new Date().toISOString(),
+    });
+    audit(db, admin.full_name, `external_ad.${decision}`, 'external_ad_requests', requestId, reason.trim(), before, {
+      status: ad.status,
+      ad_status: request.ad_status,
+    });
+    writeDb(db);
+  }
+
+  async adminSaveExternalPlanLimits(code: string, limit: number, redotpay: boolean): Promise<void> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    if (!Number.isInteger(limit) || limit < 0 || limit > 1000) {
+      throw new ApiError('Limite inválido.', 'invalid_input');
+    }
+    const plan = db.plans.find((row) => row.code === code.toLowerCase());
+    if (!plan) throw new ApiError('Plano não encontrado.', 'not_found');
+    const before = {
+      external_ad_limit: plan.external_ad_limit,
+      external_redotpay: plan.external_redotpay,
+    };
+    plan.external_ad_limit = limit;
+    plan.external_redotpay = redotpay;
+    plan.updated_at = new Date().toISOString();
+    audit(db, admin.full_name, 'external_ad.plan_limits', 'subscription_plans', null, plan.code, before, {
+      external_ad_limit: limit,
+      external_redotpay: redotpay,
+    });
+    writeDb(db);
+  }
+
+  async adminValidationSettings(): Promise<ValidationSettings> {
+    const db = readDb();
+    requireStaff(db);
+    return db.validation;
+  }
+
+  async adminSaveValidationSettings(input: ValidationSettings): Promise<ValidationSettings> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const values = [
+      input.store_request_hours,
+      input.external_ad_review_hours,
+      input.external_payment_confirm_hours,
+    ];
+    if (values.some((value) => !Number.isInteger(value) || value < 1 || value > 720)) {
+      throw new ApiError('Prazo inválido.', 'invalid_input');
+    }
+    if (
+      !Number.isInteger(input.external_payment_suspension_days) ||
+      input.external_payment_suspension_days < 1 ||
+      input.external_payment_suspension_days > 90
+    ) {
+      throw new ApiError('Duração de suspensão inválida.', 'invalid_input');
+    }
+    const before = { ...db.validation };
+    db.validation = { ...input };
+    audit(
+      db,
+      admin.full_name,
+      'external_ad.validation_settings',
+      'platform_settings',
+      null,
+      'Prazos de validação atualizados',
+      before,
+      db.validation as unknown as Record<string, unknown>,
+    );
+    writeDb(db);
+    return db.validation;
+  }
+
+  async adminSuspendUser(userId: string, days: number, reason: string): Promise<void> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    if (!Number.isInteger(days) || days < 1 || days > 90) {
+      throw new ApiError('Duração inválida.', 'invalid_input');
+    }
+    if (reason.trim().length < 3) throw new ApiError('Indique o motivo da suspensão.', 'reason_required');
+    const profile = db.profiles.find((row) => row.id === userId);
+    if (!profile) throw new ApiError('Utilizador não encontrado.', 'not_found');
+    const now = new Date();
+    const suspension: UserSuspension = {
+      id: uid(),
+      user_id: userId,
+      user_name: profile.full_name,
+      user_email: profile.email,
+      reason: reason.trim(),
+      starts_at: now.toISOString(),
+      ends_at: new Date(now.getTime() + days * 86400_000).toISOString(),
+      status: 'active',
+    };
+    db.suspensions.unshift(suspension);
+    audit(
+      db,
+      admin.full_name,
+      'external_ad.user_suspended',
+      'user_suspensions',
+      suspension.id,
+      reason.trim(),
+      null,
+      suspension as unknown as Record<string, unknown>,
+    );
+    writeDb(db);
+  }
+
+  async adminLiftSuspension(id: string): Promise<void> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const suspension = db.suspensions.find((row) => row.id === id && row.status === 'active');
+    if (!suspension) throw new ApiError('Suspensão não encontrada ou já levantada.', 'not_found');
+    suspension.status = 'lifted';
+    audit(
+      db,
+      admin.full_name,
+      'external_ad.suspension_lifted',
+      'user_suspensions',
+      id,
+      'Suspensão levantada',
+      { status: 'active' },
+      { status: 'lifted' },
+    );
+    writeDb(db);
   }
 
   async companyProfile(): Promise<CompanyProfile> {
