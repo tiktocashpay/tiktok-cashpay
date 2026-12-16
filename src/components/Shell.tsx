@@ -310,6 +310,7 @@ export function Shell({ children }: { children: ReactNode }) {
       links: [
         { to: '/app', label: 'Visão geral', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
         { to: '/app/atividade', label: 'Atividade', icon: <History className="h-4 w-4" /> },
+        { to: '/app/compras', label: 'Compras', icon: <Package className="h-4 w-4" /> },
         ...(store ? [] : [{ to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> }]),
         { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-4 w-4" /> },
       ],
@@ -325,6 +326,7 @@ export function Shell({ children }: { children: ReactNode }) {
         { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-4 w-4" /> },
         { to: '/app/loja/recebimentos', label: 'Recebimentos', icon: <Landmark className="h-4 w-4" /> },
         { to: '/app/loja/pacotes', label: 'Pacotes', icon: <Package className="h-4 w-4" /> },
+        { to: '/app/loja/compras', label: 'Compras', icon: <Receipt className="h-4 w-4" /> },
         { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
         { to: '/app/loja/financas', label: 'Finanças', icon: <Wallet className="h-4 w-4" /> },
       ],

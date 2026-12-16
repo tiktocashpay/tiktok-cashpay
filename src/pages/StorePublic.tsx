@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BadgeCheck, Clock3, MapPin, ShieldCheck } from 'lucide-react';
-import type { Ad, Store } from '../types';
+import type { Ad, AdPackage, Store, StorePackageOffer } from '../types';
 import { api } from '../lib/api';
-import { STORE_STATUS } from '../lib/format';
+import { STORE_STATUS, formatMoney } from '../lib/format';
 import { PublicLayout } from '../components/PublicLayout';
 import { AdCard } from '../components/AdCard';
-import { EmptyState, Spinner } from '../components/ui';
+import { Badge, EmptyState, Spinner } from '../components/ui';
 import { useI18n } from '../lib/i18n';
 
 export function StorePublic() {
@@ -14,6 +14,8 @@ export function StorePublic() {
   const { slug = '' } = useParams();
   const [store, setStore] = useState<Store | null>(null);
   const [ads, setAds] = useState<Ad[]>([]);
+  const [packages, setPackages] = useState<AdPackage[]>([]);
+  const [offers, setOffers] = useState<StorePackageOffer[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -25,8 +27,16 @@ export function StorePublic() {
         if (!active) return;
         setStore(row);
         if (row) {
-          const adRows = await api.listAds({ store: row.slug });
-          if (active) setAds(adRows);
+          const [adRows, packageRows, offerRows] = await Promise.all([
+            api.listAds({ store: row.slug }),
+            api.packages(),
+            api.storePackageOffers(row.id),
+          ]);
+          if (active) {
+            setAds(adRows);
+            setPackages(packageRows);
+            setOffers(offerRows);
+          }
         }
       })
       .finally(() => {
@@ -62,6 +72,11 @@ export function StorePublic() {
       </PublicLayout>
     );
   }
+
+  const availableOffers = offers
+    .filter((offer) => offer.is_active)
+    .map((offer) => ({ offer, pack: packages.find((pack) => pack.id === offer.package_id) }))
+    .filter((row): row is { offer: StorePackageOffer; pack: AdPackage } => Boolean(row.pack));
 
   return (
     <PublicLayout>
@@ -123,6 +138,38 @@ export function StorePublic() {
             {ads.map((ad) => (
               <AdCard key={ad.id} ad={ad} />
             ))}
+          </div>
+        )}
+
+        {availableOffers.length > 0 && (
+          <div className="mt-10">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-navy-900">Pacotes de anúncios</h2>
+              <p className="text-xs text-slate-500">Pagamento direto à loja, com validação manual.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {availableOffers.map(({ offer, pack }) => (
+                <div key={pack.id} className="rounded-xl border border-line bg-white p-5 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-navy-900">{pack.name}</p>
+                      <p className="mt-1 text-xs text-slate-500">{pack.description || 'Pacote de anúncios.'}</p>
+                    </div>
+                    <Badge label={pack.code} tone="info" />
+                  </div>
+                  <p className="mt-4 text-2xl font-extrabold text-navy-900">{formatMoney(offer.resale_amount, offer.currency)}</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {pack.total_views || '—'} visualizações · {pack.duration_days} dias
+                  </p>
+                  <Link
+                    to={`/pacotes/${store.slug}/${pack.id}`}
+                    className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
+                  >
+                    Comprar pacote
+                  </Link>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

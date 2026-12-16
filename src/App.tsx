@@ -13,6 +13,7 @@ import { Marketplace } from './pages/Marketplace';
 import { StoresPage } from './pages/StoresPage';
 import { StorePublic } from './pages/StorePublic';
 import { AdDetail } from './pages/AdDetail';
+import { BuyPackage } from './pages/BuyPackage';
 import { HowItWorks } from './pages/HowItWorks';
 import { AppPage } from './pages/AppPage';
 import { Login } from './pages/Login';
@@ -23,6 +24,7 @@ import { CreateStore } from './pages/user/CreateStore';
 import { JoinPayment } from './pages/user/JoinPayment';
 import { ProfilePage } from './pages/user/ProfilePage';
 import { Activity } from './pages/user/Activity';
+import { MyPurchases } from './pages/user/MyPurchases';
 import { StoreDashboard } from './pages/store/StoreDashboard';
 import { StoreAds } from './pages/store/StoreAds';
 import { StoreSales } from './pages/store/StoreSales';
@@ -30,6 +32,7 @@ import { StorePayouts } from './pages/store/StorePayouts';
 import { StoreReports } from './pages/store/StoreReports';
 import { StoreFinance } from './pages/store/StoreFinance';
 import { StorePackages } from './pages/store/StorePackages';
+import { StorePackagePurchases } from './pages/store/StorePackagePurchases';
 import { AdminOverview } from './pages/admin/AdminOverview';
 import { AdminStores } from './pages/admin/AdminStores';
 import { AdminPayments } from './pages/admin/AdminPayments';
@@ -155,6 +158,26 @@ export default function App() {
               }
             />
             <Route
+              path="/app/compras"
+              element={
+                <RequireAuth>
+                  <RequireVerified>
+                    <MyPurchases />
+                  </RequireVerified>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/pacotes/:slug/:packageId"
+              element={
+                <RequireAuth>
+                  <RequireVerified>
+                    <BuyPackage />
+                  </RequireVerified>
+                </RequireAuth>
+              }
+            />
+            <Route
               path="/app/perfil"
               element={
                 <RequireAuth>
@@ -218,6 +241,16 @@ export default function App() {
                 <RequireAuth>
                   <RequireVerified>
                     <StorePackages />
+                  </RequireVerified>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/loja/compras"
+              element={
+                <RequireAuth>
+                  <RequireVerified>
+                    <StorePackagePurchases />
                   </RequireVerified>
                 </RequireAuth>
               }

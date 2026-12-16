@@ -169,6 +169,45 @@ export interface StorePackageOffer {
   updated_at: string;
 }
 
+export type PackagePurchaseStatus =
+  | 'requested'
+  | 'proof_submitted'
+  | 'confirmed'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired';
+
+export interface PackagePurchase {
+  id: string;
+  buyer_id: string;
+  buyer_name: string;
+  store_id: string;
+  store_name: string;
+  store_slug: string;
+  package_id: string;
+  package_name: string;
+  package_code: string;
+  amount: number;
+  currency: string;
+  status: PackagePurchaseStatus;
+  reference: string;
+  paid_on: string | null;
+  proof_path: string | null;
+  payment_bank_name: string | null;
+  payment_account_holder: string | null;
+  payment_account_number: string | null;
+  views_total: number;
+  views_daily: number;
+  views_remaining: number;
+  duration_days: number;
+  starts_at: string | null;
+  expires_at: string | null;
+  review_reason: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PlatformBankAccount {
   id: string;
   country: string;

@@ -143,6 +143,65 @@ describe('Modelo de assinatura e distribuição', () => {
     expect(offers[0]?.package_id).toBe(pack.id);
   });
 
+  it('utilizador compra pacote e a loja confirma as visualizações', async () => {
+    const { store } = await createActiveStore(backend, 'loja.venda@example.com');
+    const pack = await backend.savePackage({
+      code: 'pacote-compra',
+      name: 'Pacote Compra',
+      description: 'Pacote para validar a compra e a confirmação.',
+      price_amount: 1000,
+      currency: 'AOA',
+      total_views: 100,
+      daily_views: 20,
+      duration_days: 7,
+      reward_per_view_usd: 0.01,
+      is_active: true,
+      sort_order: 2,
+    });
+
+    await backend.signOut();
+    await backend.signIn('loja.venda@example.com', PASSWORD);
+    const payout = await backend.submitPayoutAccount(store.id, {
+      bank_name: 'Banco de Teste',
+      account_holder: 'Loja Venda',
+      country: 'Angola',
+      currency: 'AOA',
+      account_number: 'AO06000000000000000000001',
+    });
+    await backend.signOut();
+    await backend.signIn('admin.modelo@example.com', PASSWORD);
+    await backend.reviewPayoutAccount(payout.id, 'verified', 'Conta validada.');
+    await backend.saveStorePackageOffer({
+      store_id: store.id,
+      package_id: pack.id,
+      resale_amount: 1200,
+      currency: 'AOA',
+      commission_pct: 10,
+      is_active: true,
+    });
+
+    await backend.signOut();
+    const buyer = await backend.signUp('Comprador Pacote', 'comprador.pacote@example.com', PASSWORD, 'Angola');
+    const purchase = await backend.purchasePackage({
+      store_id: store.id,
+      package_id: pack.id,
+      reference: 'TRX-PACOTE-1',
+      paid_on: '2026-12-15',
+      proof_name: 'comprovativo.pdf',
+    });
+    expect(purchase.status).toBe('proof_submitted');
+    expect(purchase.buyer_id).toBe(buyer.id);
+    expect(await backend.myPackagePurchases()).toHaveLength(1);
+
+    await backend.signOut();
+    await backend.signIn('loja.venda@example.com', PASSWORD);
+    const confirmed = await backend.reviewPackagePurchase(purchase.id, 'confirmed', 'Comprovativo validado.');
+    expect(confirmed.status).toBe('confirmed');
+    expect(confirmed.views_remaining).toBe(100);
+    expect(confirmed.expires_at).toBeTruthy();
+    expect(await backend.storePackagePurchases(store.id)).toHaveLength(1);
+  });
+
   it('separa permissões administrativas das financeiras', async () => {
     const finance = await backend.signUp('Financeiro Modelo', 'financeiro.modelo@example.com', PASSWORD, 'Angola');
     const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');

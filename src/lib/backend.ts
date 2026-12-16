@@ -25,6 +25,7 @@ import type {
   StoreFinance,
   StoreMetrics,
   StorePackageOffer,
+  PackagePurchase,
   SubscriptionPlan,
   AdPackage,
   FinancialObligationKind,
@@ -149,6 +150,15 @@ export interface StorePackageOfferPayload {
   is_active: boolean;
 }
 
+export interface PackagePurchasePayload {
+  store_id: string;
+  package_id: string;
+  reference: string;
+  paid_on: string;
+  proof_name: string;
+  proof_file?: File | null;
+}
+
 export interface PublyxApi {
   readonly mode: 'demo' | 'supabase';
   signIn(email: string, password: string): Promise<SessionUser>;
@@ -248,6 +258,16 @@ export interface PublyxApi {
   savePackage(payload: PackagePayload): Promise<AdPackage>;
   storePackageOffers(storeId: string): Promise<StorePackageOffer[]>;
   saveStorePackageOffer(payload: StorePackageOfferPayload): Promise<StorePackageOffer>;
+  storePaymentAccount(storeId: string): Promise<PayoutAccount | null>;
+  purchasePackage(payload: PackagePurchasePayload): Promise<PackagePurchase>;
+  myPackagePurchases(): Promise<PackagePurchase[]>;
+  storePackagePurchases(storeId: string): Promise<PackagePurchase[]>;
+  reviewPackagePurchase(
+    purchaseId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<PackagePurchase>;
+  packageProofUrl(path: string): Promise<string | null>;
   adminModerationQueue(): Promise<Ad[]>;
   reviewAd(adId: string, decision: 'approved' | 'rejected' | 'changes_requested', reason: string): Promise<void>;
   getDistributionRules(): Promise<DistributionRules>;

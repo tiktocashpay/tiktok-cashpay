@@ -32,6 +32,7 @@ import type {
   StoreFinancialObligation,
   StoreMetrics,
   StorePackageOffer,
+  PackagePurchase,
   SubscriptionPlan,
   AdPackage,
   UserWallet,
@@ -58,6 +59,7 @@ import {
   type JoinProofPayload,
   type NewStoreInput,
   type PackagePayload,
+  type PackagePurchasePayload,
   type PayoutPayload,
   type PlanPayload,
   type PublyxApi,
@@ -142,6 +144,7 @@ interface DemoDb {
   plans: SubscriptionPlan[];
   packages: AdPackage[];
   packageOffers: StorePackageOffer[];
+  packagePurchases: PackagePurchase[];
   siteMedia: SiteMedia[];
   siteStats: SiteStat[];
   siteVideos: SiteVideo[];
@@ -319,6 +322,7 @@ function buildSeed(): DemoDb {
     plans: demoPlans(),
     packages: demoPackages(),
     packageOffers: [],
+    packagePurchases: [],
     siteMedia: demoSiteMedia(),
     siteStats: demoSiteStats(),
     siteVideos: [],
@@ -469,6 +473,7 @@ function readDb(): DemoDb {
       db.plans ??= demoPlans();
       db.packages ??= demoPackages();
       db.packageOffers ??= [];
+      db.packagePurchases ??= [];
       for (const plan of demoPlans()) {
         if (!db.plans.some((row) => row.code === plan.code)) db.plans.push(plan);
       }
@@ -2019,10 +2024,6 @@ export class LocalBackend implements PublyxApi {
 
   async storePackageOffers(storeId: string): Promise<StorePackageOffer[]> {
     const db = readDb();
-    const user = requireUser(db);
-    if (!user.isAdmin && !db.stores.some((store) => store.id === storeId && store.owner_id === user.id)) {
-      throw new ApiError('Sem permissão para esta loja.', 'forbidden');
-    }
     return db.packageOffers.filter((offer) => offer.store_id === storeId);
   }
 
@@ -2059,6 +2060,136 @@ export class LocalBackend implements PublyxApi {
     audit(db, user.full_name, 'store.package_offer_saved', 'store_package_offers', null, 'Oferta de pacote', existing ? { ...existing } : null, { ...offer });
     writeDb(db);
     return offer;
+  }
+
+  async storePaymentAccount(storeId: string): Promise<PayoutAccount | null> {
+    const db = readDb();
+    const store = db.stores.find((row) => row.id === storeId && row.status === 'active');
+    if (!store) return null;
+    return db.payoutAccounts.find((account) => account.store_id === storeId && account.status === 'verified') ?? null;
+  }
+
+  async purchasePackage(payload: PackagePurchasePayload): Promise<PackagePurchase> {
+    const db = readDb();
+    const user = requireUser(db);
+    const store = db.stores.find((row) => row.id === payload.store_id && row.status === 'active');
+    if (!store) throw new ApiError('Loja indisponível.', 'not_found');
+    if (store.owner_id === user.id) throw new ApiError('Não pode comprar pacotes da sua própria loja.', 'invalid_input');
+    const pack = db.packages.find((row) => row.id === payload.package_id && row.is_active);
+    if (!pack) throw new ApiError('Pacote indisponível.', 'not_found');
+    const offer = db.packageOffers.find(
+      (row) => row.store_id === payload.store_id && row.package_id === payload.package_id && row.is_active,
+    );
+    if (!offer) throw new ApiError('Esta loja não está a revender o pacote.', 'not_found');
+    const account = db.payoutAccounts.find((row) => row.store_id === payload.store_id && row.status === 'verified');
+    if (!account) throw new ApiError('A loja ainda não tem conta de recebimento verificada.', 'payment_unavailable');
+    if (payload.reference.trim().length < 4) throw new ApiError('Indique a referência da transferência.', 'invalid_input');
+    if (!payload.paid_on || payload.paid_on > new Date().toISOString().slice(0, 10)) {
+      throw new ApiError('Indique uma data de transferência válida.', 'invalid_input');
+    }
+    if (!payload.proof_name.trim()) throw new ApiError('Anexe o comprovativo.', 'proof_required');
+    if (
+      db.packagePurchases.some(
+        (row) =>
+          row.buyer_id === user.id &&
+          row.store_id === payload.store_id &&
+          row.package_id === payload.package_id &&
+          ['requested', 'proof_submitted'].includes(row.status),
+      )
+    ) {
+      throw new ApiError('Já tem uma compra pendente para este pacote.', 'duplicate');
+    }
+    const now = new Date().toISOString();
+    const purchase: PackagePurchase = {
+      id: uid(),
+      buyer_id: user.id,
+      buyer_name: user.full_name,
+      store_id: store.id,
+      store_name: store.name,
+      store_slug: store.slug,
+      package_id: pack.id,
+      package_name: pack.name,
+      package_code: pack.code,
+      amount: offer.resale_amount,
+      currency: offer.currency,
+      status: 'proof_submitted',
+      reference: payload.reference.trim(),
+      paid_on: payload.paid_on,
+      proof_path: payload.proof_name,
+      payment_bank_name: account.bank_name,
+      payment_account_holder: account.account_holder,
+      payment_account_number: account.account_number,
+      views_total: pack.total_views,
+      views_daily: pack.daily_views,
+      views_remaining: 0,
+      duration_days: pack.duration_days,
+      starts_at: null,
+      expires_at: null,
+      review_reason: null,
+      reviewed_at: null,
+      created_at: now,
+      updated_at: now,
+    };
+    db.packagePurchases.unshift(purchase);
+    audit(db, user.full_name, 'package.purchase_submitted', 'package_purchases', purchase.id, purchase.reference, null, {
+      ...purchase,
+    });
+    writeDb(db);
+    return purchase;
+  }
+
+  async myPackagePurchases(): Promise<PackagePurchase[]> {
+    const db = readDb();
+    const user = requireUser(db);
+    return db.packagePurchases.filter((row) => row.buyer_id === user.id);
+  }
+
+  async storePackagePurchases(storeId: string): Promise<PackagePurchase[]> {
+    const db = readDb();
+    const user = requireUser(db);
+    const store = db.stores.find((row) => row.id === storeId);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    if (!user.isAdmin && store.owner_id !== user.id) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    return db.packagePurchases.filter((row) => row.store_id === storeId);
+  }
+
+  async reviewPackagePurchase(
+    purchaseId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<PackagePurchase> {
+    const db = readDb();
+    const user = requireUser(db);
+    const purchase = db.packagePurchases.find((row) => row.id === purchaseId);
+    if (!purchase) throw new ApiError('Compra não encontrada.', 'not_found');
+    const store = db.stores.find((row) => row.id === purchase.store_id);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    if (!user.isAdmin && store.owner_id !== user.id) throw new ApiError('Sem permissão para validar esta compra.', 'forbidden');
+    if (!['requested', 'proof_submitted'].includes(purchase.status)) {
+      throw new ApiError('Esta compra já foi decidida.', 'invalid_state');
+    }
+    if (decision === 'rejected' && reason.trim().length < 3) {
+      throw new ApiError('Indique o motivo da rejeição.', 'reason_required');
+    }
+    const before = { ...purchase };
+    purchase.status = decision;
+    purchase.review_reason = decision === 'rejected' ? reason.trim() : null;
+    purchase.reviewed_at = new Date().toISOString();
+    purchase.updated_at = purchase.reviewed_at;
+    if (decision === 'confirmed') {
+      purchase.views_remaining = purchase.views_total;
+      purchase.starts_at = purchase.reviewed_at;
+      purchase.expires_at = new Date(Date.now() + purchase.duration_days * 86_400_000).toISOString();
+    }
+    audit(db, user.full_name, `package.purchase_${decision}`, 'package_purchases', purchase.id, reason.trim(), before, {
+      ...purchase,
+    });
+    writeDb(db);
+    return purchase;
+  }
+
+  async packageProofUrl(_path: string): Promise<string | null> {
+    return null;
   }
 
   async adminModerationQueue(): Promise<Ad[]> {

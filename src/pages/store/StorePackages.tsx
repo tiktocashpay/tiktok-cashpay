@@ -138,7 +138,14 @@ export function StorePackages() {
             limites são definidos pelo admin.
           </p>
         </div>
-        <Badge label={store.status === 'active' ? 'Loja ativa' : 'Loja inativa'} tone={store.status === 'active' ? 'success' : 'warning'} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/app/loja/compras">
+            <Button variant="secondary" size="sm">
+              Ver compras
+            </Button>
+          </Link>
+          <Badge label={store.status === 'active' ? 'Loja ativa' : 'Loja inativa'} tone={store.status === 'active' ? 'success' : 'warning'} />
+        </div>
       </div>
 
       {packages.length === 0 ? (

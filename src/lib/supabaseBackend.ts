@@ -27,6 +27,7 @@ import type {
   StoreFinance,
   StoreMetrics,
   StorePackageOffer,
+  PackagePurchase,
   SubscriptionPlan,
   AdPackage,
   UserWallet,
@@ -44,6 +45,7 @@ import {
   type JoinProofPayload,
   type NewStoreInput,
   type PackagePayload,
+  type PackagePurchasePayload,
   type PayoutPayload,
   type PlanPayload,
   type PublyxApi,
@@ -874,6 +876,64 @@ export class SupabaseBackend implements PublyxApi {
     });
     if (error) fail(error);
     return data as StorePackageOffer;
+  }
+
+  async storePaymentAccount(storeId: string): Promise<PayoutAccount | null> {
+    const { data, error } = await this.client.rpc('public_store_payment_account', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data as PayoutAccount | null) ?? null;
+  }
+
+  async purchasePackage(payload: PackagePurchasePayload): Promise<PackagePurchase> {
+    if (!payload.proof_file) throw new ApiError('Anexe o comprovativo.', 'proof_required');
+    const { data: userData, error: userError } = await this.client.auth.getUser();
+    if (userError || !userData.user) throw new ApiError('Sessão necessária.', 'auth_required');
+    const path = `${userData.user.id}/${Date.now()}-${payload.proof_name.replace(/[^\w.-]+/g, '_')}`;
+    const { error: uploadError } = await this.client.storage
+      .from('package-proofs')
+      .upload(path, payload.proof_file, { upsert: false });
+    if (uploadError) fail(uploadError);
+    const { data, error } = await this.client.rpc('purchase_package', {
+      p_store_id: payload.store_id,
+      p_package_id: payload.package_id,
+      p_reference: payload.reference,
+      p_paid_on: payload.paid_on,
+      p_proof_path: path,
+    });
+    if (error) fail(error);
+    return data as PackagePurchase;
+  }
+
+  async myPackagePurchases(): Promise<PackagePurchase[]> {
+    const { data, error } = await this.client.rpc('my_package_purchases');
+    if (error) fail(error);
+    return (data ?? []) as PackagePurchase[];
+  }
+
+  async storePackagePurchases(storeId: string): Promise<PackagePurchase[]> {
+    const { data, error } = await this.client.rpc('store_package_purchases', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data ?? []) as PackagePurchase[];
+  }
+
+  async reviewPackagePurchase(
+    purchaseId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<PackagePurchase> {
+    const { data, error } = await this.client.rpc('review_package_purchase', {
+      p_purchase_id: purchaseId,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+    return data as PackagePurchase;
+  }
+
+  async packageProofUrl(path: string): Promise<string | null> {
+    const { data, error } = await this.client.storage.from('package-proofs').createSignedUrl(path, 300);
+    if (error) fail(error);
+    return data?.signedUrl ?? null;
   }
 
   async adminModerationQueue(): Promise<Ad[]> {
