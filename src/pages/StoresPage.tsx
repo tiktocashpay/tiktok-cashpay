@@ -46,7 +46,7 @@ export function StoresPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {stores.map((store) => (
-              <Link key={store.id} to={`/loja/${store.slug}`} className="card p-5 transition hover:border-navy-300">
+              <Link key={store.id} to={`/loja/${store.slug}`} className="card p-5 transition duration-200 hover:-translate-y-0.5 hover:border-navy-300 hover:shadow-card">
                 <div className="flex items-center gap-3">
                   <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-navy-900 text-lg font-bold text-lime-400">
                     {store.name.slice(0, 1)}

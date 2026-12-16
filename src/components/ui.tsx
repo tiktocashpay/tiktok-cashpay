@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { MoreHorizontal, X } from 'lucide-react';
 import { toneClass } from '../lib/format';
 import { formatAccountNumber, formatMoneyInput, formatPhone } from '../lib/masks';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -27,8 +28,8 @@ export function Button({ variant = 'primary', size = 'md', loading, className = 
     <button
       {...rest}
       disabled={rest.disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed ${
-        size === 'sm' ? 'min-h-8 px-3 text-xs' : 'min-h-10 px-4 py-2.5 text-sm'
+      className={`inline-flex touch-manipulation items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed ${
+        size === 'sm' ? 'min-h-10 px-3 text-xs' : 'min-h-11 px-4 py-2.5 text-sm'
       } ${VARIANTS[variant]} ${className}`}
     >
       {loading && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
@@ -106,6 +107,47 @@ export function PageHeader({
 
 export function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse rounded-lg bg-slate-200/80 ${className}`} aria-hidden="true" />;
+}
+
+export function AdGridSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="card overflow-hidden">
+          <Skeleton className="aspect-video w-full rounded-none" />
+          <div className="space-y-3 p-4">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-4/5" />
+            <div className="flex items-center justify-between pt-1">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ListSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="card p-5" aria-hidden="true">
+      <Skeleton className="h-5 w-40" />
+      <Skeleton className="mt-2 h-3 w-64" />
+      <div className="mt-5 divide-y divide-slate-100">
+        {Array.from({ length: rows }).map((_, index) => (
+          <div key={index} className="flex items-center justify-between gap-4 py-3">
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3 w-2/3" />
+            </div>
+            <Skeleton className="h-5 w-20 shrink-0 rounded-full" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function Field({
@@ -434,32 +476,39 @@ export function Modal({
   footer?: ReactNode;
 }) {
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, dialogRef);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
+    const root = document.getElementById('root');
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
+    root?.setAttribute('inert', '');
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      root?.removeAttribute('inert');
     };
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-navy-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-pop sm:rounded-2xl"
+        className="flex max-h-[92vh] w-full max-w-lg animate-scale-in flex-col overflow-hidden rounded-t-3xl bg-white shadow-pop sm:rounded-2xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
           <h2 id={titleId} className="text-base font-bold text-navy-900">
@@ -469,7 +518,7 @@ export function Modal({
             type="button"
             aria-label="Fechar"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-navy-900"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500"
           >
             <X className="h-5 w-5" />
           </button>
@@ -481,7 +530,8 @@ export function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

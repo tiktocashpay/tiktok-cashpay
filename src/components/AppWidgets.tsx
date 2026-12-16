@@ -30,7 +30,7 @@ export function Metric({
 }) {
   return (
     <div className="rounded-2xl border border-line bg-white p-4 shadow-card">
-      <div className="flex items-center justify-between gap-2 text-slate-400">
+      <div className="flex items-center justify-between gap-2 text-slate-500">
         <p className="text-[11px] font-semibold uppercase tracking-wide">{label}</p>
         {icon}
       </div>

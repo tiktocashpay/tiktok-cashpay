@@ -115,7 +115,7 @@ export function AdminDistribution() {
         <Stat label="Reclamações" value={counts.complaint ?? 0} />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <Card className="h-fit p-5">
           <SectionTitle title="Regras" description={`Atualizado em ${formatDateTime(rules.updated_at)}`} />
           <form className="space-y-4" onSubmit={onSubmit}>

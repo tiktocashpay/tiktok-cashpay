@@ -158,7 +158,7 @@ export function AdminPayments() {
                         </Button>
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-slate-500">
                         {payment.reviewed_by ? `${payment.reviewed_by} · ${formatDate(payment.reviewed_at)}` : '—'}
                       </span>
                     )}

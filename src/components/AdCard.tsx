@@ -8,10 +8,12 @@ export function AdCard({ ad }: { ad: Ad }) {
   return (
     <Link
       to={`/anuncio/${ad.id}`}
-      className="card group overflow-hidden transition hover:border-navy-300 hover:shadow-sm"
+      className="card group overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-navy-300 hover:shadow-card"
     >
       <div className="relative aspect-video overflow-hidden bg-navy-900">
-        <VideoThumbnail url={ad.video_url} alt={ad.title} />
+        <div className="h-full w-full transition duration-500 group-hover:scale-[1.03]">
+          <VideoThumbnail url={ad.video_url} alt={ad.title} />
+        </div>
         <span className="absolute left-2 top-2 rounded bg-navy-950/80 px-2 py-0.5 text-[11px] font-medium text-white">
           {ad.category}
         </span>

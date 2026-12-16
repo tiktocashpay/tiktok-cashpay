@@ -29,7 +29,9 @@ import { api } from '../lib/api';
 import { JOIN_STATUS, STORE_STATUS } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import { Brand } from './Brand';
+import { PageTransition } from './Motion';
 import { VerificationBanner } from './VerificationBanner';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 interface NavItem {
   to: string;
@@ -169,7 +171,7 @@ function NotificationsBell({ store, isAdmin, canFinance, userId }: { store: Stor
         aria-label="Notificações"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="relative rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white"
       >
         <Bell className="h-4 w-4" />
         {notices.length > 0 && (
@@ -225,7 +227,7 @@ function MobileTabBar({
   ];
 
   const tabClass = ({ isActive }: { isActive: boolean }) =>
-    `flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[10px] font-semibold transition ${
+    `flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[11px] font-semibold transition ${
       isActive ? 'text-navy-900' : 'text-slate-500 hover:text-navy-800'
     }`;
 
@@ -245,7 +247,7 @@ function MobileTabBar({
         <button
           type="button"
           onClick={onMenu}
-          className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[10px] font-semibold text-slate-500 transition hover:text-navy-800"
+          className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[11px] font-semibold text-slate-500 transition hover:text-navy-800"
         >
           <Menu className="h-5 w-5" />
           <span>Menu</span>
@@ -260,6 +262,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [stores, setStores] = useState<Store[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const drawerRef = useRef<HTMLElement>(null);
+  useFocusTrap(menuOpen, drawerRef);
 
   useEffect(() => {
     if (!user) return;
@@ -376,7 +380,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }
 
   const navLink = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+    `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
       isActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'
     }`;
 
@@ -435,12 +439,17 @@ export function Shell({ children }: { children: ReactNode }) {
           <button
             type="button"
             aria-label="Fechar menu"
-            className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm"
+            className="absolute inset-0 animate-fade-in bg-navy-950/60 backdrop-blur-sm"
             onClick={() => setMenuOpen(false)}
           />
           <aside
             id="mobile-nav"
-            className="absolute inset-y-0 left-0 flex w-[min(86vw,20rem)] flex-col overflow-y-auto bg-navy-950 px-4 py-5 shadow-pop"
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            tabIndex={-1}
+            className="absolute inset-y-0 left-0 flex w-[min(86vw,20rem)] animate-slide-in-left flex-col overflow-y-auto bg-navy-950 px-4 py-5 shadow-pop"
           >
             <div className="flex items-center justify-between">
               <div onClick={() => setMenuOpen(false)}>
@@ -450,7 +459,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 type="button"
                 aria-label="Fechar menu"
                 onClick={() => setMenuOpen(false)}
-                className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -494,7 +503,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 aria-expanded={menuOpen}
                 aria-controls="mobile-nav"
                 onClick={() => setMenuOpen(true)}
-                className="rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white lg:hidden"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white lg:hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -503,7 +512,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pb-28 sm:pt-8 lg:pb-8">
           <VerificationBanner />
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
       <MobileTabBar store={store} isAdmin={Boolean(user?.isAdmin)} onMenu={() => setMenuOpen(true)} />

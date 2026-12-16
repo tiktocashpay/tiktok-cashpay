@@ -6,6 +6,7 @@ import { isConfigured, isDemoMode } from './lib/config';
 import { resetDemoData } from './lib/localBackend';
 import { RequireAdmin, RequireAdminRole, RequireAuth, RequireFinance } from './components/RequireAuth';
 import { RequireVerified } from './components/RequireVerified';
+import { RouteEffects } from './components/RouteEffects';
 import { Button } from './components/ui';
 import { Landing } from './pages/Landing';
 import { Marketplace } from './pages/Marketplace';
@@ -100,6 +101,7 @@ export default function App() {
     <I18nProvider>
       <AuthProvider>
         <ToastProvider>
+        <RouteEffects />
         <DemoBanner />
         <Routes>
           <Route path="/" element={<Landing />} />

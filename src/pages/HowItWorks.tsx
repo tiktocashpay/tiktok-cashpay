@@ -12,9 +12,9 @@ export function HowItWorks() {
   const { t } = useI18n();
 
   return (
-    <PublicLayout>
+    <PublicLayout wide>
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-8 sm:py-20">
+        <div className="container-wide py-14 sm:py-20">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">{t('how.eyebrow')}</p>
           <h1 className="mt-4 max-w-4xl text-3xl font-semibold tracking-[-0.03em] text-navy-900 sm:text-5xl">
             {t('how.title')}
@@ -23,8 +23,8 @@ export function HowItWorks() {
         </div>
       </section>
 
-      <section className="bg-[#f5f3ee] py-14 sm:py-20">
-        <div className="mx-auto grid max-w-[1440px] gap-10 px-5 sm:px-8 lg:grid-cols-[0.32fr_0.68fr]">
+      <section className="bg-cream py-14 sm:py-20">
+        <div className="container-wide grid gap-10 lg:grid-cols-[0.32fr_0.68fr]">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">PUBLYX / 01–04</p>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-600">
@@ -34,7 +34,7 @@ export function HowItWorks() {
           <ol className="border-t border-slate-300">
             {STEPS.map((step) => (
               <li key={step} className="grid gap-4 border-b border-slate-300 py-6 sm:grid-cols-[64px_1fr]">
-                <span className="font-mono text-sm text-slate-400">0{step}</span>
+                <span className="font-mono text-sm text-slate-500">0{step}</span>
                 <div>
                   <h2 className="text-lg font-semibold text-navy-900">{t(`how.step.${step}.title`)}</h2>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">{t(`how.step.${step}.text`)}</p>
@@ -46,7 +46,7 @@ export function HowItWorks() {
       </section>
 
       <section className="bg-white py-14 sm:py-16">
-        <div className="mx-auto grid max-w-[1440px] gap-8 px-5 sm:grid-cols-3 sm:px-8">
+        <div className="container-wide grid gap-8 sm:grid-cols-3">
           {[
             { icon: <CircleDollarSign className="h-5 w-5" />, title: t('how.fee.title'), text: t('how.fee.text') },
             { icon: <Eye className="h-5 w-5" />, title: t('how.metrics.title'), text: t('how.metrics.text') },
@@ -61,8 +61,8 @@ export function HowItWorks() {
         </div>
       </section>
 
-      <section className="bg-[#08111f] py-14 text-white sm:py-16">
-        <div className="mx-auto grid max-w-[1440px] gap-8 px-5 sm:px-8 lg:grid-cols-[0.3fr_0.7fr]">
+      <section className="bg-navy-1000 py-14 text-white sm:py-16">
+        <div className="container-wide grid gap-8 lg:grid-cols-[0.3fr_0.7fr]">
           <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">{t('how.principles.title')}</h2>
           <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
             {RULES.map((rule) => (
@@ -76,7 +76,7 @@ export function HowItWorks() {
       </section>
 
       <section className="bg-white py-14 sm:py-16">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-6 px-5 sm:px-8">
+        <div className="container-wide flex flex-wrap items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl font-semibold text-navy-900">{t('how.cta.title')}</h2>
             <p className="mt-1 text-sm text-slate-600">{t('how.intro')}</p>

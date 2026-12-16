@@ -7,6 +7,7 @@ import { isAppRuntime } from '../lib/runtime';
 import { Brand } from './Brand';
 import { InstallButton } from './InstallButton';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { PageTransition } from './Motion';
 import { Button } from './ui';
 
 const NAV_SITE = [
@@ -23,7 +24,7 @@ const NAV_APP = [
   { to: '/ver', key: 'nav.viewAds' },
 ];
 
-export function PublicLayout({ children }: { children: ReactNode }) {
+export function PublicLayout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const { user, signOut } = useAuth();
@@ -31,6 +32,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
 
   const nav = isAppRuntime ? NAV_APP : NAV_SITE;
+  const container = wide ? 'container-wide' : 'container-page';
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex w-full items-center rounded-full px-3.5 py-2 text-sm font-medium transition md:w-auto ${
@@ -57,8 +59,14 @@ export function PublicLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Saltar para o conteúdo
+      </a>
       <header ref={headerRef} className="brand-bar sticky top-0 z-40">
-        <div className="container-page relative z-10 flex h-16 items-center justify-between gap-3 sm:h-20">
+        <div className={`${container} relative z-10 flex h-16 items-center justify-between gap-3 sm:h-20`}>
           <Brand light />
           <nav className="hidden flex-1 items-center justify-center gap-1 md:flex" aria-label="Navegação principal">
             {nav.map((item) => (
@@ -91,7 +99,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                   onClick={() => {
                     void signOut().then(() => navigate('/'));
                   }}
-                  className="rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
@@ -116,7 +124,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             <LanguageSwitcher dark />
             <button
               type="button"
-              className="rounded-full p-2 text-white transition hover:bg-white/10"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white transition hover:bg-white/10"
               aria-label={open ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
@@ -126,7 +134,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         {open && (
-          <div className="relative z-10 border-t border-white/10 bg-navy-950/95 px-4 pb-5 pt-3 backdrop-blur-xl md:hidden">
+          <div className="relative z-10 animate-fade-up border-t border-white/10 bg-navy-950/95 px-4 pb-5 pt-3 backdrop-blur-xl md:hidden">
             <nav className="flex flex-col gap-1" aria-label="Navegação móvel">
               {nav.map((item) => (
                 <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setOpen(false)}>
@@ -165,10 +173,12 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           </div>
         )}
       </header>
-      <main className="flex-1">{children}</main>
+      <main id="main" tabIndex={-1} className="flex-1">
+        <PageTransition>{children}</PageTransition>
+      </main>
       {!isAppRuntime && (
         <footer className="mt-16 border-t border-slate-200 bg-navy-950 py-10 text-slate-300">
-          <div className="container-page grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={`${container} grid gap-8 sm:grid-cols-2 lg:grid-cols-4`}>
             <div>
               <Brand light />
               <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-400">{t('footer.tagline')}</p>
@@ -200,7 +210,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               </ul>
             </div>
           </div>
-          <div className="container-page mt-8 border-t border-white/10 pt-6 text-xs text-slate-500">
+          <div className={`${container} mt-8 border-t border-white/10 pt-6 text-xs text-slate-500`}>
             © {new Date().getFullYear()} PUBLYX. {t('footer.rights')}
           </div>
         </footer>

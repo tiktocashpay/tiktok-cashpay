@@ -19,6 +19,7 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { isAppRuntime } from '../lib/runtime';
 import { PublicLayout } from '../components/PublicLayout';
+import { Reveal } from '../components/Motion';
 import { YouTubeVideo } from '../components/YouTubeVideo';
 import { Button, Spinner } from '../components/ui';
 
@@ -147,9 +148,9 @@ export function Landing() {
   if (user) return <Navigate to={user.isAdmin ? '/admin' : '/app'} replace />;
 
   return (
-    <PublicLayout>
-      <section className="bg-[#08111f] text-white">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
+    <PublicLayout wide>
+      <section className="bg-navy-1000 text-white">
+        <div className="container-wide">
           <div className="grid min-h-[600px] gap-0 lg:grid-cols-[1.02fr_0.98fr]">
             <div className="flex flex-col justify-between py-12 lg:py-16 lg:pr-14">
               <div>
@@ -192,7 +193,7 @@ export function Landing() {
             </div>
 
             <div className="relative min-h-[380px] overflow-hidden lg:min-h-full">
-              <img src={hero.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={hero.image_url} alt="" loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#08111f] via-[#08111f]/15 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10">
                 <p className="max-w-md text-sm leading-relaxed text-white/90">
@@ -218,22 +219,27 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="border-y border-white/10 bg-[#0b1626] text-white">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-px bg-white/10 px-5 sm:flex-row sm:flex-wrap sm:px-8">
-          {displayStats.map((stat) => (
-            <div key={stat.id} className="min-w-[180px] flex-1 bg-[#0b1626] py-6 sm:px-8">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{stat.label}</p>
-              <p className="mt-2 break-words text-3xl font-semibold">
-                {stat.value}
-                {stat.suffix ? <span className="ml-2 text-sm font-normal text-slate-400">{stat.suffix}</span> : null}
-              </p>
-            </div>
-          ))}
+      <section className="border-y border-white/10 bg-navy-950 text-white">
+        <div className="container-wide">
+          <div className="flex flex-col gap-px bg-white/10 sm:flex-row sm:flex-wrap">
+            {displayStats.map((stat, index) => (
+              <div
+                key={stat.id}
+                className={`min-w-[180px] flex-1 bg-navy-950 py-6 ${index === 0 ? 'sm:pr-8' : 'sm:px-8'}`}
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{stat.label}</p>
+                <p className="mt-2 break-words text-3xl font-semibold">
+                  {stat.value}
+                  {stat.suffix ? <span className="ml-2 text-sm font-normal text-slate-400">{stat.suffix}</span> : null}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {video && (
-        <section className="bg-[#08111f] py-12 text-white sm:py-16">
+        <section className="bg-navy-1000 py-12 text-white sm:py-16">
           <div className="mx-auto max-w-5xl px-5 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-6">
               <div>
@@ -265,8 +271,9 @@ export function Landing() {
         </section>
       )}
 
-      <section className="bg-[#08111f] py-12 text-white sm:py-16">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
+      <Reveal>
+      <section className="bg-navy-1000 py-12 text-white sm:py-16">
+        <div className="container-wide">
           <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-6">
             <div>
               <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">{t('landing.carousel.title')}</h2>
@@ -299,6 +306,8 @@ export function Landing() {
               <img
                 src={current.image_url}
                 alt={current.title}
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
@@ -319,7 +328,7 @@ export function Landing() {
                     index === slide ? 'ring-lime-400' : 'ring-white/10 hover:ring-white/30'
                   }`}
                 >
-                  <img src={item.image_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition group-hover:opacity-90" />
+                  <img src={item.image_url} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-70 transition group-hover:opacity-90" />
                   <div className="absolute inset-0 bg-black/35" />
                   <div className="relative flex h-full min-h-[92px] flex-col justify-between p-3">
                     <span className="text-[10px] font-semibold text-white/70">0{index + 1}</span>
@@ -331,9 +340,11 @@ export function Landing() {
           </div>
         </div>
       </section>
+      </Reveal>
 
-      <section className="bg-[#f5f3ee] py-14 sm:py-20">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
+      <Reveal>
+      <section className="bg-cream py-14 sm:py-20">
+        <div className="container-wide">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-2xl font-semibold tracking-[-0.02em] text-navy-900 sm:text-3xl">{t('landing.featured.title')}</h2>
@@ -366,7 +377,7 @@ export function Landing() {
                     <p className="mt-1 line-clamp-2 max-w-2xl text-sm leading-relaxed text-slate-600">{store.description}</p>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-slate-500 sm:flex-col sm:items-end sm:gap-1">
-                    <span className="font-mono text-slate-400">0{index + 1}</span>
+                    <span className="font-mono text-slate-500">0{index + 1}</span>
                     <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
                       <BadgeCheck className="h-4 w-4 text-emerald-600" /> {store.active_ads} anúncios
                     </span>
@@ -377,9 +388,11 @@ export function Landing() {
           )}
         </div>
       </section>
+      </Reveal>
 
+      <Reveal>
       <section className="bg-white py-14 sm:py-20">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
+        <div className="container-wide">
           <h2 className="max-w-3xl text-2xl font-semibold tracking-[-0.02em] text-navy-900 sm:text-4xl">{t('landing.how.title')}</h2>
           <div className="mt-10 grid gap-12 lg:grid-cols-2">
             {[
@@ -393,7 +406,7 @@ export function Landing() {
                 <ol className="mt-5 border-t border-slate-200">
                   {STEPS.map((step) => (
                     <li key={step} className="grid gap-4 border-b border-slate-200 py-5 sm:grid-cols-[42px_1fr]">
-                      <span className="font-mono text-sm text-slate-400">0{step}</span>
+                      <span className="font-mono text-sm text-slate-500">0{step}</span>
                       <div>
                         <p className="font-semibold text-navy-900">{t(`landing.steps.${column.prefix}.${step}.title`)}</p>
                         <p className="mt-1 text-sm leading-relaxed text-slate-600">{t(`landing.steps.${column.prefix}.${step}.text`)}</p>
@@ -406,9 +419,11 @@ export function Landing() {
           </div>
         </div>
       </section>
+      </Reveal>
 
-      <section className="border-t border-slate-200 bg-[#f5f3ee] py-12 sm:py-16">
-        <div className="mx-auto grid max-w-[1440px] gap-8 px-5 sm:grid-cols-3 sm:px-8">
+      <Reveal>
+      <section className="border-t border-slate-200 bg-cream py-12 sm:py-16">
+        <div className="container-wide grid gap-8 sm:grid-cols-3">
           {[
             { icon: <ShieldCheck className="h-5 w-5" />, title: t('landing.trust.1.title'), text: t('landing.trust.1.text') },
             { icon: <Video className="h-5 w-5" />, title: t('landing.trust.2.title'), text: t('landing.trust.2.text') },
@@ -422,6 +437,7 @@ export function Landing() {
           ))}
         </div>
       </section>
+      </Reveal>
     </PublicLayout>
   );
 }

@@ -5,7 +5,7 @@ import type { ActivityEvent, DistributionEvent } from '../../types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, SectionTitle, Spinner } from '../../components/ui';
+import { Alert, Badge, Button, Card, EmptyState, ListSkeleton, SectionTitle, Skeleton } from '../../components/ui';
 
 const EVENT_LABEL: Record<DistributionEvent, string> = {
   start: 'Início',
@@ -46,7 +46,14 @@ export function Activity() {
   if (events === null) {
     return (
       <Shell>
-        <Spinner />
+        <div className="space-y-4" aria-busy="true">
+          <div>
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="mt-2 h-8 w-40" />
+            <Skeleton className="mt-3 h-4 w-3/4" />
+          </div>
+          <ListSkeleton rows={5} />
+        </div>
       </Shell>
     );
   }
@@ -74,7 +81,7 @@ export function Activity() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="p-5">
           <SectionTitle title="Anúncios vistos" description="Eventos registados pela distribuição da PUBLYX." />
           {events.length === 0 ? (

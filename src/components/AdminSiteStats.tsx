@@ -132,9 +132,9 @@ export function AdminSiteStats() {
         </Button>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {rows.length === 0 ? (
-          <div className="sm:col-span-2 lg:col-span-3">
+          <div className="sm:col-span-2 lg:col-span-4">
             <EmptyState title="Sem números" description="Adicione lojas, downloads ou qualquer indicador público." />
           </div>
         ) : (
@@ -150,11 +150,11 @@ export function AdminSiteStats() {
                     {row.suffix ? <span className="ml-1 text-xs font-normal text-slate-500">{row.suffix}</span> : null}
                   </p>
                   {(row.label_en || row.label_fr) && (
-                    <p className="mt-1 truncate text-[11px] text-slate-400">
+                    <p className="mt-1 truncate text-[11px] text-slate-500">
                       EN: {row.label_en || '—'} · FR: {row.label_fr || '—'}
                     </p>
                   )}
-                  <p className="mt-1 font-mono text-[11px] text-slate-400">ordem {row.sort_order}</p>
+                  <p className="mt-1 font-mono text-[11px] text-slate-500">ordem {row.sort_order}</p>
                 </div>
                 <Badge label={row.is_active ? 'Ativo' : 'Oculto'} tone={row.is_active ? 'success' : 'neutral'} />
               </div>

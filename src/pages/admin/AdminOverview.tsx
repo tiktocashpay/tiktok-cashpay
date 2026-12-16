@@ -129,19 +129,19 @@ export function AdminOverview() {
         <Link to="/admin/lojas" className="card flex items-center gap-3 p-4 hover:border-navy-300">
           <Store className="h-5 w-5 text-navy-800" />
           <span className="text-sm font-medium text-navy-900">Gerir lojas</span>
-          <ArrowRight className="ml-auto h-4 w-4 text-slate-400" />
+          <ArrowRight className="ml-auto h-4 w-4 text-slate-500" />
         </Link>
         {canFinance && (
           <Link to="/admin/pagamentos" className="card flex items-center gap-3 p-4 hover:border-navy-300">
             <CreditCard className="h-5 w-5 text-navy-800" />
             <span className="text-sm font-medium text-navy-900">Verificar assinaturas</span>
-            <ArrowRight className="ml-auto h-4 w-4 text-slate-400" />
+            <ArrowRight className="ml-auto h-4 w-4 text-slate-500" />
           </Link>
         )}
         <Link to="/admin/moderacao" className="card flex items-center gap-3 p-4 hover:border-navy-300">
           <ClipboardCheck className="h-5 w-5 text-navy-800" />
           <span className="text-sm font-medium text-navy-900">Moderar anúncios</span>
-          <ArrowRight className="ml-auto h-4 w-4 text-slate-400" />
+          <ArrowRight className="ml-auto h-4 w-4 text-slate-500" />
         </Link>
       </div>
     </Shell>

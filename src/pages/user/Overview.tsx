@@ -27,7 +27,7 @@ import {
 } from '../../lib/format';
 import { Shell } from '../../components/Shell';
 import { Metric, QuickAction } from '../../components/AppWidgets';
-import { Alert, Button, Card, Progress, Spinner } from '../../components/ui';
+import { Alert, Button, Card, Progress, Skeleton } from '../../components/ui';
 
 export function Overview() {
   const { user } = useAuth();
@@ -58,7 +58,27 @@ export function Overview() {
   if (loading) {
     return (
       <Shell>
-        <Spinner />
+        <div className="space-y-5" aria-busy="true">
+          <div>
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="mt-2 h-8 w-48" />
+            <Skeleton className="mt-2 h-4 w-64" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-20 rounded-2xl" />
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-28 rounded-2xl" />
+            ))}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+            <Skeleton className="h-56 rounded-2xl" />
+            <Skeleton className="h-56 rounded-2xl" />
+          </div>
+        </div>
       </Shell>
     );
   }
@@ -214,7 +234,7 @@ export function Overview() {
                 {payments.slice(0, 3).map((item) => (
                   <li key={item.id} className="flex items-center justify-between gap-2 py-2 text-xs">
                     <span className="truncate text-slate-600">{JOIN_STATUS[item.status].label}</span>
-                    <span className="shrink-0 text-slate-400">{relativeTime(item.created_at)}</span>
+                    <span className="shrink-0 text-slate-500">{relativeTime(item.created_at)}</span>
                   </li>
                 ))}
               </ul>

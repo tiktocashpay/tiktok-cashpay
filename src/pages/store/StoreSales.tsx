@@ -182,7 +182,7 @@ export function StoreSales() {
                             {SALE_STATUS[next].label}
                           </Button>
                         ))}
-                        {SALE_TRANSITIONS[sale.status].length === 0 && <span className="text-xs text-slate-400">—</span>}
+                        {SALE_TRANSITIONS[sale.status].length === 0 && <span className="text-xs text-slate-500">—</span>}
                       </div>
                     </td>
                   </tr>

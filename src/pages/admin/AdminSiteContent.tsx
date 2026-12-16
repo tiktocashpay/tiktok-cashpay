@@ -326,7 +326,7 @@ function MediaCard({
             <Badge label={row.is_active ? 'Ativo' : 'Oculto'} tone={row.is_active ? 'success' : 'neutral'} />
           </div>
           <p className="mt-1 line-clamp-2 text-xs text-slate-500">{row.subtitle}</p>
-          <p className="mt-1 font-mono text-[11px] text-slate-400">
+          <p className="mt-1 font-mono text-[11px] text-slate-500">
             {row.slot} · ordem {row.sort_order}
           </p>
           <div className="mt-2 flex flex-wrap gap-1">

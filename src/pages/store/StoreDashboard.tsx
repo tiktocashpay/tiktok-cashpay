@@ -7,7 +7,7 @@ import { AD_STATUS, PAYOUT_STATUS, SALE_STATUS, STORE_STATUS, formatDate, format
 import { useMyStore } from '../../lib/useMyStore';
 import { Shell } from '../../components/Shell';
 import { Metric, QuickAction } from '../../components/AppWidgets';
-import { Alert, Badge, Button, Card, EmptyState, Progress, Spinner } from '../../components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Progress, Skeleton } from '../../components/ui';
 
 export function StoreDashboard() {
   const { store, loading } = useMyStore();
@@ -39,7 +39,33 @@ export function StoreDashboard() {
   if (loading) {
     return (
       <Shell>
-        <Spinner />
+        <div className="space-y-5" aria-busy="true">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="mt-2 h-8 w-44" />
+              <Skeleton className="mt-2 h-5 w-32 rounded-full" />
+            </div>
+            <div className="flex gap-2">
+              <Skeleton className="h-10 w-24" />
+              <Skeleton className="h-10 w-32" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-28 rounded-2xl" />
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-20 rounded-2xl" />
+            ))}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+            <Skeleton className="h-64 rounded-2xl" />
+            <Skeleton className="h-64 rounded-2xl" />
+          </div>
+        </div>
       </Shell>
     );
   }

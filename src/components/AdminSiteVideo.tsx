@@ -147,7 +147,7 @@ export function AdminSiteVideo() {
                       <Badge label={row.is_active ? 'Ativo' : 'Oculto'} tone={row.is_active ? 'success' : 'neutral'} />
                     </div>
                     <p className="mt-1 truncate text-xs text-slate-500">{row.youtube_url}</p>
-                    <p className="mt-1 font-mono text-[11px] text-slate-400">
+                    <p className="mt-1 font-mono text-[11px] text-slate-500">
                       ordem {row.sort_order} · {row.autoplay ? 'autoplay' : 'manual'}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1">
