@@ -313,3 +313,6 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 ## Consumo/receita de pacotes (2026-12-15)
 - Migração `032_consumo_visualizacoes_pacotes.sql`: `package_purchases.ad_id`, `ad_distributions.package_purchase_id`, `my_ads()`, `purchase_package_v2`, `next_ad` prioriza pacotes e desconta visualizações, e `review_package_purchase` regista receita (`company_revenues`) + obrigação `platform_fee` da loja. UI tem seletor de anúncio e receitas no admin. Teste: 1200 AOA → 120 loja / 1080 plataforma; 100→99 views.
 - `031` usa kind `adjustment` (não `user_earning`, que viola a constraint).
+
+## Reconciliação de obrigações (2026-12-15)
+- `033_reconciliacao_obrigacoes.sql` faz `admin_set_store_obligation_status` lançar `obligation_paid` (reserva ↔ platform_profit) ao pagar `platform_fee` e gravar `payment_reference`. Página `/admin/obrigacoes` gere aprovação/pagamento/cancelamento; `StoreFinance` mostra a referência. Teste: 1080 AOA pagos → reserva +1080.

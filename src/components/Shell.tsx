@@ -21,6 +21,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  ReceiptText,
   History,
   ImagePlus,
   X,
@@ -363,6 +364,7 @@ export function Shell({ children }: { children: ReactNode }) {
           { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
           { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
           { to: '/admin/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
+          { to: '/admin/obrigacoes', label: 'Obrigações', icon: <ReceiptText className="h-4 w-4" /> },
         ],
       });
     }

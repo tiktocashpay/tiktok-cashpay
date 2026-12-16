@@ -250,6 +250,18 @@ describe('Modelo de assinatura e distribuição', () => {
     await backend.signIn('admin.modelo@example.com', PASSWORD);
     const adminWallet = await backend.adminWalletOverview();
     expect(adminWallet.revenues.some((row) => row.amount === 1080 && row.currency === 'AOA')).toBe(true);
+    const financeBefore = await backend.adminFinanceSummary();
+    const obligation = financeBefore.obligations.find((row) => row.kind === 'platform_fee' && row.amount === 1080);
+    expect(obligation).toBeTruthy();
+    const reserveBefore = financeBefore.vaults.find((row) => row.code === 'payment_reserve' && row.currency === 'AOA')?.balance ?? 0;
+    await backend.setStoreObligationStatus(obligation!.id, 'approved', 'Taxa validada.');
+    await backend.setStoreObligationStatus(obligation!.id, 'paid', 'TRX-PAGAMENTO-1');
+    const financeAfter = await backend.adminFinanceSummary();
+    const paidObligation = financeAfter.obligations.find((row) => row.id === obligation!.id);
+    expect(paidObligation?.status).toBe('paid');
+    expect(paidObligation?.payment_reference).toBe('TRX-PAGAMENTO-1');
+    const reserveAfter = financeAfter.vaults.find((row) => row.code === 'payment_reserve' && row.currency === 'AOA')?.balance ?? 0;
+    expect(Math.round((reserveAfter - reserveBefore) * 100) / 100).toBe(1080);
     const withdrawal = adminWallet.withdrawals[0];
     expect(withdrawal.user_name).toBe('Lojista Modelo');
     await backend.reviewWithdrawal(withdrawal.id, 'approved', 'Dados de pagamento confirmados.');

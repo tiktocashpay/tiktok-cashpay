@@ -166,6 +166,9 @@ export function StoreFinance() {
                         label={OBLIGATION_STATUS[obligation.status]?.label ?? obligation.status}
                         tone={OBLIGATION_STATUS[obligation.status]?.tone ?? 'neutral'}
                       />
+                      {obligation.payment_reference && (
+                        <p className="mt-1 break-all text-[11px] text-slate-500">{obligation.payment_reference}</p>
+                      )}
                     </td>
                     <td className="td font-medium">{formatMoney(obligation.amount, obligation.currency)}</td>
                   </tr>

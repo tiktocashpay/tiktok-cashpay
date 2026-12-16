@@ -2688,8 +2688,23 @@ export class LocalBackend implements PublyxApi {
       throw new ApiError('Só uma obrigação pendente ou aprovada pode ser cancelada.', 'invalid_state');
     }
     const before = { status: obligation.status };
+    if (status === 'paid' && obligation.status !== 'paid' && obligation.kind === 'platform_fee') {
+      postFinancialTransaction(db, {
+        kind: 'obligation_paid',
+        referenceType: 'store_financial_obligations',
+        referenceId: obligation.id,
+        description: 'Pagamento de taxa da plataforma',
+        currency: obligation.currency,
+        idempotencyKey: `obligation_paid:${obligation.id}`,
+        debitCode: 'payment_reserve',
+        creditCode: 'platform_profit',
+        amount: obligation.amount,
+        actorId: admin.id,
+      });
+    }
     obligation.status = status;
     obligation.paid_at = status === 'paid' ? new Date().toISOString() : obligation.paid_at;
+    obligation.payment_reference = status === 'paid' ? reason.trim() : obligation.payment_reference;
     audit(
       db,
       admin.full_name,
