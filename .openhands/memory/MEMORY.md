@@ -303,3 +303,4 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - **Produção:** migração 027 aplicada em `ojlnkhtclzqmgdhlrmhq` (PUBLYX) via Management API em 2026-12-16; registo em `supabase_migrations.schema_migrations` (`027`). O teste 027 foi executado em transação com rollback e devolveu `PUBLYX 027 FINANCEIRO: OK`; contagens de dados de teste = 0.
 - Pacote completo `entrega/PUBLYX_Completo.zip` inclui `SHA256SUMS.txt` e docs; hash SHA256 `bb0a681d2d26a1aa8e7d7ced3960715ee62f63a9b213b1b912b89135510e838d`.
 - Ainda em falta por decisão de produto: tabela/UI de preços de anúncios configuráveis e catálogo central de vídeos.
+- Produção Auth: `mailer_autoconfirm=false` e sem SMTP custom (`smtp_host=null`). Com `require_email_confirmation=true`, o registo exige confirmação por email; configurar SMTP ou desativar a exigência antes de testes de registo em massa.
