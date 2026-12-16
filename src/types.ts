@@ -502,6 +502,9 @@ export interface JoinPayment {
   requested_by: string;
   amount_usd: number;
   currency: string;
+  amount_local?: number | null;
+  local_currency?: string | null;
+  exchange_rate?: number | null;
   reference: string;
   paid_on: string | null;
   proof_path: string | null;

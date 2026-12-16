@@ -295,7 +295,7 @@ function demoSiteStats(): SiteStat[] {
       label_pt: 'Assinatura de loja',
       label_en: 'Store subscription',
       label_fr: 'Abonnement boutique',
-      value: '25 USD+',
+      value: 'Planos na moeda local',
       suffix: 'por semestre',
       sort_order: 4,
       is_active: true,
@@ -422,7 +422,7 @@ function demoPlans(): SubscriptionPlan[] {
     max_stores: Number(stores),
     features: [`${ads} anúncios ativos`, `${daily} inícios por dia`, `${stores} loja(s)`],
     is_active: true,
-    is_featured: index === 0,
+    is_featured: index === 1,
     external_ad_limit: Number(external),
     external_redotpay: String(code) === 'plano_4',
     created_at: now,
@@ -480,11 +480,12 @@ function demoFinancialAccounts(): DemoFinancialAccount[] {
 }
 
 function demoBankAccounts(): PlatformBankAccount[] {
-  const banks = ['Barclays', 'HSBC UK', 'Lloyds Bank', 'NatWest', 'Santander UK', 'Nationwide', 'TSB', 'Halifax'];
-  return Array.from({ length: 20 }, (_, index) => ({
+  const ukBanks = ['Barclays', 'HSBC UK', 'Lloyds Bank', 'NatWest', 'Santander UK', 'Nationwide', 'TSB', 'Halifax'];
+  const aoBanks = ['Banco BAI', 'BFA', 'Banco Angolano de Investimentos', 'Standard Bank Angola'];
+  const ukAccounts = Array.from({ length: 16 }, (_, index) => ({
     id: `demo-bank-${index + 1}`,
     country: DEFAULT_COUNTRY,
-    bank_name: banks[index % banks.length],
+    bank_name: ukBanks[index % ukBanks.length],
     account_holder: 'PUBLYX Demo',
     currency: DEFAULT_CURRENCY,
     account_number: `GB00 0000 0000 0000 00${String(index + 1).padStart(2, '0')}`,
@@ -495,14 +496,34 @@ function demoBankAccounts(): PlatformBankAccount[] {
     label: `IBAN ${index + 1}`,
     created_at: new Date(2026, 0, index + 1).toISOString(),
   }));
+  const aoAccounts = Array.from({ length: 4 }, (_, index) => ({
+    id: `demo-bank-${17 + index}`,
+    country: 'Angola',
+    bank_name: aoBanks[index % aoBanks.length],
+    account_holder: 'PUBLYX Demo',
+    currency: 'AOA',
+    account_number: `AO06 0000 0000 0000 00${String(index + 1).padStart(2, '0')}`,
+    instructions: 'Transferência bancária. Indique a referência no descritivo.',
+    is_preferred: index === 0,
+    status: 'active' as const,
+    method: 'iban' as const,
+    label: `IBAN Angola ${index + 1}`,
+    created_at: new Date(2026, 0, 17 + index).toISOString(),
+  }));
+  return [...ukAccounts, ...aoAccounts];
 }
 
 function dayNumber() {
   return Math.floor(Date.now() / 86_400_000);
 }
 
-function demoAssignedBank(db: DemoDb, country: string) {
-  const accounts = db.bankAccounts.filter((b) => b.status === 'active' && b.country === country);
+function demoAssignedBank(db: DemoDb, country: string, currency?: string) {
+  const accounts = db.bankAccounts.filter(
+    (b) =>
+      b.status === 'active' &&
+      b.country === country &&
+      (!currency || b.currency.toUpperCase() === currency.toUpperCase()),
+  );
   if (accounts.length === 0) return null;
   return accounts[dayNumber() % accounts.length];
 }
@@ -1518,9 +1539,14 @@ export class LocalBackend implements PublyxApi {
     return null;
   }
 
-  async joinBankAvailability(country: string): Promise<boolean> {
+  async joinBankAvailability(country: string, currency?: string): Promise<boolean> {
     const db = readDb();
-    return db.bankAccounts.some((b) => b.status === 'active' && b.country === country);
+    return db.bankAccounts.some(
+      (b) =>
+        b.status === 'active' &&
+        b.country === country &&
+        (!currency || b.currency.toUpperCase() === currency.toUpperCase()),
+    );
   }
 
   async assignedJoinBankAccount(storeId: string): Promise<PlatformBankAccount | null> {
@@ -1575,9 +1601,14 @@ export class LocalBackend implements PublyxApi {
     if (!plan) {
       throw new ApiError('O plano de assinatura escolhido não está disponível.', 'plan_unavailable');
     }
-    const bank = demoAssignedBank(db, input.country);
+    const profile = db.profiles.find((row) => row.id === user.id);
+    const localCurrency = (profile?.currency ?? 'USD').toUpperCase();
+    const bank = demoAssignedBank(db, input.country, localCurrency);
     if (!bank) {
-      throw new ApiError(`Ainda não há conta bancária ativa para ${input.country}.`, 'bank_unavailable');
+      throw new ApiError(
+        `Ainda não há conta bancária ativa para ${input.country} em ${localCurrency}.`,
+        'bank_unavailable',
+      );
     }
     const store: Store = {
       id: uid(),
@@ -1596,10 +1627,10 @@ export class LocalBackend implements PublyxApi {
       retention_pct: plan.retention_pct,
     };
     db.stores.push(store);
-    const profile = db.profiles.find((row) => row.id === user.id);
     if (profile && !profile.advertiser_verification_until) {
       profile.advertiser_verification_until = new Date(Date.now() + 5 * 60 * 1000).toISOString();
     }
+    const exchangeRate = db.currencyRates.find((row) => row.currency === localCurrency)?.units_per_usd ?? 1;
     const payment: JoinPayment = {
       id: uid(),
       store_id: store.id,
@@ -1607,6 +1638,9 @@ export class LocalBackend implements PublyxApi {
       requested_by: user.id,
       amount_usd: plan.price_usd,
       currency: 'USD',
+      amount_local: Math.round(plan.price_usd * exchangeRate * 100) / 100,
+      local_currency: localCurrency,
+      exchange_rate: exchangeRate,
       reference: '',
       paid_on: null,
       proof_path: null,

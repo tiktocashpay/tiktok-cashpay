@@ -76,7 +76,7 @@ export function AdminReports() {
         <Stat label="Lojas ativas" value={reports.stores.active} hint={`${plural(reports.stores.total, 'loja', 'lojas')} no total`} />
         <Stat label="Pedidos de loja" value={reports.stores.pending} hint="À espera de decisão" />
         {canFinance && (
-          <Stat label="Assinaturas confirmadas" value={formatUsd(reports.joins.confirmed_usd)} hint={plural(reports.joins.confirmed_count, 'pagamento', 'pagamentos')} />
+          <Stat label="Assinaturas confirmadas (USD)" value={formatUsd(reports.joins.confirmed_usd)} hint={plural(reports.joins.confirmed_count, 'pagamento', 'pagamentos')} />
         )}
         <Stat label="Inícios de anúncio 24h" value={reports.distribution.starts_24h} hint={`${reports.distribution.starts_7d} nos últimos 7 dias`} />
       </div>
@@ -103,7 +103,7 @@ export function AdminReports() {
           <Card className="p-5">
             <SectionTitle
               title="Assinaturas"
-              description="Assinatura semestral por loja (desde 25 USD)."
+              description="Assinatura semestral por loja, cobrada na moeda local."
               action={
                 <Link to="/admin/pagamentos" className="text-sm font-semibold text-navy-800 hover:underline">
                   Verificar
@@ -111,7 +111,7 @@ export function AdminReports() {
               }
             />
             <Row label="Confirmadas" value={reports.joins.confirmed_count} />
-            <Row label="Valor confirmado" value={formatUsd(reports.joins.confirmed_usd)} />
+            <Row label="Valor confirmado (USD)" value={formatUsd(reports.joins.confirmed_usd)} />
             <Row label="Por verificar" value={reports.joins.pending_count} />
             <Row label="Rejeitadas" value={reports.joins.rejected_count} />
           </Card>

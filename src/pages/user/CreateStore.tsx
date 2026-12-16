@@ -52,7 +52,7 @@ export function CreateStore() {
   useEffect(() => {
     let active = true;
     api
-      .joinBankAvailability(country)
+      .joinBankAvailability(country, currency)
       .then((available) => {
         if (active) setHasBanks(available);
       })
@@ -60,12 +60,12 @@ export function CreateStore() {
     return () => {
       active = false;
     };
-  }, [country]);
+  }, [country, currency]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!hasBanks) {
-      setError(`Ainda não há conta bancária ativa para ${country}. A assinatura fica indisponível até a equipa configurar os dados.`);
+      setError(`Ainda não há conta bancária ativa para ${country} em ${currency}. A assinatura fica indisponível até a equipa configurar os dados.`);
       return;
     }
     const found = validateStoreInput({ name, description, country });

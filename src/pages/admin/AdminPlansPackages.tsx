@@ -353,7 +353,7 @@ export function AdminPlansPackages() {
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Preço (USD)" htmlFor="plan-price">
+              <Field label="Preço base (USD)" htmlFor="plan-price">
                 <TextInput
                   id="plan-price"
                   type="number"

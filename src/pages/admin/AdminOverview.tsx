@@ -5,7 +5,7 @@ import type { AdminOverview as OverviewData, Ad, AdPackage, JoinPayment, Platfor
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { canFinance as userCanFinance, canModerate, canViewModeration } from '../../lib/permissions';
-import { JOIN_STATUS, formatUsd, relativeTime } from '../../lib/format';
+import { JOIN_STATUS, formatMoney, formatUsd, relativeTime } from '../../lib/format';
 import { Shell } from '../../components/Shell';
 import { Badge, Button, Card, PageHeader, SectionTitle, Spinner, Stat } from '../../components/ui';
 
@@ -65,7 +65,7 @@ export function AdminOverview() {
         <Stat label="Lojas ativas" value={data.active_stores} hint={`${data.pending_stores} pedidos pendentes`} />
         <Stat label="Anúncios ativos" value={data.active_ads} hint={`${data.ads_in_review} em revisão`} />
         {canFinance && (
-          <Stat label="Assinaturas confirmadas" value={formatUsd(data.join_confirmed_usd)} hint={`${data.pending_payments} por verificar`} />
+          <Stat label="Assinaturas confirmadas (USD)" value={formatUsd(data.join_confirmed_usd)} hint={`${data.pending_payments} por verificar`} />
         )}
         <Stat label="Distribuições 24h" value={data.distributions_24h} hint={`${data.open_complaints} reclamações acumuladas`} />
       </div>
@@ -92,7 +92,7 @@ export function AdminOverview() {
                 </span>
                 <span className="mt-1 block text-xs leading-relaxed text-slate-500">
                   {activeBanks.length > 0
-                    ? `${activeBanks.length} conta(s) ativa(s) para receber a assinatura das lojas (desde 25 USD).`
+                    ? `${activeBanks.length} conta(s) ativa(s) para receber a assinatura das lojas (preço na moeda local).`
                     : 'Sem conta ativa, uma loja não consegue submeter o comprovativo de adesão.'}
                 </span>
               </span>
@@ -158,7 +158,10 @@ export function AdminOverview() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-navy-900">{payment.store_name}</p>
                     <p className="text-xs text-slate-500">
-                      {formatUsd(payment.amount_usd)} · {payment.reference || 'sem referência'} · {relativeTime(payment.created_at)}
+                      {payment.amount_local != null && payment.local_currency
+                        ? formatMoney(payment.amount_local, payment.local_currency)
+                        : formatUsd(payment.amount_usd)}{' '}
+                      · {payment.reference || 'sem referência'} · {relativeTime(payment.created_at)}
                     </p>
                   </div>
                   <Badge label={JOIN_STATUS[payment.status].label} tone={JOIN_STATUS[payment.status].tone} />

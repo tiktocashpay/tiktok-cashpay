@@ -531,6 +531,9 @@ export class SupabaseBackend implements PublyxApi {
       requested_by: String(row.requested_by),
       amount_usd: Number(row.amount_usd ?? 0),
       currency: String(row.currency ?? 'USD'),
+      amount_local: row.amount_local == null ? null : Number(row.amount_local),
+      local_currency: (row.local_currency as string | null) ?? null,
+      exchange_rate: row.exchange_rate == null ? null : Number(row.exchange_rate),
       reference: String(row.reference ?? ''),
       paid_on: (row.paid_on as string | null) ?? null,
       proof_path: (row.proof_path as string | null) ?? null,
@@ -553,8 +556,11 @@ export class SupabaseBackend implements PublyxApi {
     return data?.signedUrl ?? null;
   }
 
-  async joinBankAvailability(country: string): Promise<boolean> {
-    const { data, error } = await this.client.rpc('public_join_bank_availability', { p_country: country });
+  async joinBankAvailability(country: string, currency?: string): Promise<boolean> {
+    const { data, error } = await this.client.rpc('public_join_bank_availability', {
+      p_country: country,
+      p_currency: currency ?? null,
+    });
     if (error) fail(error);
     return Boolean(data);
   }

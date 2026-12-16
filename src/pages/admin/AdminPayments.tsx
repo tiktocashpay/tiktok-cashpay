@@ -2,11 +2,24 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, FileText } from 'lucide-react';
 import type { JoinPayment as Payment } from '../../types';
 import { api } from '../../lib/api';
-import { JOIN_STATUS, formatDate, formatDateTime, formatUsd } from '../../lib/format';
+import { JOIN_STATUS, formatDate, formatDateTime, formatMoney, formatUsd } from '../../lib/format';
 import { formatAccountNumber } from '../../lib/masks';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Modal, PageHeader, TableSkeleton, TextArea } from '../../components/ui';
+
+function localAmount(payment: Payment) {
+  if (payment.amount_local != null && payment.local_currency) {
+    return formatMoney(payment.amount_local, payment.local_currency);
+  }
+  return formatUsd(payment.amount_usd);
+}
+
+function baseAmount(payment: Payment) {
+  return payment.local_currency && payment.local_currency !== 'USD'
+    ? `${formatUsd(payment.amount_usd)} base`
+    : null;
+}
 
 export function AdminPayments() {
   const { push } = useToast();
@@ -128,7 +141,7 @@ export function AdminPayments() {
               <tr>
                 <th className="th">Loja</th>
                 <th className="th">Plano</th>
-                <th className="th">Montante</th>
+                <th className="th">Montante local</th>
                 <th className="th">Referência</th>
                 <th className="th">Comprovativo</th>
                 <th className="th">Conta</th>
@@ -142,7 +155,10 @@ export function AdminPayments() {
                 <tr key={payment.id}>
                   <td className="td font-medium">{payment.store_name}</td>
                   <td className="td text-xs text-slate-600">{payment.plan_code || '—'}</td>
-                  <td className="td font-semibold">{formatUsd(payment.amount_usd)}</td>
+                  <td className="td font-semibold">
+                    <p>{localAmount(payment)}</p>
+                    {baseAmount(payment) && <p className="text-xs font-normal text-slate-500">{baseAmount(payment)}</p>}
+                  </td>
                   <td className="td whitespace-nowrap">
                     <p>{payment.reference || '—'}</p>
                     <p className="text-xs text-slate-500">{formatDate(payment.paid_on)}</p>
@@ -189,8 +205,9 @@ export function AdminPayments() {
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-navy-900">{payment.store_name}</p>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {formatUsd(payment.amount_usd)} · {payment.plan_code || '—'}
+                    {localAmount(payment)} · {payment.plan_code || '—'}
                   </p>
+                  {baseAmount(payment) && <p className="text-xs text-slate-500">{baseAmount(payment)}</p>}
                 </div>
                 <Badge label={JOIN_STATUS[payment.status].label} tone={JOIN_STATUS[payment.status].tone} />
               </div>
@@ -259,7 +276,7 @@ export function AdminPayments() {
             <div className="rounded-lg bg-slate-50 p-3">
               <p className="font-semibold text-navy-900">{selected.store_name}</p>
               <p className="mt-1 text-xs text-slate-600">
-                {formatUsd(selected.amount_usd)} · Plano {selected.plan_code || '—'} · Ref. {selected.reference || '—'} ·{' '}
+                {localAmount(selected)} · {baseAmount(selected) ? `${baseAmount(selected)} · ` : ''}Plano {selected.plan_code || '—'} · Ref. {selected.reference || '—'} ·{' '}
                 {formatDate(selected.paid_on)} · Submetido {formatDateTime(selected.created_at)}
                 {' '}· Período {selected.period_months ?? 6} meses
               </p>

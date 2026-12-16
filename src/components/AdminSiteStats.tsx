@@ -228,7 +228,7 @@ export function AdminSiteStats() {
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Valor" htmlFor="stat-value" hint="Ex.: 12, 1.200+, 25 USD.">
+            <Field label="Valor" htmlFor="stat-value" hint="Ex.: 12, 1.200+, Planos na moeda local.">
               <TextInput
                 id="stat-value"
                 value={form.value}

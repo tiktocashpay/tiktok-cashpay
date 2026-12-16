@@ -15,7 +15,7 @@ async function createActiveStore(backend: LocalBackend, email = 'loja.modelo@exa
   const store = await backend.requestStore({
     name: `Loja ${email}`,
     description: 'Loja criada para validar o modelo de assinatura semestral.',
-    country: 'Reino Unido',
+    country: 'Angola',
   });
   await backend.submitJoinProof(store.id, {
     reference: 'TRX-MODELO',
@@ -53,6 +53,12 @@ describe('Modelo de assinatura e distribuição', () => {
     expect(bank?.id).toBeTruthy();
     expect(payment.bank_account_id).toBe(bank?.id);
     expect(payment.period_months).toBe(6);
+    expect(payment.local_currency).toBe('GBP');
+    expect(payment.amount_local).toBeCloseTo(25 * 0.79, 2);
+  });
+
+  it('marca o plano 2 como recomendado', async () => {
+    expect((await backend.plans()).find((plan) => plan.is_featured)?.code).toBe('plano_2');
   });
 
   it('ativa a assinatura por seis meses e permite renovar', async () => {

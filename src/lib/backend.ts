@@ -304,7 +304,7 @@ export interface PublyxApi {
 
   myStores(): Promise<Store[]>;
   myJoinPayments(): Promise<JoinPayment[]>;
-  joinBankAvailability(country: string): Promise<boolean>;
+  joinBankAvailability(country: string, currency?: string): Promise<boolean>;
   assignedJoinBankAccount(storeId: string): Promise<PlatformBankAccount | null>;
   reserveJoinBankAccount(storeId: string, method: 'iban' | 'multicaixa'): Promise<PlatformBankAccount | null>;
   requestStore(input: NewStoreInput): Promise<Store>;

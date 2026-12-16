@@ -149,17 +149,23 @@ export function Landing() {
 
   const featured = stores.slice(0, 3);
 
-  const localSubscription = formatLocalPrice(SUBSCRIPTION_FEE_USD);
+  const subscriptionFeeUsd = (plans ?? []).length > 0
+    ? Math.min(...(plans ?? []).map((plan) => plan.price_usd))
+    : SUBSCRIPTION_FEE_USD;
+  const localSubscription = formatLocalPrice(subscriptionFeeUsd);
   const fallbackStats = [
     { id: 'fallback-stores', label: t('landing.stats.stores'), value: loading ? '—' : String(stores.length), suffix: '' },
     { id: 'fallback-ads', label: t('landing.stats.ads'), value: loading ? '—' : String(ads.length), suffix: '' },
     { id: 'fallback-subscription', label: t('landing.stats.subscription'), value: localSubscription, suffix: t('landing.stats.perSemester') },
   ];
+  const isSubscriptionStat = (row: SiteStat) =>
+    /assinatura|subscription|abonnement|suscripci[oó]n/i.test(`${row.label_pt} ${row.label_en} ${row.label_fr}`) ||
+    /USD/i.test(row.value);
   const displayStats = stats.length > 0
     ? stats.map((row) => ({
         id: row.id,
         label: lang === 'en' ? row.label_en || row.label_pt : lang === 'fr' ? row.label_fr || row.label_pt : row.label_pt,
-        value: row.value.replace(/25\s*USD\+?/i, localSubscription),
+        value: isSubscriptionStat(row) ? localSubscription : row.value,
         suffix: row.suffix,
       }))
     : fallbackStats;

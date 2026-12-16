@@ -119,7 +119,7 @@ export function AdminBanks() {
         <div className="mt-6">
           <EmptyState
             title="Sem contas bancárias"
-            description="Adicione a conta que vai receber as assinaturas semestrais (planos desde 25 USD). Sem uma conta ativa, o comprovativo não pode ser submetido."
+            description="Adicione a conta que vai receber as assinaturas semestrais na moeda do plano. Sem uma conta ativa para o país e a moeda, o comprovativo não pode ser submetido."
             action={<Button onClick={startCreate}>Adicionar conta</Button>}
           />
         </div>

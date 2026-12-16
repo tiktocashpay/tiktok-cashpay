@@ -410,3 +410,11 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Policy `plans_select_public` foi corrigida para `using (is_active)`; antes chamava `can_finance()` e `anon` recebia 42501, deixando a UI sem planos. Bandeiras emoji têm fallback de código ISO.
 - Testes atuais: 30 unit + 58 component; typecheck/build OK. SQL runner exige Docker (indisponível aqui).
 - 4.º ponto prioritário por confirmar (resumo cortado; PDFs não esclarecem).
+
+## Moeda local no pagamento e confirmação (2026-12-16)
+- `supabase/migrations/053_moeda_local_confirmacoes_ajustes.sql` adiciona `store_join_payments.amount_local/local_currency/exchange_rate` (com backfill), guarda o valor local em `create_store_request_v2`, expõe-no em `v_join_payments`/`admin_join_payments` e faz `public_join_bank_availability(country, currency default null)`.
+- `JoinPayment` mostra o valor congelado no pedido; `AdminPayments`/`AdminOverview` mostram o valor local e o USD base. `CreateStore` só aceita banco ativo para o par país+moeda.
+- `053` também marca `plano_2` como `is_featured`, troca a estatística da landing para "Planos na moeda local" e calcula o valor da landing a partir do plano mais barato. Expiração da subscrição passa a usar o fim do dia em `Africa/Luanda`.
+- Backend demo tem 20 bancos (16 Reino Unido/GBP + 4 Angola/AOA) para manter a rotação e os testes de Angola.
+- Testes: 30 unit + 59 component; typecheck e build OK; `pglast` 14 statements. **053 aplicada em produção** em 2026-12-16 via Management API; colunas, `plano_2` em destaque, estatística e funções confirmadas. QA transacional: perfil AOA + `plano_2` gerou `amount_usd=45`, `amount_local=41400`, `local_currency=AOA`, `exchange_rate=920`; rollback deixou 0 lojas/pagamentos/bancos QA.
+
