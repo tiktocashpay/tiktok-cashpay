@@ -16,6 +16,7 @@ const TITLES: Record<string, string> = {
   '/app/assinatura': 'Assinatura · PUBLYX',
   '/app/atividade': 'Atividade · PUBLYX',
   '/app/compras': 'Compras · PUBLYX',
+  '/app/carteira': 'Carteira · PUBLYX',
   '/app/perfil': 'Perfil · PUBLYX',
   '/app/loja': 'Painel da loja · PUBLYX',
   '/app/loja/anuncios': 'Anúncios · PUBLYX',

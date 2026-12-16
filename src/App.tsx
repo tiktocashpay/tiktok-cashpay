@@ -25,6 +25,7 @@ import { JoinPayment } from './pages/user/JoinPayment';
 import { ProfilePage } from './pages/user/ProfilePage';
 import { Activity } from './pages/user/Activity';
 import { MyPurchases } from './pages/user/MyPurchases';
+import { WalletPage } from './pages/Wallet';
 import { StoreDashboard } from './pages/store/StoreDashboard';
 import { StoreAds } from './pages/store/StoreAds';
 import { StoreSales } from './pages/store/StoreSales';
@@ -174,6 +175,14 @@ export default function App() {
                   <RequireVerified>
                     <BuyPackage />
                   </RequireVerified>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/carteira"
+              element={
+                <RequireAuth>
+                  <WalletPage />
                 </RequireAuth>
               }
             />

@@ -539,6 +539,8 @@ export interface WalletEarning {
   description: string;
   source_type: string;
   source_id?: string | null;
+  store_id?: string | null;
+  store_name?: string | null;
   created_at: string;
 }
 

@@ -2228,6 +2228,31 @@ export class LocalBackend implements PublyxApi {
       purchase.views_remaining = purchase.views_total;
       purchase.starts_at = purchase.reviewed_at;
       purchase.expires_at = new Date(Date.now() + purchase.duration_days * 86_400_000).toISOString();
+
+      const offer = db.packageOffers.find(
+        (row) => row.store_id === purchase.store_id && row.package_id === purchase.package_id,
+      );
+      const owner = db.profiles.find((row) => row.id === store.owner_id);
+      if (offer && owner) {
+        let amount = Math.round((purchase.amount * offer.commission_pct) / 100 * 100) / 100;
+        if (purchase.currency !== owner.currency) {
+          amount = Math.round(amountToUsd(db, amount, purchase.currency) * unitsPerUsd(db, owner.currency) * 100) / 100;
+        }
+        if (amount > 0) {
+          db.earnings.unshift({
+            id: uid(),
+            user_id: owner.id,
+            amount,
+            currency: owner.currency,
+            status: 'approved',
+            source_type: 'package_sale',
+            source_id: purchase.id,
+            store_id: store.id,
+            description: `Comissão da venda do pacote ${purchase.package_name}`,
+            created_at: purchase.reviewed_at,
+          });
+        }
+      }
     }
     audit(db, user.full_name, `package.purchase_${decision}`, 'package_purchases', purchase.id, reason.trim(), before, {
       ...purchase,
@@ -2648,17 +2673,20 @@ export class LocalBackend implements PublyxApi {
     const user = requireUser(db);
     const profile = db.profiles.find((row) => row.id === user.id)!;
     const settings = db.financeSettings;
-    const isStore = db.stores.some((store) => store.owner_id === profile.id);
     return {
       currency: profile.currency,
       limit_usd: settings.withdrawal_limit_usd,
       fee_pct: settings.withdrawal_fee_pct,
       sla_hours: settings.withdrawal_sla_hours,
       units_per_usd: unitsPerUsd(db, profile.currency),
-      can_request: !isStore && !user.isAdmin && !user.roles.some((role) => role === 'finance'),
+      can_request: !user.isAdmin && !user.roles.some((role) => role === 'finance'),
       balance: walletBalance(db, profile),
       earnings: db.earnings
         .filter((row) => row.user_id === profile.id)
+        .map((row) => ({
+          ...row,
+          store_name: row.store_id ? db.stores.find((store) => store.id === row.store_id)?.name ?? null : null,
+        }))
         .sort((a, b) => b.created_at.localeCompare(a.created_at)),
       withdrawals: db.withdrawals
         .filter((row) => row.user_id === profile.id)
@@ -2671,10 +2699,7 @@ export class LocalBackend implements PublyxApi {
     const user = requireUser(db);
     const profile = db.profiles.find((row) => row.id === user.id)!;
     if (user.isAdmin || user.roles.some((role) => role === 'finance')) {
-      throw new ApiError('Apenas utilizadores normais podem pedir levantamento.', 'forbidden');
-    }
-    if (db.stores.some((store) => store.owner_id === profile.id)) {
-      throw new ApiError('Apenas utilizadores normais podem pedir levantamento.', 'forbidden');
+      throw new ApiError('Contas de administração e financeiro não podem pedir levantamento.', 'forbidden');
     }
     if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');
     if (method.trim().length < 3) throw new ApiError('Indique o método de pagamento.', 'invalid_input');

@@ -234,6 +234,15 @@ describe('Modelo de assinatura e distribuição', () => {
     expect(confirmed.views_remaining).toBe(100);
     expect(confirmed.expires_at).toBeTruthy();
     expect(await backend.storePackagePurchases(store.id)).toHaveLength(1);
+
+    const wallet = await backend.myWallet();
+    expect(wallet.can_request).toBe(true);
+    expect(wallet.earnings[0]?.amount).toBe(120);
+    expect(wallet.earnings[0]?.store_name).toBe(store.name);
+    expect(wallet.balance.available).toBe(120);
+
+    await backend.requestWithdrawal(50, 'Transferência bancária', 'AO06000000000000000000001');
+    expect((await backend.myWallet()).withdrawals[0]?.amount).toBe(50);
   });
 
   it('separa permissões administrativas das financeiras', async () => {

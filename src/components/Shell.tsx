@@ -311,6 +311,7 @@ export function Shell({ children }: { children: ReactNode }) {
         { to: '/app', label: 'Visão geral', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
         { to: '/app/atividade', label: 'Atividade', icon: <History className="h-4 w-4" /> },
         { to: '/app/compras', label: 'Compras', icon: <Package className="h-4 w-4" /> },
+        { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
         ...(store ? [] : [{ to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> }]),
         { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-4 w-4" /> },
       ],
