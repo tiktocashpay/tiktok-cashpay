@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, FileText, Megaphone, ShieldCheck } from 'lucid
 import type { ExternalAdRequestCreated, ExternalManagerPublic } from '../types';
 import { api } from '../lib/api';
 import { formatMoney } from '../lib/format';
-import { PROOF_ACCEPT, validateProofFile } from '../lib/validation';
+import { PROOF_ACCEPT, parseVideoUrl, validateProofFile } from '../lib/validation';
 import { PublicLayout } from '../components/PublicLayout';
 import { Alert, Button, Card, EmptyState, Field, Spinner, TextArea, TextInput } from '../components/ui';
 
@@ -74,8 +74,8 @@ export function ExternalAdPortal() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.contact_email.trim())) {
       return setError('Indique um email de contacto válido.');
     }
-    if (!/^https?:\/\//i.test(form.video_url.trim())) {
-      return setError('Indique um link de vídeo ou anúncio válido.');
+    if (!parseVideoUrl(form.video_url.trim())) {
+      return setError('Use um link YouTube, Vimeo ou um ficheiro MP4/WebM válido.');
     }
     if (form.company_description.trim().length < 10) return setError('Descreva a empresa.');
     if (form.products_description.trim().length < 10) return setError('Descreva os produtos ou serviços.');
@@ -299,7 +299,13 @@ export function ExternalAdPortal() {
                   <TextInput id="external-reference" value={reference} onChange={(event) => setReference(event.target.value)} />
                 </Field>
                 <Field label="Data do pagamento" htmlFor="external-paid-on">
-                  <TextInput id="external-paid-on" type="date" value={paidOn} onChange={(event) => setPaidOn(event.target.value)} />
+                  <TextInput
+                    id="external-paid-on"
+                    type="date"
+                    max={new Date().toISOString().slice(0, 10)}
+                    value={paidOn}
+                    onChange={(event) => setPaidOn(event.target.value)}
+                  />
                 </Field>
               </div>
               <div className="mt-4">

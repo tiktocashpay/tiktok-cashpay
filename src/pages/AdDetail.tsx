@@ -103,13 +103,15 @@ export function AdDetail() {
             </div>
 
             <div className="card p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('ad.store')}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {ad.is_external ? 'Loja gestora' : t('ad.store')}
+              </p>
               <Link to={`/loja/${ad.store_slug}`} className="mt-3 flex items-center gap-3 hover:opacity-80">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-900 font-bold text-lime-400">
-                  {(ad.external_company_name ?? ad.store_name).slice(0, 1)}
+                  {ad.store_name.slice(0, 1)}
                 </span>
                 <div>
-                  <p className="font-semibold text-navy-900">{ad.external_company_name ?? ad.store_name}</p>
+                  <p className="font-semibold text-navy-900">{ad.store_name}</p>
                   <p className="flex items-center gap-1 text-xs text-emerald-700">
                     <BadgeCheck className="h-3.5 w-3.5" /> {t('ad.verified')}
                   </p>

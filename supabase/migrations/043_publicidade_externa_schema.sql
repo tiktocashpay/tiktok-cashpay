@@ -17,7 +17,8 @@ set external_ad_limit = case code
       when 'plano_4' then 30
       else external_ad_limit
     end,
-    external_redotpay = (code = 'plano_4');
+    external_redotpay = (code = 'plano_4')
+where external_ad_limit = 0 and external_redotpay = false;
 
 -- Prazos operacionais -------------------------------------------------------
 
@@ -59,6 +60,12 @@ create trigger set_join_review_due_at
   before insert or update of status on public.store_join_payments
   for each row execute function public.set_join_review_due_at();
 
+update public.store_join_payments p
+set review_due_at = coalesce(p.updated_at, p.created_at, now())
+  + make_interval(hours => coalesce((select store_request_hours from public.platform_settings where id = 1), 48))
+where p.status in ('proof_submitted', 'under_review')
+  and p.review_due_at is null;
+
 -- Anúncios externos --------------------------------------------------------
 
 alter table public.ads
@@ -89,7 +96,7 @@ join public.stores s on s.id = a.store_id
 left join public.ad_metrics m on m.ad_id = a.id;
 
 create or replace view public.v_public_ads
-with (security_invoker = off) as
+with (security_invoker = true) as
 select * from public.v_ads_full
 where status = 'active' and store_status = 'active';
 
@@ -239,3 +246,5 @@ on conflict (id) do update set
   public = excluded.public,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
+
+revoke execute on function public.set_join_review_due_at() from public, anon, authenticated;

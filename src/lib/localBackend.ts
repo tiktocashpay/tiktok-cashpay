@@ -93,6 +93,7 @@ import { youtubeId } from './youtube';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
 import { CURRENCIES, currencyForCountry } from './config';
+import { validateProofFile } from './validation';
 
 const STORAGE_KEY = 'publyx.demo.v1';
 const SESSION_KEY = 'publyx.demo.session';
@@ -2565,6 +2566,19 @@ export class LocalBackend implements PublyxApi {
     const ad = db.ads.find((a) => a.id === adId);
     if (!ad) throw new ApiError('Anúncio não encontrado.', 'not_found');
     if (!reason.trim()) throw new ApiError('Indique o motivo da decisão.', 'reason_required');
+    if (ad.is_external && decision === 'changes_requested') {
+      throw new ApiError('Anúncios externos só podem ser aprovados ou rejeitados.', 'invalid_input');
+    }
+    if (ad.is_external && decision === 'approved') {
+      const request = db.externalRequests.find((row) => row.id === ad.external_request_id);
+      if (
+        !request ||
+        !['declared', 'confirmed'].includes(request.payment_status) ||
+        !request.proof_path
+      ) {
+        throw new ApiError('Pagamento ou comprovativo externo em falta.', 'invalid_input');
+      }
+    }
     const before = { status: ad.status };
     const nextStatus =
       decision === 'approved' ? (ad.is_external ? 'active' : 'approved') : decision === 'rejected' ? 'rejected' : 'draft';
@@ -3189,11 +3203,18 @@ export class LocalBackend implements PublyxApi {
     }
     const plan = externalPlan(db, store)!;
     const settings = db.externalSettings[store.id];
-    if (!settings?.is_active) {
+    if (!settings?.is_active || settings.price_amount <= 0) {
       return { available: false, reason: 'O gestor ainda não ativou o portal de publicidade.' };
     }
     if (activeSuspension(db, store.owner_id)) {
       return { available: false, reason: 'O gestor está temporariamente suspenso.' };
+    }
+    const methods = db.externalMethods
+      .filter((row) => row.store_id === store.id && row.is_active !== false)
+      .filter((row) => row.method !== 'redotpay' || plan.external_redotpay)
+      .sort((a, b) => Number(b.is_default) - Number(a.is_default) || (a.created_at ?? '').localeCompare(b.created_at ?? ''));
+    if (methods.length === 0) {
+      return { available: false, reason: 'O gestor ainda não configurou um método de recebimento.' };
     }
     const owner = db.profiles.find((row) => row.id === store.owner_id);
     return {
@@ -3210,9 +3231,7 @@ export class LocalBackend implements PublyxApi {
         redotpay: plan.external_redotpay,
       },
       settings,
-      methods: db.externalMethods
-        .filter((row) => row.store_id === store.id && row.is_active !== false)
-        .filter((row) => row.method !== 'redotpay' || plan.external_redotpay),
+      methods,
     };
   }
 
@@ -3231,6 +3250,16 @@ export class LocalBackend implements PublyxApi {
     const settings = db.externalSettings[store.id];
     if (!settings?.is_active || settings.price_amount <= 0) {
       throw new ApiError('O portal de publicidade não está disponível.', 'unavailable');
+    }
+    if (
+      !db.externalMethods.some(
+        (row) =>
+          row.store_id === store.id &&
+          row.is_active !== false &&
+          (row.method !== 'redotpay' || plan.external_redotpay),
+      )
+    ) {
+      throw new ApiError('O gestor ainda não configurou um método de recebimento.', 'unavailable');
     }
     const used = db.externalRequests.filter(
       (row) => row.manager_store_id === store.id && row.status === 'submitted' && row.ad_status !== 'rejected',
@@ -3344,9 +3373,25 @@ export class LocalBackend implements PublyxApi {
     if (payload.reference.trim().length < 3) {
       throw new ApiError('Indique a referência do pagamento.', 'invalid_input');
     }
-    if (!payload.paid_on || new Date(payload.paid_on).getTime() > Date.now()) {
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(payload.paid_on) ||
+      Number.isNaN(new Date(payload.paid_on).getTime()) ||
+      new Date(payload.paid_on).getTime() > Date.now()
+    ) {
       throw new ApiError('Indique uma data de pagamento válida.', 'invalid_input');
     }
+    const used = db.externalRequests.filter(
+      (row) =>
+        row.manager_store_id === store.id &&
+        row.status === 'submitted' &&
+        row.ad_status !== 'rejected' &&
+        row.id !== request.id,
+    ).length;
+    if (used >= plan.external_ad_limit) {
+      throw new ApiError('O limite de anúncios externos deste plano foi atingido.', 'limit_reached');
+    }
+    const fileError = validateProofFile(payload.proof_file);
+    if (fileError) throw new ApiError(fileError, 'invalid_input');
 
     const now = new Date();
     const adId = uid();
@@ -3432,6 +3477,7 @@ export class LocalBackend implements PublyxApi {
             new Date(row.payment_confirm_due_at!).getTime() < Date.now(),
           overdue_review:
             row.ad_status === 'pending' &&
+            row.payment_status !== 'rejected' &&
             Boolean(row.review_due_at) &&
             new Date(row.review_due_at!).getTime() < Date.now(),
         };
@@ -3441,7 +3487,14 @@ export class LocalBackend implements PublyxApi {
       store: withActiveAds(db, store),
       plan,
       settings: db.externalSettings[store.id] ?? null,
-      methods: db.externalMethods.filter((row) => row.store_id === store.id && row.is_active !== false),
+      methods: db.externalMethods
+        .filter(
+          (row) =>
+            row.store_id === store.id &&
+            row.is_active !== false &&
+            (row.method !== 'redotpay' || plan.external_redotpay),
+        )
+        .sort((a, b) => Number(b.is_default) - Number(a.is_default) || (a.created_at ?? '').localeCompare(b.created_at ?? '')),
       requests,
       usage: {
         used: requests.filter((row) => row.status === 'submitted' && row.ad_status !== 'rejected').length,
@@ -3517,15 +3570,19 @@ export class LocalBackend implements PublyxApi {
     if (input.method === 'visa' && (!input.account_holder.trim() || !input.account_number.trim())) {
       throw new ApiError('Indique o titular e o identificador Visa Direct.', 'invalid_input');
     }
+    if (input.currency.trim().length !== 3) {
+      throw new ApiError('Moeda inválida.', 'invalid_input');
+    }
+    const existing = input.id
+      ? db.externalMethods.find((row) => row.id === input.id && row.store_id === store.id)
+      : undefined;
+    if (input.id && !existing) throw new ApiError('Método de recebimento não encontrado.', 'not_found');
     if (input.is_default) {
       for (const row of db.externalMethods) {
         if (row.store_id === store.id) row.is_default = false;
       }
     }
     const now = new Date().toISOString();
-    const existing = input.id
-      ? db.externalMethods.find((row) => row.id === input.id && row.store_id === store.id)
-      : undefined;
     const labels: Record<ExternalPayoutMethod['method'], string> = {
       bank_transfer: 'Transferência bancária',
       paypal: 'PayPal',
@@ -3595,6 +3652,9 @@ export class LocalBackend implements PublyxApi {
     if (request.payment_status !== 'declared') {
       throw new ApiError('O pagamento não está pendente de confirmação.', 'invalid_input');
     }
+    if (decision === 'confirmed' && !request.proof_path) {
+      throw new ApiError('O comprovativo não foi encontrado.', 'invalid_input');
+    }
     if (decision === 'rejected' && reason.trim().length < 3) {
       throw new ApiError('Indique o motivo da rejeição.', 'reason_required');
     }
@@ -3605,6 +3665,7 @@ export class LocalBackend implements PublyxApi {
       request.manager_rejection_reason = null;
     } else {
       request.payment_status = 'rejected';
+      request.ad_status = 'rejected';
       request.manager_rejected_at = now;
       request.manager_rejection_reason = reason.trim();
       if (request.ad_id) {
@@ -3647,6 +3708,7 @@ export class LocalBackend implements PublyxApi {
           new Date(row.payment_confirm_due_at!).getTime() < Date.now(),
         overdue_review:
           row.ad_status === 'pending' &&
+          row.payment_status !== 'rejected' &&
           Boolean(row.review_due_at) &&
           new Date(row.review_due_at!).getTime() < Date.now(),
         manager: store
@@ -3709,6 +3771,12 @@ export class LocalBackend implements PublyxApi {
     if (!request || !request.ad_id) throw new ApiError('Pedido ou anúncio não encontrado.', 'not_found');
     if (request.payment_status === 'rejected') {
       throw new ApiError('O pagamento foi rejeitado pelo gestor.', 'invalid_input');
+    }
+    if (!['declared', 'confirmed'].includes(request.payment_status)) {
+      throw new ApiError('O pagamento ainda não foi declarado.', 'invalid_input');
+    }
+    if (decision === 'approved' && !request.proof_path) {
+      throw new ApiError('O comprovativo não foi encontrado.', 'invalid_input');
     }
     const ad = db.ads.find((row) => row.id === request.ad_id);
     if (!ad || !['submitted', 'under_review'].includes(ad.status)) {
@@ -4362,8 +4430,16 @@ export class LocalBackend implements PublyxApi {
     }
 
     const packageAvailable = available.filter((item) => packageByAd.has(item.ad.id));
+    const externalAvailable = available.filter((item) => item.ad.is_external);
     const preferred = available.filter((item) => Boolean(item.store.is_house) === preferHouse);
-    const pool = packageAvailable.length > 0 ? packageAvailable : preferred.length > 0 ? preferred : available;
+    const pool =
+      packageAvailable.length > 0
+        ? packageAvailable
+        : externalAvailable.length > 0
+          ? externalAvailable
+          : preferred.length > 0
+            ? preferred
+            : available;
 
     const candidates = pool.map(({ ad }) => {
       const served = db.distributions.filter((d) => d.ad_id === ad.id && d.viewer_ref === viewerRef && d.event === 'start');

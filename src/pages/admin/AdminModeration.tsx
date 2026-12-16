@@ -96,6 +96,7 @@ export function AdminModeration() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold text-navy-900">{ad.title}</p>
                       <Badge label="Em revisão" tone="info" />
+                      {ad.is_external && <Badge label="Externo" tone="info" />}
                       {parsed ? (
                         <Badge label={`${parsed.provider} reproduzível`} tone="success" />
                       ) : (
@@ -103,7 +104,8 @@ export function AdminModeration() {
                       )}
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      {ad.store_name} · {ad.category} · {formatMoney(ad.price, ad.currency)} · submetido{' '}
+                      {ad.store_name} · {ad.category} ·{' '}
+                      {ad.is_external ? 'Publicidade externa' : formatMoney(ad.price, ad.currency)} · submetido{' '}
                       {formatDate(ad.submitted_at)}
                     </p>
                     <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">{ad.description}</p>
@@ -130,14 +132,16 @@ export function AdminModeration() {
                         <Button size="sm" className="w-full sm:w-auto" onClick={() => open(ad, 'approved')}>
                           Aprovar
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          className="w-full sm:w-auto"
-                          onClick={() => open(ad, 'changes_requested')}
-                        >
-                          Pedir alteração
-                        </Button>
+                        {!ad.is_external && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="w-full sm:w-auto"
+                            onClick={() => open(ad, 'changes_requested')}
+                          >
+                            Pedir alteração
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="danger"

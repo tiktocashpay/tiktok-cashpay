@@ -105,6 +105,27 @@ describe('Publicidade externa', () => {
     expect(portal.methods?.[0]?.method).toBe('bank_transfer');
   });
 
+  it('não aceita pedidos enquanto o gestor não tiver um método de recebimento', async () => {
+    const { store } = await createStore(backend, 'loja.sem-metodo@example.com', 'plano_2');
+    await backend.signIn('loja.sem-metodo@example.com', PASSWORD);
+    await backend.saveExternalManagerSettings({
+      store_id: store.id,
+      headline: 'Divulgue a sua empresa',
+      description: 'Alcance clientes na PUBLYX com revisão de conteúdo.',
+      benefits: ['Site e aplicação'],
+      price_amount: 15000,
+      currency: 'AOA',
+      payment_instructions: 'Envie o comprovativo.',
+      is_active: true,
+    });
+
+    await expect(backend.publicExternalManager(store.slug)).resolves.toMatchObject({
+      available: false,
+      reason: /método de recebimento/,
+    });
+    await expect(backend.createExternalAdRequest(store.slug, requestPayload)).rejects.toThrow(/método de recebimento/);
+  });
+
   it('recebe pedido público, publica para moderação e permite ao gestor confirmar o pagamento', async () => {
     const { store } = await createStore(backend, 'loja.fluxo@example.com', 'plano_2');
     await backend.signIn('loja.fluxo@example.com', PASSWORD);
@@ -197,6 +218,8 @@ describe('Publicidade externa', () => {
     expect(approved.requests[0]?.ad_status).toBe('approved');
     const ads = await backend.listAds({ store: store.slug });
     expect(ads.some((ad) => ad.id === approved.requests[0]?.ad_id && ad.is_external)).toBe(true);
+    const session = await backend.nextAd('viewer-external-test');
+    expect(session?.ad.is_external).toBe(true);
 
     await backend.adminSaveExternalPlanLimits('plano_2', 7, false);
     const plans = await backend.adminPlans();

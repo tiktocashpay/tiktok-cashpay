@@ -150,6 +150,19 @@ begin
   if v_ad.status not in ('submitted', 'under_review') then
     raise exception 'O anúncio não está em revisão.' using errcode = 'P0001';
   end if;
+  if v_ad.is_external and p_decision = 'changes_requested' then
+    raise exception 'Anúncios externos só podem ser aprovados ou rejeitados.' using errcode = 'P0001';
+  end if;
+  if v_ad.is_external and p_decision = 'approved' and not exists (
+    select 1
+    from public.external_ad_requests r
+    join storage.objects o on o.bucket_id = 'external-ad-proofs' and o.name = r.proof_path
+    where r.ad_id = v_ad.id
+      and r.payment_status in ('declared', 'confirmed')
+      and r.proof_path is not null
+  ) then
+    raise exception 'Pagamento ou comprovativo externo em falta.' using errcode = 'P0001';
+  end if;
 
   v_status := case p_decision
     when 'approved' then
@@ -209,11 +222,20 @@ begin
   select * into v_settings from public.external_ad_manager_settings where store_id = v_store.id;
   select full_name into v_owner_name from public.profiles where id = v_store.owner_id;
 
-  if v_settings.store_id is null or not v_settings.is_active then
+  if v_settings.store_id is null or not v_settings.is_active or v_settings.price_amount <= 0 then
     return jsonb_build_object('available', false, 'reason', 'O gestor ainda não ativou o portal de publicidade.');
   end if;
   if public.external_active_suspension(v_store.owner_id) then
     return jsonb_build_object('available', false, 'reason', 'O gestor está temporariamente suspenso.');
+  end if;
+  if not exists (
+    select 1
+    from public.external_payout_methods m
+    where m.store_id = v_store.id
+      and m.is_active
+      and (m.method <> 'redotpay' or v_plan.external_redotpay)
+  ) then
+    return jsonb_build_object('available', false, 'reason', 'O gestor ainda não configurou um método de recebimento.');
   end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -520,6 +542,15 @@ begin
   if v_settings.store_id is null or not v_settings.is_active or v_settings.price_amount <= 0 then
     raise exception 'O portal de publicidade não está disponível.' using errcode = 'P0001';
   end if;
+  if not exists (
+    select 1
+    from public.external_payout_methods m
+    where m.store_id = v_store.id
+      and m.is_active
+      and (m.method <> 'redotpay' or v_plan.external_redotpay)
+  ) then
+    raise exception 'O gestor ainda não configurou um método de recebimento.' using errcode = 'P0001';
+  end if;
 
   select count(*) into v_used
   from public.external_ad_requests
@@ -605,6 +636,7 @@ declare
   v_plan public.subscription_plans;
   v_method public.external_payout_methods;
   v_platform public.platform_settings;
+  v_used integer;
   v_ad_id uuid;
 begin
   select * into v_request
@@ -616,7 +648,7 @@ begin
     raise exception 'Pedido não encontrado ou já submetido.' using errcode = 'P0001';
   end if;
 
-  select * into v_store from public.stores where id = v_request.manager_store_id;
+  select * into v_store from public.stores where id = v_request.manager_store_id for update;
   if not public.external_manager_eligible(v_store.id) then
     raise exception 'O gestor já não tem um plano elegível.' using errcode = 'P0001';
   end if;
@@ -640,6 +672,15 @@ begin
   end if;
   if p_paid_on is null or p_paid_on > current_date then
     raise exception 'Indique uma data de pagamento válida.' using errcode = 'P0001';
+  end if;
+  select count(*) into v_used
+  from public.external_ad_requests
+  where manager_store_id = v_store.id
+    and status = 'submitted'
+    and ad_status <> 'rejected'
+    and id <> v_request.id;
+  if v_used >= v_plan.external_ad_limit then
+    raise exception 'O limite de anúncios externos deste plano foi atingido.' using errcode = 'P0001';
   end if;
   if trim(coalesce(p_proof_path, '')) not like v_request.id::text || '/' || v_request.public_token::text || '/%' then
     raise exception 'Comprovativo inválido.' using errcode = 'P0001';
@@ -772,7 +813,7 @@ begin
     'ad_id', r.ad_id,
     'created_at', r.created_at,
     'overdue_payment', (r.payment_status = 'declared' and r.payment_confirm_due_at < now()),
-    'overdue_review', (r.ad_status = 'pending' and r.review_due_at < now()),
+    'overdue_review', (r.ad_status = 'pending' and r.payment_status <> 'rejected' and r.review_due_at < now()),
     'metrics', jsonb_build_object(
       'impressions', coalesce(am.impressions, 0),
       'starts', coalesce(am.starts, 0),
@@ -801,7 +842,9 @@ begin
   ) order by m.is_default desc, m.created_at), '[]'::jsonb)
   into v_methods
   from public.external_payout_methods m
-  where m.store_id = p_store_id and m.is_active;
+  where m.store_id = p_store_id
+    and m.is_active
+    and (m.method <> 'redotpay' or coalesce(v_plan.external_redotpay, false));
 
   return jsonb_build_object(
     'available', true,
@@ -849,6 +892,16 @@ begin
   if v_request.payment_status <> 'declared' then
     raise exception 'O pagamento não está pendente de confirmação.' using errcode = 'P0001';
   end if;
+  if p_decision = 'confirmed' and (
+    v_request.proof_path is null or not exists (
+      select 1
+      from storage.objects o
+      where o.bucket_id = 'external-ad-proofs'
+        and o.name = v_request.proof_path
+    )
+  ) then
+    raise exception 'O comprovativo não foi encontrado no armazenamento.' using errcode = 'P0001';
+  end if;
   if p_decision = 'rejected' and length(trim(coalesce(p_reason, ''))) < 3 then
     raise exception 'Indique o motivo da rejeição.' using errcode = 'P0001';
   end if;
@@ -862,6 +915,7 @@ begin
   else
     update public.external_ad_requests
     set payment_status = 'rejected',
+        ad_status = 'rejected',
         manager_rejected_at = now(),
         manager_rejection_reason = trim(p_reason)
     where id = p_request_id;
@@ -956,7 +1010,7 @@ begin
     'ad_id', r.ad_id,
     'created_at', r.created_at,
     'overdue_payment', (r.payment_status = 'declared' and r.payment_confirm_due_at < now()),
-    'overdue_review', (r.ad_status = 'pending' and r.review_due_at < now()),
+    'overdue_review', (r.ad_status = 'pending' and r.payment_status <> 'rejected' and r.review_due_at < now()),
     'manager', jsonb_build_object(
       'store_id', s.id,
       'store_name', s.name,
@@ -1056,6 +1110,19 @@ begin
   if v_request.payment_status = 'rejected' then
     raise exception 'O pagamento foi rejeitado pelo gestor.' using errcode = 'P0001';
   end if;
+  if v_request.payment_status not in ('declared', 'confirmed') then
+    raise exception 'O pagamento ainda não foi declarado.' using errcode = 'P0001';
+  end if;
+  if p_decision = 'approved' and (
+    v_request.proof_path is null or not exists (
+      select 1
+      from storage.objects o
+      where o.bucket_id = 'external-ad-proofs'
+        and o.name = v_request.proof_path
+    )
+  ) then
+    raise exception 'O comprovativo não foi encontrado no armazenamento.' using errcode = 'P0001';
+  end if;
 
   select * into v_ad from public.ads where id = v_request.ad_id for update;
   if v_ad.id is null or v_ad.status not in ('submitted', 'under_review') then
@@ -1103,6 +1170,7 @@ set search_path = public
 as $$
 declare
   v_row public.subscription_plans;
+  v_before public.subscription_plans;
 begin
   if not public.is_admin(auth.uid()) then
     raise exception 'Apenas administradores podem alterar limites.' using errcode = '42501';
@@ -1111,6 +1179,7 @@ begin
     raise exception 'Limite inválido.' using errcode = 'P0001';
   end if;
 
+  select * into v_before from public.subscription_plans where code = lower(trim(p_code));
   update public.subscription_plans
   set external_ad_limit = p_limit,
       external_redotpay = coalesce(p_redotpay, false),
@@ -1124,7 +1193,7 @@ begin
 
   perform public.write_audit(
     'external_ad.plan_limits', 'subscription_plans', null,
-    v_row.code, null,
+    v_row.code, to_jsonb(v_before),
     jsonb_build_object('external_ad_limit', v_row.external_ad_limit, 'external_redotpay', v_row.external_redotpay)
   );
   return to_jsonb(v_row);
@@ -1166,11 +1235,13 @@ set search_path = public
 as $$
 declare
   v_row public.platform_settings;
+  v_before public.platform_settings;
 begin
   if not public.is_admin(auth.uid()) then
     raise exception 'Apenas administradores podem alterar prazos.' using errcode = '42501';
   end if;
 
+  select * into v_before from public.platform_settings where id = 1;
   update public.platform_settings
   set store_request_hours = coalesce((p_payload ->> 'store_request_hours')::integer, store_request_hours),
       external_ad_review_hours = coalesce((p_payload ->> 'external_ad_review_hours')::integer, external_ad_review_hours),
@@ -1190,7 +1261,7 @@ begin
 
   perform public.write_audit(
     'external_ad.validation_settings', 'platform_settings', null,
-    'Prazos de validação atualizados', null,
+    'Prazos de validação atualizados', to_jsonb(v_before),
     jsonb_build_object(
       'store_request_hours', v_row.store_request_hours,
       'external_ad_review_hours', v_row.external_ad_review_hours,
@@ -1258,25 +1329,27 @@ set search_path = public
 as $$
 declare
   v_row public.user_suspensions;
+  v_before public.user_suspensions;
 begin
   if not public.is_admin(auth.uid()) then
     raise exception 'Apenas administradores podem levantar suspensões.' using errcode = '42501';
+  end if;
+
+  select * into v_before from public.user_suspensions where id = p_id and status = 'active' for update;
+  if v_before.id is null then
+    raise exception 'Suspensão não encontrada ou já levantada.' using errcode = 'P0001';
   end if;
 
   update public.user_suspensions
   set status = 'lifted',
       lifted_by = auth.uid(),
       lifted_at = now()
-  where id = p_id and status = 'active'
+  where id = p_id
   returning * into v_row;
-
-  if v_row.id is null then
-    raise exception 'Suspensão não encontrada ou já levantada.' using errcode = 'P0001';
-  end if;
 
   perform public.write_audit(
     'external_ad.suspension_lifted', 'user_suspensions', p_id,
-    'Suspensão levantada', to_jsonb(v_row), null
+    'Suspensão levantada', to_jsonb(v_before), to_jsonb(v_row)
   );
 end;
 $$;
@@ -1306,3 +1379,27 @@ create policy external_ad_proofs_select on storage.objects
 
 grant execute on function public.external_request_token_valid(uuid, uuid) to anon, authenticated;
 grant execute on function public.can_view_external_proof(text) to authenticated;
+
+-- Privilégios mínimos -------------------------------------------------------
+
+revoke execute on function public.external_manager_eligible(uuid) from public, anon, authenticated;
+revoke execute on function public.external_active_suspension(uuid) from public, anon, authenticated;
+revoke execute on function public.external_request_token_valid(uuid, uuid) from public;
+revoke execute on function public.can_view_external_proof(text) from public, anon;
+revoke execute on function public.sync_external_request_from_ad() from public, anon, authenticated;
+revoke execute on function public.admin_review_ad(uuid, text, text) from public, anon;
+revoke execute on function public.public_external_manager(text) from public;
+revoke execute on function public.create_external_ad_request(text, text, text, text, text, text, text, text, text, text, text) from public;
+revoke execute on function public.submit_external_ad_payment(uuid, uuid, uuid, text, date, text) from public;
+revoke execute on function public.my_external_ads(uuid) from public, anon;
+revoke execute on function public.save_external_manager_settings(jsonb) from public, anon;
+revoke execute on function public.save_external_payout_method(jsonb) from public, anon;
+revoke execute on function public.delete_external_payout_method(uuid) from public, anon;
+revoke execute on function public.manager_review_external_payment(uuid, text, text) from public, anon;
+revoke execute on function public.admin_external_ads() from public, anon;
+revoke execute on function public.admin_review_external_ad(uuid, text, text) from public, anon;
+revoke execute on function public.admin_save_external_plan_limits(text, integer, boolean) from public, anon;
+revoke execute on function public.admin_validation_settings() from public, anon;
+revoke execute on function public.admin_save_validation_settings(jsonb) from public, anon;
+revoke execute on function public.admin_suspend_user(uuid, integer, text) from public, anon;
+revoke execute on function public.admin_lift_suspension(uuid) from public, anon;

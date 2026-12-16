@@ -92,10 +92,12 @@ export function AdminExternalAds() {
   }, [data, query]);
 
   const pendingModeration = (data?.requests ?? []).filter(
-    (row) => row.ad_status === 'pending' && row.status === 'submitted',
+    (row) => row.ad_status === 'pending' && row.status === 'submitted' && row.payment_status !== 'rejected',
   );
   const pendingPayment = (data?.requests ?? []).filter((row) => row.payment_status === 'declared');
-  const overdue = (data?.requests ?? []).filter((row) => row.overdue_payment || row.overdue_review);
+  const overdue = (data?.requests ?? []).filter(
+    (row) => row.payment_status !== 'rejected' && (row.overdue_payment || row.overdue_review),
+  );
 
   async function openProof(row: ExternalAdRequest) {
     if (!row.proof_path) return;
@@ -335,7 +337,7 @@ export function AdminExternalAds() {
                       <p className="text-xs text-slate-500">Ref. {row.payment_reference ?? '—'}</p>
                     </div>
                     <div className="flex flex-col gap-2">
-                      {row.ad_status === 'pending' && row.status === 'submitted' && (
+                      {row.ad_status === 'pending' && row.status === 'submitted' && row.payment_status !== 'rejected' && (
                         <>
                           <Button
                             size="sm"
@@ -362,6 +364,9 @@ export function AdminExternalAds() {
                         <p className="text-xs text-slate-500">
                           Tráfego: {row.metrics.impressions} impressões · {row.metrics.starts} inícios
                         </p>
+                      )}
+                      {row.manager_rejection_reason && (
+                        <p className="text-xs text-rose-700">Gestor: {row.manager_rejection_reason}</p>
                       )}
                       {row.admin_rejection_reason && (
                         <p className="text-xs text-rose-700">{row.admin_rejection_reason}</p>
@@ -539,10 +544,14 @@ export function AdminExternalAds() {
                     <p className="mt-1 text-sm text-slate-600">{row.reason}</p>
                     <p className="text-xs text-slate-500">
                       {formatDate(row.starts_at)} → {formatDate(row.ends_at)} ·{' '}
-                      {row.status === 'active' ? 'Ativa' : 'Levantada'}
+                      {row.status === 'lifted'
+                        ? 'Levantada'
+                        : new Date(row.ends_at).getTime() > Date.now()
+                          ? 'Ativa'
+                          : 'Expirada'}
                     </p>
                   </div>
-                  {row.status === 'active' && user?.isAdmin && (
+                  {row.status === 'active' && new Date(row.ends_at).getTime() > Date.now() && user?.isAdmin && (
                     <Button size="sm" variant="secondary" onClick={() => lift(row.id)} loading={saving}>
                       Levantar
                     </Button>

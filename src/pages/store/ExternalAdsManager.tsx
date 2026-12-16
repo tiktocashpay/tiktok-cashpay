@@ -7,6 +7,7 @@ import type {
   ExternalPayoutMethodType,
 } from '../../types';
 import { api } from '../../lib/api';
+import { publicUrl as siteUrl } from '../../lib/config';
 import { formatDate, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
@@ -140,13 +141,16 @@ export function ExternalAdsManager() {
     [data],
   );
   const overdue = useMemo(
-    () => (data?.requests ?? []).filter((row) => row.overdue_payment || row.overdue_review),
+    () =>
+      (data?.requests ?? []).filter(
+        (row) => row.payment_status !== 'rejected' && (row.overdue_payment || row.overdue_review),
+      ),
     [data],
   );
 
   async function copyLink() {
     if (!data) return;
-    const url = `${window.location.origin}${data.link_path}`;
+    const url = `${siteUrl}${data.link_path}`;
     try {
       await navigator.clipboard.writeText(url);
       push('Link copiado.', 'success');
@@ -302,7 +306,7 @@ export function ExternalAdsManager() {
     );
   }
 
-  const publicUrl = `${window.location.origin}${data.link_path}`;
+  const shareUrl = `${siteUrl}${data.link_path}`;
 
   return (
     <Shell>
@@ -324,6 +328,13 @@ export function ExternalAdsManager() {
           </Alert>
         </div>
       )}
+      {form.is_active && data.methods.length === 0 && (
+        <div className="mt-4">
+          <Alert tone="warning">
+            Adicione pelo menos um método de recebimento. Sem um método ativo, o portal público não aceita pedidos.
+          </Alert>
+        </div>
+      )}
       {overdue.length > 0 && (
         <div className="mt-4">
           <Alert tone="warning">
@@ -338,7 +349,7 @@ export function ExternalAdsManager() {
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-slate-50 px-3 py-2 text-sm text-slate-700">
               <Link2 className="h-4 w-4 shrink-0 text-navy-700" />
-              <span className="truncate">{publicUrl}</span>
+              <span className="truncate">{shareUrl}</span>
             </div>
             <Button variant="secondary" onClick={copyLink}>
               <Copy className="h-4 w-4" /> Copiar
@@ -577,6 +588,9 @@ export function ExternalAdsManager() {
                         ? `Confirmado em ${row.manager_confirmed_at ? formatDate(row.manager_confirmed_at) : '—'}`
                         : row.manager_rejection_reason ?? 'Aguardando pagamento'}
                     </p>
+                  )}
+                  {row.admin_rejection_reason && (
+                    <p className="text-xs text-rose-700">Moderação: {row.admin_rejection_reason}</p>
                   )}
                   <p className="text-xs text-slate-500">
                     Tráfego: {row.metrics.impressions} impressões · {row.metrics.starts} inícios
