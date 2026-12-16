@@ -375,7 +375,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 
 ## Publicidade externa (2026-12-15)
 - Módulo novo: lojas com `subscription_plans.external_ad_limit > 0` (Plano 2+) recebem empresas externas em `/publicidade/:slug`; preço/instruções/métodos definidos pelo gestor; pagamento direto ao gestor com comprovativo no bucket privado `external-ad-proofs`.
-- Migrações `043` (schema), `044` (RPCs/policies) e `045` (`next_ad` prioriza pacote pago e depois anúncio externo aprovado) criadas e validadas só com `pglast`; **ainda não aplicadas** em produção porque esta sessão não tem `SUPABASE_ACCESS_TOKEN`/password.
+- Migrações `043` (schema), `044` (RPCs/policies) e `045` (`next_ad` prioriza pacote pago e depois anúncio externo aprovado) criadas e validadas com `pglast`; **aplicadas em produção em 2026-12-16** (ver secção de validação SQL).
 - Tabelas: `external_ad_manager_settings`, `external_payout_methods`, `external_ad_requests`, `user_suspensions`; `ads` ganhou `is_external`/`external_company_name`/`external_request_id`; `store_join_payments.review_due_at`.
 - Páginas: `/app/publicidade-externa` (gestor), `/admin/publicidade-externa` (staff/admin), `/publicidade/:slug` (portal público). Nav em `Shell`, rotas em `App`, títulos em `RouteEffects`.
 - Regras: RedotPay só no último plano; métodos bank_transfer/paypal/visa em todos; limites por plano configuráveis; prazos 48/24/48h e suspensão 10 dias configuráveis; suspensão bloqueia portal e novas submissões.
@@ -386,11 +386,11 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - SQL: lock da loja em `submit_external_ad_payment` para evitar corrida de limite; `overdue_review` ignora pagamentos rejeitados; snapshots before/after corrigidos na auditoria; seed de limites idempotente; `set_join_review_due_at` sem execute público.
 - Backend local ganhou a mesma prioridade de anúncios externos que a migração 045.
 - Validação: `npm test` (27 unit + 56 component), typecheck e build OK; `pglast` OK em 043/044/045. `npm run test:sql` não correu porque não há daemon Docker neste ambiente.
-- Residuais: portal público não tem rate limit para rascunhos; upload de comprovativo pode ficar órfão se o RPC falhar; 043–045 continuam por aplicar em produção nesta sessão.
+- Residuais resolvidos no commit `063e983`: rate limit de rascunhos, limpeza de comprovativos e correção do trigger de ativação. 043–045 aplicadas em produção em 2026-12-16.
 
 ## Publicidade externa — validação SQL real (2026-12-16)
 - Commit `063e983`: o teste SQL revelou que `admin_review_external_ad` falhava ao ativar o anúncio porque `enforce_ad_limit` só aceitava `approved -> active`. A função foi substituída na 044: anúncios externos podem passar `submitted -> active` e não contam para o `stores.ad_limit`; anúncios normais continuam a exigir `approved/paused`.
 - Adicionado `supabase/tests/043_publicidade_externa.sql` e incluído no `run.sh`: cobre portal, pedido público, comprovativo, submissão, confirmação do gestor, aprovação admin, prioridade em `next_ad`, rejeição que liberta limite e limite de rascunhos.
 - Testes SQL executados num PostgreSQL 16 local (binários estáticos, sem Docker): migrações 001–045 aplicam; 999, 027, 035, 037 e 043 passam. O `v_public_ads` com `security_invoker=true` exigia `grant select on v_ads_full to anon`; adicionado na 043.
 - Antiabuso: 3 rascunhos por email/24h e `max(2 × external_ad_limit, 10)` rascunhos por loja/24h, no SQL e no backend local. Comprovativo é removido do Storage só quando o RPC devolve código de erro; erros de rede mantêm o ficheiro para não apagar prova válida.
-- Produção continua bloqueada: `external_ad_requests` devolve 404 e `public_external_manager` devolve 404, logo 043–045 **não estão aplicadas**; não há `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` nem service role no ambiente.
+- Produção: 043–045 **aplicadas** com o token de acesso fornecido pelo utilizador; histórico `supabase_migrations` atualizado. Smoke transacional do fluxo externo em produção passou (`PUBLYX 043 PUBLICIDADE EXTERNA: OK`) e rollback deixou `requests=0`, `settings=0`, `plano_2_limit=5`, `test_store=0`. `external_ad_requests` continua sem SELECT para `anon` (401), `public_external_manager` responde 200 com loja inexistente e `v_public_ads` responde 200.
