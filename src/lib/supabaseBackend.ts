@@ -4,6 +4,7 @@ import type {
   Ad,
   AdMetrics,
   AdReview,
+  AdSession,
   AdminOverview,
   AdminReports,
   AuditLog,
@@ -15,12 +16,14 @@ import type {
   PlatformBankAccount,
   PayoutAccount,
   Profile,
+  RewardSettings,
   Role,
   Sale,
   SessionUser,
   StaffMember,
   Store,
   StoreDashboard,
+  StoreDebtNotice,
   StoreFinance,
   StoreMetrics,
   UserWallet,
@@ -868,6 +871,12 @@ export class SupabaseBackend implements PublyxApi {
     return data as FinanceSummary;
   }
 
+  async adminStoreDebtNotice(storeId: string): Promise<StoreDebtNotice> {
+    const { data, error } = await this.client.rpc('admin_store_debt_notice', { p_store_id: storeId });
+    if (error) fail(error);
+    return data as StoreDebtNotice;
+  }
+
   async transferToReserve(amount: number, reason: string, currency = 'USD'): Promise<void> {
     const { error } = await this.client.rpc('admin_transfer_to_reserve', {
       p_amount: amount,
@@ -961,6 +970,22 @@ export class SupabaseBackend implements PublyxApi {
     if (error) fail(error);
   }
 
+  async rewardSettings(): Promise<RewardSettings> {
+    const { data, error } = await this.client.rpc('admin_reward_settings');
+    if (error) fail(error);
+    return data as RewardSettings;
+  }
+
+  async updateRewardSettings(input: RewardSettings): Promise<void> {
+    const { error } = await this.client.rpc('admin_update_reward_settings', {
+      p_enabled: input.auto_reward_enabled,
+      p_reward_usd: input.reward_per_complete_usd,
+      p_store_charge_usd: input.store_charge_per_complete_usd,
+      p_due_days: input.store_obligation_due_days,
+    });
+    if (error) fail(error);
+  }
+
   async recordCompanyRevenue(
     companyName: string,
     amount: number,
@@ -1014,20 +1039,31 @@ export class SupabaseBackend implements PublyxApi {
     if (error) fail(error);
   }
 
-  async nextAd(viewerRef: string): Promise<Ad | null> {
+  async nextAd(viewerRef: string): Promise<AdSession | null> {
     const { data, error } = await this.client.rpc('next_ad', { p_viewer_ref: viewerRef });
     if (error) fail(error);
     if (!data) return null;
     const payload = data as Row;
-    return payload.ad ? mapAd(payload.ad as Row) : null;
+    if (!payload.ad) return null;
+    return {
+      ad: mapAd(payload.ad as Row),
+      token: String(payload.distribution_token ?? ''),
+    };
   }
 
-  async recordAdEvent(adId: string, event: DistributionEvent, watchedSeconds: number, viewerRef: string): Promise<void> {
+  async recordAdEvent(
+    adId: string,
+    event: DistributionEvent,
+    watchedSeconds: number,
+    viewerRef: string,
+    token: string,
+  ): Promise<void> {
     const { error } = await this.client.rpc('record_ad_event', {
       p_ad_id: adId,
       p_event: event,
       p_watched_seconds: Math.round(watchedSeconds),
       p_viewer_ref: viewerRef,
+      p_session_token: token,
     });
     if (error) fail(error);
   }

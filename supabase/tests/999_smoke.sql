@@ -8,8 +8,20 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('22222222-2222-2222-2222-222222222222', 'admin@test.ao', '{"full_name":"Admin Teste","country":"Angola"}'),
   ('33333333-3333-3333-3333-333333333333', 'other@test.ao', '{"full_name":"Other Teste","country":"Angola"}'),
   ('44444444-4444-4444-4444-444444444444', 'finance@test.ao', '{"full_name":"Finance Teste","country":"Angola"}'),
-  ('55555555-5555-5555-5555-555555555555', 'moderator@test.ao', '{"full_name":"Moderator Teste","country":"Angola"}')
+  ('55555555-5555-5555-5555-555555555555', 'moderator@test.ao', '{"full_name":"Moderator Teste","country":"Angola"}'),
+  ('88888888-8888-8888-8888-888888888888', 'withdraw@test.ao', '{"full_name":"Withdraw Teste","country":"Angola"}')
 on conflict (id) do nothing;
+
+update public.profiles
+set created_at = now() - interval '20 minutes'
+where id in (
+  '11111111-1111-1111-1111-111111111111',
+  '22222222-2222-2222-2222-222222222222',
+  '33333333-3333-3333-3333-333333333333',
+  '44444444-4444-4444-4444-444444444444',
+  '55555555-5555-5555-5555-555555555555',
+  '88888888-8888-8888-8888-888888888888'
+);
 
 insert into public.user_roles (user_id, role)
 values ('22222222-2222-2222-2222-222222222222', 'admin'),
@@ -129,6 +141,10 @@ $$;
 
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
+update public.profiles
+set advertiser_verification_until = now() - interval '1 minute'
+where id = '11111111-1111-1111-1111-111111111111';
+
 -- 4. Anúncio: criar, submeter, aprovar, ativar ------------------------------
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
@@ -222,8 +238,11 @@ begin
   v_result := public.next_ad('viewer-teste');
   assert jsonb_typeof(v_result -> 'ad') = 'object', 'deve devolver um anúncio elegível';
   assert v_result -> 'ad' ->> 'id' = current_setting('test.ad_id'), 'anúncio correto';
+  assert v_result ? 'distribution_token', 'token de distribuição emitido';
 
-  perform public.record_ad_event(current_setting('test.ad_id')::uuid, 'complete', 14, 'viewer-teste');
+  perform public.record_ad_event(
+    current_setting('test.ad_id')::uuid, 'complete', 14, 'viewer-teste',
+    (v_result ->> 'distribution_token')::uuid);
 
   select * into v_metrics from public.ad_metrics where ad_id = current_setting('test.ad_id')::uuid;
   assert v_metrics.impressions = 1, 'uma impressão';
@@ -238,7 +257,8 @@ declare
   i integer;
 begin
   for i in 1..3 loop
-    perform public.record_ad_event(current_setting('test.ad_id')::uuid, 'start', 0, 'viewer-limite');
+    v_result := public.next_ad('viewer-limite');
+    assert jsonb_typeof(v_result -> 'ad') = 'object', 'início dentro do limite';
   end loop;
   v_result := public.next_ad('viewer-limite');
   -- 3 inícios (limite) já contam: o próximo deve ser nulo para este anúncio
@@ -462,17 +482,17 @@ begin
 
   select (item ->> 'balance')::numeric into v_profit
   from jsonb_array_elements(v_summary -> 'vaults') item
-  where item ->> 'code' = 'platform_profit';
+  where item ->> 'code' = 'platform_profit' and item ->> 'currency' = 'USD';
   assert v_profit >= 25, 'receita da assinatura no cofre de lucro';
 
   perform public.admin_transfer_to_reserve(5, 'Reserva de teste do smoke.');
   v_summary := public.admin_finance_summary();
   select (item ->> 'balance')::numeric into v_profit
   from jsonb_array_elements(v_summary -> 'vaults') item
-  where item ->> 'code' = 'platform_profit';
+  where item ->> 'code' = 'platform_profit' and item ->> 'currency' = 'USD';
   select (item ->> 'balance')::numeric into v_reserve
   from jsonb_array_elements(v_summary -> 'vaults') item
-  where item ->> 'code' = 'payment_reserve';
+  where item ->> 'code' = 'payment_reserve' and item ->> 'currency' = 'USD';
   assert v_profit >= 20, 'lucro reduzido após transferência';
   assert v_reserve >= 5, 'reserva aumentada após transferência';
 
@@ -511,7 +531,7 @@ begin
     'Empresa Smoke', 1000, 'AOA', 'REF-SMOKE', 'Receita para financiar a carteira.');
   perform public.admin_transfer_to_reserve(1000, 'Reserva AOA para o teste da carteira.', 'AOA');
   perform public.admin_declare_user_earning(
-    '33333333-3333-3333-3333-333333333333', 50, 'AOA', 'Valor de teste da carteira.');
+    '88888888-8888-8888-8888-888888888888', 50, 'AOA', 'Valor de teste da carteira.');
 
   v_overview := public.admin_wallet_overview();
   assert ((v_overview -> 'settings') ->> 'withdrawal_limit_usd')::numeric = 100, 'limite de 100 USD';
@@ -519,7 +539,7 @@ begin
 end
 $$;
 
-select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+select set_config('request.jwt.claim.sub', '88888888-8888-8888-8888-888888888888', false);
 
 do $$
 declare
@@ -557,7 +577,7 @@ begin
 end
 $$;
 
-select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+select set_config('request.jwt.claim.sub', '88888888-8888-8888-8888-888888888888', false);
 
 do $$
 declare

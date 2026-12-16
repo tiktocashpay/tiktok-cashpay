@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Ban, CheckCircle2, CreditCard, Gauge, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
-import type { Store } from '../../types';
+import { Ban, CheckCircle2, CreditCard, Gauge, MessageCircle, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
+import type { Store, StoreDebtNotice } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { STORE_STATUS, formatDate } from '../../lib/format';
@@ -28,6 +28,7 @@ type Dialog =
   | { type: 'limit'; store: Store }
   | { type: 'renew'; store: Store }
   | { type: 'distribution'; store: Store }
+  | { type: 'debt'; store: Store }
   | { type: 'house' }
   | null;
 
@@ -48,6 +49,8 @@ export function AdminStores() {
   const [houseCountry, setHouseCountry] = useState('Angola');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [debt, setDebt] = useState<StoreDebtNotice | null>(null);
+  const [debtLoading, setDebtLoading] = useState(false);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [country, setCountry] = useState('');
@@ -85,6 +88,20 @@ export function AdminStores() {
     setReason('');
     setDailyCap(String(store.daily_start_cap ?? 50));
     setError('');
+  }
+
+  async function openDebt(store: Store) {
+    setDialog({ type: 'debt', store });
+    setDebt(null);
+    setDebtLoading(true);
+    setError('');
+    try {
+      setDebt(await api.adminStoreDebtNotice(store.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível calcular a dívida.');
+    } finally {
+      setDebtLoading(false);
+    }
   }
 
   function openHouse() {
@@ -270,6 +287,11 @@ export function AdminStores() {
                         </RowAction>
                       )}
                       {canFinance && !store.is_house && (
+                        <RowAction icon={<MessageCircle className="h-4 w-4" />} onSelect={() => openDebt(store)}>
+                          Cobrança
+                        </RowAction>
+                      )}
+                      {canFinance && !store.is_house && (
                         <RowAction icon={<RefreshCw className="h-4 w-4" />} onSelect={() => openRenew(store)}>
                           Renovar assinatura
                         </RowAction>
@@ -304,24 +326,64 @@ export function AdminStores() {
               ? 'Renovar assinatura'
               : dialog?.type === 'distribution'
                 ? 'Distribuição da loja'
-                : dialog?.type === 'house'
-                  ? 'Nova loja da plataforma'
-                  : 'Alterar estado da loja'
+                : dialog?.type === 'debt'
+                  ? 'Cobrança da loja'
+                  : dialog?.type === 'house'
+                    ? 'Nova loja da plataforma'
+                    : 'Alterar estado da loja'
         }
         footer={
-          <>
+          dialog?.type === 'debt' ? (
             <Button variant="ghost" onClick={() => setDialog(null)}>
-              Cancelar
+              Fechar
             </Button>
-            <Button onClick={confirm} loading={saving}>
-              Confirmar
-            </Button>
-          </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => setDialog(null)}>
+                Cancelar
+              </Button>
+              <Button onClick={confirm} loading={saving}>
+                Confirmar
+              </Button>
+            </>
+          )
         }
       >
         {dialog && (
           <div className="space-y-4">
-            {dialog.type === 'house' ? (
+            {dialog.type === 'debt' ? (
+              debtLoading ? (
+                <p className="text-sm text-slate-500">A calcular obrigações…</p>
+              ) : debt ? (
+                <div className="space-y-3">
+                  <div className="rounded-lg bg-slate-50 p-3 text-sm">
+                    <p className="font-semibold text-navy-900">
+                      {debt.amount.toFixed(2)} {debt.currency}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600">
+                      {debt.overdue_count > 0
+                        ? `${debt.overdue_count} obrigação(ões) em atraso`
+                        : 'Sem obrigações em atraso'}
+                    </p>
+                  </div>
+                  <p className="whitespace-pre-wrap text-sm text-slate-700">{debt.message}</p>
+                  {debt.whatsapp_url ? (
+                    <a
+                      href={debt.whatsapp_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline"
+                    >
+                      <MessageCircle className="h-4 w-4" /> Abrir conversa no WhatsApp
+                    </a>
+                  ) : (
+                    <p className="text-sm font-medium text-amber-700">
+                      O proprietário não tem telefone no perfil. Peça a atualização do contacto.
+                    </p>
+                  )}
+                </div>
+              ) : null
+            ) : dialog.type === 'house' ? (
               <>
                 <Field label="Nome" htmlFor="house-name">
                   <TextInput id="house-name" value={houseName} onChange={(event) => setHouseName(event.target.value)} />

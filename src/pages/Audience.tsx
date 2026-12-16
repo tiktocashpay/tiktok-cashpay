@@ -32,6 +32,7 @@ export function Audience() {
   const [message, setMessage] = useState('');
   const watched = useRef(0);
   const finished = useRef(false);
+  const sessionToken = useRef('');
 
   useEffect(() => {
     if (user) void api.linkViewerRef(viewerRef()).catch(() => undefined);
@@ -43,12 +44,14 @@ export function Audience() {
     try {
       const next = await api.nextAd(viewerRef());
       if (!next) {
+        sessionToken.current = '';
         setPhase('empty');
         setMessage('Sem anúncios elegíveis neste momento. Volte mais tarde.');
         return;
       }
-      if (!parseVideoUrl(next.video_url)) {
-        setAd(next);
+      sessionToken.current = next.token;
+      if (!parseVideoUrl(next.ad.video_url)) {
+        setAd(next.ad);
         setPhase('unplayable');
         setMessage(
           'Este link não suporta reprodução incorporada. A visualização não é contada como concluída.',
@@ -57,7 +60,7 @@ export function Audience() {
       }
       watched.current = 0;
       finished.current = false;
-      setAd(next);
+      setAd(next.ad);
       setPhase('playing');
     } catch (err) {
       setPhase('empty');
@@ -68,8 +71,10 @@ export function Audience() {
   useEffect(() => {
     if (!ad) return;
     return () => {
-      if (!finished.current) {
-        void api.recordAdEvent(ad.id, 'abandon', watched.current, viewerRef()).catch(() => undefined);
+      if (!finished.current && sessionToken.current) {
+        void api
+          .recordAdEvent(ad.id, 'abandon', watched.current, viewerRef(), sessionToken.current)
+          .catch(() => undefined);
       }
     };
   }, [ad]);
@@ -78,7 +83,7 @@ export function Audience() {
     if (!ad) return;
     finished.current = true;
     try {
-      await api.recordAdEvent(ad.id, kind, watched.current, viewerRef());
+      await api.recordAdEvent(ad.id, kind, watched.current, viewerRef(), sessionToken.current);
     } catch {
       /* o evento é melhor esforço */
     }

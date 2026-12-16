@@ -235,7 +235,14 @@ export interface DistributionEventRow {
   event: DistributionEvent;
   watched_seconds: number;
   viewer_ref: string;
+  session_token?: string;
+  closed_at?: string | null;
   created_at: string;
+}
+
+export interface AdSession {
+  ad: Ad;
+  token: string;
 }
 
 export interface AdMetrics {
@@ -387,6 +394,8 @@ export interface StoreFinancialObligation {
   due_date: string | null;
   description: string;
   payment_reference: string | null;
+  source_type?: string | null;
+  source_id?: string | null;
   created_at: string;
   paid_at: string | null;
 }
@@ -397,6 +406,18 @@ export interface FinanceSummary {
   stores: FinanceStoreSummary[];
   movements: FinanceMovement[];
   obligations: StoreFinancialObligation[];
+}
+
+export interface StoreDebtNotice {
+  store_id: string;
+  store_name: string;
+  owner_name: string;
+  phone: string | null;
+  amount: number;
+  currency: string;
+  overdue_count: number;
+  message: string;
+  whatsapp_url: string | null;
 }
 
 export interface StoreFinance {
@@ -431,6 +452,7 @@ export interface WalletEarning {
   status: 'pending' | 'approved' | 'cancelled';
   description: string;
   source_type: string;
+  source_id?: string | null;
   created_at: string;
 }
 
@@ -521,6 +543,17 @@ export interface WalletSettings {
   withdrawal_limit_usd: number;
   withdrawal_fee_pct: number;
   withdrawal_sla_hours: number;
+  auto_reward_enabled: boolean;
+  reward_per_complete_usd: number;
+  store_charge_per_complete_usd: number;
+  store_obligation_due_days: number;
+}
+
+export interface RewardSettings {
+  auto_reward_enabled: boolean;
+  reward_per_complete_usd: number;
+  store_charge_per_complete_usd: number;
+  store_obligation_due_days: number;
 }
 
 export interface AdminWalletOverview {

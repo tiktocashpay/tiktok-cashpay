@@ -3,6 +3,7 @@ import type {
   Ad,
   AdMetrics,
   AdReview,
+  AdSession,
   AdminOverview,
   AdminReports,
   AuditLog,
@@ -13,12 +14,14 @@ import type {
   JoinPayment,
   PlatformBankAccount,
   PayoutAccount,
+  RewardSettings,
   Role,
   Sale,
   SessionUser,
   StaffMember,
   Store,
   StoreDashboard,
+  StoreDebtNotice,
   StoreFinance,
   StoreMetrics,
   FinancialObligationKind,
@@ -212,6 +215,7 @@ export interface PublyxApi {
   adminReports(): Promise<AdminReports>;
 
   adminFinanceSummary(): Promise<FinanceSummary>;
+  adminStoreDebtNotice(storeId: string): Promise<StoreDebtNotice>;
   transferToReserve(amount: number, reason: string, currency?: string): Promise<void>;
   createStoreObligation(payload: StoreObligationPayload): Promise<void>;
   setStoreObligationStatus(
@@ -231,6 +235,8 @@ export interface PublyxApi {
   ): Promise<void>;
   payWithdrawal(id: string, reference: string, reason: string): Promise<void>;
   declareUserEarning(userId: string, amount: number, currency: string, description: string): Promise<void>;
+  rewardSettings(): Promise<RewardSettings>;
+  updateRewardSettings(input: RewardSettings): Promise<void>;
   recordCompanyRevenue(
     companyName: string,
     amount: number,
@@ -249,8 +255,14 @@ export interface PublyxApi {
   setCurrencyRate(currency: string, unitsPerUsd: number): Promise<void>;
   updateFinanceSettings(limitUsd: number, feePct: number, slaHours: number): Promise<void>;
 
-  nextAd(viewerRef: string): Promise<Ad | null>;
-  recordAdEvent(adId: string, event: DistributionEvent, watchedSeconds: number, viewerRef: string): Promise<void>;
+  nextAd(viewerRef: string): Promise<AdSession | null>;
+  recordAdEvent(
+    adId: string,
+    event: DistributionEvent,
+    watchedSeconds: number,
+    viewerRef: string,
+    token: string,
+  ): Promise<void>;
   adMetrics(adId: string): Promise<AdMetrics>;
   myReviews(storeId: string): Promise<AdReview[]>;
 }

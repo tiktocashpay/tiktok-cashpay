@@ -3,6 +3,7 @@ import type {
   Ad,
   AdMetrics,
   AdReview,
+  AdSession,
   AdminOverview,
   AdminReports,
   AuditLog,
@@ -19,12 +20,14 @@ import type {
   PlatformBankAccount,
   PayoutAccount,
   Profile,
+  RewardSettings,
   Role,
   Sale,
   SessionUser,
   StaffMember,
   Store,
   StoreDashboard,
+  StoreDebtNotice,
   StoreFinance,
   StoreFinancialObligation,
   StoreMetrics,
@@ -261,6 +264,18 @@ function demoSiteStats(): SiteStat[] {
   ];
 }
 
+function defaultFinanceSettings(): WalletSettings {
+  return {
+    withdrawal_limit_usd: 100,
+    withdrawal_fee_pct: 0,
+    withdrawal_sla_hours: 48,
+    auto_reward_enabled: true,
+    reward_per_complete_usd: 0.01,
+    store_charge_per_complete_usd: 0.02,
+    store_obligation_due_days: 7,
+  };
+}
+
 function buildSeed(): DemoDb {
   return {
     profiles: [],
@@ -287,7 +302,7 @@ function buildSeed(): DemoDb {
     financialEntries: [],
     obligations: [],
     currencyRates: demoCurrencyRates(),
-    financeSettings: { withdrawal_limit_usd: 100, withdrawal_fee_pct: 0, withdrawal_sla_hours: 48 },
+    financeSettings: defaultFinanceSettings(),
     earnings: [],
     withdrawals: [],
     companyRevenues: [],
@@ -375,7 +390,14 @@ function readDb(): DemoDb {
       for (const profile of db.profiles) {
         profile.advertiser_verification_until ??= null;
       }
-      db.financeSettings ??= { withdrawal_limit_usd: 100, withdrawal_fee_pct: 0, withdrawal_sla_hours: 48 };
+      db.financeSettings = {
+        ...defaultFinanceSettings(),
+        ...db.financeSettings,
+        auto_reward_enabled: db.financeSettings?.auto_reward_enabled ?? true,
+        reward_per_complete_usd: db.financeSettings?.reward_per_complete_usd ?? 0.01,
+        store_charge_per_complete_usd: db.financeSettings?.store_charge_per_complete_usd ?? 0.02,
+        store_obligation_due_days: db.financeSettings?.store_obligation_due_days ?? 7,
+      };
       db.earnings ??= [];
       db.withdrawals ??= [];
       db.companyRevenues ??= [];
@@ -691,6 +713,92 @@ function amountToUsd(db: DemoDb, amount: number, currency: string) {
   return Math.round((amount / unitsPerUsd(db, currency)) * 100) / 100;
 }
 
+function settleCompletedDistribution(db: DemoDb, distribution: DistributionEventRow) {
+  const settings = db.financeSettings;
+  if (!settings.auto_reward_enabled) return;
+
+  const profileId = Object.entries(readViewerLinks()).find(([, ref]) => ref === distribution.viewer_ref)?.[0];
+  const profile = profileId ? db.profiles.find((row) => row.id === profileId) : null;
+  if (!profile) return;
+
+  if (db.earnings.some((row) => row.source_type === 'distribution' && row.source_id === distribution.id)) return;
+
+  const reward = Math.round(settings.reward_per_complete_usd * unitsPerUsd(db, profile.currency) * 100) / 100;
+  if (reward <= 0) return;
+
+  const earning: DemoEarning = {
+    id: uid(),
+    user_id: profile.id,
+    amount: reward,
+    currency: profile.currency,
+    status: 'approved',
+    source_type: 'distribution',
+    source_id: distribution.id,
+    description: `Visualização concluída: ${distribution.ad_title}`,
+    created_at: new Date().toISOString(),
+  };
+  db.earnings.unshift(earning);
+  postFinancialTransaction(db, {
+    kind: 'user_earning',
+    referenceType: 'user_earnings',
+    referenceId: earning.id,
+    description: earning.description,
+    currency: earning.currency,
+    idempotencyKey: `distribution:${distribution.id}:earning`,
+    debitCode: 'platform_expense',
+    creditCode: 'user_wallet_liability',
+    amount: reward,
+    actorId: null,
+  });
+
+  const ad = db.ads.find((row) => row.id === distribution.ad_id);
+  const store = ad ? db.stores.find((row) => row.id === ad.store_id) : null;
+  if (store && !store.is_house && settings.store_charge_per_complete_usd > 0) {
+    const alreadyCharged = db.obligations.some(
+      (row) => row.source_type === 'ad_distribution' && row.source_id === distribution.id,
+    );
+    if (!alreadyCharged) {
+      const payout = db.payoutAccounts.find((row) => row.store_id === store.id);
+      const currency = payout?.currency || ad?.currency || 'AOA';
+      const amount =
+        Math.round(settings.store_charge_per_complete_usd * unitsPerUsd(db, currency) * 100) / 100;
+      if (amount > 0) {
+        db.obligations.unshift({
+          id: uid(),
+          store_id: store.id,
+          store_name: store.name,
+          kind: 'user_payout',
+          amount,
+          currency,
+          status: 'pending',
+          due_date: new Date(Date.now() + settings.store_obligation_due_days * 86_400_000)
+            .toISOString()
+            .slice(0, 10),
+          description: `Visualização remunerada: ${distribution.ad_title}`,
+          payment_reference: null,
+          source_type: 'ad_distribution',
+          source_id: distribution.id,
+          created_at: new Date().toISOString(),
+          paid_at: null,
+        });
+        audit(db, 'sistema', 'finance.obligation_auto_created', 'store_financial_obligations', store.id, 'Visualização remunerada', null, {
+          store_id: store.id,
+          distribution_id: distribution.id,
+          amount,
+          currency,
+        });
+      }
+    }
+  }
+
+  audit(db, 'sistema', 'wallet.earning_auto_created', 'user_earnings', earning.id, 'Visualização concluída', null, {
+    user_id: profile.id,
+    distribution_id: distribution.id,
+    amount: reward,
+    currency: profile.currency,
+  });
+}
+
 function walletBalance(db: DemoDb, profile: Profile): WalletBalance {
   const currency = profile.currency;
   const pending = db.earnings
@@ -715,6 +823,36 @@ function activityCounts(db: DemoDb, profile: Profile) {
     starts: db.distributions.filter((row) => row.viewer_ref === ref && row.event === 'start').length,
     completes: db.distributions.filter((row) => row.viewer_ref === ref && row.event === 'complete').length,
   };
+}
+
+function suspicionFlags(db: DemoDb, profile: Profile) {
+  const flags: string[] = [];
+  const counts = activityCounts(db, profile);
+  const distributionEarnings = db.earnings.filter(
+    (row) => row.user_id === profile.id && row.status === 'approved' && row.source_type === 'distribution',
+  );
+  const approvedTotal = db.earnings
+    .filter((row) => row.user_id === profile.id && row.status === 'approved')
+    .reduce((sum, row) => sum + row.amount, 0);
+  const withdrawalsTotal = db.withdrawals
+    .filter((row) => row.user_id === profile.id && ['requested', 'under_review', 'approved', 'paid'].includes(row.status))
+    .reduce((sum, row) => sum + row.amount, 0);
+
+  if (counts.completes === 0 && (distributionEarnings.length > 0 || withdrawalsTotal > 0)) {
+    flags.push('sem_visualizacoes_concluidas');
+  }
+  if (distributionEarnings.length > counts.completes) flags.push('ganhos_sem_conclusao');
+  if (withdrawalsTotal > approvedTotal + 0.01) flags.push('levantamento_acima_dos_ganhos');
+  if (counts.completes > counts.starts) flags.push('conclusoes_sem_inicio');
+
+  const stores = db.stores.filter((store) => store.owner_id === profile.id);
+  if (
+    stores.some((store) => db.obligations.some((row) => row.store_id === store.id && ['pending', 'approved'].includes(row.status))) &&
+    !stores.some((store) => db.sales.some((row) => row.store_id === store.id && row.status === 'confirmed'))
+  ) {
+    flags.push('loja_com_obrigacoes_sem_vendas');
+  }
+  return flags;
 }
 
 function walletUser(db: DemoDb, profile: Profile): WalletUser {
@@ -1925,6 +2063,36 @@ export class LocalBackend implements PublyxApi {
     };
   }
 
+  async adminStoreDebtNotice(storeId: string): Promise<StoreDebtNotice> {
+    const db = readDb();
+    requireFinance(db);
+    const store = db.stores.find((row) => row.id === storeId);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    const owner = db.profiles.find((row) => row.id === store.owner_id);
+    const pending = db.obligations.filter(
+      (row) => row.store_id === storeId && ['pending', 'approved'].includes(row.status),
+    );
+    const byCurrency = new Map<string, number>();
+    for (const row of pending) {
+      byCurrency.set(row.currency, (byCurrency.get(row.currency) ?? 0) + row.amount);
+    }
+    const [currency, amount] = [...byCurrency.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['AOA', 0];
+    const overdue = pending.filter((row) => row.due_date && row.due_date < new Date().toISOString().slice(0, 10)).length;
+    const phone = (owner?.phone ?? '').replace(/\D/g, '');
+    const message = `Olá ${owner?.full_name || 'lojista'}, a loja ${store.name} tem ${amount.toFixed(2)} ${currency} em obrigações pendentes na PUBLYX (${overdue} em atraso). Regularize para evitar a suspensão.`;
+    return {
+      store_id: store.id,
+      store_name: store.name,
+      owner_name: owner?.full_name ?? '',
+      phone: phone || null,
+      amount,
+      currency,
+      overdue_count: overdue,
+      message,
+      whatsapp_url: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : null,
+    };
+  }
+
   async transferToReserve(amount: number, reason: string, currency = 'USD'): Promise<void> {
     const db = readDb();
     const admin = requireFinance(db);
@@ -2114,8 +2282,8 @@ export class LocalBackend implements PublyxApi {
     if (amount > walletBalance(db, profile).available) {
       throw new ApiError('Saldo disponível insuficiente.', 'insufficient_funds');
     }
-    const counts = activityCounts(db, profile);
-    const suspicion = counts.completes === 0;
+    const flags = suspicionFlags(db, profile);
+    const suspicion = flags.length > 0;
     const now = new Date();
     const withdrawal: DemoWithdrawal = {
       id: uid(),
@@ -2133,7 +2301,7 @@ export class LocalBackend implements PublyxApi {
       payment_reference: null,
       decision_reason: null,
       suspicion,
-      suspicion_notes: suspicion ? 'Sem visualizações concluídas associadas ao utilizador.' : null,
+      suspicion_notes: suspicion ? flags.join('; ') : null,
     };
     db.withdrawals.unshift(withdrawal);
     audit(db, profile.full_name, 'wallet.withdrawal_requested', 'user_withdrawals', withdrawal.id, 'Pedido de levantamento', null, {
@@ -2277,6 +2445,46 @@ export class LocalBackend implements PublyxApi {
     writeDb(db);
   }
 
+  async rewardSettings(): Promise<RewardSettings> {
+    const db = readDb();
+    requireFinance(db);
+    return {
+      auto_reward_enabled: db.financeSettings.auto_reward_enabled,
+      reward_per_complete_usd: db.financeSettings.reward_per_complete_usd,
+      store_charge_per_complete_usd: db.financeSettings.store_charge_per_complete_usd,
+      store_obligation_due_days: db.financeSettings.store_obligation_due_days,
+    };
+  }
+
+  async updateRewardSettings(input: RewardSettings): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (!Number.isFinite(input.reward_per_complete_usd) || input.reward_per_complete_usd < 0) {
+      throw new ApiError('A recompensa não pode ser negativa.', 'invalid_input');
+    }
+    if (!Number.isFinite(input.store_charge_per_complete_usd) || input.store_charge_per_complete_usd < 0) {
+      throw new ApiError('A cobrança à loja não pode ser negativa.', 'invalid_input');
+    }
+    if (
+      !Number.isInteger(input.store_obligation_due_days) ||
+      input.store_obligation_due_days < 1 ||
+      input.store_obligation_due_days > 90
+    ) {
+      throw new ApiError('O prazo da obrigação deve estar entre 1 e 90 dias.', 'invalid_input');
+    }
+    db.financeSettings = {
+      ...db.financeSettings,
+      auto_reward_enabled: input.auto_reward_enabled,
+      reward_per_complete_usd: input.reward_per_complete_usd,
+      store_charge_per_complete_usd: input.store_charge_per_complete_usd,
+      store_obligation_due_days: input.store_obligation_due_days,
+    };
+    audit(db, admin.full_name, 'wallet.reward_settings', 'finance_settings', null, 'Configuração de remuneração atualizada', null, {
+      ...input,
+    });
+    writeDb(db);
+  }
+
   async recordCompanyRevenue(
     companyName: string,
     amount: number,
@@ -2394,7 +2602,12 @@ export class LocalBackend implements PublyxApi {
     if (!Number.isFinite(limitUsd) || limitUsd <= 0) throw new ApiError('O limite tem de ser positivo.', 'invalid_input');
     if (!Number.isFinite(feePct) || feePct < 0 || feePct > 100) throw new ApiError('A taxa tem de estar entre 0 e 100.', 'invalid_input');
     if (!Number.isFinite(slaHours) || slaHours < 1 || slaHours > 720) throw new ApiError('O prazo tem de estar entre 1 e 720 horas.', 'invalid_input');
-    db.financeSettings = { withdrawal_limit_usd: limitUsd, withdrawal_fee_pct: feePct, withdrawal_sla_hours: slaHours };
+    db.financeSettings = {
+      ...db.financeSettings,
+      withdrawal_limit_usd: limitUsd,
+      withdrawal_fee_pct: feePct,
+      withdrawal_sla_hours: slaHours,
+    };
     audit(db, admin.full_name, 'wallet.finance_settings', 'finance_settings', null, 'Configuração de levantamentos atualizada', null, {
       limit_usd: limitUsd,
       fee_pct: feePct,
@@ -2403,7 +2616,7 @@ export class LocalBackend implements PublyxApi {
     writeDb(db);
   }
 
-  async nextAd(viewerRef: string): Promise<Ad | null> {
+  async nextAd(viewerRef: string): Promise<AdSession | null> {
     const db = readDb();
     const rules = db.rules;
     const today = new Date().toDateString();
@@ -2462,6 +2675,7 @@ export class LocalBackend implements PublyxApi {
     const ad = db.ads.find((a) => a.id === result.ad!.id)!;
     ad.metrics.impressions += 1;
     ad.metrics.starts += 1;
+    const token = uid();
     db.distributions.unshift({
       id: uid(),
       ad_id: ad.id,
@@ -2470,17 +2684,41 @@ export class LocalBackend implements PublyxApi {
       event: 'start',
       watched_seconds: 0,
       viewer_ref: viewerRef,
+      session_token: token,
+      closed_at: null,
       created_at: new Date().toISOString(),
     });
     writeDb(db);
-    return hydrateAd(db, ad);
+    return { ad: hydrateAd(db, ad), token };
   }
 
-  async recordAdEvent(adId: string, event: DistributionEvent, watchedSeconds: number, viewerRef: string): Promise<void> {
+  async recordAdEvent(
+    adId: string,
+    event: DistributionEvent,
+    watchedSeconds: number,
+    viewerRef: string,
+    token: string,
+  ): Promise<void> {
     const db = readDb();
     const ad = db.ads.find((a) => a.id === adId);
     if (!ad) throw new ApiError('Anúncio não encontrado.', 'not_found');
-    db.distributions.unshift({
+    if (event === 'start') throw new ApiError('O início é emitido por next_ad.', 'invalid_input');
+    if (!token) throw new ApiError('Token de distribuição obrigatório.', 'invalid_input');
+
+    const start = db.distributions.find(
+      (row) =>
+        row.session_token === token &&
+        row.ad_id === adId &&
+        row.viewer_ref === viewerRef &&
+        row.event === 'start',
+    );
+    if (!start) throw new ApiError('Sessão de distribuição inválida.', 'invalid_input');
+    if (start.closed_at) throw new ApiError('Sessão de distribuição já concluída.', 'invalid_state');
+    if (Date.now() - new Date(start.created_at).getTime() > 2 * 3600_000) {
+      throw new ApiError('Sessão de distribuição expirada.', 'invalid_state');
+    }
+
+    const distribution: DistributionEventRow = {
       id: uid(),
       ad_id: adId,
       ad_title: ad.title,
@@ -2488,9 +2726,18 @@ export class LocalBackend implements PublyxApi {
       event,
       watched_seconds: Math.max(0, Math.round(watchedSeconds)),
       viewer_ref: viewerRef,
+      session_token: token,
+      closed_at: null,
       created_at: new Date().toISOString(),
-    });
-    if (event === 'complete') ad.metrics.completions += 1;
+    };
+    db.distributions.unshift(distribution);
+    if (['complete', 'abandon', 'complaint'].includes(event)) {
+      start.closed_at = new Date().toISOString();
+    }
+    if (event === 'complete') {
+      ad.metrics.completions += 1;
+      settleCompletedDistribution(db, distribution);
+    }
     if (event === 'abandon') ad.metrics.abandonments += 1;
     if (event === 'complaint') ad.metrics.complaints += 1;
     const totalWatched =

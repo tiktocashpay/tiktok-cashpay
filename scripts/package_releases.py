@@ -86,9 +86,17 @@ def zip_dir(source: Path, destination: Path, prefix: str | None = None) -> None:
 
 
 def main() -> None:
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    OUT.mkdir(parents=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in (
+        'PUBLYX_1_Fonte.zip',
+        'PUBLYX_2_HTMLTOAPP.zip',
+        'PUBLYX_3_Vercel_PWA.zip',
+        'PUBLYX_Completo.zip',
+        'SHA256SUMS.txt',
+    ):
+        (OUT / name).unlink(missing_ok=True)
+    for name in ('_web', '_htmltoapp'):
+        shutil.rmtree(OUT / name, ignore_errors=True)
 
     base_env = os.environ.copy()
     base_env['VITE_PUBLIC_URL'] = ''
@@ -138,6 +146,22 @@ def main() -> None:
         lines.append(f'{digest}  {path.name}')
     (OUT / 'SHA256SUMS.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print('\n'.join(lines))
+
+    complete = OUT / 'PUBLYX_Completo.zip'
+    extras = [
+        ROOT / 'docs' / 'PUBLYX_6_Documentos_PDF.zip',
+        ROOT / 'docs' / 'PUBLYX_7_Interface_Usuario_Loja_Admin.pdf',
+        OUT / 'LEIA-ME.txt',
+        OUT / 'AUDITORIA_GO_LIVE.txt',
+        OUT / 'SHA256SUMS.txt',
+    ]
+    with zipfile.ZipFile(complete, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path in sorted(OUT.glob('PUBLYX_[123]_*.zip')):
+            archive.write(path, path.name)
+        for path in extras:
+            if path.exists():
+                archive.write(path, path.name)
+    print(f'  {complete.name}: {complete.stat().st_size / 1024 / 1024:.1f} MB')
 
 
 if __name__ == '__main__':

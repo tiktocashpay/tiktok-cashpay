@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { DistributionEventRow, DistributionRules } from '../../types';
+import type { DistributionEventRow, DistributionRules, RewardSettings } from '../../types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { PageHeader, Badge, Button, Card, Field, SectionTitle, Spinner, Stat, TextInput } from '../../components/ui';
+import { PageHeader, Badge, Button, Card, Field, SectionTitle, Select, Spinner, Stat, TextInput } from '../../components/ui';
 
 const EVENT_LABEL: Record<string, { label: string; tone: 'info' | 'success' | 'warning' | 'danger' }> = {
   start: { label: 'Início', tone: 'info' },
@@ -16,22 +16,36 @@ const EVENT_LABEL: Record<string, { label: string; tone: 'info' | 'success' | 'w
 export function AdminDistribution() {
   const { push } = useToast();
   const [rules, setRules] = useState<DistributionRules | null>(null);
+  const [reward, setReward] = useState<RewardSettings | null>(null);
   const [events, setEvents] = useState<DistributionEventRow[]>([]);
   const [frequency, setFrequency] = useState('3');
   const [quality, setQuality] = useState('0.35');
   const [share, setShare] = useState('45');
   const [houseShare, setHouseShare] = useState('55');
+  const [autoReward, setAutoReward] = useState(true);
+  const [rewardUsd, setRewardUsd] = useState('0.01');
+  const [storeChargeUsd, setStoreChargeUsd] = useState('0.02');
+  const [dueDays, setDueDays] = useState('7');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   async function reload() {
-    const [ruleRow, eventRows] = await Promise.all([api.getDistributionRules(), api.adminDistributions(60)]);
+    const [ruleRow, eventRows, rewardRow] = await Promise.all([
+      api.getDistributionRules(),
+      api.adminDistributions(60),
+      api.rewardSettings(),
+    ]);
     setRules(ruleRow);
+    setReward(rewardRow);
     setEvents(eventRows);
     setFrequency(String(ruleRow.frequency_cap_per_hour));
     setQuality(String(ruleRow.min_quality_score));
     setShare(String(ruleRow.max_share_per_store_pct));
     setHouseShare(String(ruleRow.house_share_pct));
+    setAutoReward(rewardRow.auto_reward_enabled);
+    setRewardUsd(String(rewardRow.reward_per_complete_usd));
+    setStoreChargeUsd(String(rewardRow.store_charge_per_complete_usd));
+    setDueDays(String(rewardRow.store_obligation_due_days));
   }
 
   useEffect(() => {
@@ -50,7 +64,19 @@ export function AdminDistribution() {
         house_share_pct: Number(houseShare),
       });
       setRules(saved);
-      push('Regras de distribuição guardadas.', 'success');
+      await api.updateRewardSettings({
+        auto_reward_enabled: autoReward,
+        reward_per_complete_usd: Number(rewardUsd),
+        store_charge_per_complete_usd: Number(storeChargeUsd),
+        store_obligation_due_days: Number(dueDays),
+      });
+      setReward({
+        auto_reward_enabled: autoReward,
+        reward_per_complete_usd: Number(rewardUsd),
+        store_charge_per_complete_usd: Number(storeChargeUsd),
+        store_obligation_due_days: Number(dueDays),
+      });
+      push('Regras de distribuição e remuneração guardadas.', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível guardar.');
     } finally {
@@ -58,7 +84,7 @@ export function AdminDistribution() {
     }
   }
 
-  if (!rules) {
+  if (!rules || !reward) {
     return (
       <Shell>
         <Spinner />
@@ -139,6 +165,55 @@ export function AdminDistribution() {
                 onChange={(event) => setHouseShare(event.target.value)}
               />
             </Field>
+            <div className="border-t border-slate-100 pt-4">
+              <p className="text-sm font-semibold text-navy-900">Remuneração automática</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                Cada conclusão gera uma recompensa para o utilizador e uma obrigação para a loja. O token da
+                sessão impede eventos sem origem.
+              </p>
+              <div className="mt-3 space-y-3">
+                <Field label="Estado" htmlFor="auto-reward">
+                  <Select
+                    id="auto-reward"
+                    value={autoReward ? 'on' : 'off'}
+                    onChange={(event) => setAutoReward(event.target.value === 'on')}
+                  >
+                    <option value="on">Ativa</option>
+                    <option value="off">Desativada</option>
+                  </Select>
+                </Field>
+                <Field label="Recompensa por conclusão (USD)" htmlFor="reward-usd" hint="Convertida para a moeda do utilizador.">
+                  <TextInput
+                    id="reward-usd"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={rewardUsd}
+                    onChange={(event) => setRewardUsd(event.target.value)}
+                  />
+                </Field>
+                <Field label="Cobrança à loja (USD)" htmlFor="store-charge-usd" hint="Convertida para a moeda da conta da loja.">
+                  <TextInput
+                    id="store-charge-usd"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={storeChargeUsd}
+                    onChange={(event) => setStoreChargeUsd(event.target.value)}
+                  />
+                </Field>
+                <Field label="Prazo da obrigação (dias)" htmlFor="due-days" hint="1 a 90 dias.">
+                  <TextInput
+                    id="due-days"
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={dueDays}
+                    onChange={(event) => setDueDays(event.target.value)}
+                  />
+                </Field>
+              </div>
+            </div>
             <Button type="submit" loading={saving}>
               Guardar regras
             </Button>
