@@ -372,3 +372,11 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Corrigido 401 em `company_partners`: a policy pública chamava `is_staff(auth.uid())` como `anon`, que não tem `execute`; separadas `company_partners_public_read` (`is_active`) e `company_partners_staff_read` (`authenticated`). `company_profile` e `company_partners` passaram a 200 como anon.
 - Adicionado `store_mark_user_payment_paid(uuid,text)` (migração 041) e botão/modal "Marcar pago" em `/loja/pagar-utilizadores`; RPC testada em transação com rollback.
 - Testes: 27 unit + 52 component; typecheck e build OK (chunk ~962 kB).
+
+## Publicidade externa (2026-12-15)
+- Módulo novo: lojas com `subscription_plans.external_ad_limit > 0` (Plano 2+) recebem empresas externas em `/publicidade/:slug`; preço/instruções/métodos definidos pelo gestor; pagamento direto ao gestor com comprovativo no bucket privado `external-ad-proofs`.
+- Migrações `043` (schema), `044` (RPCs/policies) e `045` (`next_ad` prioriza pacote pago e depois anúncio externo aprovado) criadas e validadas só com `pglast`; **ainda não aplicadas** em produção porque esta sessão não tem `SUPABASE_ACCESS_TOKEN`/password.
+- Tabelas: `external_ad_manager_settings`, `external_payout_methods`, `external_ad_requests`, `user_suspensions`; `ads` ganhou `is_external`/`external_company_name`/`external_request_id`; `store_join_payments.review_due_at`.
+- Páginas: `/app/publicidade-externa` (gestor), `/admin/publicidade-externa` (staff/admin), `/publicidade/:slug` (portal público). Nav em `Shell`, rotas em `App`, títulos em `RouteEffects`.
+- Regras: RedotPay só no último plano; métodos bank_transfer/paypal/visa em todos; limites por plano configuráveis; prazos 48/24/48h e suspensão 10 dias configuráveis; suspensão bloqueia portal e novas submissões.
+- Backend local tem paridade funcional; testes `tests/component/ExternalAds.test.tsx` (3) cobrem portal, pagamento, confirmação, admin, limites, prazos e suspensão. Totais atuais: 27 unit + 55 component; typecheck e build OK.
