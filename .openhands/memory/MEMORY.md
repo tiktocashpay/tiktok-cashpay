@@ -164,7 +164,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `submit_join_proof` exige `p_bank_account_id` (obter via `public_join_bank_accounts`); bucket de comprovativos é `join-proofs`, caminho `<store_id>/...`.
 - RLS impede DELETE direto em `storage.objects`; usar Storage API, com nome do objeto URL-encoded (slash cru dá 400).
 - `supabase/admin/create_staff.sql` cria conta de equipa (`public.create_staff`) e exige `profiles.email` (NOT NULL); testado e idempotente; função criada em produção.
-- APK debug em `android/app/build/outputs/apk/debug/app-debug.apk` (5.3 MB, `ao.publyx.app`, minSdk 26), servido em `downloads/publyx.apk` com MIME correto; página `/aplicativo`.
+- APK debug em `android/app/build/outputs/apk/debug/app-debug.apk` (6.3 MB, `uk.publyx.app`, minSdk 26); a entrega inclui `PUBLYX_Android.apk`.
 - Router híbrido: `BrowserRouter` na web, `HashRouter` no nativo. Scripts npm: `android:sync`, `android:apk`, `android:aab`, `icons`.
 - Deploy SPA: `vercel.json` (rewrite) e `public/_redirects`. Edge function `site` e bucket `site` foram removidos (função já não existia no projeto).
 - Testes: typecheck + 14 unit + 7 component passam. Migração `007_auto_confirm_signup.sql` aplicada.
@@ -394,3 +394,12 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Testes SQL executados num PostgreSQL 16 local (binários estáticos, sem Docker): migrações 001–045 aplicam; 999, 027, 035, 037 e 043 passam. O `v_public_ads` com `security_invoker=true` exigia `grant select on v_ads_full to anon`; adicionado na 043.
 - Antiabuso: 3 rascunhos por email/24h e `max(2 × external_ad_limit, 10)` rascunhos por loja/24h, no SQL e no backend local. Comprovativo é removido do Storage só quando o RPC devolve código de erro; erros de rede mantêm o ficheiro para não apagar prova válida.
 - Produção: 043–045 **aplicadas** com o token de acesso fornecido pelo utilizador; histórico `supabase_migrations` atualizado. Smoke transacional do fluxo externo em produção passou (`PUBLYX 043 PUBLICIDADE EXTERNA: OK`) e rollback deixou `requests=0`, `settings=0`, `plano_2_limit=5`, `test_store=0`. `external_ad_requests` continua sem SELECT para `anon` (401), `public_external_manager` responde 200 com loja inexistente e `v_public_ads` responde 200. Produção tem 3 perfis, 0 lojas e 0 anúncios, pelo que o portal só aparece depois de criar uma loja ativa com plano 2+.
+
+## Frontend Reino Unido (2026-12-15)
+- Identidade do front-end passou de Angola para Reino Unido: `DEFAULT_COUNTRY = 'Reino Unido'`, `DEFAULT_CURRENCY = 'GBP'`.
+- Angola (`AO`) foi retirado dos seletores de país, mas continua resolvível para dados antigos; `AOA` saiu da lista visível de moedas, mantendo-se apenas como compatibilidade de demonstração.
+- Registo, perfil, criação de loja, admin, lojas, planos/pacotes, vendas, pagamentos e publicidade externa usam defaults UK/GBP; IBAN `GB…`, telefone `+44`, bancos Barclays/HSBC/Lloyds/NatWest/Santander/Nationwide/TSB/Halifax.
+- App ID Android passou para `uk.publyx.app`; pacote Java movido para `android/app/src/main/java/uk/publyx/app`; Gradle, strings e Capacitor sincronizados.
+- `public/sw.js` passou para `publyx-v3`; manifest `pt-GB`.
+- Validação: 27 unit + 57 component, typecheck e build OK; APK debug compilado com JDK 21 + Android SDK 37.
+- `scripts/package_releases.py` inclui `PUBLYX_Android.apk` no pacote completo e nos hashes.
