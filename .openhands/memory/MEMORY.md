@@ -337,3 +337,9 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Recebimentos das lojas, qualidade e eventos de distribuição têm cartões em `md:hidden` e tabela em `md+`. Utilizadores e planos/pacotes já eram responsivos.
 - Em tabelas com muitas colunas, limitar texto longo (`max-w-[220px] whitespace-normal`) e empilhar ações (`md:flex-col`) evita scroll horizontal.
 - Estatísticas com rótulos maiúsculos precisam de 2 colunas no mobile; 3 colunas fazem overflow em 390 px.
+
+## Interface profissional — Pacote B3 (2026-12-15)
+- `AdminFinanceReports`: estatísticas em `grid-cols-2` no mobile; tabelas por loja/pacote/dia em `hidden md:block` com cartões equivalentes em `md:hidden`; tabela de pacotes reduzida para `min-w-[440px]` para não cortar valores no desktop.
+- `AdminReports`: estatísticas em 2 colunas no mobile e plurais corretos ("1 loja", "1 pagamento").
+- `AdminSiteContent`: cartão de media com título em duas linhas, imagem menor no mobile e ações numa linha própria; `AdminSiteStats` usa ações compactas para caber em 4 colunas no desktop.
+- QA CDP 390/1440 px sem overflow horizontal; `npm test` 18 unit + 32 component, typecheck e build OK. Commit `9ae206e`.
