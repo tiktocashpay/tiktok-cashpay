@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, FileText } from 'lucide-react';
 import type { JoinPayment as Payment } from '../../types';
 import { api } from '../../lib/api';
-import { JOIN_STATUS, formatDate, formatDateTime, formatMoney, formatUsd } from '../../lib/format';
+import { COMMUNITY_STATUS, JOIN_STATUS, formatDate, formatDateTime, formatMoney, formatUsd } from '../../lib/format';
 import { formatAccountNumber } from '../../lib/masks';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
@@ -144,6 +144,7 @@ export function AdminPayments() {
                 <th className="th">Montante local</th>
                 <th className="th">Referência</th>
                 <th className="th">Comprovativo</th>
+                <th className="th">Comunidade</th>
                 <th className="th">Conta</th>
                 <th className="th">Período</th>
                 <th className="th">Estado</th>
@@ -175,6 +176,16 @@ export function AdminPayments() {
                       </button>
                     ) : (
                       '—'
+                    )}
+                  </td>
+                  <td className="td">
+                    {payment.community_status ? (
+                      <Badge
+                        label={COMMUNITY_STATUS[payment.community_status].label}
+                        tone={COMMUNITY_STATUS[payment.community_status].tone}
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-500">—</span>
                     )}
                   </td>
                   <td className="td text-xs">
@@ -248,6 +259,19 @@ export function AdminPayments() {
                     <p className="mt-1 text-slate-500">Não enviado</p>
                   )}
                 </div>
+                <div>
+                  <p className="text-slate-500">Comunidade</p>
+                  {payment.community_status ? (
+                    <div className="mt-1">
+                      <Badge
+                        label={COMMUNITY_STATUS[payment.community_status].label}
+                        tone={COMMUNITY_STATUS[payment.community_status].tone}
+                      />
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-slate-500">—</p>
+                  )}
+                </div>
               </div>
               <div className="mt-3 border-t border-slate-100 pt-3">{renderPaymentActions(payment)}</div>
             </div>
@@ -292,6 +316,17 @@ export function AdminPayments() {
               <p className="mt-1 text-xs text-slate-500">
                 Comprovativo: {selected.proof_path ? selected.proof_path.split('/').pop() : 'não enviado'}
               </p>
+              {selected.payment_method === 'coupon' && (
+                <p className="mt-1 text-xs font-semibold text-emerald-700">
+                  Isenção por cupão: {formatUsd(selected.waived_amount_usd ?? 0)} dispensados.
+                </p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">
+                Comunidade:{' '}
+                {selected.community_status
+                  ? `${COMMUNITY_STATUS[selected.community_status].label} (${selected.members_declared ?? 0} declarados, ${selected.members_confirmed ?? '—'} confirmados)`
+                  : 'não indicada'}
+              </p>
               {selected.proof_path && (
                 <button
                   type="button"
@@ -302,6 +337,14 @@ export function AdminPayments() {
                 </button>
               )}
             </div>
+            {decision === 'confirmed' &&
+              selected.community_status &&
+              selected.community_status !== 'approved' && (
+                <Alert tone="warning">
+                  A loja não será ativada enquanto a comunidade não estiver aprovada. Confirme o pagamento e reveja a
+                  comunidade na área de comunidade e cupões.
+                </Alert>
+              )}
             {error && <p className="font-medium text-rose-700">{error}</p>}
             <Field label="Motivo da decisão (obrigatório)" htmlFor="review-reason">
               <TextArea

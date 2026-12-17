@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Landmark, Store as StoreIcon } from 'lucide-react';
-import type { Store, SubscriptionPlan } from '../../types';
+import type { CommunityType, PublicPlatformTerms, Store, StoreCouponValidation, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY } from '../../lib/config';
 import { STORE_STATUS } from '../../lib/format';
 import { usePricing } from '../../lib/pricing';
-import { validateStoreInput, type FieldErrors } from '../../lib/validation';
+import { validateCommunityInput, validateStoreInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { useAuth } from '../../lib/auth';
 import { Shell } from '../../components/Shell';
@@ -19,11 +19,20 @@ export function CreateStore() {
   const { format: formatLocalPrice, currency } = usePricing();
   const [stores, setStores] = useState<Store[] | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
+  const [terms, setTerms] = useState<PublicPlatformTerms | null>(null);
   const [planCode, setPlanCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [hasBanks, setHasBanks] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [coupon, setCoupon] = useState<StoreCouponValidation | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [communityType, setCommunityType] = useState<CommunityType>('whatsapp');
+  const [communityUrl, setCommunityUrl] = useState('');
+  const [communityName, setCommunityName] = useState('');
+  const [communityMembers, setCommunityMembers] = useState('');
+  const [communityAuthorized, setCommunityAuthorized] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -44,6 +53,14 @@ export function CreateStore() {
       .catch(() => {
         if (active) setPlans([]);
       });
+    api
+      .publicPlatformTerms()
+      .then((row) => {
+        if (active) setTerms(row);
+      })
+      .catch(() => {
+        if (active) setTerms(null);
+      });
     return () => {
       active = false;
     };
@@ -62,25 +79,83 @@ export function CreateStore() {
     };
   }, [country, currency]);
 
+  const communityRequired = terms?.community_required ?? false;
+  const communityMinMembers = terms?.community_min_members ?? 100;
+  const couponApplied = coupon?.valid === true && coupon.code === couponCode.trim().toUpperCase();
+
+  async function checkCoupon() {
+    if (!couponCode.trim()) {
+      setCoupon(null);
+      return null;
+    }
+    setCouponLoading(true);
+    try {
+      const result = await api.validateStoreCoupon(couponCode);
+      setCoupon(result);
+      return result;
+    } catch (err) {
+      const result = { valid: false, reason: err instanceof Error ? err.message : 'Cupão inválido.' };
+      setCoupon(result);
+      return result;
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!hasBanks) {
-      setError(`Ainda não há conta bancária ativa para ${country} em ${currency}. A assinatura fica indisponível até a equipa configurar os dados.`);
-      return;
-    }
-    const found = validateStoreInput({ name, description, country });
-    setErrors(found);
     setError('');
+    let activeCoupon = couponApplied ? coupon : null;
+    if (couponCode.trim() && !activeCoupon) {
+      activeCoupon = await checkCoupon();
+      if (!activeCoupon?.valid) {
+        setError(activeCoupon?.reason ?? 'Cupão inválido ou indisponível.');
+        return;
+      }
+    }
+    const communityErrors = validateCommunityInput({
+      type: communityType,
+      url: communityUrl,
+      name: communityName,
+      members: Number(communityMembers) || 0,
+      authorized: communityAuthorized,
+      required: communityRequired,
+      minMembers: communityMinMembers,
+    });
+    const found = { ...validateStoreInput({ name, description, country }), ...communityErrors };
+    setErrors(found);
     if (Object.keys(found).length > 0) return;
     if (!planCode) {
       setError('Escolha um plano de assinatura.');
       return;
     }
+    if (!activeCoupon && !hasBanks) {
+      setError(
+        `Ainda não há conta bancária ativa para ${country} em ${currency}. A assinatura fica indisponível até a equipa configurar os dados.`,
+      );
+      return;
+    }
     setLoading(true);
     try {
-      await api.requestStore({ name, description, country, plan_code: planCode });
+      await api.requestStore({
+        name,
+        description,
+        country,
+        plan_code: planCode,
+        coupon_code: activeCoupon?.code ?? null,
+        community_type: communityRequired || communityUrl.trim() ? communityType : null,
+        community_url: communityUrl.trim() || null,
+        community_name: communityName.trim() || null,
+        community_members: Number(communityMembers) || 0,
+        community_authorized: communityAuthorized,
+      });
       await refresh();
-      push('Pedido de loja criado. Envie o comprovativo da assinatura.', 'success');
+      push(
+        activeCoupon
+          ? 'Loja criada com plano isento pelo cupão.'
+          : 'Pedido de loja criado. Envie o comprovativo da assinatura.',
+        'success',
+      );
       navigate('/app/assinatura');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível criar a loja.');
@@ -98,6 +173,7 @@ export function CreateStore() {
   }
 
   const selectedPlan = plans.find((plan) => plan.code === planCode) ?? null;
+  const canSubmit = Boolean(selectedPlan) && (couponApplied || hasBanks);
   const existing = stores.find((store) => store.status !== 'closed');
 
   if (existing) {
@@ -135,19 +211,21 @@ export function CreateStore() {
     <Shell>
       <h1 className="text-2xl font-bold text-navy-900">Criar loja</h1>
       <p className="mt-1 text-sm text-slate-600">
-        {hasBanks
-          ? 'Escolha o plano, preencha os dados da loja e envie o comprovativo da assinatura no passo seguinte.'
-          : 'A assinatura está temporariamente indisponível até a equipa configurar uma conta bancária para o país escolhido.'}
+        {couponApplied
+          ? 'Cupão validado. Preencha os dados da loja para ativar o plano sem pagamento.'
+          : hasBanks
+            ? 'Escolha o plano, preencha os dados da loja e envie o comprovativo da assinatura no passo seguinte.'
+            : 'A assinatura está temporariamente indisponível até a equipa configurar uma conta bancária para o país escolhido.'}
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card className="p-5 sm:p-6">
           <form className="space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
-            {!hasBanks && (
+            {!hasBanks && !couponApplied && (
               <Alert tone="warning">
                 Ainda não há conta bancária ativa para {country}. Pode preparar os dados, mas o pedido só pode ser
-                submetido depois de a equipa configurar a conta.
+                submetido depois de a equipa configurar a conta ou validar um cupão.
               </Alert>
             )}
             <Field label="Nome da loja" error={errors.name} htmlFor="store-name" hint="Será o endereço público da loja.">
@@ -181,6 +259,123 @@ export function CreateStore() {
                 ))}
               </Select>
             </Field>
+
+            <Field
+              label="Cupão de isenção (opcional)"
+              htmlFor="store-coupon"
+              hint="Se recebeu um código da equipa, valide-o para criar a loja sem pagamento."
+            >
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <TextInput
+                  id="store-coupon"
+                  value={couponCode}
+                  onChange={(event) => {
+                    setCouponCode(event.target.value.toUpperCase());
+                    setCoupon(null);
+                  }}
+                  placeholder="EX.: LANÇAMENTO"
+                  autoCapitalize="characters"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void checkCoupon()}
+                  loading={couponLoading}
+                  disabled={!couponCode.trim()}
+                >
+                  Validar cupão
+                </Button>
+              </div>
+            </Field>
+            {coupon &&
+              (coupon.valid ? (
+                <Alert tone="success">
+                  <p className="font-semibold">Cupão válido: {coupon.code}</p>
+                  <p className="mt-1">
+                    {coupon.description || 'Isenção total do plano de assinatura.'}
+                    {coupon.remaining != null ? ` Restam ${coupon.remaining} utilizações.` : ''}
+                  </p>
+                </Alert>
+              ) : (
+                <Alert tone="danger">{coupon.reason ?? 'Cupão inválido ou indisponível.'}</Alert>
+              ))}
+
+            <div className="rounded-xl border border-line bg-slate-50/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-navy-900">Comunidade</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {communityRequired
+                      ? `A plataforma exige uma comunidade com pelo menos ${communityMinMembers} membros.`
+                      : 'Opcional. Se indicar uma comunidade, ela é verificada antes da ativação.'}
+                  </p>
+                </div>
+                <Badge
+                  label={communityRequired ? 'Obrigatória' : 'Opcional'}
+                  tone={communityRequired ? 'warning' : 'neutral'}
+                />
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Field label="Tipo" error={errors.community_type} htmlFor="community-type">
+                  <Select
+                    id="community-type"
+                    value={communityType}
+                    onChange={(event) => setCommunityType(event.target.value as CommunityType)}
+                  >
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="telegram">Telegram</option>
+                  </Select>
+                </Field>
+                <Field label="Nome da comunidade" error={errors.community_name} htmlFor="community-name">
+                  <TextInput
+                    id="community-name"
+                    value={communityName}
+                    onChange={(event) => setCommunityName(event.target.value)}
+                    placeholder="Ex.: Compradores de Londres"
+                  />
+                </Field>
+                <Field
+                  label="Link de convite"
+                  error={errors.community_url}
+                  htmlFor="community-url"
+                  hint={communityType === 'whatsapp' ? 'Use chat.whatsapp.com/… ou whatsapp.com/channel/…' : 'Use t.me/…'}
+                >
+                  <TextInput
+                    id="community-url"
+                    value={communityUrl}
+                    onChange={(event) => setCommunityUrl(event.target.value)}
+                    placeholder={communityType === 'whatsapp' ? 'https://chat.whatsapp.com/…' : 'https://t.me/…'}
+                  />
+                </Field>
+                <Field
+                  label="Membros"
+                  error={errors.community_members}
+                  htmlFor="community-members"
+                  hint={communityRequired ? `Mínimo: ${communityMinMembers}.` : 'Número aproximado declarado.'}
+                >
+                  <TextInput
+                    id="community-members"
+                    type="number"
+                    min={1}
+                    value={communityMembers}
+                    onChange={(event) => setCommunityMembers(event.target.value)}
+                    placeholder="0"
+                  />
+                </Field>
+              </div>
+              <label className="mt-3 flex items-start gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={communityAuthorized}
+                  onChange={(event) => setCommunityAuthorized(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                />
+                <span>Confirmo que tenho autorização para divulgar esta comunidade na plataforma.</span>
+              </label>
+              {errors.community_authorized && (
+                <p className="mt-1 text-xs font-medium text-rose-700">{errors.community_authorized}</p>
+              )}
+            </div>
 
             <Field label="Plano de assinatura" htmlFor="store-plan">
               {plans.length === 0 ? (
@@ -228,8 +423,8 @@ export function CreateStore() {
               )}
             </Field>
 
-            <Button type="submit" loading={loading} disabled={!hasBanks || !selectedPlan} className="w-full sm:w-auto">
-              <StoreIcon className="h-4 w-4" /> Submeter pedido de loja
+            <Button type="submit" loading={loading} disabled={!canSubmit} className="w-full sm:w-auto">
+              <StoreIcon className="h-4 w-4" /> {couponApplied ? 'Criar loja com cupão' : 'Submeter pedido de loja'}
             </Button>
           </form>
         </Card>
@@ -239,7 +434,12 @@ export function CreateStore() {
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Plano selecionado</p>
             {selectedPlan ? (
               <>
-                <p className="mt-2 text-3xl font-extrabold text-navy-900">{formatLocalPrice(selectedPlan.price_usd)}</p>
+                <p className={`mt-2 text-3xl font-extrabold ${couponApplied ? 'text-emerald-700' : 'text-navy-900'}`}>
+                  {couponApplied ? 'Isento' : formatLocalPrice(selectedPlan.price_usd)}
+                </p>
+                {couponApplied && (
+                  <p className="mt-1 text-sm text-slate-400 line-through">{formatLocalPrice(selectedPlan.price_usd)}</p>
+                )}
                 <p className="mt-1 text-sm font-semibold text-navy-900">{selectedPlan.name}</p>
                 <p className="mt-1 text-xs text-slate-500">
                   {selectedPlan.period_months} meses · {selectedPlan.ad_limit} anúncios ativos ·{' '}
@@ -247,7 +447,11 @@ export function CreateStore() {
                 </p>
                 <p className="mt-1 text-xs text-slate-500">Preço apresentado em {currency}.</p>
                 <p className="mt-3 text-xs text-slate-500">
-                  A loja só é ativada após confirmação do pagamento.
+                  {couponApplied
+                    ? 'O cupão isenta a assinatura. A loja fica ativa assim que a comunidade (se exigida) for aprovada.'
+                    : communityRequired
+                      ? 'A loja é ativada após confirmação do pagamento e aprovação da comunidade.'
+                      : 'A loja só é ativada após confirmação do pagamento.'}
                 </p>
                 <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
@@ -269,15 +473,29 @@ export function CreateStore() {
           </Card>
           <Card className="p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-              <Landmark className="h-4 w-4" /> Pagamento por transferência
+              <Landmark className="h-4 w-4" /> {couponApplied ? 'Cupão aplicado' : 'Pagamento por transferência'}
             </p>
-            <p className="mt-2 text-sm text-slate-500">
-              A conta de destino é atribuída ao seu pedido depois de submeter os dados da loja. No passo seguinte
-              encontra o IBAN e a referência para a transferência.
-            </p>
-            <p className="mt-3 text-xs text-slate-500">
-              O valor e o período dependem do plano escolhido. A loja é ativada depois da confirmação do pagamento.
-            </p>
+            {couponApplied ? (
+              <>
+                <p className="mt-2 text-sm text-slate-500">
+                  O cupão <strong className="text-navy-900">{coupon?.code}</strong> isenta a assinatura deste plano.
+                  Não é necessário enviar comprovativo.
+                </p>
+                <p className="mt-3 text-xs text-slate-500">
+                  A loja fica ativa após a criação, ou após a aprovação da comunidade quando a plataforma a exige.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-slate-500">
+                  A conta de destino é atribuída ao seu pedido depois de submeter os dados da loja. No passo seguinte
+                  encontra o IBAN e a referência para a transferência.
+                </p>
+                <p className="mt-3 text-xs text-slate-500">
+                  O valor e o período dependem do plano escolhido. A loja é ativada depois da confirmação do pagamento.
+                </p>
+              </>
+            )}
           </Card>
         </div>
       </div>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Copy, FileUp, Landmark } from 'lucide-react';
 import type { JoinPayment as Payment, PlatformBankAccount, Store, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
-import { JOIN_STATUS, formatDate, formatDateTime, formatMoney } from '../../lib/format';
+import { COMMUNITY_STATUS, JOIN_STATUS, formatDate, formatDateTime, formatMoney, formatUsd } from '../../lib/format';
 import { formatAccountNumber } from '../../lib/masks';
 import { usePricing } from '../../lib/pricing';
 import { PROOF_ACCEPT, validateJoinProof, validateProofFile, type FieldErrors } from '../../lib/validation';
@@ -32,6 +32,8 @@ export function JoinPayment() {
   const payment = payments?.[0] ?? null;
   const store = stores.find((item) => item.id === payment?.store_id) ?? stores[0] ?? null;
   const plan = plans.find((item) => item.code === payment?.plan_code) ?? null;
+  const waived = payment?.payment_method === 'coupon' || (payment?.waived_amount_usd ?? 0) > 0;
+  const community = payment?.community_status ?? null;
 
   async function load() {
     const [paymentRows, storeRows, planRows] = await Promise.all([
@@ -133,11 +135,12 @@ export function JoinPayment() {
   }
 
   const status = JOIN_STATUS[payment.status];
-  const canSubmit = ['initiated', 'rejected'].includes(payment.status);
+  const canSubmit = !waived && ['initiated', 'rejected'].includes(payment.status);
   const activeIndex = TIMELINE.indexOf(payment.status);
   const displayCurrency = payment.local_currency ?? currency;
-  const displayAmount =
-    payment.amount_local != null
+  const displayAmount = waived
+    ? 'Isento'
+    : payment.amount_local != null
       ? formatMoney(payment.amount_local, displayCurrency)
       : formatLocalPrice(payment.amount_usd || plan?.price_usd || 0);
 
@@ -156,6 +159,29 @@ export function JoinPayment() {
           <Alert tone="danger">
             <p className="font-semibold">Pedido rejeitado</p>
             <p className="mt-1">{payment.review_reason ?? 'Consulte a equipa de suporte.'}</p>
+          </Alert>
+        </div>
+      )}
+      {waived && (
+        <div className="mt-4">
+          <Alert tone="success">
+            <p className="font-semibold">Assinatura isenta por cupão</p>
+            <p className="mt-1">
+              Não é necessário enviar comprovativo. O valor de {formatUsd(payment.waived_amount_usd ?? plan?.price_usd ?? 0)} foi
+              dispensado.
+            </p>
+          </Alert>
+        </div>
+      )}
+      {community && community !== 'approved' && (
+        <div className="mt-4">
+          <Alert tone={community === 'rejected' ? 'danger' : 'info'}>
+            <p className="font-semibold">{COMMUNITY_STATUS[community].label}</p>
+            <p className="mt-1">
+              {community === 'rejected'
+                ? payment.review_reason ?? 'A comunidade não foi aceite. Contacte o suporte para corrigir os dados.'
+                : 'A loja fica ativa depois da verificação da comunidade pela equipa.'}
+            </p>
           </Alert>
         </div>
       )}
@@ -178,7 +204,11 @@ export function JoinPayment() {
                 <dd className="font-semibold text-navy-900">{payment.reference || '—'}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">Data da transferência</dt>
+                <dt className="text-slate-500">Pagamento</dt>
+                <dd className="font-semibold text-navy-900">{waived ? 'Cupão de isenção' : 'Transferência bancária'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Data do pagamento</dt>
                 <dd className="font-semibold text-navy-900">{formatDate(payment.paid_on)}</dd>
               </div>
               <div>
@@ -191,7 +221,9 @@ export function JoinPayment() {
               </div>
               <div>
                 <dt className="text-slate-500">Comprovativo</dt>
-                <dd className="font-semibold text-navy-900">{payment.proof_path ? 'Recebido' : 'Não enviado'}</dd>
+                <dd className="font-semibold text-navy-900">
+                  {waived ? 'Não aplicável' : payment.proof_path ? 'Recebido' : 'Não enviado'}
+                </dd>
               </div>
               <div>
                 <dt className="text-slate-500">Submetido</dt>
@@ -220,6 +252,43 @@ export function JoinPayment() {
               })}
             </div>
           </Card>
+
+          {community && (
+            <Card className="p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Comunidade</h2>
+                <Badge label={COMMUNITY_STATUS[community].label} tone={COMMUNITY_STATUS[community].tone} />
+              </div>
+              <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-slate-500">Nome</dt>
+                  <dd className="font-semibold text-navy-900">{store?.community_name || '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Tipo</dt>
+                  <dd className="font-semibold capitalize text-navy-900">{store?.community_type || '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Membros declarados</dt>
+                  <dd className="font-semibold text-navy-900">{payment.members_declared ?? '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Membros confirmados</dt>
+                  <dd className="font-semibold text-navy-900">{payment.members_confirmed ?? '—'}</dd>
+                </div>
+              </dl>
+              {payment.community_url && (
+                <a
+                  href={payment.community_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-block break-all text-xs font-semibold text-navy-800 hover:underline"
+                >
+                  {payment.community_url}
+                </a>
+              )}
+            </Card>
+          )}
 
           {canSubmit && !bank && (
             <Alert tone="warning">

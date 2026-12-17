@@ -378,6 +378,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
         section: 'Financeiro',
         links: [
           { to: '/admin/pagamentos', label: 'Assinaturas', icon: <CreditCard className="h-4 w-4" /> },
+          { to: '/admin/comunidade-cupoes', label: 'Comunidade e cupões', icon: <Users className="h-4 w-4" /> },
           { to: '/admin/planos', label: 'Planos, pacotes e câmbios', icon: <Package className="h-4 w-4" /> },
           { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
           { to: '/admin/kyc', label: 'KYC', icon: <ShieldCheck className="h-4 w-4" /> },

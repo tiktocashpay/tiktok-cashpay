@@ -1,6 +1,7 @@
 import { DEFAULT_CURRENCY } from './config';
 import type {
   AdStatus,
+  CommunityStatus,
   JoinStatus,
   PayoutStatus,
   SaleStatus,
@@ -38,6 +39,14 @@ export const JOIN_STATUS: Record<JoinStatus, { label: string; tone: Tone }> = {
   confirmed: { label: 'Assinatura ativa', tone: 'success' },
   rejected: { label: 'Assinatura rejeitada', tone: 'danger' },
   refunded: { label: 'Reembolsada', tone: 'neutral' },
+};
+
+export const COMMUNITY_STATUS: Record<CommunityStatus, { label: string; tone: Tone }> = {
+  pending: { label: 'Comunidade por rever', tone: 'warning' },
+  under_review: { label: 'Comunidade em análise', tone: 'info' },
+  approved: { label: 'Comunidade aprovada', tone: 'success' },
+  rejected: { label: 'Comunidade rejeitada', tone: 'danger' },
+  unavailable: { label: 'Comunidade indisponível', tone: 'neutral' },
 };
 
 export const AD_STATUS: Record<AdStatus, { label: string; tone: Tone }> = {

@@ -75,6 +75,11 @@ import type {
   LaunchReadiness,
   MfaStatus,
   MfaEnrollment,
+  StoreCommunity,
+  StoreCommunityAdminRow,
+  StoreCoupon,
+  StoreCouponRedemption,
+  StoreCouponValidation,
 } from '../types';
 import {
   ApiError,
@@ -90,6 +95,7 @@ import {
   type TikTokCashPayApi,
   type SalePayload,
   type SignUpProfile,
+  type StoreCouponPayload,
   type StoreFilters,
   type StoreObligationPayload,
   type StorePackageOfferPayload,
@@ -154,6 +160,11 @@ interface DemoDb {
   roles: Record<string, Role[]>;
   stores: Store[];
   joinPayments: JoinPayment[];
+  storeCommunities: StoreCommunity[];
+  storeCoupons: StoreCoupon[];
+  couponRedemptions: StoreCouponRedemption[];
+  communityRequired: boolean;
+  communityMinMembers: number;
   bankAccounts: PlatformBankAccount[];
   payoutAccounts: PayoutAccount[];
   ads: Ad[];
@@ -342,6 +353,11 @@ function buildSeed(): DemoDb {
     roles: {},
     stores: [],
     joinPayments: [],
+    storeCommunities: [],
+    storeCoupons: [],
+    couponRedemptions: [],
+    communityRequired: false,
+    communityMinMembers: 100,
     bankAccounts: demoBankAccounts(),
     payoutAccounts: [],
     ads: [],
@@ -551,6 +567,11 @@ function readDb(): DemoDb {
       db.financialTransactions ??= [];
       db.financialEntries ??= [];
       db.obligations ??= [];
+      db.storeCommunities ??= [];
+      db.storeCoupons ??= [];
+      db.couponRedemptions ??= [];
+      db.communityRequired ??= false;
+      db.communityMinMembers ??= 100;
       db.currencyRates ??= demoCurrencyRates();
       db.siteMedia ??= demoSiteMedia();
       db.siteStats ??= demoSiteStats();
@@ -654,10 +675,82 @@ function writeViewerLink(profileId: string, ref: string) {
 }
 
 function withActiveAds(db: DemoDb, store: Store): Store {
+  const community = db.storeCommunities.find((row) => row.store_id === store.id);
   return {
     ...store,
     active_ads: db.ads.filter((a) => a.store_id === store.id && a.status === 'active').length,
+    community_status: community?.status ?? null,
+    community_type: community?.community_type ?? null,
+    community_url: community?.community_url ?? null,
+    community_name: community?.community_name ?? null,
+    members_declared: community?.members_declared ?? null,
+    members_confirmed: community?.members_confirmed ?? null,
+    community_review_reason: community?.review_reason ?? null,
   };
+}
+
+function validCommunityUrl(type: string, raw: string): boolean {
+  const url = raw.trim().toLowerCase();
+  if (!url || /\s/.test(url) || !url.startsWith('https://')) return false;
+  if (type === 'whatsapp') {
+    return (
+      /^https:\/\/chat\.whatsapp\.com\/[a-z0-9_-]{10,}$/.test(url) ||
+      /^https:\/\/(www\.)?whatsapp\.com\/channel\/[a-z0-9_-]{10,}$/.test(url)
+    );
+  }
+  if (type === 'telegram') return /^https:\/\/(t\.me|telegram\.me)\/[a-z0-9_+/-]{3,}$/.test(url);
+  return false;
+}
+
+function resolveDemoCoupon(db: DemoDb, code: string, userId: string): StoreCoupon | null {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return null;
+  if (!/^[A-Z0-9-]{4,32}$/.test(normalized)) {
+    throw new ApiError('Cupão inválido ou indisponível.', 'invalid_coupon');
+  }
+  const coupon = db.storeCoupons.find((row) => row.code === normalized);
+  const now = Date.now();
+  if (
+    !coupon ||
+    !coupon.is_active ||
+    (coupon.starts_at && new Date(coupon.starts_at).getTime() > now) ||
+    (coupon.ends_at && new Date(coupon.ends_at).getTime() < now) ||
+    coupon.used_count >= coupon.max_uses
+  ) {
+    throw new ApiError('Cupão inválido ou indisponível.', 'invalid_coupon');
+  }
+  if (db.couponRedemptions.some((row) => row.coupon_id === coupon.id && row.user_id === userId)) {
+    throw new ApiError('Já utilizou este cupão.', 'coupon_used');
+  }
+  return coupon;
+}
+
+function maybeActivateStore(db: DemoDb, storeId: string): void {
+  const store = db.stores.find((row) => row.id === storeId);
+  if (!store || !['payment_pending', 'under_review'].includes(store.status)) return;
+  const community = db.storeCommunities.find((row) => row.store_id === storeId);
+  if (community && community.status !== 'approved') return;
+  if (db.communityRequired && !community) return;
+  const payment = db.joinPayments
+    .filter((row) => row.store_id === storeId && row.status === 'confirmed')
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  if (!payment) return;
+  const plan = db.plans.find((row) => row.code === (payment.plan_code || store.plan_code));
+  const start = payment.period_start ? new Date(payment.period_start) : new Date();
+  const end = payment.period_end ? new Date(payment.period_end) : new Date(start);
+  if (!payment.period_end) end.setMonth(end.getMonth() + (payment.period_months ?? plan?.period_months ?? 6));
+  payment.period_start ??= start.toISOString().slice(0, 10);
+  payment.period_end ??= end.toISOString().slice(0, 10);
+  store.status = 'active';
+  store.subscription_started_at = start.toISOString();
+  store.subscription_expires_at = end.toISOString();
+  if (plan) {
+    store.plan_code = plan.code;
+    store.ad_limit = plan.ad_limit;
+    store.daily_start_cap = plan.daily_start_cap;
+    store.retention_pct = plan.retention_pct;
+  }
+  ensureSubscriptionRevenue(db);
 }
 
 function toSession(db: DemoDb, profile: Profile): SessionUser {
@@ -904,7 +997,7 @@ function financeVaults(db: DemoDb): FinanceVault[] {
 }
 
 function ensureSubscriptionRevenue(db: DemoDb) {
-  for (const payment of db.joinPayments.filter((row) => row.status === 'confirmed')) {
+  for (const payment of db.joinPayments.filter((row) => row.status === 'confirmed' && row.amount_usd > 0)) {
     postFinancialTransaction(db, {
       kind: 'subscription_confirmed',
       referenceType: 'store_join_payments',
@@ -1131,6 +1224,7 @@ function hydrateAd(db: DemoDb, ad: Ad): Ad {
 function hydratePayment(db: DemoDb, payment: JoinPayment): JoinPayment {
   const store = db.stores.find((s) => s.id === payment.store_id);
   const bank = db.bankAccounts.find((b) => b.id === payment.bank_account_id);
+  const community = db.storeCommunities.find((row) => row.store_id === payment.store_id);
   return {
     ...payment,
     store_name: store?.name ?? payment.store_name,
@@ -1138,6 +1232,10 @@ function hydratePayment(db: DemoDb, payment: JoinPayment): JoinPayment {
     bank_account_number: bank?.account_number ?? null,
     bank_holder: bank?.account_holder ?? null,
     bank_currency: bank?.currency ?? null,
+    community_status: community?.status ?? payment.community_status ?? null,
+    community_url: community?.community_url ?? payment.community_url ?? null,
+    members_declared: community?.members_declared ?? payment.members_declared ?? null,
+    members_confirmed: community?.members_confirmed ?? payment.members_confirmed ?? null,
   };
 }
 
@@ -1685,6 +1783,186 @@ export class LocalBackend implements TikTokCashPayApi {
     return null;
   }
 
+  async validateStoreCoupon(code: string): Promise<StoreCouponValidation> {
+    const db = readDb();
+    const user = requireUser(db);
+    try {
+      const coupon = resolveDemoCoupon(db, code, user.id);
+      if (!coupon) return { valid: false, reason: 'Cupão inválido ou indisponível.' };
+      return {
+        valid: true,
+        code: coupon.code,
+        description: coupon.description,
+        remaining: Math.max(0, coupon.max_uses - coupon.used_count),
+      };
+    } catch (err) {
+      return { valid: false, reason: err instanceof Error ? err.message : 'Cupão inválido ou indisponível.' };
+    }
+  }
+
+  async myStoreCommunity(storeId: string): Promise<StoreCommunity | null> {
+    const db = readDb();
+    const user = requireUser(db);
+    const staff = (db.roles[user.id]?.length ?? 0) > 0;
+    if (!staff && !isOwner(db, user, storeId)) {
+      throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    }
+    return db.storeCommunities.find((row) => row.store_id === storeId) ?? null;
+  }
+
+  async adminStoreCommunities(): Promise<StoreCommunityAdminRow[]> {
+    const db = readDb();
+    requireStaff(db);
+    return db.storeCommunities
+      .map((community) => {
+        const store = db.stores.find((row) => row.id === community.store_id);
+        const owner = db.profiles.find((row) => row.id === store?.owner_id);
+        return {
+          store_id: community.store_id,
+          store_name: store?.name ?? '',
+          store_slug: store?.slug ?? '',
+          store_status: (store?.status ?? 'draft') as StoreCommunityAdminRow['store_status'],
+          owner_id: store?.owner_id ?? '',
+          owner_name: owner?.full_name ?? '',
+          owner_email: owner?.email ?? '',
+          community_type: community.community_type,
+          community_url: community.community_url,
+          community_name: community.community_name,
+          members_declared: community.members_declared,
+          members_confirmed: community.members_confirmed,
+          status: community.status,
+          authorized: community.authorized,
+          min_members_at_creation: community.min_members_at_creation,
+          submitted_at: community.submitted_at,
+          reviewed_at: community.reviewed_at,
+          reviewed_by: community.reviewed_by,
+          review_reason: community.review_reason,
+        };
+      })
+      .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at));
+  }
+
+  async reviewStoreCommunity(
+    storeId: string,
+    decision: 'approved' | 'rejected' | 'under_review',
+    confirmedMembers: number | null,
+    reason: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireStaff(db);
+    if (decision !== 'approved' && reason.trim().length < 3) {
+      throw new ApiError('Indique o motivo da decisão.', 'reason_required');
+    }
+    if (decision === 'approved' && confirmedMembers != null && confirmedMembers < db.communityMinMembers) {
+      throw new ApiError(`O número confirmado de membros está abaixo do mínimo (${db.communityMinMembers}).`, 'invalid_input');
+    }
+    const community = db.storeCommunities.find((row) => row.store_id === storeId);
+    if (!community) throw new ApiError('Comunidade não encontrada.', 'not_found');
+    const before = { status: community.status, members_confirmed: community.members_confirmed };
+    community.status = decision;
+    community.members_confirmed = confirmedMembers ?? community.members_confirmed;
+    community.reviewed_by = admin.id;
+    community.reviewed_at = new Date().toISOString();
+    community.review_reason = reason.trim() || null;
+    const store = db.stores.find((row) => row.id === storeId);
+    if (decision === 'approved') {
+      maybeActivateStore(db, storeId);
+    } else if (decision === 'under_review' && store && ['payment_pending', 'under_review'].includes(store.status)) {
+      store.status = 'under_review';
+    }
+    audit(db, admin.full_name, `store.community_${decision}`, 'store_communities', storeId, reason.trim(), before, {
+      status: decision,
+      members_confirmed: confirmedMembers,
+    });
+    writeDb(db);
+  }
+
+  async adminStoreCoupons(): Promise<StoreCoupon[]> {
+    const db = readDb();
+    requireFinance(db);
+    return [...db.storeCoupons].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  async saveStoreCoupon(payload: StoreCouponPayload): Promise<StoreCoupon> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const code = payload.code.trim().toUpperCase();
+    if (!/^[A-Z0-9-]{4,32}$/.test(code)) {
+      throw new ApiError('Código inválido. Use 4 a 32 letras, números ou hífen.', 'invalid_input');
+    }
+    if (!Number.isInteger(payload.max_uses) || payload.max_uses < 1) {
+      throw new ApiError('Indique um número máximo de utilizações positivo.', 'invalid_input');
+    }
+    if (payload.starts_at && payload.ends_at && new Date(payload.ends_at) < new Date(payload.starts_at)) {
+      throw new ApiError('A data final não pode ser anterior à inicial.', 'invalid_input');
+    }
+    const now = new Date().toISOString();
+    if (!payload.id) {
+      if (db.storeCoupons.some((row) => row.code === code)) {
+        throw new ApiError('Já existe um cupão com este código.', 'duplicate');
+      }
+      const coupon: StoreCoupon = {
+        id: uid(),
+        code,
+        description: payload.description.trim(),
+        max_uses: payload.max_uses,
+        used_count: 0,
+        remaining: payload.max_uses,
+        starts_at: payload.starts_at,
+        ends_at: payload.ends_at,
+        is_active: payload.is_active,
+        applies_to: 'store_creation',
+        created_at: now,
+        updated_at: now,
+      };
+      db.storeCoupons.push(coupon);
+      audit(db, admin.full_name, 'store_coupon.created', 'store_coupons', coupon.id, 'Cupão criado', null, { ...coupon });
+      writeDb(db);
+      return coupon;
+    }
+    const coupon = db.storeCoupons.find((row) => row.id === payload.id);
+    if (!coupon) throw new ApiError('Cupão não encontrado.', 'not_found');
+    if (
+      coupon.used_count > 0 &&
+      (coupon.code !== code ||
+        coupon.max_uses !== payload.max_uses ||
+        coupon.starts_at !== payload.starts_at ||
+        coupon.ends_at !== payload.ends_at)
+    ) {
+      throw new ApiError('Este cupão já foi utilizado. Só pode alterar a descrição e o estado.', 'invalid_input');
+    }
+    if (db.storeCoupons.some((row) => row.id !== coupon.id && row.code === code)) {
+      throw new ApiError('Já existe um cupão com este código.', 'duplicate');
+    }
+    const before = { ...coupon };
+    coupon.code = code;
+    coupon.description = payload.description.trim();
+    coupon.max_uses = payload.max_uses;
+    coupon.remaining = Math.max(0, payload.max_uses - coupon.used_count);
+    coupon.starts_at = payload.starts_at;
+    coupon.ends_at = payload.ends_at;
+    coupon.is_active = payload.is_active;
+    coupon.updated_at = now;
+    audit(db, admin.full_name, 'store_coupon.updated', 'store_coupons', coupon.id, 'Cupão atualizado', before, { ...coupon });
+    writeDb(db);
+    return coupon;
+  }
+
+  async adminStoreCouponRedemptions(couponId: string): Promise<StoreCouponRedemption[]> {
+    const db = readDb();
+    requireFinance(db);
+    return db.couponRedemptions
+      .filter((row) => row.coupon_id === couponId)
+      .map((row) => ({
+        ...row,
+        user_name: db.profiles.find((profile) => profile.id === row.user_id)?.full_name ?? row.user_name,
+        user_email: db.profiles.find((profile) => profile.id === row.user_id)?.email ?? row.user_email,
+        store_name: db.stores.find((store) => store.id === row.store_id)?.name ?? row.store_name,
+        store_slug: db.stores.find((store) => store.id === row.store_id)?.slug ?? row.store_slug,
+      }))
+      .sort((a, b) => b.redeemed_at.localeCompare(a.redeemed_at));
+  }
+
   async joinBankAvailability(country: string, currency?: string): Promise<boolean> {
     const db = readDb();
     return db.bankAccounts.some(
@@ -1747,15 +2025,36 @@ export class LocalBackend implements TikTokCashPayApi {
     if (!plan) {
       throw new ApiError('O plano de assinatura escolhido não está disponível.', 'plan_unavailable');
     }
+
+    const communityType = input.community_type ?? null;
+    const communityUrl = (input.community_url ?? '').trim();
+    const communityName = (input.community_name ?? '').trim();
+    const communityMembers = input.community_members ?? 0;
+    if (db.communityRequired || communityUrl) {
+      if (!communityType) throw new ApiError('Escolha o tipo de comunidade (WhatsApp ou Telegram).', 'invalid_input');
+      if (communityName.length < 2) throw new ApiError('Indique o nome da comunidade.', 'invalid_input');
+      if (communityMembers < db.communityMinMembers) {
+        throw new ApiError(`A comunidade tem de ter pelo menos ${db.communityMinMembers} membros.`, 'invalid_input');
+      }
+      if (!input.community_authorized) {
+        throw new ApiError('Confirme que tem autorização para divulgar a comunidade.', 'invalid_input');
+      }
+      if (!validCommunityUrl(communityType, communityUrl)) {
+        throw new ApiError('Link inválido. Use um convite do WhatsApp ou do Telegram.', 'invalid_input');
+      }
+    }
+
+    const coupon = resolveDemoCoupon(db, input.coupon_code ?? '', user.id);
     const profile = db.profiles.find((row) => row.id === user.id);
     const localCurrency = (profile?.currency ?? 'USD').toUpperCase();
-    const bank = demoAssignedBank(db, input.country, localCurrency);
-    if (!bank) {
+    const bank = coupon ? null : demoAssignedBank(db, input.country, localCurrency);
+    if (!coupon && !bank) {
       throw new ApiError(
         `Ainda não há conta bancária ativa para ${input.country} em ${localCurrency}.`,
         'bank_unavailable',
       );
     }
+
     const store: Store = {
       id: uid(),
       owner_id: user.id,
@@ -1764,7 +2063,7 @@ export class LocalBackend implements TikTokCashPayApi {
       slug,
       description: input.description.trim(),
       country: input.country,
-      status: 'payment_pending',
+      status: coupon ? 'under_review' : 'payment_pending',
       ad_limit: plan.ad_limit,
       active_ads: 0,
       created_at: new Date().toISOString(),
@@ -1776,31 +2075,95 @@ export class LocalBackend implements TikTokCashPayApi {
     if (profile && !profile.advertiser_verification_until) {
       profile.advertiser_verification_until = new Date(Date.now() + 5 * 60 * 1000).toISOString();
     }
+
+    if (db.communityRequired || communityUrl) {
+      db.storeCommunities.push({
+        store_id: store.id,
+        community_type: (communityType ?? 'whatsapp') as StoreCommunity['community_type'],
+        community_url: communityUrl,
+        community_name: communityName,
+        members_declared: communityMembers,
+        members_confirmed: null,
+        status: 'pending',
+        authorized: Boolean(input.community_authorized),
+        min_members_at_creation: db.communityMinMembers,
+        submitted_at: new Date().toISOString(),
+        reviewed_at: null,
+        reviewed_by: null,
+        review_reason: null,
+      });
+    }
+
     const exchangeRate = db.currencyRates.find((row) => row.currency === localCurrency)?.units_per_usd ?? 1;
-    const payment: JoinPayment = {
-      id: uid(),
-      store_id: store.id,
-      store_name: store.name,
-      requested_by: user.id,
-      amount_usd: plan.price_usd,
-      currency: 'USD',
-      amount_local: Math.round(plan.price_usd * exchangeRate * 100) / 100,
-      local_currency: localCurrency,
-      exchange_rate: exchangeRate,
-      reference: '',
-      paid_on: null,
-      proof_path: null,
-      bank_account_id: bank.id,
-      status: 'initiated',
-      review_reason: null,
-      reviewed_by: null,
-      reviewed_at: null,
-      created_at: new Date().toISOString(),
-      plan_code: plan.code,
-      period_months: plan.period_months,
-    };
+    const payment: JoinPayment = coupon
+      ? {
+          id: uid(),
+          store_id: store.id,
+          store_name: store.name,
+          requested_by: user.id,
+          amount_usd: 0,
+          currency: 'USD',
+          reference: `CUPÃO ${coupon.code}`,
+          paid_on: new Date().toISOString().slice(0, 10),
+          proof_path: null,
+          bank_account_id: null,
+          payment_method: 'coupon',
+          coupon_id: coupon.id,
+          waived_amount_usd: plan.price_usd,
+          status: 'confirmed',
+          review_reason: null,
+          reviewed_by: null,
+          reviewed_at: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          plan_code: plan.code,
+          period_months: plan.period_months,
+        }
+      : {
+          id: uid(),
+          store_id: store.id,
+          store_name: store.name,
+          requested_by: user.id,
+          amount_usd: plan.price_usd,
+          currency: 'USD',
+          amount_local: Math.round(plan.price_usd * exchangeRate * 100) / 100,
+          local_currency: localCurrency,
+          exchange_rate: exchangeRate,
+          reference: '',
+          paid_on: null,
+          proof_path: null,
+          bank_account_id: bank!.id,
+          status: 'initiated',
+          review_reason: null,
+          reviewed_by: null,
+          reviewed_at: null,
+          created_at: new Date().toISOString(),
+          plan_code: plan.code,
+          period_months: plan.period_months,
+        };
     db.joinPayments.unshift(payment);
-    audit(db, user.full_name, 'store.requested', 'stores', store.id, null, null, { status: store.status });
+
+    if (coupon) {
+      coupon.used_count += 1;
+      coupon.remaining = Math.max(0, coupon.max_uses - coupon.used_count);
+      db.couponRedemptions.unshift({
+        id: uid(),
+        coupon_id: coupon.id,
+        user_id: user.id,
+        user_name: user.full_name,
+        user_email: user.email,
+        store_id: store.id,
+        store_name: store.name,
+        store_slug: store.slug,
+        redeemed_at: new Date().toISOString(),
+      });
+      if (!db.communityRequired) maybeActivateStore(db, store.id);
+    }
+
+    audit(db, user.full_name, 'store.requested', 'stores', store.id, null, null, {
+      status: store.status,
+      community_required: db.communityRequired,
+      coupon_code: coupon?.code ?? null,
+    });
     writeDb(db);
     return withActiveAds(db, store);
   }
@@ -2117,27 +2480,13 @@ export class LocalBackend implements TikTokCashPayApi {
     payment.reviewed_by = admin.full_name;
     payment.reviewed_at = new Date().toISOString();
     if (decision === 'confirmed') {
-      const start = new Date();
-      const end = new Date(start);
-      end.setMonth(end.getMonth() + (payment.period_months ?? 6));
-      payment.period_start = start.toISOString().slice(0, 10);
-      payment.period_end = end.toISOString().slice(0, 10);
-      if (store) {
-        const plan = db.plans.find((row) => row.code === (payment.plan_code || store.plan_code));
-        store.status = 'active';
-        store.subscription_started_at = start.toISOString();
-        store.subscription_expires_at = end.toISOString();
-        if (plan) {
-          store.plan_code = plan.code;
-          store.ad_limit = plan.ad_limit;
-          store.daily_start_cap = plan.daily_start_cap;
-          store.retention_pct = plan.retention_pct;
-        }
+      maybeActivateStore(db, payment.store_id);
+      if (store && store.status !== 'active' && ['payment_pending', 'under_review'].includes(store.status)) {
+        store.status = 'under_review';
       }
     } else if (store) {
       store.status = 'rejected';
     }
-    if (decision === 'confirmed') ensureSubscriptionRevenue(db);
     audit(
       db, admin.full_name, `join_payment.${decision}`, 'store_join_payments', paymentId, reason.trim(), before,
       { payment: decision, store: store?.status },
@@ -2321,7 +2670,8 @@ export class LocalBackend implements TikTokCashPayApi {
   }
 
   async publicPlatformTerms(): Promise<PublicPlatformTerms> {
-    const settings = readDb().financeSettings;
+    const db = readDb();
+    const settings = db.financeSettings;
     return {
       auto_reward_enabled: settings.auto_reward_enabled,
       reward_per_complete_usd: settings.reward_per_complete_usd,
@@ -2329,6 +2679,20 @@ export class LocalBackend implements TikTokCashPayApi {
       withdrawal_limit_usd: settings.withdrawal_limit_usd,
       withdrawal_fee_pct: settings.withdrawal_fee_pct,
       withdrawal_sla_hours: settings.withdrawal_sla_hours,
+      terms_version: '2026-12-15',
+      privacy_version: '2026-12-15',
+      kyc_required_for_withdrawal: true,
+      email_confirmation_required: true,
+      community_required: db.communityRequired,
+      community_min_members: db.communityMinMembers,
+      participation_enabled: false,
+      declaration_enabled: false,
+      participation_requires_kyc: true,
+      declaration_threshold_pct: 420,
+      declaration_fee_pct: 15,
+      declaration_bonus_pct: 18,
+      declaration_near_limit_pct: 80,
+      declaration_period_days: 7,
     };
   }
 

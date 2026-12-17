@@ -1,3 +1,5 @@
+import type { CommunityType } from '../types';
+
 export type VideoProvider = 'youtube' | 'vimeo' | 'tiktok' | 'file';
 
 export interface ParsedVideo {
@@ -104,6 +106,55 @@ export function validateStoreInput(input: StoreInput): FieldErrors {
   if (input.description.trim().length < 20)
     errors.description = 'Descreva a loja com pelo menos 20 caracteres.';
   if (!input.country) errors.country = 'Selecione o país.';
+  return errors;
+}
+
+export interface CommunityInput {
+  type: CommunityType | null;
+  url: string;
+  name: string;
+  members: number;
+  authorized: boolean;
+  required: boolean;
+  minMembers: number;
+}
+
+export function communityUrlError(type: CommunityType | null, raw: string): string | null {
+  const url = raw.trim().toLowerCase();
+  if (!url) return 'Cole o link de convite da comunidade.';
+  if (!url.startsWith('https://') || /\s/.test(url)) return 'Use um link https:// válido, sem espaços.';
+  if (type === 'whatsapp') {
+    if (
+      !/^https:\/\/chat\.whatsapp\.com\/[a-z0-9_-]{10,}$/.test(url) &&
+      !/^https:\/\/(www\.)?whatsapp\.com\/channel\/[a-z0-9_-]{10,}$/.test(url)
+    ) {
+      return 'Link do WhatsApp inválido. Use um convite de grupo ou canal.';
+    }
+    return null;
+  }
+  if (type === 'telegram') {
+    if (!/^https:\/\/(t\.me|telegram\.me)\/[a-z0-9_+/-]{3,}$/.test(url)) {
+      return 'Link do Telegram inválido. Use um link t.me.';
+    }
+    return null;
+  }
+  return 'Escolha WhatsApp ou Telegram.';
+}
+
+export function validateCommunityInput(input: CommunityInput): FieldErrors {
+  const errors: FieldErrors = {};
+  const touched = Boolean(input.url.trim() || input.name.trim() || input.members > 0 || input.authorized);
+  if (!input.required && !touched) return errors;
+  if (!input.type) errors.community_type = 'Escolha WhatsApp ou Telegram.';
+  const urlError = communityUrlError(input.type, input.url);
+  if (urlError) errors.community_url = urlError;
+  if (input.name.trim().length < 2) errors.community_name = 'Indique o nome da comunidade.';
+  if (input.members < 1) {
+    errors.community_members = 'Indique o número de membros.';
+  } else if (input.members < input.minMembers) {
+    errors.community_members = `A plataforma exige pelo menos ${input.minMembers} membros.`;
+  }
+  if (!input.authorized) errors.community_authorized = 'Confirme que tem autorização para divulgar a comunidade.';
   return errors;
 }
 

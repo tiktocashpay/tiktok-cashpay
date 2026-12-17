@@ -233,11 +233,12 @@ begin
   select coalesce(community_required, true) into v_required
   from public.platform_settings where id = 1;
 
-  if v_required then
-    select * into v_community from public.store_communities where store_id = p_store_id;
-    if v_community.store_id is null or v_community.status <> 'approved' then
-      return;
-    end if;
+  select * into v_community from public.store_communities where store_id = p_store_id;
+  if v_community.store_id is not null and v_community.status <> 'approved' then
+    return;
+  end if;
+  if v_required and v_community.store_id is null then
+    return;
   end if;
 
   select * into v_payment
@@ -692,6 +693,18 @@ begin
     end if;
     v_community_url := public._validate_community_url(p_community_type, p_community_url);
   elsif coalesce(trim(p_community_url), '') <> '' then
+    if lower(trim(coalesce(p_community_type, ''))) not in ('whatsapp', 'telegram') then
+      raise exception 'Escolha o tipo de comunidade (WhatsApp ou Telegram).' using errcode = 'P0001';
+    end if;
+    if length(trim(coalesce(p_community_name, ''))) < 2 then
+      raise exception 'Indique o nome da comunidade.' using errcode = 'P0001';
+    end if;
+    if p_community_members is null or p_community_members < coalesce(v_min_members, 0) then
+      raise exception 'A comunidade tem de ter pelo menos % membros.', coalesce(v_min_members, 0) using errcode = 'P0001';
+    end if;
+    if not coalesce(p_community_authorized, false) then
+      raise exception 'Confirme que tem autorização para divulgar a comunidade.' using errcode = 'P0001';
+    end if;
     v_community_url := public._validate_community_url(p_community_type, p_community_url);
   end if;
 

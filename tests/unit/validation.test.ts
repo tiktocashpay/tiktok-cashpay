@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  communityUrlError,
   isEmbeddable,
   parseVideoUrl,
   validateAdInput,
   validateBankAccountInput,
+  validateCommunityInput,
   validateJoinProof,
   validateProfileInput,
   validateProofFile,
@@ -57,6 +59,51 @@ test('valida o pedido de loja', () => {
   assert.ok(errors.name);
   assert.ok(errors.description);
   assert.ok(errors.country);
+});
+
+test('valida a comunidade opcional e obrigatória', () => {
+  assert.equal(communityUrlError('whatsapp', 'https://chat.whatsapp.com/ABCDEFGHIJKLMNOP'), null);
+  assert.equal(communityUrlError('telegram', 'https://t.me/comunidade_qa'), null);
+  assert.ok(communityUrlError('whatsapp', 'https://t.me/comunidade_qa'));
+  assert.ok(communityUrlError('telegram', 'http://t.me/comunidade_qa'));
+
+  assert.deepEqual(
+    validateCommunityInput({
+      type: 'whatsapp',
+      url: '',
+      name: '',
+      members: 0,
+      authorized: false,
+      required: false,
+      minMembers: 100,
+    }),
+    {},
+  );
+
+  const required = validateCommunityInput({
+    type: 'whatsapp',
+    url: 'https://chat.whatsapp.com/ABCDEFGHIJKLMNOP',
+    name: 'Grupo QA',
+    members: 80,
+    authorized: false,
+    required: true,
+    minMembers: 100,
+  });
+  assert.ok(required.community_members);
+  assert.ok(required.community_authorized);
+
+  assert.deepEqual(
+    validateCommunityInput({
+      type: 'whatsapp',
+      url: 'https://chat.whatsapp.com/ABCDEFGHIJKLMNOP',
+      name: 'Grupo QA',
+      members: 120,
+      authorized: true,
+      required: true,
+      minMembers: 100,
+    }),
+    {},
+  );
 });
 
 test('valida o comprovativo de assinatura', () => {

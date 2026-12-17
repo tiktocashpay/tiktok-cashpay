@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, BarChart3, CalendarClock, Eye, Landmark, Megaphone, Plus, Receipt } from 'lucide-react';
 import type { Ad, AdReview, Sale, StoreDashboard as Dashboard } from '../../types';
 import { api } from '../../lib/api';
-import { AD_STATUS, PAYOUT_STATUS, SALE_STATUS, STORE_STATUS, formatDate, formatMoney } from '../../lib/format';
+import { AD_STATUS, COMMUNITY_STATUS, PAYOUT_STATUS, SALE_STATUS, STORE_STATUS, formatDate, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { Shell } from '../../components/Shell';
 import { Metric, QuickAction } from '../../components/AppWidgets';
@@ -104,8 +104,14 @@ export function StoreDashboard() {
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Minha loja</p>
           <h1 className="mt-1 text-2xl font-bold text-navy-900">{store.name}</h1>
-          <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <Badge label={STORE_STATUS[store.status].label} tone={STORE_STATUS[store.status].tone} />
+            {store.community_status && (
+              <Badge
+                label={`Comunidade: ${COMMUNITY_STATUS[store.community_status].label}`}
+                tone={COMMUNITY_STATUS[store.community_status].tone}
+              />
+            )}
             <span>{store.country}</span>
           </div>
         </div>
@@ -134,6 +140,12 @@ export function StoreDashboard() {
                 </Button>
               </Link>
             </div>
+            {store.community_status && store.community_status !== 'approved' && (
+              <p className="mt-2 text-xs">
+                Comunidade {COMMUNITY_STATUS[store.community_status].label.toLowerCase()}. A loja é ativada depois
+                da verificação pela equipa.
+              </p>
+            )}
           </Alert>
         </div>
       )}

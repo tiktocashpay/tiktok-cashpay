@@ -497,3 +497,8 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - GitHub CLI device login guardou token `gho_` com `repo`/`workflow`; o `GITHUB_TOKEN` do ambiente é read-only e tem precedência no `gh`/git. Usar `env -u GITHUB_TOKEN -u GH_TOKEN gh ...` e `env -u GITHUB_TOKEN GH_TOKEN=... git ...`.
 - Secrets `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY` configurados; Pages `build_type=workflow`; run `50059928891` OK. `https://djim-dog.github.io/tiktok-cashpay/` devolve 200, bundle contém o projeto Supabase; `/app` usa `404.html` e carrega a SPA.
 - Segurança: o CLI do Supabase imprimiu a password da BD na saída ao usar `--password`; recomendar rotação da password.
+
+## Comunidade/cupões (2026-12-17)
+- Migração `070_comunidade_cupoes.sql` aplicada em produção; `_maybe_activate_store` exige comunidade aprovada sempre que exista e exige a comunidade quando `community_required=true`. Criação com comunidade opcional valida nome, mínimo, autorização e link.
+- UI: `/admin/comunidade-cupoes`, cupão no `CreateStore`, estado no `JoinPayment`/`AdminPayments`, badge no `StoreDashboard`, secção em `/termos`. Testes 34 unit + 71 component + build + SQL 070/071 passam.
+- SQL tests locais: `DOCKER="sudo docker" bash supabase/tests/run.sh` (daemon sem sudo dá permission denied).

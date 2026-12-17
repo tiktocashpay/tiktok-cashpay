@@ -60,6 +60,12 @@ import type {
   LaunchReadiness,
   MfaStatus,
   MfaEnrollment,
+  CommunityType,
+  StoreCommunity,
+  StoreCommunityAdminRow,
+  StoreCoupon,
+  StoreCouponRedemption,
+  StoreCouponValidation,
 } from '../types';
 
 export interface StoreFilters {
@@ -79,6 +85,22 @@ export interface NewStoreInput {
   description: string;
   country: string;
   plan_code?: string;
+  community_type?: CommunityType | null;
+  community_url?: string | null;
+  community_name?: string | null;
+  community_members?: number | null;
+  community_authorized?: boolean;
+  coupon_code?: string | null;
+}
+
+export interface StoreCouponPayload {
+  id?: string;
+  code: string;
+  description: string;
+  max_uses: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
 }
 
 export interface JoinProofPayload {
@@ -329,6 +351,18 @@ export interface TikTokCashPayApi {
   requestStore(input: NewStoreInput): Promise<Store>;
   submitJoinProof(storeId: string, payload: JoinProofPayload): Promise<JoinPayment>;
   proofUrl(path: string): Promise<string | null>;
+  validateStoreCoupon(code: string): Promise<StoreCouponValidation>;
+  myStoreCommunity(storeId: string): Promise<StoreCommunity | null>;
+  adminStoreCommunities(): Promise<StoreCommunityAdminRow[]>;
+  reviewStoreCommunity(
+    storeId: string,
+    decision: 'approved' | 'rejected' | 'under_review',
+    confirmedMembers: number | null,
+    reason: string,
+  ): Promise<void>;
+  adminStoreCoupons(): Promise<StoreCoupon[]>;
+  saveStoreCoupon(payload: StoreCouponPayload): Promise<StoreCoupon>;
+  adminStoreCouponRedemptions(couponId: string): Promise<StoreCouponRedemption[]>;
 
   storeDashboard(storeId: string): Promise<StoreDashboard>;
   updateStore(storeId: string, patch: { name: string; description: string; country: string }): Promise<Store>;

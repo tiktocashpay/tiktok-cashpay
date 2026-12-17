@@ -60,6 +60,11 @@ import type {
   LaunchReadiness,
   MfaStatus,
   MfaEnrollment,
+  StoreCommunity,
+  StoreCommunityAdminRow,
+  StoreCoupon,
+  StoreCouponRedemption,
+  StoreCouponValidation,
 } from '../types';
 import {
   ApiError,
@@ -75,6 +80,7 @@ import {
   type TikTokCashPayApi,
   type SalePayload,
   type SignUpProfile,
+  type StoreCouponPayload,
   type StoreFilters,
   type StoreObligationPayload,
   type StorePackageOfferPayload,
@@ -154,6 +160,13 @@ function mapStore(row: Row): Store {
     subscription_expires_at: (row.subscription_expires_at as string | null) ?? null,
     daily_start_cap: Number(row.daily_start_cap ?? 50),
     ...(typeof row.is_house === 'boolean' ? { is_house: row.is_house } : {}),
+    community_status: (row.community_status as Store['community_status']) ?? null,
+    community_type: (row.community_type as Store['community_type']) ?? null,
+    community_url: (row.community_url as string | null) ?? null,
+    community_name: (row.community_name as string | null) ?? null,
+    members_declared: row.members_declared == null ? null : Number(row.members_declared),
+    members_confirmed: row.members_confirmed == null ? null : Number(row.members_confirmed),
+    community_review_reason: (row.community_review_reason as string | null) ?? null,
   };
 }
 
@@ -597,14 +610,14 @@ export class SupabaseBackend implements TikTokCashPayApi {
 
   async myJoinPayments(): Promise<JoinPayment[]> {
     const { data, error } = await this.client
-      .from('store_join_payments')
-      .select('*, stores(name)')
+      .from('v_join_payments')
+      .select('*')
       .order('created_at', { ascending: false });
     if (error) fail(error);
     return ((data ?? []) as Row[]).map((row) => ({
       id: String(row.id),
       store_id: String(row.store_id),
-      store_name: String((row.stores as Row | null)?.name ?? ''),
+      store_name: String(row.store_name ?? ''),
       requested_by: String(row.requested_by),
       amount_usd: Number(row.amount_usd ?? 0),
       currency: String(row.currency ?? 'USD'),
@@ -615,6 +628,13 @@ export class SupabaseBackend implements TikTokCashPayApi {
       paid_on: (row.paid_on as string | null) ?? null,
       proof_path: (row.proof_path as string | null) ?? null,
       bank_account_id: (row.bank_account_id as string | null) ?? null,
+      payment_method: (row.payment_method as string | null) ?? null,
+      coupon_id: (row.coupon_id as string | null) ?? null,
+      waived_amount_usd: row.waived_amount_usd == null ? null : Number(row.waived_amount_usd),
+      community_status: (row.community_status as JoinPayment['community_status']) ?? null,
+      community_url: (row.community_url as string | null) ?? null,
+      members_declared: row.members_declared == null ? null : Number(row.members_declared),
+      members_confirmed: row.members_confirmed == null ? null : Number(row.members_confirmed),
       status: row.status as JoinPayment['status'],
       review_reason: (row.review_reason as string | null) ?? null,
       reviewed_by: (row.reviewed_by as string | null) ?? null,
@@ -631,6 +651,69 @@ export class SupabaseBackend implements TikTokCashPayApi {
     const { data, error } = await this.client.storage.from('join-proofs').createSignedUrl(path, 300);
     if (error) fail(error);
     return data?.signedUrl ?? null;
+  }
+
+  async validateStoreCoupon(code: string): Promise<StoreCouponValidation> {
+    const { data, error } = await this.client.rpc('validate_store_coupon', {
+      p_code: code.trim().toUpperCase(),
+    });
+    if (error) fail(error);
+    return (data ?? { valid: false }) as StoreCouponValidation;
+  }
+
+  async myStoreCommunity(storeId: string): Promise<StoreCommunity | null> {
+    const { data, error } = await this.client.rpc('my_store_community', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data as StoreCommunity | null) ?? null;
+  }
+
+  async adminStoreCommunities(): Promise<StoreCommunityAdminRow[]> {
+    const { data, error } = await this.client.rpc('admin_store_communities');
+    if (error) fail(error);
+    return (data ?? []) as StoreCommunityAdminRow[];
+  }
+
+  async reviewStoreCommunity(
+    storeId: string,
+    decision: 'approved' | 'rejected' | 'under_review',
+    confirmedMembers: number | null,
+    reason: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_community', {
+      p_store_id: storeId,
+      p_decision: decision,
+      p_confirmed_members: confirmedMembers,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async adminStoreCoupons(): Promise<StoreCoupon[]> {
+    const { data, error } = await this.client.rpc('admin_store_coupons');
+    if (error) fail(error);
+    return (data ?? []) as StoreCoupon[];
+  }
+
+  async saveStoreCoupon(payload: StoreCouponPayload): Promise<StoreCoupon> {
+    const { data, error } = await this.client.rpc('admin_save_store_coupon', {
+      p_id: payload.id ?? null,
+      p_code: payload.code,
+      p_description: payload.description,
+      p_max_uses: payload.max_uses,
+      p_starts_at: payload.starts_at,
+      p_ends_at: payload.ends_at,
+      p_is_active: payload.is_active,
+    });
+    if (error) fail(error);
+    return data as StoreCoupon;
+  }
+
+  async adminStoreCouponRedemptions(couponId: string): Promise<StoreCouponRedemption[]> {
+    const { data, error } = await this.client.rpc('admin_store_coupon_redemptions', {
+      p_coupon_id: couponId,
+    });
+    if (error) fail(error);
+    return (data ?? []) as StoreCouponRedemption[];
   }
 
   async joinBankAvailability(country: string, currency?: string): Promise<boolean> {
@@ -661,11 +744,17 @@ export class SupabaseBackend implements TikTokCashPayApi {
   }
 
   async requestStore(input: NewStoreInput): Promise<Store> {
-    const { data, error } = await this.client.rpc('create_store_request_v2', {
+    const { data, error } = await this.client.rpc('create_store_request_v3', {
       p_name: input.name,
       p_description: input.description,
       p_country: input.country,
       p_plan_code: input.plan_code ?? 'loja_semestral',
+      p_community_type: input.community_type ?? null,
+      p_community_url: input.community_url?.trim() || null,
+      p_community_name: input.community_name?.trim() || null,
+      p_community_members: input.community_members ?? 0,
+      p_community_authorized: input.community_authorized ?? false,
+      p_coupon_code: input.coupon_code?.trim().toUpperCase() || null,
     });
     if (error) fail(error);
     return mapStore(data as Row);
@@ -963,6 +1052,25 @@ export class SupabaseBackend implements TikTokCashPayApi {
       withdrawal_limit_usd: Number(row.withdrawal_limit_usd ?? 0),
       withdrawal_fee_pct: Number(row.withdrawal_fee_pct ?? 0),
       withdrawal_sla_hours: Number(row.withdrawal_sla_hours ?? 0),
+      terms_version: (row.terms_version as string | undefined) ?? undefined,
+      privacy_version: (row.privacy_version as string | undefined) ?? undefined,
+      kyc_required_for_withdrawal: row.kyc_required_for_withdrawal == null ? undefined : Boolean(row.kyc_required_for_withdrawal),
+      email_confirmation_required:
+        row.email_confirmation_required == null ? undefined : Boolean(row.email_confirmation_required),
+      community_required: row.community_required == null ? undefined : Boolean(row.community_required),
+      community_min_members: row.community_min_members == null ? undefined : Number(row.community_min_members),
+      participation_enabled: row.participation_enabled == null ? undefined : Boolean(row.participation_enabled),
+      declaration_enabled: row.declaration_enabled == null ? undefined : Boolean(row.declaration_enabled),
+      participation_requires_kyc:
+        row.participation_requires_kyc == null ? undefined : Boolean(row.participation_requires_kyc),
+      declaration_threshold_pct:
+        row.declaration_threshold_pct == null ? undefined : Number(row.declaration_threshold_pct),
+      declaration_fee_pct: row.declaration_fee_pct == null ? undefined : Number(row.declaration_fee_pct),
+      declaration_bonus_pct: row.declaration_bonus_pct == null ? undefined : Number(row.declaration_bonus_pct),
+      declaration_near_limit_pct:
+        row.declaration_near_limit_pct == null ? undefined : Number(row.declaration_near_limit_pct),
+      declaration_period_days:
+        row.declaration_period_days == null ? undefined : Number(row.declaration_period_days),
     };
   }
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api';
 import { LEGAL_VERSION } from '../lib/config';
-import type { CompanyProfile } from '../types';
+import type { CompanyProfile, PublicPlatformTerms } from '../types';
 import { PublicLayout } from '../components/PublicLayout';
 
 function useCompany() {
@@ -12,6 +12,14 @@ function useCompany() {
     api.companyProfile().then(setCompany).catch(() => setCompany(null));
   }, []);
   return company;
+}
+
+function usePlatformTerms() {
+  const [terms, setTerms] = useState<PublicPlatformTerms | null>(null);
+  useEffect(() => {
+    api.publicPlatformTerms().then(setTerms).catch(() => setTerms(null));
+  }, []);
+  return terms;
 }
 
 function Operator({ company }: { company: CompanyProfile | null }) {
@@ -34,6 +42,7 @@ function Operator({ company }: { company: CompanyProfile | null }) {
 
 export function TermsPage() {
   const company = useCompany();
+  const terms = usePlatformTerms();
   return (
     <PublicLayout>
       <article className="container-page max-w-3xl py-14">
@@ -86,7 +95,22 @@ export function TermsPage() {
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-[#08080c]">6. Suspensão e encerramento</h2>
+            <h2 className="text-lg font-semibold text-[#08080c]">6. Comunidade e cupões</h2>
+            <p className="mt-2">
+              {terms?.community_required
+                ? `A criação de loja exige uma comunidade de WhatsApp ou Telegram com pelo menos ${terms.community_min_members ?? 100} membros e autorização do responsável.`
+                : 'A indicação de uma comunidade de WhatsApp ou Telegram é opcional; quando indicada, está sujeita a verificação.'}{' '}
+              A equipa confirma o link e o número de membros antes de ativar a loja. Links inválidos, comunidades sem
+              autorização ou números abaixo do mínimo são rejeitados.
+            </p>
+            <p className="mt-2">
+              Cupões de isenção da assinatura são pessoais, limitados ao número de utilizações publicado e podem ser
+              anulados em caso de erro, fraude ou uso indevido. Um cupão não gera receita de assinatura nem direito a
+              reembolso em dinheiro.
+            </p>
+          </section>
+          <section>
+            <h2 className="text-lg font-semibold text-[#08080c]">7. Suspensão e encerramento</h2>
             <p className="mt-2">
               Podemos suspender contas por suspeita fundamentada de fraude, abuso, incumprimento legal ou risco
               financeiro. Saldos legítimos são tratados após revisão. O utilizador pode encerrar a conta, sem prejuízo
@@ -94,7 +118,7 @@ export function TermsPage() {
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-[#08080c]">7. Lei aplicável e reclamações</h2>
+            <h2 className="text-lg font-semibold text-[#08080c]">8. Lei aplicável e reclamações</h2>
             <p className="mt-2">
               Aplicam-se as leis do país da entidade responsável indicada acima. Reclamações devem ser enviadas pelo
               contacto oficial e respondidas no prazo legal. Estes termos não substituem direitos obrigatórios do

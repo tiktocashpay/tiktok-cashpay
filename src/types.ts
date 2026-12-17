@@ -17,6 +17,10 @@ export type JoinStatus =
   | 'rejected'
   | 'refunded';
 
+export type CommunityType = 'whatsapp' | 'telegram';
+
+export type CommunityStatus = 'pending' | 'under_review' | 'approved' | 'rejected' | 'unavailable';
+
 export type AdStatus =
   | 'draft'
   | 'submitted'
@@ -227,6 +231,86 @@ export interface Store {
   daily_start_cap?: number;
   retention_pct?: number;
   is_house?: boolean;
+  community_status?: CommunityStatus | null;
+  community_type?: CommunityType | null;
+  community_url?: string | null;
+  community_name?: string | null;
+  members_declared?: number | null;
+  members_confirmed?: number | null;
+  community_review_reason?: string | null;
+}
+
+export interface StoreCommunity {
+  store_id: string;
+  community_type: CommunityType;
+  community_url: string;
+  community_name: string;
+  members_declared: number;
+  members_confirmed: number | null;
+  status: CommunityStatus;
+  authorized: boolean;
+  min_members_at_creation: number;
+  submitted_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  review_reason: string | null;
+}
+
+export interface StoreCommunityAdminRow {
+  store_id: string;
+  store_name: string;
+  store_slug: string;
+  store_status: StoreStatus;
+  owner_id: string;
+  owner_name: string;
+  owner_email: string;
+  community_type: CommunityType;
+  community_url: string;
+  community_name: string;
+  members_declared: number;
+  members_confirmed: number | null;
+  status: CommunityStatus;
+  authorized: boolean;
+  min_members_at_creation: number;
+  submitted_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  review_reason: string | null;
+}
+
+export interface StoreCoupon {
+  id: string;
+  code: string;
+  description: string;
+  max_uses: number;
+  used_count: number;
+  remaining: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  applies_to: 'store_creation';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StoreCouponValidation {
+  valid: boolean;
+  reason?: string;
+  code?: string;
+  description?: string;
+  remaining?: number;
+}
+
+export interface StoreCouponRedemption {
+  id: string;
+  coupon_id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  store_id: string;
+  store_name: string;
+  store_slug: string;
+  redeemed_at: string;
 }
 
 export interface StoreMember {
@@ -616,6 +700,12 @@ export interface JoinPayment {
   bank_holder?: string | null;
   bank_currency?: string | null;
   payment_method?: string | null;
+  coupon_id?: string | null;
+  waived_amount_usd?: number | null;
+  community_status?: CommunityStatus | null;
+  community_url?: string | null;
+  members_declared?: number | null;
+  members_confirmed?: number | null;
   status: JoinStatus;
   review_reason: string | null;
   reviewed_by: string | null;
@@ -1057,6 +1147,20 @@ export interface PublicPlatformTerms {
   withdrawal_limit_usd: number;
   withdrawal_fee_pct: number;
   withdrawal_sla_hours: number;
+  terms_version?: string;
+  privacy_version?: string;
+  kyc_required_for_withdrawal?: boolean;
+  email_confirmation_required?: boolean;
+  community_required?: boolean;
+  community_min_members?: number;
+  participation_enabled?: boolean;
+  declaration_enabled?: boolean;
+  participation_requires_kyc?: boolean;
+  declaration_threshold_pct?: number;
+  declaration_fee_pct?: number;
+  declaration_bonus_pct?: number;
+  declaration_near_limit_pct?: number;
+  declaration_period_days?: number;
 }
 
 export interface WalletSettings {

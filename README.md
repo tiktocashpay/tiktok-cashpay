@@ -15,7 +15,7 @@ e as mesmas operações.
 | Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/planos`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
 | Área do utilizador | `/app` (feed), `/app/visao-geral`, `/app/atividade`, `/app/perfil` | Browser ou aplicativo | Qualquer conta autenticada |
 | Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Browser ou aplicativo | Conta proprietária ou membro da loja |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa TikTok CashPay |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/comunidade-cupoes`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa TikTok CashPay |
 | Segurança e acessos | `/admin/utilizadores` | Browser ou aplicativo | Apenas `admin` |
 | Audiência | `/ver` | Browser ou aplicativo | Público que consome anúncios |
 
@@ -29,7 +29,10 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
 1. **Assinatura semestral**: o lojista cria a loja, recebe uma conta de destino atribuída
    automaticamente por rotação diária, transfere o equivalente do plano na moeda da conta e envia o comprovativo. A loja só fica
    `active` depois de um administrador confirmar a evidência. A confirmação abre um período de
-   seis meses; a renovação é registada no histórico da loja.
+   seis meses; a renovação é registada no histórico da loja. Quando a plataforma exige comunidade,
+   o pedido inclui um link de WhatsApp/Telegram e o número de membros; a loja só ativa depois da
+   verificação. Cupões de isenção emitidos em `/admin/comunidade-cupoes` substituem o pagamento,
+   ficam registados como resgate e não geram receita de assinatura.
 2. **Anúncios**: criados em `draft` pela loja, submetidos para `submitted`, revistos pelo
    administrador (`approved` / `changes_requested` / `rejected`). Só depois da aprovação a loja
    ativa o anúncio (`active`), respeitando o limite da loja e a assinatura válida.

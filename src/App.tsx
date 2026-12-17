@@ -50,6 +50,7 @@ import { AdminStores } from './pages/admin/AdminStores';
 import { AdminPayments } from './pages/admin/AdminPayments';
 import { AdminBanks } from './pages/admin/AdminBanks';
 import { AdminPlansPackages } from './pages/admin/AdminPlansPackages';
+import { AdminCommunityCoupons } from './pages/admin/AdminCommunityCoupons';
 import { AdminModeration } from './pages/admin/AdminModeration';
 import { AdminDistribution } from './pages/admin/AdminDistribution';
 import { AdminQuality } from './pages/admin/AdminQuality';
@@ -425,6 +426,14 @@ export default function App() {
               element={
                 <RequireFinance>
                   <AdminPlansPackages />
+                </RequireFinance>
+              }
+            />
+            <Route
+              path="/admin/comunidade-cupoes"
+              element={
+                <RequireFinance>
+                  <AdminCommunityCoupons />
                 </RequireFinance>
               }
             />
