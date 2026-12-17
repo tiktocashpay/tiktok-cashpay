@@ -436,7 +436,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - TikTok: parser frontend + `055_tiktok_video.sql` (TikTok completo aceite; short links rejeitados). Migração 055 aplicada em produção e teste `055` devolve `TikTok CashPay 055 TIKTOK: OK`; Docker continua indisponível para o runner completo. Testes: 31 unit + 62 component + build OK.
 
 
-## Rebrand TikTok CashPay e deploy (2026-12-17, commit `b92e918`)
+## Rebrand TikTok CashPay e deploy (2026-12-17, commits `b92e918`..`0425e0b`)
 - Marca aplicada em UI, `BrandMark.tsx`, `index.html`, manifest, service worker, Capacitor/Android, ícones/splash e pacotes de entrega. `appId`/`uk.publyx.app` e chaves internas antigas ficam por compatibilidade.
 - Supabase: 055 (TikTok), 056 (perfil/planos) e 057 (default/fallback do perfil) aplicadas. `company_profile.display_name=TikTok CashPay`, website/OG `https://tiktok-cashpay.vercel.app`; 055 test OK.
 - Vercel: projeto renomeado para `tiktok-cashpay` (`prj_eD1Y3430p7f3T46qbwgwpHocgQMY`), domínios `tiktok-cashpay.vercel.app` e `publyx.vercel.app`; `VITE_PUBLIC_URL` atualizado. Link GitHub antigo (`Djim-dog/Publyx`) desligado para não publicar código antigo.
