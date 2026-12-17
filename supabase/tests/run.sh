@@ -42,6 +42,7 @@ $DOCKER cp "$ROOT/supabase/tests/070_comunidade_cupoes.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/071_participacao_declaracoes.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/073_participacao_config_beneficios.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/074_recompensa_por_view.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/075_confirmacao_email_desativada.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -104,3 +105,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/073_par
 
 echo "→ teste recompensa por view 074"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/074_recompensa_por_view.sql
+
+echo "→ teste confirmação de email 075"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/075_confirmacao_email_desativada.sql

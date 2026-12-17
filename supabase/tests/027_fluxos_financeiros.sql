@@ -141,7 +141,7 @@ begin
   select email_confirmed_at into v_confirmed from auth.users
   where id = 'a0270270-0000-0000-0000-000000000005';
   assert v_confirmed is null, 'confirmação de email exigida quando ativada';
-  perform public.admin_set_email_confirmation(true);
+  perform public.admin_set_email_confirmation(false);
 end
 $$;
 

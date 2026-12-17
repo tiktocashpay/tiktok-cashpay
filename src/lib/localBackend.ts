@@ -1572,7 +1572,7 @@ export class LocalBackend implements TikTokCashPayApi {
 
   async adminSecuritySettings(): Promise<SecuritySettings> {
     return {
-      email_confirmation_required: true,
+      email_confirmation_required: false,
       terms_version: '2026-12-15',
       privacy_version: '2026-12-15',
       min_watch_seconds: 5,
@@ -1602,7 +1602,7 @@ export class LocalBackend implements TikTokCashPayApi {
       pending_kyc: 0,
       active_admins: activeAdmins,
       admins_without_mfa: 0,
-      email_confirmation_required: true,
+      email_confirmation_required: false,
       company_legal_complete: companyLegalComplete,
       terms_version: '2026-12-15',
       ready_for_store_adhesion: activeBanks > 0,
@@ -3451,7 +3451,7 @@ export class LocalBackend implements TikTokCashPayApi {
       terms_version: '2026-12-15',
       privacy_version: '2026-12-15',
       kyc_required_for_withdrawal: true,
-      email_confirmation_required: true,
+      email_confirmation_required: false,
       community_required: db.communityRequired,
       community_min_members: db.communityMinMembers,
       participation_enabled: false,

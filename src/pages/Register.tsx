@@ -111,7 +111,7 @@ export function Register() {
             {t('auth.register.subtitle')}
           </p>
           <ul className="mt-8 space-y-3 text-sm text-[#52525b]">
-            {['Dados bancários apresentados por país e moeda.', 'Confirmação de email obrigatória.', 'KYC manual antes do primeiro levantamento.'].map((item) => (
+            {['Dados bancários apresentados por país e moeda.', 'Registo imediato, sem confirmação por email.', 'KYC manual antes do primeiro levantamento.'].map((item) => (
               <li key={item} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#fe2c55]" />
                 {item}
@@ -121,7 +121,7 @@ export function Register() {
         </div>
         <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
           <h2 className="font-display text-2xl font-normal text-[#08080c]">{t('auth.register.submit')}</h2>
-          <p className="mt-1 text-sm text-[#52525b]">Confirmação de email e verificação de identidade obrigatórias.</p>
+          <p className="mt-1 text-sm text-[#52525b]">Verificação de identidade obrigatória antes do primeiro levantamento.</p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             {pendingEmail && (
               <Alert tone="success">

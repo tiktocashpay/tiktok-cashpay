@@ -15,8 +15,8 @@ on conflict (user_id, role) do nothing;
 
 do $$
 begin
-  assert (select require_email_confirmation from public.platform_settings where id = 1),
-    'confirmação de email deve estar ativa';
+  assert not (select require_email_confirmation from public.platform_settings where id = 1),
+    'confirmação de email deve estar desativada';
 end
 $$;
 

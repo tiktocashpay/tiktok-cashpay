@@ -133,7 +133,7 @@ export function AdminSecurity() {
             </div>
             {readiness && (
               <div className="space-y-2">
-                <Check ok={readiness.email_confirmation_required} label="Confirmação de email" detail={readiness.email_confirmation_required ? 'Ativa. Nenhuma conta entra sem confirmar o email.' : 'Desativada — ative no Supabase Auth.'} />
+                <Check ok={!readiness.email_confirmation_required} label="Confirmação de email" detail={readiness.email_confirmation_required ? 'Ativa. Nenhuma conta entra sem confirmar o email.' : 'Desativada por configuração; o registo cria a sessão imediatamente.'} />
                 <Check ok={readiness.active_bank_accounts > 0} label="Conta bancária da plataforma" detail={`${readiness.active_bank_accounts} conta(s) ativa(s). Necessária para adesão de lojas.`} />
                 <Check ok={readiness.reserve_funded_currencies > 0} label="Reserva de pagamento" detail={`${readiness.reserve_funded_currencies} moeda(s) com reserva > 0. Sem reserva não há levantamentos.`} />
                 <Check ok={readiness.company_legal_complete} label="Dados legais da empresa" detail={readiness.company_legal_complete ? 'Nome legal, NIF, email, telefone e endereço preenchidos.' : 'Preencha em Empresa. Sem isto os termos não identificam o operador.'} />

@@ -54,7 +54,7 @@ DOCS = [
                 "Supabase Postgres 17, região eu-west-2.",
                 "RLS em todas as tabelas públicas; 75 políticas.",
                 "Build, typecheck, testes unitários, testes de componente e smoke SQL verdes.",
-                "Email confirmado, palavra-passe mínima de 10 e MFA TOTP para equipa (AAL2).",
+                "Registo imediato sem confirmação de email; palavra-passe mínima de 10 e MFA TOTP para equipa (AAL2).",
                 "KYC manual com documentos em bucket privado.",
                 "Reserva por moeda e transferência auditada de lucro.",
                 "Participação, declaração, selo verificável e bónus de 18%.",
@@ -133,7 +133,7 @@ DOCS = [
                 ["Saldo sem lastro", "Reserva por moeda; platform_launch_readiness bloqueia pagamentos com reserva 0.", "CONFIGURAR"],
                 ["Fraude de visualizações", "Token, tempo mínimo, limites horários/diários, qualidade e frequência.", "ATIVO"],
                 ["Pagamento sem prova", "Comprovativo privado, confirmação manual e auditoria.", "ATIVO"],
-                ["Conta duplicada", "Email confirmado, KYC, dispositivo e sinais de suspeita.", "ATIVO"],
+                ["Conta duplicada", "Registo, KYC, dispositivo e sinais de suspeita.", "ATIVO"],
                 ["Câmbio", "52 moedas com taxa units_per_usd; valores de referência.", "MONITORIZAR"],
             ], (34, 100, 46))),
             ("p", "Limite de responsabilidade: a TikTok CashPay registra obrigações e saldos; a transferência internacional é executada pela AIRTM. A plataforma não é um banco e não deve ser apresentada como depósito ou investimento."),
@@ -150,7 +150,7 @@ DOCS = [
             ("h2", "Atores e permissões"),
             ("table", (["Ator", "Pode", "Restrição"], [
                 ["Visitante", "Site público, mercado, lojas, tabelas, planos, termos.", "Sem dados privados."],
-                ["Participante", "Feed, carteira, atividade, compras, afiliados, KYC, levantamento.", "Email confirmado; KYC para levantar."],
+                ["Participante", "Feed, carteira, atividade, compras, afiliados, KYC, levantamento.", "KYC para levantar."],
                 ["Loja (owner)", "Anúncios, pacotes, vendas, finanças, relatórios, pagar utilizadores.", "Limitada pelo plano e estado da loja."],
                 ["Membro de loja", "Acesso conforme convite e papel interno.", "Tabela existe; interface ainda não incluída."],
                 ["Afiliado", "Link, referências, comissões.", "Comissão só após confirmação."],
@@ -159,7 +159,7 @@ DOCS = [
             ], (30, 90, 60))),
             ("h2", "Fluxos principais"),
             ("bullets", [
-                "Registo e confirmação: email, palavra-passe (mín. 10), país, moeda, termos e 18+.",
+                "Registo: email, palavra-passe (mín. 10), país, moeda, termos e 18+; conta criada imediatamente, sem confirmação por email.",
                 "Adesão de loja: plano, comprovativo, conta de recebimento, revisão e ativação.",
                 "Anúncio: rascunho, submissão, revisão, aprovação/rejeição e ativação.",
                 "Visualização validada: token, 5 segundos, 10/hora, 30/dia, recompensa e encargo.",
@@ -177,7 +177,7 @@ DOCS = [
             ], (40, 140))),
             ("h2", "Regras e requisitos"),
             ("table", (["Área", "Regra implementada"], [
-                ["Autenticação", "Email confirmado; palavra-passe mínima de 10; recuperação e redefinição; MFA TOTP para equipa."],
+                ["Autenticação", "Email válido; palavra-passe mínima de 10; sem confirmação por email; recuperação e redefinição; MFA TOTP para equipa."],
                 ["Termos e idade", "Aceitação registada com versão, data e email; 18+ obrigatório."],
                 ["KYC", "Documento e prova de residência em bucket privado; revisão manual; levantamento bloqueado sem aprovação."],
                 ["Distribuição", "3 anúncios/hora; qualidade mínima 0,35; máximo 45% por loja; 55% de inventário da casa."],
@@ -187,7 +187,7 @@ DOCS = [
             ], (35, 145))),
             ("h2", "Critérios de aceitação para QA"),
             ("table", (["Cenário", "Resultado esperado"], [
-                ["Login antes de confirmar email", "400 email_not_confirmed; nenhuma sessão criada."],
+                ["Registo sem confirmação de email", "Sessão criada imediatamente; nenhum email de confirmação é exigido."],
                 ["Equipa sem MFA", "403 em RPCs de administração; frontend não é suficiente."],
                 ["Comprar o próprio anúncio", "Rejeição; sem acordo e sem movimento de carteira."],
                 ["Levantar sem KYC", "Bloqueio; pedido não entra na fila financeira."],
@@ -318,7 +318,7 @@ DOCS = [
             ("table", (["Camada", "Escolha", "Porquê"], [
                 ["UI", "React 18, Vite 5, Tailwind 3", "Build pequeno, PWA e componentes reutilizáveis."],
                 ["Dados", "Supabase Postgres 17", "RLS, transações, funções e storage no mesmo projeto."],
-                ["Autenticação", "Supabase Auth + TOTP", "Email confirmado, recuperação, MFA e AAL2."],
+                ["Autenticação", "Supabase Auth + TOTP", "Registo imediato, recuperação, MFA e AAL2."],
                 ["Ficheiros", "9 buckets: 3 públicos, 6 privados", "URLs assinadas e acesso restrito."],
                 ["Deploy", "GitHub Pages + Supabase CDN", "Build estático, 404.html para SPA e migrações versionadas."],
                 ["Liquidação", "AIRTM (manual)", "Transferência internacional registada pela equipa."],
@@ -338,7 +338,7 @@ DOCS = [
             ], (30, 85, 65))),
             ("h2", "Segurança"),
             ("table", (["Camada", "Implementação", "Evidência"], [
-                ["Autenticação", "Email confirmado, palavra-passe 10+, reset, TOTP e AAL2.", "Login não confirmado 400; AAL1 403; AAL2 200."],
+                ["Autenticação", "Email válido, palavra-passe 10+, sem confirmação, reset, TOTP e AAL2.", "Registo devolve sessão; AAL1 403; AAL2 200."],
                 ["Autorização", "RLS em 54/54 tabelas; 75 políticas; funções de papel no servidor.", "Consultas a pg_class/pg_policies."],
                 ["RPCs", "security definer com search_path fixo; execução anónima revogada em triggers.", "0 funções sem search_path."],
                 ["Ficheiros", "Buckets privados para KYC, provas e pacotes; URLs assinadas.", "6 privados, 3 públicos."],

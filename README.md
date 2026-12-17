@@ -139,8 +139,9 @@ Os limites diários e a quota de inventário próprio ficam apenas nas vistas ad
 nunca nas vistas da loja ou públicas. As contas bancárias da
 plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes
 de qualquer assinatura. A conta de destino de cada pedido é atribuída por rotação diária e só
-essa conta é devolvida ao lojista. `007_auto_confirm_signup.sql` confirma o email no registo (fluxo sem
-servidor de email).
+essa conta é devolvida ao lojista. `007_auto_confirm_signup.sql` e
+`075_confirmacao_email_desativada.sql` mantêm o registo sem confirmação de email; o Supabase Auth
+está com `mailer_autoconfirm=true`.
 
 ### Conta de administração
 

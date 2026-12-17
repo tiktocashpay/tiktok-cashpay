@@ -65,7 +65,7 @@ export function TermsPage() {
           <section>
             <h2 className="text-lg font-semibold text-[#08080c]">2. Conta e identidade</h2>
             <p className="mt-2">
-              A confirmação de email é obrigatória. Antes do primeiro levantamento é necessária verificação de
+              O registo cria a conta imediatamente. Antes do primeiro levantamento é necessária verificação de
               identidade (KYC) com documento válido e prova de residência quando solicitada. Contas duplicadas,
               identidades falsas ou dispositivos partilhados podem ser suspensos.
             </p>
