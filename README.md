@@ -204,9 +204,9 @@ npm run android:apk      # gera app-debug.apk
 O APK de debug sai em `android/app/build/outputs/apk/debug/app-debug.apk`. Para publicar,
 criar um keystore, configurar `android/key.properties` e correr `npm run android:aab`.
 
-O ficheiro servido em `/aplicativo` vem de `appDownloadUrl`
-(`<SUPABASE_URL>/storage/v1/object/public/downloads/tiktok-cashpay.apk`; objeto de download, apresentado
-como `tiktok-cashpay.apk`). Substituir o objeto no bucket `downloads` sempre que sair uma versão nova.
+O ficheiro servido em `/aplicativo` vem de `appDownloadUrl`, definido pela variável `VITE_APK_URL`
+(por exemplo, `<SUPABASE_URL>/storage/v1/object/public/downloads/tiktok-cashpay.apk`). Sem essa
+variável, o botão de APK fica oculto até existir uma versão publicada.
 
 ## Segurança
 
