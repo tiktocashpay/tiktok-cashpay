@@ -17,7 +17,22 @@ describe('RouteEffects', () => {
     expect(document.title).toBe('Anúncios à venda, valores e prazos · TikTok CashPay');
     expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toContain('Tabelas públicas');
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      `${publicUrl}/tabelas`,
+      `${publicUrl}/tabelas/`,
+    );
+    window.scrollTo = scrollTo;
+  });
+
+  it('marca rotas privadas como noindex', () => {
+    const scrollTo = window.scrollTo;
+    window.scrollTo = () => undefined;
+    render(
+      <MemoryRouter initialEntries={['/entrar']}>
+        <RouteEffects />
+      </MemoryRouter>,
+    );
+
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'noindex,follow',
     );
     window.scrollTo = scrollTo;
   });

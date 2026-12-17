@@ -44,6 +44,9 @@ $DOCKER cp "$ROOT/supabase/tests/073_participacao_config_beneficios.sql" "$CONTA
 $DOCKER cp "$ROOT/supabase/tests/074_recompensa_por_view.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/075_confirmacao_email_desativada.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/076_urls_organizacao.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/077_endurecimento_rpc_anon.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/078_limite_taxa_distribuicao.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/080_politicas_negacao_explicita.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -112,3 +115,12 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/075_con
 
 echo "→ teste URLs da organização 076"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/076_urls_organizacao.sql
+
+echo "→ teste RPC anon 077"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/077_endurecimento_rpc_anon.sql
+
+echo "→ teste limite de taxa 078"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/078_limite_taxa_distribuicao.sql
+
+echo "→ teste políticas de negação 080"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/080_politicas_negacao_explicita.sql

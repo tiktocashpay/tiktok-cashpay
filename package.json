@@ -16,7 +16,8 @@
     "android:sync": "npm run build && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "android:aab": "npm run android:sync && cd android && ./gradlew bundleRelease",
-    "package:releases": "python3 scripts/package_releases.py"
+    "package:releases": "python3 scripts/package_releases.py",
+    "postbuild": "node scripts/prerender.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

@@ -14,6 +14,9 @@ const TITLES: Record<string, string> = {
   '/lojas': 'Lojas · TikTok CashPay',
   '/como-funciona': 'Como funciona · TikTok CashPay',
   '/aplicativo': 'Aplicativo · TikTok CashPay',
+  '/participacao': 'Participação · TikTok CashPay',
+  '/termos': 'Termos de utilização · TikTok CashPay',
+  '/privacidade': 'Privacidade · TikTok CashPay',
   '/entrar': 'Entrar · TikTok CashPay',
   '/registar': 'Criar conta · TikTok CashPay',
   '/ver': 'Ver anúncios · TikTok CashPay',
@@ -66,6 +69,9 @@ const DESCRIPTIONS: Record<string, string> = {
   '/transparencia': 'Quem participa, como um utilizador paga outro, como funciona o câmbio, a divisão da receita, a AIRTM e de onde vêm os anúncios.',
   '/como-funciona': 'Entenda o fluxo completo: conta, loja, anúncio, pagamento, distribuição, venda e recebimento.',
   '/aplicativo': 'Instale a aplicação TikTok CashPay e acompanhe anúncios, campanhas e recebimentos.',
+  '/participacao': 'Planos de participação, condições, declarações e regras de pagamento da TikTok CashPay.',
+  '/termos': 'Termos de utilização da TikTok CashPay: conta, lojas, anúncios, pagamentos e responsabilidades.',
+  '/privacidade': 'Política de privacidade da TikTok CashPay: dados recolhidos, finalidades, conservação e direitos.',
   '/entrar': 'Entre na sua conta TikTok CashPay para gerir loja, anúncios, compras e recebimentos.',
   '/registar': 'Crie a sua conta TikTok CashPay e candidate a sua loja ao marketplace de publicidade.',
 };
@@ -75,6 +81,46 @@ function descriptionFor(pathname: string) {
   if (pathname.startsWith('/loja/')) return 'Loja independente na TikTok CashPay: anúncios, pacotes, preços e prazos.';
   if (pathname.startsWith('/anuncio/')) return 'Detalhe de um anúncio aprovado na TikTok CashPay, com preço, loja e informação de compra.';
   return 'TikTok CashPay — publicidade para participantes, lojas e empresas, com pagamentos e câmbio publicados.';
+}
+
+const STATIC_PUBLIC = new Set([
+  '/mercado',
+  '/lojas',
+  '/planos',
+  '/tabelas',
+  '/transparencia',
+  '/como-funciona',
+  '/aplicativo',
+  '/participacao',
+  '/termos',
+  '/privacidade',
+]);
+
+const NOINDEX = new Set([
+  '/entrar',
+  '/registar',
+  '/recuperar-password',
+  '/redefinir-password',
+  '/ver',
+]);
+
+function normalizedPath(pathname: string) {
+  return pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+}
+
+function canonicalFor(pathname: string) {
+  const normalized = normalizedPath(pathname);
+  if (normalized === '/') return `${SITE_URL}/`;
+  if (STATIC_PUBLIC.has(normalized)) return `${SITE_URL}${normalized}/`;
+  return `${SITE_URL}${pathname}`;
+}
+
+function robotsFor(pathname: string) {
+  const normalized = normalizedPath(pathname);
+  if (NOINDEX.has(normalized)) return 'noindex,follow';
+  if (normalized.startsWith('/app') || normalized.startsWith('/admin')) return 'noindex,follow';
+  if (normalized.startsWith('/publicidade/')) return 'noindex,follow';
+  return 'index,follow';
 }
 
 function setMeta(attribute: 'name' | 'property', key: string, content: string) {
@@ -110,14 +156,17 @@ export function RouteEffects() {
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    const title = titleFor(pathname);
-    const description = descriptionFor(pathname);
-    const url = `${SITE_URL}${pathname === '/' ? '/' : pathname}`;
+    const normalized = normalizedPath(pathname);
+    const title = titleFor(normalized);
+    const description = descriptionFor(normalized);
+    const url = canonicalFor(pathname);
     document.title = title;
     setMeta('name', 'description', description);
+    setMeta('name', 'robots', robotsFor(pathname));
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', description);
     setMeta('property', 'og:url', url);
+    setMeta('property', 'og:locale', 'pt_PT');
     setMeta('name', 'twitter:title', title);
     setMeta('name', 'twitter:description', description);
     setCanonical(url);
