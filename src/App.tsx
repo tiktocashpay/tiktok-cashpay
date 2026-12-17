@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
 import { I18nProvider } from './lib/i18n';
@@ -7,71 +8,77 @@ import { resetDemoData } from './lib/localBackend';
 import { RequireAdminRole, RequireAuth, RequireFinance, RequireModeration, RequireStaff } from './components/RequireAuth';
 import { RequireVerified } from './components/RequireVerified';
 import { RouteEffects } from './components/RouteEffects';
+import { RouteFallback } from './components/RouteFallback';
+import { RoutePrefetch } from './components/RoutePrefetch';
 import { Button } from './components/ui';
+import { appPageLoaders, lazyPage, publicPageLoaders } from './lib/lazyPages';
 import { Landing } from './pages/Landing';
-import { Marketplace } from './pages/Marketplace';
-import { StoresPage } from './pages/StoresPage';
-import { StorePublic } from './pages/StorePublic';
-import { AdDetail } from './pages/AdDetail';
-import { BuyPackage } from './pages/BuyPackage';
-import { HowItWorks } from './pages/HowItWorks';
-import { Plans } from './pages/Plans';
-import { Participation } from './pages/Participation';
-import { PublicTables } from './pages/PublicTables';
-import { Transparency } from './pages/Transparency';
-import { AppPage } from './pages/AppPage';
-import { Login } from './pages/Login';
-import { Register } from './pages/Register';
-import { ForgotPassword } from './pages/ForgotPassword';
-import { ResetPassword } from './pages/ResetPassword';
-import { TermsPage, PrivacyPage } from './pages/Legal';
-import { Audience } from './pages/Audience';
-import { Overview } from './pages/user/Overview';
-import { OverviewDashboard } from './pages/user/OverviewDashboard';
-import { CreateStore } from './pages/user/CreateStore';
-import { JoinPayment } from './pages/user/JoinPayment';
-import { ProfilePage } from './pages/user/ProfilePage';
-import { SecurityPage } from './pages/user/SecurityPage';
-import { KycPage } from './pages/user/KycPage';
-import { Activity } from './pages/user/Activity';
-import { MyPurchases } from './pages/user/MyPurchases';
-import { ParticipationPage } from './pages/user/ParticipationPage';
-import { WalletPage } from './pages/Wallet';
-import { StoreDashboard } from './pages/store/StoreDashboard';
-import { StoreAds } from './pages/store/StoreAds';
-import { StoreSales } from './pages/store/StoreSales';
-import { StorePayouts } from './pages/store/StorePayouts';
-import { StoreUserPayments } from './pages/store/StoreUserPayments';
-import { AffiliatePage } from './pages/user/AffiliatePage';
-import { StoreReports } from './pages/store/StoreReports';
-import { StoreFinance } from './pages/store/StoreFinance';
-import { StorePackages } from './pages/store/StorePackages';
-import { StorePackagePurchases } from './pages/store/StorePackagePurchases';
-import { AdminOverview } from './pages/admin/AdminOverview';
-import { AdminStores } from './pages/admin/AdminStores';
-import { AdminPayments } from './pages/admin/AdminPayments';
-import { AdminBanks } from './pages/admin/AdminBanks';
-import { AdminPlansPackages } from './pages/admin/AdminPlansPackages';
-import { AdminCommunityCoupons } from './pages/admin/AdminCommunityCoupons';
-import { AdminParticipation } from './pages/admin/AdminParticipation';
-import { AdminModeration } from './pages/admin/AdminModeration';
-import { AdminDistribution } from './pages/admin/AdminDistribution';
-import { AdminQuality } from './pages/admin/AdminQuality';
-import { AdminAudit } from './pages/admin/AdminAudit';
-import { AdminPayouts } from './pages/admin/AdminPayouts';
-import { AdminWallet } from './pages/admin/AdminWallet';
-import { AdminObligations } from './pages/admin/AdminObligations';
-import { AdminFinanceReports } from './pages/admin/AdminFinanceReports';
-import { AdminReports } from './pages/admin/AdminReports';
-import { AdminUsers } from './pages/admin/AdminUsers';
-import { AdminKyc } from './pages/admin/AdminKyc';
-import { AdminSecurity } from './pages/admin/AdminSecurity';
-import { AdminSiteContent } from './pages/admin/AdminSiteContent';
-import { AdminVideos } from './pages/admin/AdminVideos';
-import { AdminCompany } from './pages/admin/AdminCompany';
-import { AdminExternalAds } from './pages/admin/AdminExternalAds';
-import { ExternalAdsManager } from './pages/store/ExternalAdsManager';
-import { ExternalAdPortal } from './pages/ExternalAdPortal';
+
+const Marketplace = lazyPage(publicPageLoaders['/mercado'], 'Marketplace');
+const StoresPage = lazyPage(publicPageLoaders['/lojas'], 'StoresPage');
+const StorePublic = lazyPage(publicPageLoaders['/loja'], 'StorePublic');
+const AdDetail = lazyPage(publicPageLoaders['/anuncio'], 'AdDetail');
+const ExternalAdPortal = lazyPage(publicPageLoaders['/publicidade'], 'ExternalAdPortal');
+const PublicTables = lazyPage(publicPageLoaders['/tabelas'], 'PublicTables');
+const Transparency = lazyPage(publicPageLoaders['/transparencia'], 'Transparency');
+const HowItWorks = lazyPage(publicPageLoaders['/como-funciona'], 'HowItWorks');
+const Plans = lazyPage(publicPageLoaders['/planos'], 'Plans');
+const Participation = lazyPage(publicPageLoaders['/participacao'], 'Participation');
+const AppPage = lazyPage(publicPageLoaders['/aplicativo'], 'AppPage');
+const Login = lazyPage(publicPageLoaders['/entrar'], 'Login');
+const Register = lazyPage(publicPageLoaders['/registar'], 'Register');
+const ForgotPassword = lazyPage(publicPageLoaders['/recuperar-password'], 'ForgotPassword');
+const ResetPassword = lazyPage(publicPageLoaders['/redefinir-password'], 'ResetPassword');
+const TermsPage = lazyPage(publicPageLoaders['/termos'], 'TermsPage');
+const PrivacyPage = lazyPage(publicPageLoaders['/privacidade'], 'PrivacyPage');
+const Audience = lazyPage(publicPageLoaders['/ver'], 'Audience');
+
+const Overview = lazyPage(appPageLoaders['/app'], 'Overview');
+const OverviewDashboard = lazyPage(appPageLoaders['/app/visao-geral'], 'OverviewDashboard');
+const CreateStore = lazyPage(appPageLoaders['/app/criar-loja'], 'CreateStore');
+const JoinPayment = lazyPage(appPageLoaders['/app/assinatura'], 'JoinPayment');
+const ProfilePage = lazyPage(appPageLoaders['/app/perfil'], 'ProfilePage');
+const SecurityPage = lazyPage(appPageLoaders['/app/seguranca'], 'SecurityPage');
+const KycPage = lazyPage(appPageLoaders['/app/verificacao'], 'KycPage');
+const Activity = lazyPage(appPageLoaders['/app/atividade'], 'Activity');
+const MyPurchases = lazyPage(appPageLoaders['/app/compras'], 'MyPurchases');
+const ParticipationPage = lazyPage(appPageLoaders['/app/participacao'], 'ParticipationPage');
+const WalletPage = lazyPage(appPageLoaders['/app/carteira'], 'WalletPage');
+const AffiliatePage = lazyPage(appPageLoaders['/app/afiliados'], 'AffiliatePage');
+const BuyPackage = lazyPage(appPageLoaders['/pacotes'], 'BuyPackage');
+const StoreDashboard = lazyPage(appPageLoaders['/app/loja'], 'StoreDashboard');
+const StoreAds = lazyPage(appPageLoaders['/app/loja/anuncios'], 'StoreAds');
+const StoreSales = lazyPage(appPageLoaders['/app/loja/vendas'], 'StoreSales');
+const StorePayouts = lazyPage(appPageLoaders['/app/loja/recebimentos'], 'StorePayouts');
+const StoreUserPayments = lazyPage(appPageLoaders['/app/loja/pagar-utilizadores'], 'StoreUserPayments');
+const StoreReports = lazyPage(appPageLoaders['/app/loja/relatorios'], 'StoreReports');
+const StorePackages = lazyPage(appPageLoaders['/app/loja/pacotes'], 'StorePackages');
+const StorePackagePurchases = lazyPage(appPageLoaders['/app/loja/compras'], 'StorePackagePurchases');
+const StoreFinance = lazyPage(appPageLoaders['/app/loja/financas'], 'StoreFinance');
+const ExternalAdsManager = lazyPage(appPageLoaders['/app/publicidade-externa'], 'ExternalAdsManager');
+const AdminOverview = lazyPage(appPageLoaders['/admin'], 'AdminOverview');
+const AdminStores = lazyPage(appPageLoaders['/admin/lojas'], 'AdminStores');
+const AdminPayments = lazyPage(appPageLoaders['/admin/pagamentos'], 'AdminPayments');
+const AdminBanks = lazyPage(appPageLoaders['/admin/bancos'], 'AdminBanks');
+const AdminPlansPackages = lazyPage(appPageLoaders['/admin/planos'], 'AdminPlansPackages');
+const AdminCommunityCoupons = lazyPage(appPageLoaders['/admin/comunidade-cupoes'], 'AdminCommunityCoupons');
+const AdminParticipation = lazyPage(appPageLoaders['/admin/participacao'], 'AdminParticipation');
+const AdminModeration = lazyPage(appPageLoaders['/admin/moderacao'], 'AdminModeration');
+const AdminDistribution = lazyPage(appPageLoaders['/admin/distribuicao'], 'AdminDistribution');
+const AdminQuality = lazyPage(appPageLoaders['/admin/qualidade'], 'AdminQuality');
+const AdminAudit = lazyPage(appPageLoaders['/admin/auditoria'], 'AdminAudit');
+const AdminPayouts = lazyPage(appPageLoaders['/admin/recebimentos'], 'AdminPayouts');
+const AdminWallet = lazyPage(appPageLoaders['/admin/carteira'], 'AdminWallet');
+const AdminObligations = lazyPage(appPageLoaders['/admin/obrigacoes'], 'AdminObligations');
+const AdminFinanceReports = lazyPage(appPageLoaders['/admin/relatorios-financeiros'], 'AdminFinanceReports');
+const AdminReports = lazyPage(appPageLoaders['/admin/relatorios'], 'AdminReports');
+const AdminUsers = lazyPage(appPageLoaders['/admin/utilizadores'], 'AdminUsers');
+const AdminKyc = lazyPage(appPageLoaders['/admin/kyc'], 'AdminKyc');
+const AdminSecurity = lazyPage(appPageLoaders['/admin/seguranca'], 'AdminSecurity');
+const AdminSiteContent = lazyPage(appPageLoaders['/admin/site'], 'AdminSiteContent');
+const AdminVideos = lazyPage(appPageLoaders['/admin/videos'], 'AdminVideos');
+const AdminCompany = lazyPage(appPageLoaders['/admin/empresa'], 'AdminCompany');
+const AdminExternalAds = lazyPage(appPageLoaders['/admin/publicidade-externa'], 'AdminExternalAds');
 
 function NotFound() {
   return (
@@ -133,7 +140,9 @@ export default function App() {
       <AuthProvider>
         <ToastProvider>
         <RouteEffects />
+        <RoutePrefetch />
         <DemoBanner />
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/mercado" element={<Marketplace />} />
@@ -556,6 +565,7 @@ export default function App() {
 
           <Route path="*" element={<NotFound />} />
           </Routes>
+        </Suspense>
         </ToastProvider>
       </AuthProvider>
     </I18nProvider>

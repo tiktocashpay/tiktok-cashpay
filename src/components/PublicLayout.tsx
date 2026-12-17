@@ -199,7 +199,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
       </main>
       {isAppRuntime && (
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-900/10 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_35px_-24px_rgba(8,17,31,0.45)] backdrop-blur md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-navy-900/10 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_35px_-24px_rgba(8,17,31,0.45)] md:hidden"
           aria-label="Navegação da aplicação"
         >
           <div className="grid grid-cols-4">

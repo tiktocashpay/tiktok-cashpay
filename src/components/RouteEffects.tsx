@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { publicUrl } from '../lib/config';
-import { useReducedMotion } from './Motion';
 
 const SITE_URL = publicUrl;
 
@@ -153,8 +152,6 @@ function titleFor(pathname: string) {
 
 export function RouteEffects() {
   const { pathname } = useLocation();
-  const reduced = useReducedMotion();
-
   useEffect(() => {
     const normalized = normalizedPath(pathname);
     const title = titleFor(normalized);
@@ -171,13 +168,13 @@ export function RouteEffects() {
     setMeta('name', 'twitter:description', description);
     setCanonical(url);
     try {
-      window.scrollTo({ top: 0, left: 0, behavior: reduced ? 'auto' : 'smooth' });
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     } catch {
       window.scrollTo(0, 0);
     }
     const main = document.getElementById('main');
     if (main) main.focus({ preventScroll: true });
-  }, [pathname, reduced]);
+  }, [pathname]);
 
   return null;
 }

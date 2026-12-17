@@ -5,7 +5,7 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
   }
   body {
     @apply bg-canvas text-navy-900 antialiased;
@@ -334,5 +334,22 @@
   }
   .site-rule {
     background: linear-gradient(90deg, transparent, rgba(37, 244, 238, 0.45), rgba(254, 44, 85, 0.45), transparent);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Em telemóveis o blur do cabeçalho e dos painéis custa frames no scroll. */
+  .site-header,
+  .brand-bar,
+  .site-ghost,
+  .site-panel,
+  .site-rail-icon {
+    backdrop-filter: none;
+  }
+  .site-header {
+    background: rgba(5, 5, 7, 0.97);
+  }
+  .site-panel {
+    background: rgba(255, 255, 255, 0.07);
   }
 }

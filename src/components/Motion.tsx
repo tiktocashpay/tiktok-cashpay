@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
 
 export function useReducedMotion() {
   const [reduced, setReduced] = useState(
@@ -22,12 +21,9 @@ export function useReducedMotion() {
 }
 
 export function PageTransition({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
-  return (
-    <div key={pathname} className="animate-fade-up">
-      {children}
-    </div>
-  );
+  // A troca de rota deve ser imediata. Animar opacidade aqui fazia o
+  // conteúdo piscar em cada navegação, sobretudo em Android modesto.
+  return <div>{children}</div>;
 }
 
 export function Reveal({
@@ -70,7 +66,7 @@ export function Reveal({
       ref={ref}
       style={{ transitionDelay: shown ? `${delay}ms` : undefined }}
       className={`transition-all duration-500 ease-out motion-reduce:transition-none ${
-        shown ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+        shown ? 'translate-y-0' : 'translate-y-2'
       } ${className}`}
     >
       {children}
