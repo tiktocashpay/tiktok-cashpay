@@ -1,0 +1,88 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdFeed } from '../../src/components/AdFeed';
+import { ToastProvider } from '../../src/lib/toast';
+import type { Ad, AdSession } from '../../src/types';
+
+vi.mock('../../src/lib/api', () => ({
+  api: {
+    linkViewerRef: vi.fn().mockResolvedValue(undefined),
+    nextAd: vi.fn(),
+    recordAdEvent: vi.fn().mockResolvedValue(undefined),
+  },
+}));
+
+const { api } = await import('../../src/lib/api');
+
+const ad: Ad = {
+  id: 'ad-feed-1',
+  store_id: 'store-1',
+  store_name: 'Ndala Media',
+  store_slug: 'ndala-media',
+  title: 'Campanha vertical',
+  description: 'Uma campanha elegível para o feed.',
+  video_url: 'https://youtu.be/aqz-KE-bpKQ',
+  category: 'Comércio',
+  price: 45000,
+  currency: 'AOA',
+  status: 'active',
+  rejection_reason: null,
+  created_at: '2026-12-01T10:00:00.000Z',
+  submitted_at: null,
+  approved_at: null,
+  metrics: {
+    impressions: 0,
+    starts: 0,
+    completions: 0,
+    abandonments: 0,
+    complaints: 0,
+    avg_watched_seconds: 0,
+  },
+};
+
+const session: AdSession = { ad, token: 'distribution-token' };
+
+function renderFeed() {
+  return render(
+    <MemoryRouter>
+      <ToastProvider>
+        <AdFeed />
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('AdFeed', () => {
+  beforeEach(() => {
+    vi.mocked(api.nextAd).mockReset();
+    vi.mocked(api.recordAdEvent).mockClear();
+  });
+
+  it('apresenta o anúncio devolvido pela distribuição existente', async () => {
+    vi.mocked(api.nextAd).mockResolvedValueOnce(session).mockResolvedValue(null);
+    renderFeed();
+    expect(await screen.findByText('Campanha vertical')).toBeInTheDocument();
+    expect(screen.getByText('Ndala Media')).toBeInTheDocument();
+    expect(screen.getAllByText(/TikTok CashPay/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Loja TikTok CashPay')).toBeInTheDocument();
+    expect(screen.getAllByText(/Publicidade/).length).toBeGreaterThan(0);
+    await waitFor(() => expect(api.nextAd).toHaveBeenCalledTimes(2));
+  });
+
+  it('regista abandono ao avançar sem concluir o vídeo', async () => {
+    vi.mocked(api.nextAd).mockResolvedValueOnce(session).mockResolvedValue(null);
+    renderFeed();
+    await screen.findByText('Campanha vertical');
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
+    await waitFor(() =>
+      expect(api.recordAdEvent).toHaveBeenCalledWith(
+        'ad-feed-1',
+        'abandon',
+        expect.any(Number),
+        expect.any(String),
+        'distribution-token',
+      ),
+    );
+  });
+});

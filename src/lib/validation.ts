@@ -1,4 +1,4 @@
-export type VideoProvider = 'youtube' | 'vimeo' | 'file';
+export type VideoProvider = 'youtube' | 'vimeo' | 'tiktok' | 'file';
 
 export interface ParsedVideo {
   provider: VideoProvider;
@@ -14,6 +14,9 @@ const YOUTUBE_HOSTS = new Set([
   'www.youtu.be',
 ]);
 
+const TIKTOK_HOSTS = new Set(['tiktok.com', 'www.tiktok.com', 'm.tiktok.com']);
+const TIKTOK_SHORT_HOSTS = new Set(['vm.tiktok.com', 'vt.tiktok.com']);
+
 function youtubeId(url: URL): string | null {
   if (url.hostname === 'youtu.be' || url.hostname === 'www.youtu.be') {
     return url.pathname.split('/').filter(Boolean)[0] ?? null;
@@ -27,6 +30,23 @@ function youtubeId(url: URL): string | null {
 function vimeoId(url: URL): string | null {
   const match = url.pathname.match(/\/(\d{6,})/);
   return match ? match[1] : null;
+}
+
+function tiktokId(url: URL): string | null {
+  const path = url.pathname.replace(/\/+$/, '');
+  const match =
+    path.match(/\/@[^/]+\/video\/(\d{10,25})/) ??
+    path.match(/\/v\/(\d{10,25})\.html/) ??
+    path.match(/\/(?:embed\/v2|player\/v1)\/(\d{10,25})/);
+  return match ? match[1] : null;
+}
+
+export function isTikTokShortUrl(raw: string): boolean {
+  try {
+    return TIKTOK_SHORT_HOSTS.has(new URL(raw.trim()).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 export function parseVideoUrl(raw: string): ParsedVideo | null {
@@ -50,6 +70,11 @@ export function parseVideoUrl(raw: string): ParsedVideo | null {
     const id = vimeoId(url);
     if (!id) return null;
     return { provider: 'vimeo', id, embedUrl: `https://player.vimeo.com/video/${id}` };
+  }
+  if (TIKTOK_HOSTS.has(host)) {
+    const id = tiktokId(url);
+    if (!id) return null;
+    return { provider: 'tiktok', id, embedUrl: `https://www.tiktok.com/embed/v2/${id}` };
   }
   if (/\.(mp4|webm|ogv)$/i.test(url.pathname)) {
     return { provider: 'file', id: url.pathname.split('/').pop() ?? 'video', embedUrl: url.toString() };
@@ -119,8 +144,9 @@ export function validateAdInput(input: AdInput): FieldErrors {
   if (!input.video_url.trim()) {
     errors.video_url = 'Cole o link do vídeo.';
   } else if (!isEmbeddable(input.video_url)) {
-    errors.video_url =
-      'Link não suportado. Use YouTube, Vimeo ou um ficheiro MP4/WebM direto.';
+    errors.video_url = isTikTokShortUrl(input.video_url)
+      ? 'Os links curtos do TikTok não revelam o vídeo. Abra o link e copie o endereço completo com /video/.'
+      : 'Link não suportado. Use YouTube, Vimeo, TikTok (link completo) ou um ficheiro MP4/WebM direto.';
   }
   if (!input.category) errors.category = 'Selecione uma categoria.';
   if (!Number.isFinite(input.price) || input.price < 0)

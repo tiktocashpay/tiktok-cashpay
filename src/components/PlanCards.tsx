@@ -55,7 +55,7 @@ export function PlanCards({
           </p>
           <h3 className="mt-3 font-display text-2xl font-normal leading-tight">{plan.name}</h3>
           <p className={`mt-2 min-h-[48px] text-[13px] leading-6 ${plan.is_featured ? 'text-white/65' : 'text-slate-600'}`}>
-            {plan.description || 'Entrada na plataforma com a capacidade definida pela PUBLYX.'}
+            {plan.description || 'Entrada na plataforma com a capacidade definida pela TikTok CashPay.'}
           </p>
           <div className={`mt-5 border-t pt-4 ${plan.is_featured ? 'border-white/15' : 'border-navy-900/10'}`}>
             <p className="font-display text-[2.15rem] leading-none">{format(plan.price_usd)}</p>

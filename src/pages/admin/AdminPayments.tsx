@@ -310,7 +310,7 @@ export function AdminPayments() {
                 onChange={(event) => setReason(event.target.value)}
                 placeholder={
                   decision === 'confirmed'
-                    ? 'Ex.: montante e referência confirmados no extrato da conta PUBLYX.'
+                    ? 'Ex.: montante e referência confirmados no extrato da conta TikTok CashPay.'
                     : 'Ex.: comprovativo ilegível ou montante divergente.'
                 }
               />

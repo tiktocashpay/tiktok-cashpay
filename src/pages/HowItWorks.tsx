@@ -26,7 +26,7 @@ export function HowItWorks() {
       <section className="bg-cream py-14 sm:py-20">
         <div className="container-wide grid gap-10 lg:grid-cols-[0.32fr_0.68fr]">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">PUBLYX / 01–04</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">TikTok CashPay / 01–04</p>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-600">
               {t('how.intro')}
             </p>

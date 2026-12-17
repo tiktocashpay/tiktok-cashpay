@@ -37,7 +37,7 @@ export function YouTubeVideo({ video }: { video: SiteVideo }) {
       {active ? (
         <iframe
           src={embedUrl}
-          title={video.title || 'Vídeo PUBLYX'}
+          title={video.title || 'Vídeo TikTok CashPay'}
           className="absolute inset-0 h-full w-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen

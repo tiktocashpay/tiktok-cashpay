@@ -19,7 +19,7 @@ import {
 } from '../../components/ui';
 
 const EMPTY_COMPANY: Omit<CompanyProfile, 'id' | 'updated_at'> = {
-  display_name: 'PUBLYX',
+  display_name: 'TikTok CashPay',
   legal_name: '',
   tax_id: '',
   email: '',
@@ -155,7 +155,7 @@ export function AdminCompany() {
       <PageHeader
         eyebrow="Administração"
         title="Empresa e parceiros"
-        description="Dados institucionais apresentados no site e empresas parceiras da PUBLYX."
+        description="Dados institucionais apresentados no site e empresas parceiras da TikTok CashPay."
         actions={
           <Button onClick={() => startPartner()}>
             <Plus className="h-4 w-4" /> Nova empresa parceira
@@ -254,7 +254,7 @@ export function AdminCompany() {
         <div className="space-y-4">
           <Card className="p-5">
             <p className="text-sm font-semibold text-navy-900">Pré-visualização</p>
-            <p className="mt-2 text-lg font-extrabold text-navy-900">{form.display_name || 'PUBLYX'}</p>
+            <p className="mt-2 text-lg font-extrabold text-navy-900">{form.display_name || 'TikTok CashPay'}</p>
             <p className="mt-1 text-xs text-slate-500">{form.legal_name || 'Razão social'}</p>
             <p className="mt-2 text-sm text-slate-600">{form.description || 'Descrição institucional.'}</p>
             <p className="mt-2 text-xs text-slate-500">{form.email || 'email@empresa.com'}</p>

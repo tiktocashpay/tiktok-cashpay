@@ -1,4 +1,4 @@
--- PUBLYX — teste dos fluxos financeiros automáticos da migração 027.
+-- TikTok CashPay — teste dos fluxos financeiros automáticos da migração 027.
 -- Executado depois das migrações, num Postgres local com os stubs Supabase.
 
 \set ON_ERROR_STOP on
@@ -138,4 +138,4 @@ begin
 end
 $$;
 
-select 'PUBLYX 027 FINANCEIRO: OK' as resultado;
+select 'TikTok CashPay 027 FINANCEIRO: OK' as resultado;

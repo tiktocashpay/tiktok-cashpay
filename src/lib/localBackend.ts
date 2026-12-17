@@ -78,7 +78,7 @@ import {
   type PackagePurchasePayload,
   type PayoutPayload,
   type PlanPayload,
-  type PublyxApi,
+  type TikTokCashPayApi,
   type SalePayload,
   type SignUpProfile,
   type StoreFilters,
@@ -377,13 +377,13 @@ function buildSeed(): DemoDb {
 function demoCompanyProfile(): CompanyProfile {
   return {
     id: 1,
-    display_name: 'PUBLYX',
+    display_name: 'TikTok CashPay',
     legal_name: '',
     tax_id: '',
     email: '',
     phone: '',
     address: '',
-    website: 'https://publyx.vercel.app',
+    website: 'https://tiktok-cashpay.vercel.app',
     description: 'Marketplace de publicidade.',
     logo_url: '',
     updated_at: new Date().toISOString(),
@@ -412,7 +412,7 @@ function demoPlans(): SubscriptionPlan[] {
   ].map(([code, name, price, daily, ads, stores, external], index) => ({
     code: String(code),
     name: String(name),
-    description: 'Plano de loja PUBLYX.',
+    description: 'Plano de loja TikTok CashPay.',
     price_usd: Number(price),
     period_months: 6,
     daily_start_cap: Number(daily),
@@ -486,7 +486,7 @@ function demoBankAccounts(): PlatformBankAccount[] {
     id: `demo-bank-${index + 1}`,
     country: DEFAULT_COUNTRY,
     bank_name: ukBanks[index % ukBanks.length],
-    account_holder: 'PUBLYX Demo',
+    account_holder: 'TikTok CashPay Demo',
     currency: DEFAULT_CURRENCY,
     account_number: `GB00 0000 0000 0000 00${String(index + 1).padStart(2, '0')}`,
     instructions: 'Transferência bancária. Indique a referência no descritivo.',
@@ -500,7 +500,7 @@ function demoBankAccounts(): PlatformBankAccount[] {
     id: `demo-bank-${17 + index}`,
     country: 'Angola',
     bank_name: aoBanks[index % aoBanks.length],
-    account_holder: 'PUBLYX Demo',
+    account_holder: 'TikTok CashPay Demo',
     currency: 'AOA',
     account_number: `AO06 0000 0000 0000 00${String(index + 1).padStart(2, '0')}`,
     instructions: 'Transferência bancária. Indique a referência no descritivo.',
@@ -1137,7 +1137,7 @@ export function resetDemoData(): void {
   window.localStorage.removeItem(SESSION_KEY);
 }
 
-export class LocalBackend implements PublyxApi {
+export class LocalBackend implements TikTokCashPayApi {
   readonly mode = 'demo' as const;
 
   async signIn(email: string, password: string): Promise<SessionUser> {
@@ -2995,7 +2995,7 @@ export class LocalBackend implements PublyxApi {
     const [currency, amount] = [...byCurrency.entries()].sort((a, b) => b[1] - a[1])[0] ?? [DEFAULT_CURRENCY, 0];
     const overdue = pending.filter((row) => row.due_date && row.due_date < new Date().toISOString().slice(0, 10)).length;
     const phone = (owner?.phone ?? '').replace(/\D/g, '');
-    const message = `Olá ${owner?.full_name || 'lojista'}, a loja ${store.name} tem ${amount.toFixed(2)} ${currency} em obrigações pendentes na PUBLYX (${overdue} em atraso). Regularize para evitar a suspensão.`;
+    const message = `Olá ${owner?.full_name || 'lojista'}, a loja ${store.name} tem ${amount.toFixed(2)} ${currency} em obrigações pendentes na TikTok CashPay (${overdue} em atraso). Regularize para evitar a suspensão.`;
     return {
       store_id: store.id,
       store_name: store.name,
@@ -3220,7 +3220,7 @@ export class LocalBackend implements PublyxApi {
     const code = user.id.replace(/-/g, '').slice(0, 6).toUpperCase() + '01';
     return {
       code,
-      invite_url: `https://publyx.vercel.app/registar?ref=${code}`,
+      invite_url: `https://tiktok-cashpay.vercel.app/registar?ref=${code}`,
       max_referrals: 30,
       referral_count: 0,
       remaining: 30,

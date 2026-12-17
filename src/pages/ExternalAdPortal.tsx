@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { PROOF_ACCEPT, parseVideoUrl, validateProofFile } from '../lib/validation';
 import { PublicLayout } from '../components/PublicLayout';
+import { VideoEmbed } from '../components/VideoEmbed';
 import { Alert, Button, Card, EmptyState, Field, Spinner, TextArea, TextInput } from '../components/ui';
 
 type Step = 'form' | 'payment' | 'done';
@@ -75,7 +76,7 @@ export function ExternalAdPortal() {
       return setError('Indique um email de contacto válido.');
     }
     if (!parseVideoUrl(form.video_url.trim())) {
-      return setError('Use um link YouTube, Vimeo ou um ficheiro MP4/WebM válido.');
+      return setError('Use um link YouTube, Vimeo, TikTok (link completo) ou um ficheiro MP4/WebM válido.');
     }
     if (form.company_description.trim().length < 10) return setError('Descreva a empresa.');
     if (form.products_description.trim().length < 10) return setError('Descreva os produtos ou serviços.');
@@ -155,14 +156,14 @@ export function ExternalAdPortal() {
     <PublicLayout>
       <div className="container-page py-10 sm:py-14">
         <div className="mx-auto max-w-4xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime-700">Publicidade externa PUBLYX</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime-700">Publicidade externa TikTok CashPay</p>
           <h1 className="mt-2 text-3xl font-bold text-navy-900 sm:text-4xl">{settings.headline}</h1>
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">{settings.description}</p>
 
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             <Card className="p-4">
               <Megaphone className="h-5 w-5 text-navy-800" />
-              <p className="mt-2 text-sm font-semibold text-navy-900">Alcance PUBLYX</p>
+              <p className="mt-2 text-sm font-semibold text-navy-900">Alcance TikTok CashPay</p>
               <p className="mt-1 text-xs text-slate-600">Site, aplicação e zonas estratégicas da plataforma.</p>
             </Card>
             <Card className="p-4">
@@ -221,9 +222,14 @@ export function ExternalAdPortal() {
                 <Field label="Telefone / WhatsApp" htmlFor="external-phone">
                   <TextInput id="external-phone" value={form.contact_phone} onChange={(event) => update('contact_phone', event.target.value)} />
                 </Field>
-                <Field label="Link do vídeo ou anúncio" htmlFor="external-video" hint="YouTube, Vimeo ou ficheiro MP4/WebM.">
+                <Field label="Link do vídeo ou anúncio" htmlFor="external-video" hint="YouTube, Vimeo, TikTok (link completo) ou ficheiro MP4/WebM.">
                   <TextInput id="external-video" value={form.video_url} onChange={(event) => update('video_url', event.target.value)} />
                 </Field>
+                {parseVideoUrl(form.video_url) && (
+                  <div className="overflow-hidden rounded-xl border border-line bg-navy-950 sm:col-span-2">
+                    <VideoEmbed url={form.video_url} title="Pré-visualização do anúncio" aspect="vertical" />
+                  </div>
+                )}
                 <Field label="Localização da empresa" htmlFor="external-location">
                   <TextInput id="external-location" value={form.location} onChange={(event) => update('location', event.target.value)} />
                 </Field>
@@ -339,7 +345,7 @@ export function ExternalAdPortal() {
                 confirmar o pagamento. Guarde este código para acompanhar o processo.
               </p>
               <Link to="/" className="mt-4 inline-block text-sm font-semibold text-navy-800 underline">
-                Voltar à PUBLYX
+                Voltar à TikTok CashPay
               </Link>
             </Card>
           )}

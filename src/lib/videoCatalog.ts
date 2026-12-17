@@ -25,6 +25,7 @@ export function catalogProvider(url: string): CatalogProvider {
 export function providerLabel(provider: CatalogProvider): string {
   if (provider === 'youtube') return 'YouTube';
   if (provider === 'vimeo') return 'Vimeo';
+  if (provider === 'tiktok') return 'TikTok';
   if (provider === 'file') return 'Ficheiro direto';
   return 'Link inválido';
 }

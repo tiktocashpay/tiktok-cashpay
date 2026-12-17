@@ -1,6 +1,6 @@
-# PUBLYX
+# TikTok CashPay
 
-Marketplace de publicidade com origem em Inglaterra. A PUBLYX tem inventário próprio e lojas
+Marketplace de publicidade com origem em Inglaterra. A TikTok CashPay tem inventário próprio e lojas
 independentes anunciam, com exposição diária limitada. A venda é fechada e paga **diretamente à loja**; a
 plataforma cobra uma **assinatura semestral** por loja; o preço de referência é 25 USD e é apresentado na moeda do país da conta.
 
@@ -13,9 +13,9 @@ e as mesmas operações.
 | Área | Rotas | Onde | Quem usa |
 | --- | --- | --- | --- |
 | Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/planos`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
-| Área do utilizador | `/app`, `/app/atividade`, `/app/perfil` | Browser ou aplicativo | Qualquer conta autenticada |
+| Área do utilizador | `/app` (feed), `/app/visao-geral`, `/app/atividade`, `/app/perfil` | Browser ou aplicativo | Qualquer conta autenticada |
 | Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Browser ou aplicativo | Conta proprietária ou membro da loja |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa PUBLYX |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa TikTok CashPay |
 | Segurança e acessos | `/admin/utilizadores` | Browser ou aplicativo | Apenas `admin` |
 | Audiência | `/ver` | Browser ou aplicativo | Público que consome anúncios |
 
@@ -40,7 +40,7 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
    nas vistas públicas.
 4. **Qualidade**: impressões, conclusões, abandonos e reclamações alimentam o score usado na
    distribuição e nas páginas de moderação.
-5. **Vendas**: registadas pela loja (`store_create_sale`) com estado próprio; a PUBLYX não
+5. **Vendas**: registadas pela loja (`store_create_sale`) com estado próprio; a TikTok CashPay não
    intermedeia o pagamento.
 6. **Finanças**: dois cofres separados (`platform_profit` e `payment_reserve`), razão de
    lançamentos imutável e obrigações por loja. A receita de uma assinatura confirmada entra
@@ -61,7 +61,7 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
 
 - React 18 + TypeScript + Vite + Tailwind, React Router.
 - Supabase (Postgres + RLS + RPC `security definer`, Auth, Storage).
-- Capacitor 9 para o APK Android (`uk.publyx.app`).
+- Capacitor 9 para o APK Android. O `appId` `uk.publyx.app` é legado e mantém-se para atualizações instaladas.
 
 ## Estrutura
 
@@ -153,7 +153,7 @@ DOCKER="sudo docker" bash supabase/tests/run.sh   # migrações + smoke SQL
 ```
 
 O smoke SQL aplica todas as migrações por ordem, testa permissões, assinatura, moderação,
-distribuição e isolamento entre lojas, e termina com `PUBLYX SQL SMOKE: OK`.
+distribuição e isolamento entre lojas, e termina com `TikTok CashPay SQL SMOKE: OK`.
 
 ## Deploy do site e da PWA
 
@@ -177,11 +177,11 @@ npm run package:releases
 
 Gera em `entrega/`:
 
-- `PUBLYX_1_Fonte.zip` — código-fonte completo (via `git archive`, portanto o commit atual
+- `TikTok_CashPay_1_Fonte.zip` — código-fonte completo (via `git archive`, portanto o commit atual
   tem de estar feito).
-- `PUBLYX_2_HTMLTOAPP.zip` — build de ficheiro único, com `HashRouter` e modo aplicativo,
+- `TikTok_CashPay_2_HTMLTOAPP.zip` — build de ficheiro único, com `HashRouter` e modo aplicativo,
   pronto para o HTML to App. Inclui instruções.
-- `PUBLYX_3_Vercel_PWA.zip` — build estático com `vercel.json`, ícones, manifest e service
+- `TikTok_CashPay_3_Vercel_PWA.zip` — build estático com `vercel.json`, ícones, manifest e service
   worker, pronto para a Vercel e para instalar como PWA no Windows/Android/iOS.
 - `SHA256SUMS.txt` — hashes dos três pacotes.
 

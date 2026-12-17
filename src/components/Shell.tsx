@@ -17,6 +17,7 @@ import {
   Receipt,
   ScrollText,
   ShieldCheck,
+  ShoppingBag,
   SlidersHorizontal,
   Store as StoreIcon,
   UserRound,
@@ -227,58 +228,49 @@ function NotificationsBell({
   );
 }
 
-function MobileTabBar({
-  store,
-  isStaff,
-  onMenu,
-}: {
-  store: Store | null;
-  isStaff: boolean;
-  onMenu: () => void;
-}) {
+function MobileTabBar({ dark = false, alwaysVisible = false }: { dark?: boolean; alwaysVisible?: boolean }) {
   const tabs = [
-    { to: '/app', label: 'Início', icon: <LayoutDashboard className="h-5 w-5" />, end: true },
-    store
-      ? { to: '/app/loja', label: 'Loja', icon: <StoreIcon className="h-5 w-5" /> }
-      : { to: '/app/criar-loja', label: 'Criar', icon: <StoreIcon className="h-5 w-5" /> },
+    { to: '/app', label: 'Início', icon: <Clapperboard className="h-5 w-5" />, end: true },
+    { to: '/mercado', label: 'Marketplace', icon: <ShoppingBag className="h-5 w-5" /> },
+    { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-5 w-5" /> },
     { to: '/app/atividade', label: 'Atividade', icon: <History className="h-5 w-5" /> },
-    isStaff
-      ? { to: '/admin', label: 'Admin', icon: <ShieldCheck className="h-5 w-5" /> }
-      : { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-5 w-5" /> },
+    { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-5 w-5" /> },
   ];
 
   const tabClass = ({ isActive }: { isActive: boolean }) =>
-    `flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[11px] font-semibold transition ${
-      isActive ? 'text-navy-900' : 'text-slate-500 hover:text-navy-800'
+    `flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[10px] font-semibold transition sm:text-[11px] ${
+      isActive
+        ? dark
+          ? 'text-lime-300'
+          : 'text-navy-900'
+        : dark
+          ? 'text-white/60 hover:text-white'
+          : 'text-slate-500 hover:text-navy-800'
     }`;
 
   return (
     <nav
       aria-label="Navegação rápida"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur lg:hidden"
+      className={`fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur ${
+        dark
+          ? 'border-white/10 bg-navy-950/85 text-white shadow-[0_-12px_30px_rgba(0,0,0,0.35)]'
+          : 'border-line bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]'
+      } ${alwaysVisible ? '' : 'lg:hidden'}`}
       style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="mx-auto flex max-w-md items-stretch justify-around px-2">
+      <div className="mx-auto flex max-w-lg items-stretch justify-around px-2">
         {tabs.map((tab) => (
           <NavLink key={tab.to} to={tab.to} end={tab.end} className={tabClass}>
             {tab.icon}
             <span className="truncate">{tab.label}</span>
           </NavLink>
         ))}
-        <button
-          type="button"
-          onClick={onMenu}
-          className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[11px] font-semibold text-slate-500 transition hover:text-navy-800"
-        >
-          <Menu className="h-5 w-5" />
-          <span>Menu</span>
-        </button>
       </div>
     </nav>
   );
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, immersive = false }: { children: ReactNode; immersive?: boolean }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [stores, setStores] = useState<Store[]>([]);
@@ -328,7 +320,8 @@ export function Shell({ children }: { children: ReactNode }) {
     {
       section: 'Conta',
       links: [
-        { to: '/app', label: 'Visão geral', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+        { to: '/app', label: 'Feed', icon: <Clapperboard className="h-4 w-4" />, end: true },
+        { to: '/app/visao-geral', label: 'Visão geral', icon: <LayoutDashboard className="h-4 w-4" /> },
         { to: '/app/atividade', label: 'Atividade', icon: <History className="h-4 w-4" /> },
         { to: '/app/compras', label: 'Compras', icon: <Package className="h-4 w-4" /> },
         { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
@@ -456,23 +449,8 @@ export function Shell({ children }: { children: ReactNode }) {
     </div>
   );
 
-  return (
-    <div className="min-h-screen bg-canvas">
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-      >
-        Saltar para o conteúdo
-      </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-navy-950 px-4 py-5 lg:flex">
-        <Brand light to="/" />
-        <p className="mt-1 pl-10 text-[11px] uppercase tracking-widest text-slate-500">Plataforma</p>
-        {renderNav()}
-        {accountFooter()}
-      </aside>
-
-      {menuOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+  const drawer = menuOpen ? (
+        <div className="fixed inset-0 z-50">
           <button
             type="button"
             aria-label="Fechar menu"
@@ -506,7 +484,66 @@ export function Shell({ children }: { children: ReactNode }) {
             {accountFooter(() => setMenuOpen(false))}
           </aside>
         </div>
-      )}
+  ) : null;
+
+  if (immersive) {
+    return (
+      <div className="min-h-[100dvh] bg-navy-950">
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        >
+          Saltar para o conteúdo
+        </a>
+        {drawer}
+        <main id="main" tabIndex={-1} className="h-[100dvh] w-full overflow-hidden">
+          {children}
+        </main>
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-20 px-3">
+          <div className="pointer-events-auto mx-auto max-w-xl">
+            <VerificationBanner />
+          </div>
+        </div>
+        <div className="fixed right-3 top-3 z-30 flex items-center gap-1.5">
+          <NotificationsBell
+            store={store}
+            isStaff={Boolean(user && userIsStaff(user.roles))}
+            canFinance={Boolean(user && userCanFinance(user.roles))}
+            canModerateView={Boolean(user && canViewModeration(user.roles))}
+            userId={user?.id ?? ''}
+          />
+          <button
+            type="button"
+            aria-label="Abrir menu"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            onClick={() => setMenuOpen(true)}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-950/55 text-white backdrop-blur transition hover:bg-white/10"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
+        <MobileTabBar dark alwaysVisible />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Saltar para o conteúdo
+      </a>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-navy-950 px-4 py-5 lg:flex">
+        <Brand light to="/" />
+        <p className="mt-1 pl-10 text-[11px] uppercase tracking-widest text-slate-500">Plataforma</p>
+        {renderNav()}
+        {accountFooter()}
+      </aside>
+
+      {drawer}
 
       <div className="lg:pl-64">
         <header className="brand-bar sticky top-0 z-20">
@@ -553,7 +590,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <PageTransition>{children}</PageTransition>
         </main>
       </div>
-      <MobileTabBar store={store} isStaff={Boolean(user && userIsStaff(user.roles))} onMenu={() => setMenuOpen(true)} />
+      <MobileTabBar />
     </div>
   );
 }

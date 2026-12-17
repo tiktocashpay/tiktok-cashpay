@@ -85,7 +85,7 @@ describe('Requisitos da plataforma', () => {
     const payload = (index: number) => ({
       country: 'Portugal',
       bank_name: `Banco Limite ${index}`,
-      account_holder: 'PUBLYX',
+      account_holder: 'TikTok CashPay',
       currency: 'EUR',
       account_number: `PT50 0000 0000 0000 ${String(index).padStart(4, '0')}`,
       instructions: '',
@@ -103,8 +103,8 @@ describe('Requisitos da plataforma', () => {
     const admin = await backend.signUp('Admin Empresa', 'empresa@example.com', PASSWORD, 'Reino Unido');
     promoteToAdmin(admin.id);
     const profile = await backend.adminSaveCompanyProfile({
-      display_name: 'PUBLYX Angola',
-      legal_name: 'PUBLYX Angola, Lda.',
+      display_name: 'TikTok CashPay Angola',
+      legal_name: 'TikTok CashPay Angola, Lda.',
       tax_id: '5000000000',
       email: 'geral@publyx.example',
       phone: '+244 900 000 000',
@@ -113,8 +113,8 @@ describe('Requisitos da plataforma', () => {
       description: 'Marketplace de publicidade em Angola.',
       logo_url: '',
     });
-    expect(profile.display_name).toBe('PUBLYX Angola');
-    expect((await backend.companyProfile()).legal_name).toBe('PUBLYX Angola, Lda.');
+    expect(profile.display_name).toBe('TikTok CashPay Angola');
+    expect((await backend.companyProfile()).legal_name).toBe('TikTok CashPay Angola, Lda.');
 
     const partner = await backend.adminSaveCompanyPartner({
       name: 'Parceiro Teste',

@@ -334,7 +334,7 @@ describe('Modelo de assinatura e distribuição', () => {
     promoteToAdmin(admin.id);
 
     const house = await backend.createHouseStore({
-      name: 'PUBLYX Seleção',
+      name: 'TikTok CashPay Seleção',
       description: 'Inventário próprio da plataforma para campanhas internas.',
       country: 'Reino Unido',
     });

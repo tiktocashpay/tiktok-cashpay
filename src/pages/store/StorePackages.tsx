@@ -136,7 +136,7 @@ export function StorePackages() {
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Pacotes</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Escolha os pacotes do catálogo da PUBLYX e defina o preço de revenda da sua loja. O catálogo e os
+            Escolha os pacotes do catálogo da TikTok CashPay e defina o preço de revenda da sua loja. O catálogo e os
             limites são definidos pelo admin.
           </p>
         </div>

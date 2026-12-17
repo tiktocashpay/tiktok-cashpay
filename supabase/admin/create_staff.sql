@@ -1,4 +1,4 @@
--- Cria (ou atualiza a palavra-passe de) uma conta de equipa PUBLYX.
+-- Cria (ou atualiza a palavra-passe de) uma conta de equipa TikTok CashPay.
 -- Executar no SQL Editor do Supabase com a role postgres/service_role.
 -- Exemplo: select public.create_staff('equipa@exemplo.com', 'palavra-passe-forte', 'admin');
 

@@ -231,7 +231,7 @@ export interface PackagePurchasePayload {
   ad_id?: string | null;
 }
 
-export interface PublyxApi {
+export interface TikTokCashPayApi {
   readonly mode: 'demo' | 'supabase';
   signIn(email: string, password: string): Promise<SessionUser>;
   signUp(

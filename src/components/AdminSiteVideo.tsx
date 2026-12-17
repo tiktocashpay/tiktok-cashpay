@@ -203,7 +203,7 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
               id="video-title"
               value={form.title}
               onChange={(event) => setForm({ ...form, title: event.target.value })}
-              placeholder="PUBLYX em movimento"
+              placeholder="TikTok CashPay em movimento"
             />
           </Field>
           <Field label="Texto de apoio" htmlFor="video-subtitle" hint="Opcional.">

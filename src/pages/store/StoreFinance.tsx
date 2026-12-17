@@ -112,7 +112,7 @@ export function StoreFinance() {
           <h1 className="text-2xl font-bold text-navy-900">Finanças da loja</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
             Valores gerados pelas vendas, assinatura da plataforma e obrigações registadas. As vendas são
-            pagas diretamente à loja; a PUBLYX não intermedeia esse pagamento.
+            pagas diretamente à loja; a TikTok CashPay não intermedeia esse pagamento.
           </p>
         </div>
         <Badge label={STORE_STATUS[finance.status].label} tone={STORE_STATUS[finance.status].tone} />

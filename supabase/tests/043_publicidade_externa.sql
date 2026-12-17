@@ -1,4 +1,4 @@
--- PUBLYX — teste do módulo de publicidade externa (migrações 043–045).
+-- TikTok CashPay — teste do módulo de publicidade externa (migrações 043–045).
 
 \set ON_ERROR_STOP on
 
@@ -52,7 +52,7 @@ begin
   v_settings := public.save_external_manager_settings(jsonb_build_object(
     'store_id', v_store,
     'headline', 'Divulgue a sua empresa',
-    'description', 'Alcance clientes na PUBLYX com revisão de conteúdo.',
+    'description', 'Alcance clientes na TikTok CashPay com revisão de conteúdo.',
     'benefits', jsonb_build_array('Site e aplicação', 'Zonas estratégicas'),
     'price_amount', 15000,
     'currency', 'AOA',
@@ -188,4 +188,4 @@ begin
 end
 $$;
 
-select 'PUBLYX 043 PUBLICIDADE EXTERNA: OK' as resultado;
+select 'TikTok CashPay 043 PUBLICIDADE EXTERNA: OK' as resultado;

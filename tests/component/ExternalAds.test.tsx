@@ -65,7 +65,7 @@ describe('Publicidade externa', () => {
     await backend.saveExternalManagerSettings({
       store_id: store.id,
       headline: 'Divulgue a sua empresa',
-      description: 'Alcance clientes na PUBLYX com revisão de conteúdo.',
+      description: 'Alcance clientes na TikTok CashPay com revisão de conteúdo.',
       benefits: ['Site e aplicação', 'Zonas estratégicas'],
       price_amount: 15000,
       currency: 'AOA',
@@ -111,7 +111,7 @@ describe('Publicidade externa', () => {
     await backend.saveExternalManagerSettings({
       store_id: store.id,
       headline: 'Divulgue a sua empresa',
-      description: 'Alcance clientes na PUBLYX com revisão de conteúdo.',
+      description: 'Alcance clientes na TikTok CashPay com revisão de conteúdo.',
       benefits: ['Site e aplicação'],
       price_amount: 15000,
       currency: 'AOA',
@@ -132,7 +132,7 @@ describe('Publicidade externa', () => {
     await backend.saveExternalManagerSettings({
       store_id: store.id,
       headline: 'Divulgue a sua empresa',
-      description: 'Alcance clientes na PUBLYX com revisão de conteúdo.',
+      description: 'Alcance clientes na TikTok CashPay com revisão de conteúdo.',
       benefits: ['Site e aplicação'],
       price_amount: 15000,
       currency: 'AOA',
@@ -166,7 +166,7 @@ describe('Publicidade externa', () => {
     await backend.saveExternalManagerSettings({
       store_id: store.id,
       headline: 'Divulgue a sua empresa',
-      description: 'Alcance clientes na PUBLYX com revisão de conteúdo.',
+      description: 'Alcance clientes na TikTok CashPay com revisão de conteúdo.',
       benefits: ['Site e aplicação'],
       price_amount: 15000,
       currency: 'AOA',
@@ -214,7 +214,7 @@ describe('Publicidade externa', () => {
     await backend.saveExternalManagerSettings({
       store_id: store.id,
       headline: 'Divulgue a sua empresa',
-      description: 'Alcance clientes na PUBLYX com revisão de conteúdo.',
+      description: 'Alcance clientes na TikTok CashPay com revisão de conteúdo.',
       benefits: ['Site e aplicação'],
       price_amount: 15000,
       currency: 'AOA',

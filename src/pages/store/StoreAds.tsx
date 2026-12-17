@@ -7,10 +7,11 @@ import { CATEGORIES, CURRENCIES, DEFAULT_CURRENCY } from '../../lib/config';
 import { isSubscriptionActive } from '../../lib/domain';
 import { AD_STATUS, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
-import { validateAdInput, type FieldErrors } from '../../lib/validation';
+import { parseVideoUrl, validateAdInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Modal, MoneyInput, Progress, Select, Spinner, TextArea, TextInput } from '../../components/ui';
+import { VideoEmbed } from '../../components/VideoEmbed';
 
 const EMPTY_FORM = {
   title: '',
@@ -277,7 +278,7 @@ export function StoreAds() {
             label="Link do vídeo"
             error={errors.video_url}
             htmlFor="ad-video"
-            hint="YouTube, Vimeo ou ficheiro MP4/WebM direto. Outros links não são reproduzíveis."
+            hint="YouTube, Vimeo, TikTok (link completo) ou ficheiro MP4/WebM. Outros links não são reproduzíveis."
           >
             <TextInput
               id="ad-video"
@@ -286,6 +287,11 @@ export function StoreAds() {
               placeholder="https://www.youtube.com/watch?v=…"
             />
           </Field>
+          {parseVideoUrl(form.video_url) && (
+            <div className="overflow-hidden rounded-xl border border-line bg-navy-950">
+              <VideoEmbed url={form.video_url} title="Pré-visualização do anúncio" aspect="vertical" />
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Categoria" error={errors.category} htmlFor="ad-category">
               <Select

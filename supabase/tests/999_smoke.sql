@@ -1,4 +1,4 @@
--- PUBLYX — teste de fumo do esquema (Postgres local com stubs Supabase)
+-- TikTok CashPay — teste de fumo do esquema (Postgres local com stubs Supabase)
 -- Executa os fluxos principais e verifica RLS.
 
 \set ON_ERROR_STOP on
@@ -32,7 +32,7 @@ on conflict do nothing;
 -- 1. Pedido de loja ---------------------------------------------------------
 -- Conta de teste para o destino da assinatura (a migração 005 não cria contas reais).
 insert into public.platform_bank_accounts (country, bank_name, account_holder, currency, account_number, status)
-values ('Angola', 'Banco Teste', 'PUBLYX Teste', 'AOA', 'AO00 0000 0000 0000 0000 0', 'active')
+values ('Angola', 'Banco Teste', 'TikTok CashPay Teste', 'AOA', 'AO00 0000 0000 0000 0000 0', 'active')
 on conflict do nothing;
 
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
@@ -374,7 +374,7 @@ begin
   select count(*) into v_count from public.store_join_payments;
   assert v_count = 0, 'moderador não vê comprovativos';
   select count(*) into v_count from public.platform_bank_accounts;
-  assert v_count = 0, 'moderador não vê contas PUBLYX';
+  assert v_count = 0, 'moderador não vê contas TikTok CashPay';
   select count(*) into v_count from public.store_payout_accounts;
   assert v_count = 0, 'moderador não vê contas de recepção';
 end
@@ -417,7 +417,7 @@ begin
 
   perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
   v_house_json := public.admin_create_house_store(
-    'PUBLYX Teste', 'Inventário interno usado para validar a rotação diária.', 'Angola');
+    'TikTok CashPay Teste', 'Inventário interno usado para validar a rotação diária.', 'Angola');
   v_house_store := (v_house_json ->> 'id')::uuid;
   assert not (v_house_json ? 'is_house'), 'marcador interno não é exposto';
   assert not (v_house_json ? 'daily_start_cap'), 'limite diário não é exposto à loja';
@@ -647,4 +647,4 @@ $$;
 
 reset role;
 
-select 'PUBLYX SQL SMOKE: OK' as resultado;
+select 'TikTok CashPay SQL SMOKE: OK' as resultado;

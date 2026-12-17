@@ -5,8 +5,8 @@ import { Button } from '../components/ui';
 import { appDownloadUrl } from '../lib/config';
 
 const STEPS = [
-  'Instale a aplicação PUBLYX no telemóvel (APK Android ou PWA).',
-  'Abra o ícone PUBLYX no ecrã inicial.',
+  'Instale a aplicação TikTok CashPay no telemóvel (APK Android ou PWA).',
+  'Abra o ícone TikTok CashPay no ecrã inicial.',
   'Entre ou crie a sua conta para gerir loja, anúncios, vendas e moderação.',
 ];
 
@@ -21,7 +21,7 @@ export function OpenInApp() {
           <h1 className="mt-4 text-3xl font-bold text-navy-900">Este site é informativo.</h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">
             A entrada, a criação de loja, a gestão de anúncios, as vendas, a audiência e a administração
-            são feitas no aplicativo PUBLYX. O site apresenta a plataforma e o catálogo público.
+            são feitas no aplicativo TikTok CashPay. O site apresenta a plataforma e o catálogo público.
           </p>
 
           <ol className="mt-6 space-y-3 rounded-xl border border-slate-200 bg-white p-5">
@@ -52,7 +52,7 @@ export function OpenInApp() {
 
           <p className="mt-5 flex items-start gap-2 text-xs text-slate-500">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-            Se já instalou a aplicação, abra o ícone PUBLYX no seu telemóvel. Este endereço no browser
+            Se já instalou a aplicação, abra o ícone TikTok CashPay no seu telemóvel. Este endereço no browser
             não dá acesso às operações.
           </p>
         </div>

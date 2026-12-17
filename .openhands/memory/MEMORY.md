@@ -430,3 +430,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Smoke autenticado real: 3 utilizadores temporários criados em `auth.users` com `crypt`, login por password no GoTrue e tokens `authenticated`; fluxo carteira -> verificação 5 min -> pedido de loja -> comprovativo -> confirmação admin -> anúncio -> moderação -> ativação -> `next_ad` -> evento -> RLS negativa. Tudo OK.
 - Limpeza: 0 utilizadores smoke, 0 lojas, 0 anúncios, 0 pagamentos, 0 bancos; `auth.users` voltou a 4. `financial_transactions`/`audit_logs` exigem `session_replication_role=replica` para limpeza por causa de triggers de imutabilidade.
 - Decisão atual: web/PWA GO; único NO-GO externo é APK/AAB assinado (sem JDK/Android SDK aqui). CAPTCHA/IP fica na camada HTML/proxy.
+
+## Feed vertical TikTok-style (2026-12-17)
+- `/app` é agora `AdFeed` (full-screen snap, sessões `nextAd`, prefetch, mute/pause/reportar); dashboard antigo preservado em `/app/visao-geral` (`OverviewDashboard.tsx`). `Shell immersive` tem tabs fixas e drawer.
+- TikTok: parser frontend + `055_tiktok_video.sql` (TikTok completo aceite; short links rejeitados). Migração 055 ainda **não aplicada em produção** por falta de `SUPABASE_ACCESS_TOKEN` nesta sessão; `npm run test:sql` não correu (Docker indisponível). Testes: 31 unit + 62 component + build OK.

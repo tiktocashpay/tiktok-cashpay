@@ -85,10 +85,10 @@ export function AdDetail() {
                 {ad.is_external ? 'Publicidade externa' : t('ad.price')}
               </p>
               <p className="mt-2 text-3xl font-extrabold text-navy-900">
-                {ad.is_external ? 'PUBLYX' : formatMoney(ad.price, ad.currency)}
+                {ad.is_external ? 'TikTok CashPay' : formatMoney(ad.price, ad.currency)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                {ad.is_external ? 'Conteúdo de uma empresa externa, gerido por uma loja PUBLYX.' : t('ad.terms')}
+                {ad.is_external ? 'Conteúdo de uma empresa externa, gerido por uma loja TikTok CashPay.' : t('ad.terms')}
               </p>
               <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
                 <p className="flex items-start gap-2">

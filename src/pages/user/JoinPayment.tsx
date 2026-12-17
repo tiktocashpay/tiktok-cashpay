@@ -312,7 +312,7 @@ export function JoinPayment() {
             )}
           </div>
           <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
-            Nunca envie credenciais de acesso bancário. A PUBLYX não pede palavras-passe de homebanking.
+            Nunca envie credenciais de acesso bancário. A TikTok CashPay não pede palavras-passe de homebanking.
           </p>
         </Card>
       </div>

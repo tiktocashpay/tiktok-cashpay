@@ -31,7 +31,7 @@ export function VerificationBanner() {
 
   const account = state.accountSeconds > 0;
   const seconds = account ? state.accountSeconds : state.advertiserSeconds;
-  const total = account ? 10 * 60 : 5 * 60;
+  const total = 5 * 60;
   const progress = Math.max(0, Math.min(100, ((total - seconds) / total) * 100));
 
   async function finishDemo() {

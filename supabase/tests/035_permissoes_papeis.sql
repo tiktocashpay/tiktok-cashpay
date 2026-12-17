@@ -1,4 +1,4 @@
--- PUBLYX — teste de separação de papéis (executar depois de 999_smoke.sql)
+-- TikTok CashPay — teste de separação de papéis (executar depois de 999_smoke.sql)
 
 \set ON_ERROR_STOP on
 
@@ -128,4 +128,4 @@ begin
 end
 $$;
 
-select 'PUBLYX 035 PAPÉIS: OK' as resultado;
+select 'TikTok CashPay 035 PAPÉIS: OK' as resultado;

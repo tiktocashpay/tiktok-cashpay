@@ -32,6 +32,16 @@ test('reconhece Vimeo e ficheiros diretos', () => {
   assert.equal(file?.provider, 'file');
 });
 
+test('reconhece links canónicos do TikTok', () => {
+  const canonical = parseVideoUrl('https://www.tiktok.com/@marca/video/7312345678901234567?is_from_webapp=1');
+  assert.equal(canonical?.provider, 'tiktok');
+  assert.equal(canonical?.id, '7312345678901234567');
+  assert.equal(canonical?.embedUrl, 'https://www.tiktok.com/embed/v2/7312345678901234567');
+  assert.equal(parseVideoUrl('https://m.tiktok.com/v/7312345678901234567.html')?.provider, 'tiktok');
+  assert.equal(parseVideoUrl('https://vm.tiktok.com/ZMabc123/'), null);
+  assert.equal(parseVideoUrl('https://tiktok.com.evil.com/@marca/video/7312345678901234567'), null);
+});
+
 test('rejeita links não suportados ou perigosos', () => {
   assert.equal(parseVideoUrl('https://exemplo.com/pagina'), null);
   assert.equal(parseVideoUrl('javascript:alert(1)'), null);
@@ -74,6 +84,11 @@ test('valida o anúncio e o link de vídeo', () => {
   };
   assert.deepEqual(validateAdInput(valid), {});
   assert.ok(validateAdInput({ ...valid, video_url: 'https://exemplo.com/x' }).video_url);
+  assert.deepEqual(validateAdInput({ ...valid, video_url: 'https://www.tiktok.com/@marca/video/7312345678901234567' }), {});
+  assert.match(
+    validateAdInput({ ...valid, video_url: 'https://vm.tiktok.com/ZMabc123/' }).video_url ?? '',
+    /links curtos/i,
+  );
   assert.ok(validateAdInput({ ...valid, title: 'ab' }).title);
   assert.ok(validateAdInput({ ...valid, price: -1 }).price);
 });
@@ -95,7 +110,7 @@ test('valida perfil, banco e venda', () => {
     validateBankAccountInput({
       country: 'Angola',
       bank_name: 'BAI',
-      account_holder: 'PUBLYX',
+      account_holder: 'TikTok CashPay',
       currency: 'AOA',
       account_number: '0040 0000 0000 0000 0000 0',
     }),

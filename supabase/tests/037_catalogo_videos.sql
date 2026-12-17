@@ -1,4 +1,4 @@
--- PUBLYX — teste do catálogo de vídeos (executar depois de 999_smoke.sql)
+-- TikTok CashPay — teste do catálogo de vídeos (executar depois de 999_smoke.sql)
 
 \set ON_ERROR_STOP on
 
@@ -40,4 +40,4 @@ exception when sqlstate '42501' then
 end
 $$;
 
-select 'PUBLYX 037 VÍDEOS: OK' as resultado;
+select 'TikTok CashPay 037 VÍDEOS: OK' as resultado;

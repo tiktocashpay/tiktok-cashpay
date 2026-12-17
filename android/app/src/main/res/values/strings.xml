@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">PUBLYX</string>
-    <string name="title_activity_main">PUBLYX</string>
+    <string name="app_name">TikTok CashPay</string>
+    <string name="title_activity_main">TikTok CashPay</string>
     <string name="package_name">uk.publyx.app</string>
     <string name="custom_url_scheme">uk.publyx.app</string>
 </resources>

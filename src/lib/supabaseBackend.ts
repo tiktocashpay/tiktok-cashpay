@@ -63,7 +63,7 @@ import {
   type PackagePurchasePayload,
   type PayoutPayload,
   type PlanPayload,
-  type PublyxApi,
+  type TikTokCashPayApi,
   type SalePayload,
   type SignUpProfile,
   type StoreFilters,
@@ -193,7 +193,7 @@ function mapSiteVideo(row: Row): SiteVideo {
   };
 }
 
-export class SupabaseBackend implements PublyxApi {
+export class SupabaseBackend implements TikTokCashPayApi {
   readonly mode = 'supabase' as const;
   private client: SupabaseClient;
   private authListeners = new Set<(user: SessionUser | null) => void>();
@@ -1366,7 +1366,7 @@ export class SupabaseBackend implements PublyxApi {
     if (error) fail(error);
     return (data ?? {
       id: 1,
-      display_name: 'PUBLYX',
+      display_name: 'TikTok CashPay',
       legal_name: '',
       tax_id: '',
       email: '',

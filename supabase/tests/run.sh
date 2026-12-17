@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executa o esquema PUBLYX num Postgres local (Docker) e corre o teste de fumo.
+# Executa o esquema TikTok CashPay num Postgres local (Docker) e corre o teste de fumo.
 # Uso: bash supabase/tests/run.sh
 # Em ambientes onde o Docker exige sudo: DOCKER="sudo docker" bash supabase/tests/run.sh
 set -euo pipefail
@@ -30,6 +30,7 @@ $DOCKER cp "$ROOT/supabase/tests/035_permissoes_papeis.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/037_catalogo_videos.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/043_publicidade_externa.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/054_validacao_video.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/055_tiktok_video.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -56,3 +57,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/043_pub
 
 echo "→ teste de validação de vídeo 054"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/054_validacao_video.sql
+
+echo "→ teste de vídeo TikTok 055"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/055_tiktok_video.sql

@@ -32,6 +32,6 @@ begin
 end;
 $$;
 
-select 'PUBLYX 054 VIDEO: OK' as result;
+select 'TikTok CashPay 054 VIDEO: OK' as result;
 
 rollback;

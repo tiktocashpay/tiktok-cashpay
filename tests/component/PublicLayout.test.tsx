@@ -22,7 +22,7 @@ function renderLayout() {
 describe('PublicLayout', () => {
   it('mostra o logotipo na barra de navegação', () => {
     renderLayout();
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'PUBLYX — início' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'TikTok CashPay — início' })).toBeInTheDocument();
   });
 
   it('abre e fecha o menu móvel com Escape', () => {

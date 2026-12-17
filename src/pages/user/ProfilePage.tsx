@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Clock3, HelpCircle, LogOut, Save, ShieldCheck } from 'lucide-react';
+import { Bell, Clock3, HelpCircle, LayoutDashboard, LogOut, Save, ShieldCheck } from 'lucide-react';
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY, countryOption } from '../../lib/config';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
@@ -177,6 +177,17 @@ export function ProfilePage() {
             >
               <LogOut className="h-4 w-4" /> Terminar sessão
             </Button>
+          </Card>
+          <Card className="p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+              <LayoutDashboard className="h-4 w-4" /> Visão geral
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              Consulte o resumo da conta, a assinatura e o acesso ao painel da loja.
+            </p>
+            <Link to="/app/visao-geral" className="mt-3 inline-block text-xs font-semibold text-navy-800 underline">
+              Abrir visão geral
+            </Link>
           </Card>
           <Card className="p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">

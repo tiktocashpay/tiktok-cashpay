@@ -12,14 +12,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'entrega'
 
-HTML_README = """PUBLYX — pacote para HTML to App
+HTML_README = """TikTok CashPay — pacote para HTML to App
 =================================
 
 1. Descompacte este ZIP.
 2. No HTML to App, escolha a pasta que contém o index.html.
 3. Definições sugeridas:
-   - Nome: PUBLYX
-   - Package/Application ID: uk.publyx.app
+   - Nome: TikTok CashPay
+   - Package/Application ID: uk.publyx.app (legado, mantém atualizações)
    - Versão: 1.0.0
    - Orientação: retrato no telemóvel; qualquer no desktop
 4. Ative JavaScript, armazenamento local e acesso à Internet.
@@ -31,7 +31,7 @@ HTML_README = """PUBLYX — pacote para HTML to App
 8. Se o serviço pedir um endereço inicial, use: index.html
 """
 
-VERCEL_README = """PUBLYX — site + PWA para Vercel
+VERCEL_README = """TikTok CashPay — site + PWA para Vercel
 ===============================
 
 Este pacote é um build estático pronto a publicar. Inclui index.html, assets, ícones,
@@ -88,10 +88,10 @@ def zip_dir(source: Path, destination: Path, prefix: str | None = None) -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name in (
-        'PUBLYX_1_Fonte.zip',
-        'PUBLYX_2_HTMLTOAPP.zip',
-        'PUBLYX_3_Vercel_PWA.zip',
-        'PUBLYX_Completo.zip',
+        'TikTok_CashPay_1_Fonte.zip',
+        'TikTok_CashPay_2_HTMLTOAPP.zip',
+        'TikTok_CashPay_3_Vercel_PWA.zip',
+        'TikTok_CashPay_Completo.zip',
         'SHA256SUMS.txt',
     ):
         (OUT / name).unlink(missing_ok=True)
@@ -119,40 +119,40 @@ def main() -> None:
     shutil.copytree(ROOT / 'dist-htmltoapp', html_stage)
     (html_stage / 'LEIA-ME_HTMLTOAPP.txt').write_text(HTML_README, encoding='utf-8')
 
-    source_zip = OUT / 'PUBLYX_1_Fonte.zip'
+    source_zip = OUT / 'TikTok_CashPay_1_Fonte.zip'
     run(
         [
             'git',
             'archive',
             '--format=zip',
-            '--prefix=PUBLYX/',
+            '--prefix=TikTok_CashPay/',
             '-o',
             str(source_zip),
             'HEAD',
         ]
     )
-    strip_zip(source_zip, ('PUBLYX/.openhands/',))
+    strip_zip(source_zip, ('TikTok_CashPay/.openhands/',))
     print(f'  {source_zip.name}: {source_zip.stat().st_size / 1024 / 1024:.1f} MB')
 
-    zip_dir(html_stage, OUT / 'PUBLYX_2_HTMLTOAPP.zip')
-    zip_dir(web_stage, OUT / 'PUBLYX_3_Vercel_PWA.zip')
+    zip_dir(html_stage, OUT / 'TikTok_CashPay_2_HTMLTOAPP.zip')
+    zip_dir(web_stage, OUT / 'TikTok_CashPay_3_Vercel_PWA.zip')
 
     shutil.rmtree(web_stage)
     shutil.rmtree(html_stage)
 
     apk = ROOT / 'android' / 'app' / 'build' / 'outputs' / 'apk' / 'debug' / 'app-debug.apk'
     if apk.exists():
-        shutil.copy2(apk, OUT / 'PUBLYX_Android.apk')
-        print(f'  PUBLYX_Android.apk: {apk.stat().st_size / 1024 / 1024:.1f} MB')
+        shutil.copy2(apk, OUT / 'TikTok_CashPay_Android.apk')
+        print(f'  TikTok_CashPay_Android.apk: {apk.stat().st_size / 1024 / 1024:.1f} MB')
 
     lines = []
-    for path in sorted(OUT.glob('PUBLYX_*')):
+    for path in sorted(OUT.glob('TikTok_CashPay_*')):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         lines.append(f'{digest}  {path.name}')
     (OUT / 'SHA256SUMS.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print('\n'.join(lines))
 
-    complete = OUT / 'PUBLYX_Completo.zip'
+    complete = OUT / 'TikTok_CashPay_Completo.zip'
     extras = [
         ROOT / 'docs' / 'PUBLYX_6_Documentos_PDF.zip',
         ROOT / 'docs' / 'PUBLYX_7_Interface_Usuario_Loja_Admin.pdf',
@@ -161,10 +161,10 @@ def main() -> None:
         OUT / 'LEIA-ME.txt',
         OUT / 'AUDITORIA_GO_LIVE.txt',
         OUT / 'SHA256SUMS.txt',
-        OUT / 'PUBLYX_Android.apk',
+        OUT / 'TikTok_CashPay_Android.apk',
     ]
     with zipfile.ZipFile(complete, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for path in sorted(OUT.glob('PUBLYX_[123]_*.zip')):
+        for path in sorted(OUT.glob('TikTok_CashPay_[123]_*.zip')):
             archive.write(path, path.name)
         for path in extras:
             if path.exists():

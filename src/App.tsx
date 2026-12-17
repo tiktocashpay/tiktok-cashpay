@@ -21,6 +21,7 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Audience } from './pages/Audience';
 import { Overview } from './pages/user/Overview';
+import { OverviewDashboard } from './pages/user/OverviewDashboard';
 import { CreateStore } from './pages/user/CreateStore';
 import { JoinPayment } from './pages/user/JoinPayment';
 import { ProfilePage } from './pages/user/ProfilePage';
@@ -139,6 +140,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <Overview />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/visao-geral"
+              element={
+                <RequireAuth>
+                  <OverviewDashboard />
                 </RequireAuth>
               }
             />

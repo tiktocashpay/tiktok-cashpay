@@ -185,7 +185,7 @@ export function Landing() {
             <div className="flex flex-col justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.3em]">
-                  <span className="text-lime-300">PUBLYX</span>
+                  <span className="text-lime-300">TikTok CashPay</span>
                   <span className="text-white/20">/</span>
                   <span className="text-white/50">{t('landing.badge')}</span>
                 </div>
@@ -253,7 +253,7 @@ export function Landing() {
                   <span className="rounded-full border border-white/20 bg-black/20 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/70 backdrop-blur">
                     01 / Editorial
                   </span>
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/50">PUBLYX / 2026</span>
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/50">TikTok CashPay / 2026</span>
                 </div>
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
                   <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md sm:p-5">
@@ -261,7 +261,7 @@ export function Landing() {
                       {hero.subtitle || t('landing.heroCaption')}
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {[(countryOption(DEFAULT_COUNTRY)?.flag ?? '') + ' GB · ' + DEFAULT_COUNTRY, 'Marketplace', 'PUBLYX'].map((label, index) => (
+                      {[(countryOption(DEFAULT_COUNTRY)?.flag ?? '') + ' GB · ' + DEFAULT_COUNTRY, 'Marketplace', 'TikTok CashPay'].map((label, index) => (
                         <span
                           key={label}
                           className={`rounded-full border px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] ${
@@ -419,7 +419,7 @@ export function Landing() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8" aria-live="polite">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-champagne">PUBLYX / 0{slide + 1}</p>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-champagne">TikTok CashPay / 0{slide + 1}</p>
                   <h3 className="mt-2 max-w-xl font-display text-[1.8rem] font-normal leading-tight text-white sm:text-[2.3rem]">
                     {current.title}
                   </h3>

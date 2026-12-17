@@ -33,7 +33,7 @@ export function Plans() {
       <section className="relative overflow-hidden bg-navy-1000 py-14 text-white sm:py-20">
         <div className="pointer-events-none absolute inset-0 luxe-grid opacity-50" />
         <div className="container-wide relative">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-lime-300">Planos PUBLYX</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-lime-300">Planos TikTok CashPay</p>
           <h1 className="mt-4 max-w-3xl font-display text-[2.4rem] font-normal leading-[1.02] tracking-[-0.03em] sm:text-[3.4rem]">
             Uma loja. Um plano claro.
             <br />

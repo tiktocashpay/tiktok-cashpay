@@ -22,4 +22,13 @@ describe('VideoEmbed', () => {
     const video = screen.getByLabelText('Campanha direta');
     expect(video.tagName).toBe('VIDEO');
   });
+
+  it('incorpora TikTok oficial só depois do clique', () => {
+    render(<VideoEmbed url="https://www.tiktok.com/@marca/video/7312345678901234567" title="Campanha TikTok" />);
+    expect(screen.queryByTitle('Campanha TikTok')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reproduzir Campanha TikTok' }));
+    const frame = screen.getByTitle('Campanha TikTok');
+    expect(frame.tagName).toBe('IFRAME');
+    expect(frame).toHaveAttribute('src', expect.stringContaining('tiktok.com/embed/v2/7312345678901234567'));
+  });
 });

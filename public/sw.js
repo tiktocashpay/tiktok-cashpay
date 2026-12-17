@@ -1,4 +1,4 @@
-const CACHE = 'publyx-v3';
+const CACHE = 'tiktok-cashpay-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

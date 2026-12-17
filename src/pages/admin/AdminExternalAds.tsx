@@ -271,7 +271,7 @@ export function AdminExternalAds() {
               {requests.map((row) => {
                 const wa = phoneLink(
                   row.manager?.owner_phone ?? null,
-                  `Olá ${row.manager?.owner_name ?? ''}, a PUBLYX precisa da confirmação do pagamento externo ${row.code} (${row.company_name}).`,
+                  `Olá ${row.manager?.owner_name ?? ''}, a TikTok CashPay precisa da confirmação do pagamento externo ${row.code} (${row.company_name}).`,
                 );
                 return (
                   <div key={row.id} className="grid gap-4 p-4 xl:grid-cols-[1.3fr_0.9fr_0.8fr]">
@@ -572,7 +572,7 @@ export function AdminExternalAds() {
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
               {review.decision === 'approved'
-                ? 'O anúncio fica ativo e pode entrar na distribuição PUBLYX. O pagamento continua a aguardar confirmação do gestor.'
+                ? 'O anúncio fica ativo e pode entrar na distribuição TikTok CashPay. O pagamento continua a aguardar confirmação do gestor.'
                 : 'O anúncio não será distribuído. Indique o motivo para o gestor e a empresa.'}
             </p>
             <Field label="Motivo" htmlFor="admin-external-reason">

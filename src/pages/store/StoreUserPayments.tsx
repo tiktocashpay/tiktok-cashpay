@@ -161,7 +161,7 @@ export function StoreUserPayments() {
         <p className="font-semibold">Pagamento direto ao utilizador</p>
         <p className="mt-1">
           A lista abaixo mostra apenas utilizadores com valores gerados pela sua loja. Use o link para enviar os
-          dados por WhatsApp ou copie a lista completa. A PUBLYX não intermedeia este pagamento.
+          dados por WhatsApp ou copie a lista completa. A TikTok CashPay não intermedeia este pagamento.
         </p>
       </Alert>
 
@@ -211,7 +211,7 @@ export function StoreUserPayments() {
                   </Button>
                 </a>
                 {row.email && (
-                  <a href={`mailto:${row.email}?subject=${encodeURIComponent('Pagamento PUBLYX')}`}>
+                  <a href={`mailto:${row.email}?subject=${encodeURIComponent('Pagamento TikTok CashPay')}`}>
                     <Button size="sm" variant="ghost">
                       <Send className="h-3.5 w-3.5" /> Email
                     </Button>
@@ -244,7 +244,7 @@ export function StoreUserPayments() {
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
             Confirme que pagou {paying ? formatMoney(paying.amount, paying.currency) : ''} a{' '}
-            {paying?.name ?? paying?.email ?? 'este utilizador'} pelo IBAN indicado. A PUBLYX não intermedeia este
+            {paying?.name ?? paying?.email ?? 'este utilizador'} pelo IBAN indicado. A TikTok CashPay não intermedeia este
             pagamento.
           </p>
           <Field label="Referência do pagamento" htmlFor="payment-reference" hint="Mínimo 3 caracteres.">

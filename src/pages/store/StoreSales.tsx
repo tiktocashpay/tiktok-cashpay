@@ -135,7 +135,7 @@ export function StoreSales() {
 
       <div className="mt-5">
         <Alert tone="info">
-          A PUBLYX mantém o registo para auditoria, sem se apresentar como recebedor. Não edite saldos nem apague
+          A TikTok CashPay mantém o registo para auditoria, sem se apresentar como recebedor. Não edite saldos nem apague
           vendas confirmadas: use o estado adequado.
         </Alert>
       </div>

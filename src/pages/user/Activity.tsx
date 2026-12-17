@@ -83,7 +83,7 @@ export function Activity() {
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="p-5">
-          <SectionTitle title="Anúncios vistos" description="Eventos registados pela distribuição da PUBLYX." />
+          <SectionTitle title="Anúncios vistos" description="Eventos registados pela distribuição da TikTok CashPay." />
           {events.length === 0 ? (
             <EmptyState
               icon={<Clock className="h-6 w-6" />}

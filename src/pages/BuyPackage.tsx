@@ -181,7 +181,7 @@ export function BuyPackage() {
           </dl>
 
           <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
-            Regra PUBLYX: o mesmo pacote de anúncios só pode ser utilizado uma vez a cada 30 dias, em qualquer loja.
+            Regra TikTok CashPay: o mesmo pacote de anúncios só pode ser utilizado uma vez a cada 30 dias, em qualquer loja.
             Se já o usou, escolha outro pacote.
           </p>
 

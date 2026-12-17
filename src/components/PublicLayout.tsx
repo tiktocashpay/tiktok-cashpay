@@ -264,7 +264,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
             </div>
           </div>
           <div className={`${container} mt-8 border-t border-white/10 pt-6 text-xs text-slate-500`}>
-            © {new Date().getFullYear()} {company?.display_name || 'PUBLYX'}. {t('footer.rights')}
+            © {new Date().getFullYear()} {company?.display_name || 'TikTok CashPay'}. {t('footer.rights')}
           </div>
         </footer>
       )}

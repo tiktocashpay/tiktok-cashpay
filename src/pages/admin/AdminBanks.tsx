@@ -106,7 +106,7 @@ export function AdminBanks() {
     <Shell>
       <PageHeader
         eyebrow="Financeiro"
-        title="Contas bancárias PUBLYX"
+        title="Contas bancárias TikTok CashPay"
         description="Até 20 contas ativas por país. Apenas um IBAN preferencial por país. A conta é atribuída automaticamente ao pedido de adesão."
         actions={
           <Button onClick={startCreate}>
@@ -248,7 +248,7 @@ export function AdminBanks() {
               id="bank-holder"
               value={form.account_holder}
               onChange={(event) => setForm({ ...form, account_holder: event.target.value })}
-              placeholder="Titular da conta PUBLYX"
+              placeholder="Titular da conta TikTok CashPay"
             />
           </Field>
           <Field label={form.method === 'multicaixa' ? 'Número Multicaixa Express' : 'IBAN / número de conta'} error={errors.account_number} htmlFor="bank-number">

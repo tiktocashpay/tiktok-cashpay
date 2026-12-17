@@ -6,22 +6,10 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatMoney } from '../lib/format';
 import { parseVideoUrl } from '../lib/validation';
+import { getViewerRef } from '../lib/viewer';
 import { PublicLayout } from '../components/PublicLayout';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { Badge, Button, Card, EmptyState } from '../components/ui';
-
-function viewerRef() {
-  const key = 'publyx.viewer';
-  let value = localStorage.getItem(key);
-  if (!value) {
-    value =
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `viewer-${Math.random().toString(36).slice(2)}`;
-    localStorage.setItem(key, value);
-  }
-  return value;
-}
 
 type Phase = 'idle' | 'loading' | 'playing' | 'done' | 'empty' | 'unplayable';
 
@@ -35,14 +23,14 @@ export function Audience() {
   const sessionToken = useRef('');
 
   useEffect(() => {
-    if (user) void api.linkViewerRef(viewerRef()).catch(() => undefined);
+    if (user) void api.linkViewerRef(getViewerRef()).catch(() => undefined);
   }, [user]);
 
   async function load() {
     setPhase('loading');
     setMessage('');
     try {
-      const next = await api.nextAd(viewerRef());
+      const next = await api.nextAd(getViewerRef());
       if (!next) {
         sessionToken.current = '';
         setPhase('empty');
@@ -73,7 +61,7 @@ export function Audience() {
     return () => {
       if (!finished.current && sessionToken.current) {
         void api
-          .recordAdEvent(ad.id, 'abandon', watched.current, viewerRef(), sessionToken.current)
+          .recordAdEvent(ad.id, 'abandon', watched.current, getViewerRef(), sessionToken.current)
           .catch(() => undefined);
       }
     };
@@ -83,7 +71,7 @@ export function Audience() {
     if (!ad) return;
     finished.current = true;
     try {
-      await api.recordAdEvent(ad.id, kind, watched.current, viewerRef(), sessionToken.current);
+      await api.recordAdEvent(ad.id, kind, watched.current, getViewerRef(), sessionToken.current);
     } catch {
       /* o evento é melhor esforço */
     }
@@ -109,7 +97,7 @@ export function Audience() {
                 Sessão de audiência com controlo de frequência e métricas observáveis.
               </p>
             </div>
-            <Badge label="Distribuição PUBLYX" tone="info" />
+            <Badge label="Distribuição TikTok CashPay" tone="info" />
           </div>
 
           {phase === 'idle' && (
