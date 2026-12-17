@@ -4,4 +4,4 @@ Allow: /
 Disallow: /admin
 Disallow: /app
 
-Sitemap: https://tiktok-cashpay.vercel.app/sitemap.xml
+Sitemap: https://djim-dog.github.io/tiktok-cashpay/sitemap.xml

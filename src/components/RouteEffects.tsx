@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { publicUrl } from '../lib/config';
 import { useReducedMotion } from './Motion';
 
-const SITE_URL = 'https://tiktok-cashpay.vercel.app';
+const SITE_URL = publicUrl;
 
 const TITLES: Record<string, string> = {
   '/': 'TikTok CashPay — Publicidade para quem participa',

@@ -159,15 +159,23 @@ distribuição e isolamento entre lojas, e termina com `TikTok CashPay SQL SMOKE
 
 O site e a PWA usam a mesma SPA (BrowserRouter): o servidor tem de devolver `index.html` em
 rotas desconhecidas. O browser dá acesso completo à conta e à loja; a PWA
-(`start_url: /app`, `display: standalone`) é opcional e acrescenta o ícone no ecrã inicial.
+(`start_url: ./app`, `display: standalone`) é opcional e acrescenta o ícone no ecrã inicial.
 `VITE_FORCE_APP` deve ficar `false` em produção.
 
-- **Vercel**: `vercel.json` já inclui o rewrite.
-- **Netlify**: `public/_redirects` é copiado para o build.
-- **Nginx**: `try_files $uri $uri/ /index.html;`
+O deployment oficial é **GitHub Pages**, através de `.github/workflows/pages.yml`:
 
-Para alojar no Supabase Storage é necessário um servidor/edge function que devolva os MIME
-corretos; Vercel, Netlify ou Nginx são mais simples.
+- O workflow constrói com `VITE_BASE=/<nome-do-repositorio>/`.
+- `dist/index.html` é copiado para `dist/404.html` para as rotas da SPA funcionarem.
+- `public/.nojekyll` impede o Jekyll de ignorar os assets.
+- O URL público é `https://<owner>.github.io/<repositorio>/`.
+
+Para testar localmente com o mesmo subcaminho:
+
+```bash
+VITE_BASE=/tiktok-cashpay/ VITE_PUBLIC_URL=https://djim-dog.github.io/tiktok-cashpay npm run build
+```
+
+Também funciona em Netlify (`public/_redirects`) e Nginx (`try_files $uri $uri/ /index.html;`).
 
 ## Pacotes de entrega
 
@@ -181,8 +189,8 @@ Gera em `entrega/`:
   tem de estar feito).
 - `TikTok_CashPay_2_HTMLTOAPP.zip` — build de ficheiro único, com `HashRouter` e modo aplicativo,
   pronto para o HTML to App. Inclui instruções.
-- `TikTok_CashPay_3_Vercel_PWA.zip` — build estático com `vercel.json`, ícones, manifest e service
-  worker, pronto para a Vercel e para instalar como PWA no Windows/Android/iOS.
+- `TikTok_CashPay_3_GitHub_Pages.zip` — build estático com ícones, manifest e service worker,
+  pronto para GitHub Pages e para instalar como PWA no Windows/Android/iOS.
 - `SHA256SUMS.txt` — hashes dos três pacotes.
 
 Para gerar manualmente o pacote HTML-to-app:

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Clock3, Info, Search, Table2, Wallet } from 'lucide-react';
 import type { Ad, AdPackage, PublicPlatformTerms, Store, StorePackageOffer } from '../types';
 import { api } from '../lib/api';
+import { publicUrl } from '../lib/config';
 import { formatDate, formatMoney } from '../lib/format';
 import { buildPublicPackageOffers, packageRewardTotal, type PublicPackageOffer } from '../lib/publicOffers';
 import { usePricing } from '../lib/pricing';
@@ -206,7 +207,7 @@ export function PublicTables() {
               '@type': 'Product',
               name: `${pack.name} — ${store.name}`,
               description: pack.description,
-              url: `https://tiktok-cashpay.vercel.app/loja/${store.slug}#pacote-${pack.id}`,
+              url: `${publicUrl}/loja/${store.slug}#pacote-${pack.id}`,
               offers: {
                 '@type': 'Offer',
                 price: offer.resale_amount,

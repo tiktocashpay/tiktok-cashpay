@@ -7,7 +7,7 @@ export const isDemoMode = demoFlag === 'true' || demoFlag === '1';
 export const isConfigured = Boolean(url && key) || isDemoMode;
 const apkUrl = (import.meta.env.VITE_APK_URL ?? '').trim();
 export const appDownloadUrl = apkUrl || null;
-export const publicUrl = ((import.meta.env.VITE_PUBLIC_URL ?? '').trim() || window.location.origin).replace(/\/$/, '');
+export const publicUrl = ((import.meta.env.VITE_PUBLIC_URL ?? '').trim() || `${window.location.origin}${import.meta.env.BASE_URL}`).replace(/\/$/, '');
 
 export const SUBSCRIPTION_FEE_USD = 25;
 export const SUBSCRIPTION_MONTHS = 6;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera os três pacotes de entrega: fonte, HTML-to-app e Vercel/PWA."""
+"""Gera os três pacotes de entrega: fonte, HTML-to-app e GitHub Pages/PWA."""
 from __future__ import annotations
 
 import hashlib
@@ -31,28 +31,23 @@ HTML_README = """TikTok CashPay — pacote para HTML to App
 8. Se o serviço pedir um endereço inicial, use: index.html
 """
 
-VERCEL_README = """TikTok CashPay — site + PWA para Vercel
-===============================
+PAGES_README = """TikTok CashPay — site + PWA para GitHub Pages
+========================================
 
 Este pacote é um build estático pronto a publicar. Inclui index.html, assets, ícones,
-manifest, service worker e vercel.json.
+manifest, service worker e 404.html.
 
-Opção A — Vercel Dashboard:
-1. Crie um projeto novo e escolha a opção de importar/deploy de ficheiros.
-2. Envie este ZIP ou a pasta descompactada.
-3. Framework Preset: Other.
-4. Build Command: vazio. Output Directory: . (raiz).
-5. O vercel.json já reescreve rotas para /index.html.
-
-Opção B — Vercel CLI:
-  vercel --prod
+1. Crie um repositório público no GitHub.
+2. Ative Settings > Pages > Build and deployment > GitHub Actions.
+3. O workflow .github/workflows/pages.yml constrói e publica automaticamente em main.
+4. O endereço fica https://<owner>.github.io/<repositorio>/.
 
 Aplicação:
 - O browser normal já pode usar a aplicação completa em /app; o modo instalado usa o mesmo código.
 - No Chrome/Edge (Windows/Android), use "Instalar app" para uma janela própria.
 - No iPhone/iPad, abra no Safari e escolha "Adicionar ao ecrã principal".
 - A sessão fica guardada no dispositivo; ao voltar, o utilizador entra diretamente em /app ou /admin.
-- HTTPS é obrigatório; a Vercel fornece.
+- HTTPS é obrigatório; o GitHub Pages fornece.
 
 Notas:
 - As variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY já estão no build.
@@ -90,7 +85,7 @@ def main() -> None:
     for name in (
         'TikTok_CashPay_1_Fonte.zip',
         'TikTok_CashPay_2_HTMLTOAPP.zip',
-        'TikTok_CashPay_3_Vercel_PWA.zip',
+        'TikTok_CashPay_3_GitHub_Pages.zip',
         'TikTok_CashPay_Completo.zip',
         'SHA256SUMS.txt',
     ):
@@ -108,8 +103,9 @@ def main() -> None:
 
     run(['npm', 'run', 'build'], env=base_env)
     shutil.copytree(ROOT / 'dist', web_stage)
-    shutil.copy2(ROOT / 'vercel.json', web_stage / 'vercel.json')
-    (web_stage / 'LEIA-ME_VERCEL.txt').write_text(VERCEL_README, encoding='utf-8')
+    shutil.copy2(web_stage / 'index.html', web_stage / '404.html')
+    (web_stage / '.nojekyll').touch()
+    (web_stage / 'LEIA-ME_GITHUB_PAGES.txt').write_text(PAGES_README, encoding='utf-8')
 
     html_env = base_env | {'VITE_APP_TARGET': 'htmltoapp', 'VITE_BASE': './'}
     run(
@@ -135,7 +131,7 @@ def main() -> None:
     print(f'  {source_zip.name}: {source_zip.stat().st_size / 1024 / 1024:.1f} MB')
 
     zip_dir(html_stage, OUT / 'TikTok_CashPay_2_HTMLTOAPP.zip')
-    zip_dir(web_stage, OUT / 'TikTok_CashPay_3_Vercel_PWA.zip')
+    zip_dir(web_stage, OUT / 'TikTok_CashPay_3_GitHub_Pages.zip')
 
     shutil.rmtree(web_stage)
     shutil.rmtree(html_stage)
@@ -155,7 +151,7 @@ def main() -> None:
     complete = OUT / 'TikTok_CashPay_Completo.zip'
     extras = [
         ROOT / 'docs' / 'TikTok_CashPay_6_Documentos_PDF.zip',
-        ROOT / 'docs' / 'TikTok_CashPay_7_Interface_Usuario_Loja_Admin.pdf',
+        ROOT / 'docs' / '07_TikTok_CashPay_Interface_Usuario_Loja_Admin.pdf',
         ROOT / 'docs' / 'AUDITORIA_FRONTEND_2026-12-15.md',
         ROOT / 'docs' / 'AUDITORIA_2026-12-16.md',
         OUT / 'LEIA-ME.txt',

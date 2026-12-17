@@ -101,7 +101,7 @@ import {
 import { youtubeId } from './youtube';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
-import { CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, currencyForCountry } from './config';
+import { CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, currencyForCountry, publicUrl } from './config';
 import { validateProofFile } from './validation';
 
 const STORAGE_KEY = 'tiktokcashpay.demo.v1';
@@ -392,7 +392,7 @@ function demoCompanyProfile(): CompanyProfile {
     email: '',
     phone: '',
     address: '',
-    website: 'https://tiktok-cashpay.vercel.app',
+    website: publicUrl,
     description: 'Marketplace de publicidade.',
     logo_url: '',
     updated_at: new Date().toISOString(),
@@ -3383,7 +3383,7 @@ export class LocalBackend implements TikTokCashPayApi {
     const code = user.id.replace(/-/g, '').slice(0, 6).toUpperCase() + '01';
     return {
       code,
-      invite_url: `https://tiktok-cashpay.vercel.app/registar?ref=${code}`,
+      invite_url: `${publicUrl}/registar?ref=${code}`,
       max_referrals: 30,
       referral_count: 0,
       remaining: 30,

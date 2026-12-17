@@ -35,6 +35,9 @@ insert into public.platform_bank_accounts (country, bank_name, account_holder, c
 values ('Angola', 'Banco Teste', 'TikTok CashPay Teste', 'AOA', 'AO00 0000 0000 0000 0000 0', 'active')
 on conflict do nothing;
 
+-- Este teste cobre o fluxo legado; a comunidade obrigatória é validada em 070.
+update public.platform_settings set community_required = false where id = 1;
+
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
 do $$
@@ -651,6 +654,8 @@ begin
   assert v_count = 0, 'vídeo pode ser ocultado';
 end
 $$;
+
+update public.platform_settings set community_required = true where id = 1;
 
 reset role;
 

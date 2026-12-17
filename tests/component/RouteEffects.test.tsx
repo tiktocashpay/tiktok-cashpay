@@ -2,6 +2,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { RouteEffects } from '../../src/components/RouteEffects';
+import { publicUrl } from '../../src/lib/config';
 
 describe('RouteEffects', () => {
   it('atualiza título, descrição e canónico por rota', () => {
@@ -16,7 +17,7 @@ describe('RouteEffects', () => {
     expect(document.title).toBe('Anúncios à venda, valores e prazos · TikTok CashPay');
     expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toContain('Tabelas públicas');
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://tiktok-cashpay.vercel.app/tabelas',
+      `${publicUrl}/tabelas`,
     );
     window.scrollTo = scrollTo;
   });

@@ -4,7 +4,7 @@
   "description": "Marketplace de publicidade com lojas independentes e distribuição centralizada.",
   "lang": "pt-GB",
   "dir": "ltr",
-  "start_url": "/app",
+  "start_url": "./app",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
