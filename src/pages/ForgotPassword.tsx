@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { KeyRound } from 'lucide-react';
 import { api } from '../lib/api';
+import { useFormExamples } from '../lib/formExamples';
 import { AuthLayout } from '../components/AuthLayout';
 import { Alert, Button, Field, TextInput } from '../components/ui';
 
 export function ForgotPassword() {
+  const examples = useFormExamples();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
@@ -44,7 +46,7 @@ export function ForgotPassword() {
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="nome@exemplo.com"
+                placeholder={examples.email}
               />
             </Field>
             <Button type="submit" className="site-cta w-full text-white" loading={submitting}>

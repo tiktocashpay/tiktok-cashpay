@@ -7,6 +7,10 @@ import { COUNTRY_OPTIONS, DEFAULT_COUNTRY, countryOption } from '../../lib/confi
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { useI18n } from '../../lib/i18n';
+import { useFormExamples } from '../../lib/formExamples';
+import { validateBankIdentifier } from '../../lib/iban';
+import { bankErrorMessage } from '../../lib/formCopy';
+import { countryName } from '../../lib/countries';
 import { formatRemaining, verificationState } from '../../lib/verification';
 import { hasErrors, validateProfileInput, type FieldErrors } from '../../lib/validation';
 import { Shell } from '../../components/Shell';
@@ -15,7 +19,7 @@ import { Alert, Badge, Button, Card, Field, PhoneInput, Select, TextInput } from
 export function ProfilePage() {
   const { user, updateProfile, signOut } = useAuth();
   const { push } = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [now, setNow] = useState(Date.now());
   const [seal, setSeal] = useState<DeclarationSeal | null>(null);
@@ -48,6 +52,7 @@ export function ProfilePage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const selectedCountry = countryOption(country);
+  const examples = useFormExamples(country);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -56,8 +61,9 @@ export function ProfilePage() {
     setError('');
     if (hasErrors(found)) return;
     const normalizedIban = iban.replace(/\s+/g, '').toUpperCase();
-    if (normalizedIban.length < 15 || normalizedIban.length > 34) {
-      setError('Indique um IBAN válido (15 a 34 caracteres).');
+    const bank = validateBankIdentifier(normalizedIban, country);
+    if (!bank.valid) {
+      setError(bankErrorMessage(lang, bank.reason, country));
       return;
     }
     setLoading(true);
@@ -96,23 +102,23 @@ export function ProfilePage() {
             <Field
               label="País"
               htmlFor="profile-country"
-              hint={`${selectedCountry ? `${selectedCountry.flag} ${selectedCountry.code} · ` : ''}Moeda da conta: ${user?.currency ?? 'definida no registo'}. A moeda não é alterada por aqui.`}
+              hint={`${selectedCountry ? `${selectedCountry.flag} ${selectedCountry.code} · ${examples.countryName} · ` : ''}Moeda da conta: ${user?.currency ?? 'definida no registo'}. A moeda não é alterada por aqui.`}
             >
               <Select id="profile-country" value={country} onChange={(event) => setCountry(event.target.value)}>
                 {COUNTRY_OPTIONS.map((item) => (
                   <option key={item.code} value={item.name}>
-                    {item.flag} {item.name} ({item.code})
+                    {item.flag} {countryName(item.code, lang)} ({item.code})
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="IBAN" htmlFor="profile-iban" hint="Usado para receber visualizações e vendas. Visível apenas ao comprador no momento do pagamento.">
+            <Field label={examples.bankNumberLabel} htmlFor="profile-iban" hint={examples.bankNumberHint}>
               <TextInput
                 id="profile-iban"
                 value={iban}
                 maxLength={34}
                 onChange={(event) => setIban(event.target.value.toUpperCase())}
-                placeholder="GB00 0000 0000 0000 0000 00"
+                placeholder={examples.bankNumber}
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -122,7 +128,7 @@ export function ProfilePage() {
                   value={bankName}
                   maxLength={60}
                   onChange={(event) => setBankName(event.target.value)}
-                  placeholder="Banco"
+                  placeholder={examples.bank}
                 />
               </Field>
               <Field label="Titular" htmlFor="profile-iban-holder">
@@ -131,7 +137,7 @@ export function ProfilePage() {
                   value={ibanHolder}
                   maxLength={80}
                   onChange={(event) => setIbanHolder(event.target.value)}
-                  placeholder="Nome do titular"
+                  placeholder={examples.holder}
                 />
               </Field>
             </div>
@@ -140,7 +146,7 @@ export function ProfilePage() {
                 id="profile-phone"
                 value={phone}
                 onValueChange={setPhone}
-                placeholder="+44 7700 900 123"
+                placeholder={examples.phone}
               />
             </Field>
             <Button type="submit" loading={loading} className="w-full sm:w-auto">

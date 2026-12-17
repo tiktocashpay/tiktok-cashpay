@@ -5,6 +5,7 @@ import type { KycStatus, UserWallet, UserWithdrawal, WalletEarning } from '../ty
 import { api } from '../lib/api';
 import { formatDateTime, formatMoney } from '../lib/format';
 import { useToast } from '../lib/toast';
+import { useFormExamples } from '../lib/formExamples';
 import { Shell } from '../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Spinner, TextInput } from '../components/ui';
 
@@ -35,6 +36,7 @@ function Metric({ label, value, hint }: { label: string; value: string; hint?: s
 
 export function WalletPage() {
   const { push } = useToast();
+  const examples = useFormExamples();
   const [wallet, setWallet] = useState<UserWallet | null>(null);
   const [kyc, setKyc] = useState<KycStatus | null>(null);
   const [amount, setAmount] = useState('');
@@ -181,7 +183,7 @@ export function WalletPage() {
                   inputMode="decimal"
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
-                  placeholder="0,00"
+                  placeholder={examples.amount}
                 />
               </Field>
               <Field label="Método" htmlFor="withdraw-method">
@@ -189,7 +191,7 @@ export function WalletPage() {
                   id="withdraw-method"
                   value={method}
                   onChange={(event) => setMethod(event.target.value)}
-                  placeholder="Transferência bancária"
+                  placeholder={examples.withdrawMethod}
                 />
               </Field>
               <Field label="Dados de pagamento" htmlFor="withdraw-details" hint="IBAN, número de conta ou carteira móvel.">
@@ -197,7 +199,7 @@ export function WalletPage() {
                   id="withdraw-details"
                   value={details}
                   onChange={(event) => setDetails(event.target.value)}
-                  placeholder="IBAN / conta / número"
+                  placeholder={examples.withdrawDetails}
                 />
               </Field>
               <Button type="submit" loading={loading} disabled={wallet.balance.available <= 0} className="w-full">

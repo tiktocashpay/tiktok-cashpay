@@ -8,6 +8,7 @@ import { formatAccountNumber } from '../../lib/masks';
 import { usePricing } from '../../lib/pricing';
 import { PROOF_ACCEPT, validateJoinProof, validateProofFile, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
+import { useFormExamples } from '../../lib/formExamples';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Spinner, TextInput } from '../../components/ui';
 
@@ -31,6 +32,7 @@ export function JoinPayment() {
 
   const payment = payments?.[0] ?? null;
   const store = stores.find((item) => item.id === payment?.store_id) ?? stores[0] ?? null;
+  const examples = useFormExamples(store?.country);
   const plan = plans.find((item) => item.code === payment?.plan_code) ?? null;
   const waived = payment?.payment_method === 'coupon' || (payment?.waived_amount_usd ?? 0) > 0;
   const community = payment?.community_status ?? null;
@@ -309,7 +311,7 @@ export function JoinPayment() {
                     id="reference"
                     value={reference}
                     onChange={(event) => setReference(event.target.value.toUpperCase())}
-                    placeholder="Referência da transferência"
+                    placeholder={examples.reference}
                     autoCapitalize="characters"
                   />
                 </Field>

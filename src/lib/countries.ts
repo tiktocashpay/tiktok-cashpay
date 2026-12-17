@@ -57,6 +57,23 @@ export function countryOption(countryOrCode: string): CountryOption | undefined 
   return BY_CODE.get(countryOrCode.toUpperCase()) ?? BY_NAME.get(countryOrCode.toLocaleLowerCase('pt'));
 }
 
+const displayNames = new Map<string, Intl.DisplayNames>();
+
+export function countryName(countryOrCode: string, lang = 'pt'): string {
+  const option = countryOption(countryOrCode);
+  if (!option) return countryOrCode;
+  try {
+    let names = displayNames.get(lang);
+    if (!names) {
+      names = new Intl.DisplayNames([lang], { type: 'region' });
+      displayNames.set(lang, names);
+    }
+    return names.of(option.code) ?? option.name;
+  } catch {
+    return option.name;
+  }
+}
+
 export function currencyForCountry(countryOrCode: string) {
   return countryOption(countryOrCode)?.currency ?? 'GBP';
 }

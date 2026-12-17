@@ -9,6 +9,7 @@ import { AD_STATUS, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { parseVideoUrl, validateAdInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
+import { useFormExamples } from '../../lib/formExamples';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Modal, MoneyInput, Progress, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 import { VideoEmbed } from '../../components/VideoEmbed';
@@ -25,6 +26,7 @@ const EMPTY_FORM = {
 export function StoreAds() {
   const { store, loading } = useMyStore();
   const { push } = useToast();
+  const examples = useFormExamples(store?.country);
   const [ads, setAds] = useState<Ad[]>([]);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Ad | null>(null);
@@ -262,7 +264,7 @@ export function StoreAds() {
               id="ad-title"
               value={form.title}
               onChange={(event) => setForm({ ...form, title: event.target.value })}
-              placeholder="Campanha de lançamento…"
+              placeholder={examples.campaignTitle}
               maxLength={80}
             />
           </Field>
@@ -271,7 +273,7 @@ export function StoreAds() {
               id="ad-description"
               value={form.description}
               onChange={(event) => setForm({ ...form, description: event.target.value })}
-              placeholder="O que inclui a campanha, condições e público-alvo."
+              placeholder={examples.campaignDescription}
             />
           </Field>
           <Field
@@ -284,7 +286,7 @@ export function StoreAds() {
               id="ad-video"
               value={form.video_url}
               onChange={(event) => setForm({ ...form, video_url: event.target.value })}
-              placeholder="https://www.youtube.com/watch?v=…"
+              placeholder={examples.videoUrl}
             />
           </Field>
           {parseVideoUrl(form.video_url) && (
@@ -312,7 +314,7 @@ export function StoreAds() {
                 value={form.price}
                 onValueChange={(price) => setForm({ ...form, price })}
                 currency={form.currency}
-                placeholder="45 000"
+                placeholder={examples.amount}
               />
             </Field>
           </div>

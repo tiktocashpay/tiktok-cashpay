@@ -9,12 +9,16 @@ import { PAYOUT_STATUS, formatDateTime } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { validatePayoutInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
+import { useI18n } from '../../lib/i18n';
+import { useFormExamples } from '../../lib/formExamples';
+import { countryName } from '../../lib/countries';
 import { Shell } from '../../components/Shell';
 import { AccountInput, Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInput } from '../../components/ui';
 
 export function StorePayouts() {
   const { store, loading } = useMyStore();
   const { push } = useToast();
+  const { lang } = useI18n();
   const [account, setAccount] = useState<PayoutAccount | null>(null);
   const [form, setForm] = useState({
     bank_name: '',
@@ -26,6 +30,7 @@ export function StorePayouts() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const examples = useFormExamples(form.country);
 
   useEffect(() => {
     if (!store) return;
@@ -57,7 +62,7 @@ export function StorePayouts() {
     event.preventDefault();
     if (!store) return;
     const payload = { ...form, account_number: compactAccountNumber(form.account_number) };
-    const found = validatePayoutInput(payload);
+    const found = validatePayoutInput(payload, lang);
     setErrors(found);
     setError('');
     if (Object.keys(found).length > 0) return;
@@ -131,7 +136,7 @@ export function StorePayouts() {
                 id="payout-bank"
                 value={form.bank_name}
                 onChange={(event) => setForm({ ...form, bank_name: event.target.value })}
-                placeholder="Nome do banco"
+                placeholder={examples.bank}
               />
             </Field>
             <Field label="Titular da conta" error={errors.account_holder} htmlFor="payout-holder">
@@ -139,7 +144,7 @@ export function StorePayouts() {
                 id="payout-holder"
                 value={form.account_holder}
                 onChange={(event) => setForm({ ...form, account_holder: event.target.value })}
-                placeholder="Nome do titular ou da empresa"
+                placeholder={examples.holder}
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -151,7 +156,7 @@ export function StorePayouts() {
                 >
                   {COUNTRIES.map((item) => (
                     <option key={item} value={item}>
-                      {item}
+                      {countryName(item, lang)}
                     </option>
                   ))}
                 </Select>
@@ -171,16 +176,16 @@ export function StorePayouts() {
               </Field>
             </div>
             <Field
-              label="IBAN ou número de conta"
+              label={examples.bankNumberLabel}
               error={errors.account_number}
               htmlFor="payout-number"
-              hint="Mínimo 8 dígitos. Confirme o número antes de submeter."
+              hint={examples.bankNumberHint}
             >
               <AccountInput
                 id="payout-number"
                 value={form.account_number}
                 onValueChange={(account_number) => setForm({ ...form, account_number })}
-                placeholder="GB00 0000 0000 0000 0000 00"
+                placeholder={examples.bankNumber}
               />
             </Field>
             <Button type="submit" loading={saving} className="w-full sm:w-auto">

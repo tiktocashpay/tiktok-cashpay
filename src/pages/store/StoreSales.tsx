@@ -9,6 +9,7 @@ import { SALE_TRANSITIONS } from '../../lib/domain';
 import { hasErrors, validateSaleInput, type FieldErrors } from '../../lib/validation';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
+import { useFormExamples } from '../../lib/formExamples';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Modal, MoneyInput, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
@@ -24,6 +25,7 @@ const EMPTY = {
 export function StoreSales() {
   const { store, loading } = useMyStore();
   const { push } = useToast();
+  const examples = useFormExamples(store?.country);
   const [sales, setSales] = useState<Sale[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
   const [open, setOpen] = useState(false);
@@ -216,7 +218,7 @@ export function StoreSales() {
               required
               value={form.buyer_name}
               onChange={(event) => setForm({ ...form, buyer_name: event.target.value })}
-              placeholder="Nome da empresa ou pessoa"
+              placeholder={examples.buyer}
             />
           </Field>
           <Field label="Contacto" htmlFor="buyer-contact">
@@ -224,7 +226,7 @@ export function StoreSales() {
               id="buyer-contact"
               value={form.buyer_contact}
               onChange={(event) => setForm({ ...form, buyer_contact: event.target.value })}
-              placeholder="Telefone ou email"
+              placeholder={examples.contact}
             />
           </Field>
           <Field label="Anúncio (opcional)" htmlFor="sale-ad">
@@ -245,7 +247,7 @@ export function StoreSales() {
                 value={form.amount}
                 onValueChange={(amount) => setForm({ ...form, amount })}
                 currency={form.currency}
-                placeholder="45 000"
+                placeholder={examples.amount}
               />
             </Field>
             <Field label="Moeda" error={errors.currency} htmlFor="sale-currency">
@@ -267,7 +269,7 @@ export function StoreSales() {
               id="sale-note"
               value={form.note}
               onChange={(event) => setForm({ ...form, note: event.target.value })}
-              placeholder="Condições, comprovativo recebido, observações."
+              placeholder={examples.notes}
             />
           </Field>
         </form>

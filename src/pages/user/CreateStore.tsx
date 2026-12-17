@@ -9,6 +9,9 @@ import { usePricing } from '../../lib/pricing';
 import { validateCommunityInput, validateStoreInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { useAuth } from '../../lib/auth';
+import { useI18n } from '../../lib/i18n';
+import { useFormExamples } from '../../lib/formExamples';
+import { countryName } from '../../lib/countries';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, Field, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
@@ -16,6 +19,7 @@ export function CreateStore() {
   const navigate = useNavigate();
   const { push } = useToast();
   const { refresh } = useAuth();
+  const { lang } = useI18n();
   const { format: formatLocalPrice, currency } = usePricing();
   const [stores, setStores] = useState<Store[] | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
@@ -36,6 +40,7 @@ export function CreateStore() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const examples = useFormExamples(country);
 
   useEffect(() => {
     api.myStores().then(setStores).catch(() => setStores([]));
@@ -233,7 +238,7 @@ export function CreateStore() {
                 id="store-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Nome público da loja"
+                placeholder={examples.storeName}
                 maxLength={60}
               />
             </Field>
@@ -247,14 +252,14 @@ export function CreateStore() {
                 id="store-description"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Loja de publicidade focada em comércio e serviços em Londres…"
+                placeholder={examples.storeDescription}
               />
             </Field>
             <Field label="País" error={errors.country} htmlFor="store-country">
               <Select id="store-country" value={country} onChange={(event) => setCountry(event.target.value)}>
                 {COUNTRY_OPTIONS.map((item) => (
                   <option key={item.code} value={item.name}>
-                    {item.name}
+                    {countryName(item.code, lang)}
                   </option>
                 ))}
               </Select>
@@ -273,7 +278,7 @@ export function CreateStore() {
                     setCouponCode(event.target.value.toUpperCase());
                     setCoupon(null);
                   }}
-                  placeholder="EX.: LANÇAMENTO"
+                  placeholder={examples.coupon}
                   autoCapitalize="characters"
                 />
                 <Button
@@ -331,7 +336,7 @@ export function CreateStore() {
                     id="community-name"
                     value={communityName}
                     onChange={(event) => setCommunityName(event.target.value)}
-                    placeholder="Ex.: Compradores de Londres"
+                    placeholder={examples.communityName}
                   />
                 </Field>
                 <Field
@@ -344,7 +349,7 @@ export function CreateStore() {
                     id="community-url"
                     value={communityUrl}
                     onChange={(event) => setCommunityUrl(event.target.value)}
-                    placeholder={communityType === 'whatsapp' ? 'https://chat.whatsapp.com/…' : 'https://t.me/…'}
+                    placeholder={communityType === 'whatsapp' ? examples.communityUrl : 'https://t.me/…'}
                   />
                 </Field>
                 <Field

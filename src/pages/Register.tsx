@@ -14,12 +14,16 @@ import {
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { useFormExamples } from '../lib/formExamples';
+import { countryName } from '../lib/countries';
+import { validateBankIdentifier } from '../lib/iban';
+import { bankErrorMessage } from '../lib/formCopy';
 import { AuthLayout } from '../components/AuthLayout';
 import { Alert, Button, Field, Select, TextInput } from '../components/ui';
 
 export function Register() {
   const { signUp, user, loading: authLoading } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [fullName, setFullName] = useState('');
@@ -38,6 +42,7 @@ export function Register() {
   const [resending, setResending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const selectedCountry = countryOption(country);
+  const examples = useFormExamples(country);
 
   useEffect(() => {
     if (!authLoading && user) navigate(user.isStaff ? '/admin' : '/app', { replace: true });
@@ -47,8 +52,9 @@ export function Register() {
     event.preventDefault();
     setError('');
     const normalizedIban = iban.replace(/\s+/g, '').toUpperCase();
-    if (normalizedIban.length < 15 || normalizedIban.length > 34) {
-      setError('Indique um IBAN válido (15 a 34 caracteres).');
+    const bank = validateBankIdentifier(normalizedIban, country);
+    if (!bank.valid) {
+      setError(bankErrorMessage(lang, bank.reason, country));
       return;
     }
     if (bankName.trim().length < 2 || ibanHolder.trim().length < 3) {
@@ -145,7 +151,7 @@ export function Register() {
                 autoComplete="name"
                 value={fullName}
                 onChange={(event) => setFullName(event.target.value)}
-                placeholder="Nome e apelido"
+                placeholder={examples.name}
               />
             </Field>
             <Field label={t('auth.register.email')} htmlFor="email">
@@ -157,14 +163,14 @@ export function Register() {
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="nome@exemplo.com"
+                placeholder={examples.email}
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 label={t('auth.register.country')}
                 htmlFor="country"
-                hint={selectedCountry ? `${selectedCountry.flag} ${selectedCountry.code} · ${selectedCountry.name} · moeda ${currency}` : undefined}
+                hint={selectedCountry ? `${selectedCountry.flag} ${selectedCountry.code} · ${examples.countryName} · moeda ${currency}` : undefined}
               >
                 <Select
                   id="country"
@@ -176,7 +182,7 @@ export function Register() {
                 >
                   {COUNTRY_OPTIONS.map((item) => (
                     <option key={item.code} value={item.name}>
-                      {item.flag} {item.name} ({item.code})
+                      {item.flag} {countryName(item.code, lang)} ({item.code})
                     </option>
                   ))}
                 </Select>
@@ -196,9 +202,9 @@ export function Register() {
               </Field>
             </div>
             <Field
-              label="IBAN"
+              label={examples.bankNumberLabel}
               htmlFor="iban"
-              hint="Obrigatório. É aqui que recebe os valores das visualizações e das vendas."
+              hint={examples.bankNumberHint}
             >
               <TextInput
                 id="iban"
@@ -207,7 +213,7 @@ export function Register() {
                 autoComplete="off"
                 value={iban}
                 onChange={(event) => setIban(event.target.value.toUpperCase())}
-                placeholder="GB00 0000 0000 0000 0000 00"
+                placeholder={examples.bankNumber}
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -218,7 +224,7 @@ export function Register() {
                   maxLength={60}
                   value={bankName}
                   onChange={(event) => setBankName(event.target.value)}
-                  placeholder="Barclays, HSBC, Lloyds…"
+                  placeholder={examples.bank}
                 />
               </Field>
               <Field label="Titular da conta" htmlFor="iban-holder">
@@ -228,7 +234,7 @@ export function Register() {
                   maxLength={80}
                   value={ibanHolder}
                   onChange={(event) => setIbanHolder(event.target.value)}
-                  placeholder="Nome do titular"
+                  placeholder={examples.holder}
                 />
               </Field>
             </div>
@@ -242,7 +248,7 @@ export function Register() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="A sua palavra-passe"
+                placeholder={examples.password}
               />
             </Field>
             <Field label="Código de afiliado (opcional)" htmlFor="referral-code">
@@ -251,7 +257,7 @@ export function Register() {
                 maxLength={12}
                 value={referralCode}
                 onChange={(event) => setReferralCode(event.target.value.toUpperCase())}
-                placeholder="Ex.: ABC12345"
+                placeholder={examples.referral}
               />
             </Field>
             <label className="flex items-start gap-2 text-xs leading-relaxed text-[#52525b]">

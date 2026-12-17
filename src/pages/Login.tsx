@@ -4,6 +4,7 @@ import { Check, LogIn } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { useFormExamples } from '../lib/formExamples';
 import { AuthLayout } from '../components/AuthLayout';
 import { Alert, Button, Field, TextInput } from '../components/ui';
 
@@ -17,6 +18,7 @@ function safeNext(value: string | null): string {
 export function Login() {
   const { signIn, user, loading: authLoading } = useAuth();
   const { t } = useI18n();
+  const examples = useFormExamples();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
@@ -98,7 +100,7 @@ export function Login() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="nome@exemplo.com"
+                placeholder={examples.email}
               />
             </Field>
             <Field label={t('auth.login.password')} htmlFor="password">
@@ -109,7 +111,7 @@ export function Login() {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="A sua palavra-passe"
+                placeholder={examples.password}
               />
             </Field>
             <Button type="submit" className="site-cta w-full text-white" loading={submitting}>

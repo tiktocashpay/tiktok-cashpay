@@ -1,4 +1,7 @@
 import type { CommunityType } from '../types';
+import type { Language } from './i18n';
+import { bankErrorMessage } from './formCopy.ts';
+import { validateBankIdentifier } from './iban.ts';
 
 export type VideoProvider = 'youtube' | 'vimeo' | 'tiktok' | 'file';
 
@@ -214,14 +217,14 @@ export interface PayoutInput {
   account_number: string;
 }
 
-export function validatePayoutInput(input: PayoutInput): FieldErrors {
+export function validatePayoutInput(input: PayoutInput, lang: Language = 'pt'): FieldErrors {
   const errors: FieldErrors = {};
   if (input.bank_name.trim().length < 3) errors.bank_name = 'Indique o banco.';
   if (input.account_holder.trim().length < 3) errors.account_holder = 'Indique o titular da conta.';
   if (!input.country) errors.country = 'Selecione o país.';
   if (!input.currency) errors.currency = 'Selecione a moeda.';
-  const digits = input.account_number.replace(/\s+/g, '');
-  if (digits.length < 8) errors.account_number = 'Indique um IBAN ou número de conta válido.';
+  const bank = validateBankIdentifier(input.account_number, input.country);
+  if (!bank.valid) errors.account_number = bankErrorMessage(lang, bank.reason, input.country);
   return errors;
 }
 
@@ -273,15 +276,14 @@ export interface BankAccountInput {
   account_number: string;
 }
 
-export function validateBankAccountInput(input: BankAccountInput): FieldErrors {
+export function validateBankAccountInput(input: BankAccountInput, lang: Language = 'pt'): FieldErrors {
   const errors: FieldErrors = {};
   if (!input.country) errors.country = 'Selecione o país.';
   if (!input.currency) errors.currency = 'Selecione a moeda.';
   if (input.bank_name.trim().length < 3) errors.bank_name = 'Indique o nome do banco.';
   if (input.account_holder.trim().length < 3) errors.account_holder = 'Indique o titular da conta.';
-  if (input.account_number.replace(/[^A-Za-z0-9]/g, '').length < 8) {
-    errors.account_number = 'Indique um IBAN ou número de conta válido.';
-  }
+  const bank = validateBankIdentifier(input.account_number, input.country);
+  if (!bank.valid) errors.account_number = bankErrorMessage(lang, bank.reason, input.country);
   return errors;
 }
 

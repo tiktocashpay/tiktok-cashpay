@@ -7,6 +7,7 @@ import { formatDate, formatMoney } from '../lib/format';
 import { usePricing } from '../lib/pricing';
 import { PROOF_ACCEPT, validateProofFile } from '../lib/validation';
 import { useToast } from '../lib/toast';
+import { useFormExamples } from '../lib/formExamples';
 import { Shell } from '../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInput } from '../components/ui';
 
@@ -16,6 +17,7 @@ export function BuyPackage() {
   const navigate = useNavigate();
   const { push } = useToast();
   const [store, setStore] = useState<Store | null>(null);
+  const examples = useFormExamples(store?.country);
   const [pack, setPack] = useState<AdPackage | null>(null);
   const [offer, setOffer] = useState<StorePackageOffer | null>(null);
   const [account, setAccount] = useState<PayoutAccount | null>(null);
@@ -231,7 +233,7 @@ export function BuyPackage() {
                   id="purchase-reference"
                   value={reference}
                   onChange={(event) => setReference(event.target.value.toUpperCase())}
-                  placeholder="Referência do comprovativo"
+                  placeholder={examples.reference}
                   autoCapitalize="characters"
                 />
               </Field>

@@ -6,6 +6,9 @@ import { COUNTRY_OPTIONS, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY } from '
 import { compactAccountNumber, formatAccountNumber } from '../../lib/masks';
 import { hasErrors, validateBankAccountInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
+import { useI18n } from '../../lib/i18n';
+import { useFormExamples } from '../../lib/formExamples';
+import { countryName } from '../../lib/countries';
 import { Shell } from '../../components/Shell';
 import { AccountInput, PageHeader, Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
@@ -23,6 +26,7 @@ const EMPTY = {
 
 export function AdminBanks() {
   const { push } = useToast();
+  const { lang } = useI18n();
   const [accounts, setAccounts] = useState<PlatformBankAccount[] | null>(null);
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
@@ -30,6 +34,7 @@ export function AdminBanks() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const examples = useFormExamples(form.country);
 
   async function reload() {
     setAccounts(await api.adminBankAccounts());
@@ -67,7 +72,7 @@ export function AdminBanks() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const found = validateBankAccountInput(form);
+    const found = validateBankAccountInput(form, lang);
     setErrors(found);
     setError('');
     if (hasErrors(found)) return;
@@ -192,7 +197,7 @@ export function AdminBanks() {
               >
                 {COUNTRY_OPTIONS.map((item) => (
                   <option key={item.code} value={item.name}>
-                    {item.name}
+                    {countryName(item.code, lang)}
                   </option>
                 ))}
               </Select>
@@ -227,7 +232,7 @@ export function AdminBanks() {
               value={form.label}
               maxLength={60}
               onChange={(event) => setForm({ ...form, label: event.target.value })}
-              placeholder="Ex.: Conta principal 2026"
+              placeholder={examples.label}
             />
           </Field>
           <Field
@@ -240,7 +245,7 @@ export function AdminBanks() {
               value={form.bank_name}
               maxLength={60}
               onChange={(event) => setForm({ ...form, bank_name: event.target.value })}
-              placeholder={form.method === 'multicaixa' ? 'Multicaixa Express' : 'Nome do banco'}
+              placeholder={form.method === 'multicaixa' ? 'Multicaixa Express' : examples.bank}
             />
           </Field>
           <Field label="Titular" error={errors.account_holder} htmlFor="bank-holder">
@@ -248,15 +253,20 @@ export function AdminBanks() {
               id="bank-holder"
               value={form.account_holder}
               onChange={(event) => setForm({ ...form, account_holder: event.target.value })}
-              placeholder="Titular da conta TikTok CashPay"
+              placeholder={examples.holder}
             />
           </Field>
-          <Field label={form.method === 'multicaixa' ? 'Número Multicaixa Express' : 'IBAN / número de conta'} error={errors.account_number} htmlFor="bank-number">
+          <Field
+            label={form.method === 'multicaixa' ? 'Número Multicaixa Express' : examples.bankNumberLabel}
+            error={errors.account_number}
+            htmlFor="bank-number"
+            hint={form.method === 'multicaixa' ? undefined : examples.bankNumberHint}
+          >
             <AccountInput
               id="bank-number"
               value={form.account_number}
               onValueChange={(account_number) => setForm({ ...form, account_number })}
-              placeholder={form.method === 'multicaixa' ? '923 000 000' : 'Número da conta ou IBAN'}
+              placeholder={form.method === 'multicaixa' ? '923 000 000' : examples.bankNumber}
             />
           </Field>
           <Field label="Instruções para a loja" htmlFor="bank-instructions">
