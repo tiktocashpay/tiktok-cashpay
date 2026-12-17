@@ -12,10 +12,10 @@ e as mesmas operações.
 
 | Área | Rotas | Onde | Quem usa |
 | --- | --- | --- | --- |
-| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/planos`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
-| Área do utilizador | `/app` (feed), `/app/visao-geral`, `/app/atividade`, `/app/perfil` | Browser ou aplicativo | Qualquer conta autenticada |
+| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/planos`, `/participacao`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
+| Área do utilizador | `/app` (feed), `/app/visao-geral`, `/app/atividade`, `/app/perfil`, `/app/participacao` | Browser ou aplicativo | Qualquer conta autenticada |
 | Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Browser ou aplicativo | Conta proprietária ou membro da loja |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/comunidade-cupoes`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa TikTok CashPay |
+| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/comunidade-cupoes`, `/admin/participacao`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa TikTok CashPay |
 | Segurança e acessos | `/admin/utilizadores` | Browser ou aplicativo | Apenas `admin` |
 | Audiência | `/ver` | Browser ou aplicativo | Público que consome anúncios |
 
@@ -58,6 +58,15 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
    apresentada; o utilizador pode ajustar a moeda no registo. O front-end converte planos,
    taxas e recompensas para essa moeda. Angola/AOA continua disponível, mas o default é
    Reino Unido/GBP.
+9. **Participação e declaração de rendimentos**: produto separado da assinatura de loja. O
+   participante compra um plano, acumula retornos variáveis e, ao atingir o limite de referência
+   de 420% do valor do plano, fica obrigado a declarar os rendimentos do período. A declaração
+   semanal tem taxa de 15% sobre os rendimentos aprovados no período; depois da confirmação é
+   emitido um selo verificável e é aplicado um bónus de 18% à capacidade de anúncios da loja
+   ativa durante 30 dias. Sem loja ativa, o bónus fica pendente e é aplicado quando a loja for
+   ativada. KYC pode ser exigido antes da compra. A configuração de comunidade (obrigatória ou
+   não, e mínimo de membros) é feita em `/admin/comunidade-cupoes`; os planos e a ativação do
+   produto são geridos em `/admin/participacao`.
 
 
 ## Stack
@@ -116,7 +125,10 @@ retira valores de assinaturas e recebimentos dos relatórios e da auditoria para
 `024_site_media_verificacao.sql` acrescenta o conteúdo editável do site, o bucket `site-media`
 e a verificação temporizada; `025_site_stats.sql` cria os números públicos editáveis
 (lojas, anúncios, downloads e assinatura); `026_site_video.sql` permite ao administrador
-adicionar um vídeo do YouTube à página inicial. `052_verificacao_5min_moeda_local.sql` reduz a
+adicionar um vídeo do YouTube à página inicial. `071_participacao_declaracoes.sql` cria os planos
+de participação, compras, retornos, declarações, pagamentos, selos e bónus;
+`073_participacao_config_e_beneficios.sql` fecha a configuração de comunidade, a aplicação e
+expiração do bónus e as leituras de resumo. `052_verificacao_5min_moeda_local.sql` reduz a
 verificação normal para 5 minutos e expõe os câmbios públicos; `053_moeda_local_confirmacoes_ajustes.sql`
 guarda o valor e a moeda local no pedido de adesão; `054_validacao_video_limites.sql` aplica no SQL
 a mesma validação de links de vídeo do frontend e serializa a verificação de quota por loja.

@@ -110,7 +110,26 @@ export function TermsPage() {
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-[#08080c]">7. Suspensão e encerramento</h2>
+            <h2 className="text-lg font-semibold text-[#08080c]">7. Participação e declaração de rendimentos</h2>
+            <p className="mt-2">
+              Os planos de participação são um produto separado da assinatura de loja e dos pacotes de anúncios.
+              O retorno é variável, depende da receita real do banco de pacotes e não é garantido. O limite de
+              referência é de {terms?.declaration_threshold_pct ?? 420}% do valor do plano. Ao atingir esse limite,
+              a declaração de rendimentos passa a ser obrigatória.
+            </p>
+            <p className="mt-2">
+              A taxa de declaração é de {terms?.declaration_fee_pct ?? 15}% sobre o total de rendimentos aprovados
+              no período de {terms?.declaration_period_days ?? 7} dias. O pagamento é comprovado por transferência.
+              Após a confirmação, é emitido um selo verificável e um bónus de {terms?.declaration_bonus_pct ?? 18}%
+              em capacidade de anúncios, quando exista loja ativa. O bónus não é dinheiro nem rendimento garantido.
+            </p>
+            <p className="mt-2">
+              A falta de declaração ou o incumprimento das regras pode suspender a participação e os benefícios
+              associados, sem prejuízo dos registos legais, fiscais e antifraude.
+            </p>
+          </section>
+          <section>
+            <h2 className="text-lg font-semibold text-[#08080c]">8. Suspensão e encerramento</h2>
             <p className="mt-2">
               Podemos suspender contas por suspeita fundamentada de fraude, abuso, incumprimento legal ou risco
               financeiro. Saldos legítimos são tratados após revisão. O utilizador pode encerrar a conta, sem prejuízo
@@ -118,7 +137,7 @@ export function TermsPage() {
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-[#08080c]">8. Lei aplicável e reclamações</h2>
+            <h2 className="text-lg font-semibold text-[#08080c]">9. Lei aplicável e reclamações</h2>
             <p className="mt-2">
               Aplicam-se as leis do país da entidade responsável indicada acima. Reclamações devem ser enviadas pelo
               contacto oficial e respondidas no prazo legal. Estes termos não substituem direitos obrigatórios do

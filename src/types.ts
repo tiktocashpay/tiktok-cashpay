@@ -1195,3 +1195,244 @@ export interface AdminWalletOverview {
     purchases_usd: number;
   };
 }
+
+export type ParticipationPurchaseStatus =
+  | 'pending_payment'
+  | 'active'
+  | 'completed'
+  | 'cancelled'
+  | 'suspended';
+
+export type DeclarationStatus =
+  | 'required'
+  | 'payment_pending'
+  | 'completed'
+  | 'rejected'
+  | 'cancelled';
+
+export type DeclarationUiStatus =
+  | 'not_eligible'
+  | 'near_limit'
+  | 'required'
+  | 'payment_pending'
+  | 'completed';
+
+export type DeclarationBenefitStatus = 'pending' | 'applied' | 'expired';
+
+export interface ParticipationPlan {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  price_usd: number;
+  currency: string;
+  participation_pct: number;
+  declaration_threshold_pct: number;
+  declaration_fee_pct: number;
+  declaration_bonus_pct: number;
+  ad_limit: number;
+  daily_start_cap: number;
+  duration_days: number;
+  terms_version: string;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParticipationPayment {
+  id: string;
+  purchase_id: string;
+  user_id: string;
+  amount: number;
+  currency: string;
+  method: string;
+  reference: string;
+  paid_on: string;
+  proof_path: string;
+  status: 'submitted' | 'confirmed' | 'rejected';
+  review_reason: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParticipationPurchase {
+  id: string;
+  user_id: string;
+  plan_id: string;
+  plan_code: string;
+  plan_name: string;
+  amount_usd: number;
+  amount_local: number;
+  local_currency: string;
+  exchange_rate: number;
+  status: ParticipationPurchaseStatus;
+  return_accrued: number;
+  declaration_threshold_pct: number;
+  declaration_fee_pct: number;
+  declaration_bonus_pct: number;
+  declaration_near_limit_pct: number;
+  threshold_amount: number;
+  ad_limit: number;
+  daily_start_cap: number;
+  duration_days: number;
+  terms_version: string;
+  accepted_at: string;
+  started_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+  declaration_status: DeclarationUiStatus;
+  percent_achieved: number;
+  remaining_to_threshold: number;
+  latest_declaration: DeclarationRecord | null;
+}
+
+export interface ParticipationReturn {
+  id: string;
+  purchase_id: string;
+  user_id: string;
+  amount: number;
+  currency: string;
+  source_type: 'manual' | 'pool' | 'adjustment';
+  source_id: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  description: string;
+  earning_id: string | null;
+  idempotency_key: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface DeclarationRecord {
+  id: string;
+  purchase_id: string;
+  user_id: string;
+  period_start: string;
+  period_end: string;
+  revision: number;
+  transactions_total: number;
+  fee_pct: number;
+  fee_amount: number;
+  currency: string;
+  status: DeclarationStatus;
+  snapshot: Record<string, unknown>;
+  payment_id: string | null;
+  seal_id: string | null;
+  superseded_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DeclarationPayment {
+  id: string;
+  declaration_id: string;
+  user_id: string;
+  amount: number;
+  currency: string;
+  method: string;
+  reference: string;
+  paid_on: string;
+  proof_path: string;
+  status: 'submitted' | 'confirmed' | 'rejected';
+  review_reason: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DeclarationSeal {
+  id: string;
+  declaration_id: string;
+  user_id: string;
+  purchase_id: string;
+  code: string;
+  issued_at: string;
+  valid_until: string | null;
+  status: 'active' | 'revoked' | 'expired';
+}
+
+export interface DeclarationBenefit {
+  id: string;
+  declaration_id: string;
+  user_id: string;
+  purchase_id: string;
+  store_id: string | null;
+  bonus_pct: number;
+  ad_limit_bonus: number;
+  daily_start_cap_bonus: number;
+  applied_ad_limit: number;
+  applied_daily_start_cap: number;
+  status: DeclarationBenefitStatus;
+  applied_at: string | null;
+  expires_at: string | null;
+  reversed_at: string | null;
+  created_at: string;
+}
+
+export interface ParticipationSummary {
+  currency: string;
+  participation_enabled: boolean;
+  declaration_enabled: boolean;
+  settings: {
+    threshold_pct: number;
+    fee_pct: number;
+    bonus_pct: number;
+    near_limit_pct: number;
+    period_days: number;
+  };
+  week: { start: string; end: string };
+  weekly_total: number;
+  estimated_fee: number;
+  purchases: ParticipationPurchase[];
+  declarations: DeclarationRecord[];
+  declaration_payments: DeclarationPayment[];
+  purchase_payments: ParticipationPayment[];
+  seals: DeclarationSeal[];
+  benefits: DeclarationBenefit[];
+}
+
+export interface AdminParticipationRow {
+  purchase_id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  plan_code: string;
+  plan_name: string;
+  amount_local: number;
+  currency: string;
+  return_accrued: number;
+  threshold_amount: number;
+  threshold_pct: number;
+  percent_achieved: number;
+  declaration_status: DeclarationUiStatus;
+  status: ParticipationPurchaseStatus;
+  created_at: string;
+  purchase_payment: ParticipationPayment | null;
+  latest_declaration: DeclarationRecord | null;
+  latest_payment: DeclarationPayment | null;
+  latest_seal: DeclarationSeal | null;
+  latest_benefit: DeclarationBenefit | null;
+}
+
+export interface DeclarationSettings {
+  participation_enabled: boolean;
+  declaration_enabled: boolean;
+  participation_requires_kyc: boolean;
+  declaration_threshold_pct: number;
+  declaration_fee_pct: number;
+  declaration_bonus_pct: number;
+  declaration_near_limit_pct: number;
+  declaration_period_days: number;
+  updated_at?: string;
+}
+
+export interface CommunitySettings {
+  community_required: boolean;
+  community_min_members: number;
+  updated_at?: string;
+}

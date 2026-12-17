@@ -100,6 +100,29 @@ export function Plans() {
       </Reveal>
 
       <Reveal>
+        <section className="bg-[#08080c] py-12 text-white sm:py-16">
+          <div className="container-wide flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="site-kicker site-kicker-light">Banco de pacotes</p>
+              <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
+                Participação é um produto separado.
+              </h2>
+              <p className="mt-3 text-[13px] leading-6 text-white/60">
+                Planos de participação têm limite de referência de 420% do valor, taxa de declaração de 15%
+                sobre o total semanal e bónus de 18% em capacidade de anúncios após a declaração confirmada.
+                O retorno é variável e não é garantido.
+              </p>
+            </div>
+            <Link to="/participacao">
+              <Button className="site-cta rounded-full text-white">
+                Ver planos de participação <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </section>
+      </Reveal>
+
+      <Reveal>
         <section className="bg-[#fffcf7] py-12 sm:py-16">
           <div className="container-wide grid gap-4 sm:grid-cols-3">
             {[

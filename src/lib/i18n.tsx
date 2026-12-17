@@ -18,6 +18,7 @@ type Messages = Record<string, string>;
 
 const pt: Messages = {
   'nav.plans': 'Planos',
+  'nav.participation': 'Participação',
   'nav.tables': 'Tabelas',
   'nav.marketplace': 'Marketplace',
   'nav.stores': 'Lojas',
@@ -258,6 +259,7 @@ const pt: Messages = {
 
 const en: Messages = {
   'nav.plans': 'Plans',
+  'nav.participation': 'Participation',
   'nav.tables': 'Tables',
   'how.eyebrow': 'How it works',
   'how.title': 'Clear rules, from first click to payout.',

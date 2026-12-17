@@ -80,6 +80,19 @@ import type {
   StoreCoupon,
   StoreCouponRedemption,
   StoreCouponValidation,
+  ParticipationPlan,
+  ParticipationPayment,
+  ParticipationPurchase,
+  ParticipationReturn,
+  ParticipationSummary,
+  DeclarationRecord,
+  DeclarationPayment,
+  DeclarationSeal,
+  DeclarationBenefit,
+  DeclarationUiStatus,
+  AdminParticipationRow,
+  DeclarationSettings,
+  CommunitySettings,
 } from '../types';
 import {
   ApiError,
@@ -103,6 +116,9 @@ import {
   type ExternalAdRequestPayload,
   type ExternalManagerSettingsInput,
   type ExternalPayoutMethodInput,
+  type ParticipationPlanPayload,
+  type ParticipationPurchasePayload,
+  type DeclarationPayload,
 } from './backend';
 import { youtubeId } from './youtube';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
@@ -165,6 +181,15 @@ interface DemoDb {
   couponRedemptions: StoreCouponRedemption[];
   communityRequired: boolean;
   communityMinMembers: number;
+  participationPlans: ParticipationPlan[];
+  participationPayments: ParticipationPayment[];
+  participationPurchases: ParticipationPurchase[];
+  participationReturns: ParticipationReturn[];
+  declarationRecords: DeclarationRecord[];
+  declarationPayments: DeclarationPayment[];
+  declarationSeals: DeclarationSeal[];
+  declarationBenefits: DeclarationBenefit[];
+  participationSettings: DeclarationSettings;
   bankAccounts: PlatformBankAccount[];
   payoutAccounts: PayoutAccount[];
   ads: Ad[];
@@ -346,6 +371,45 @@ function defaultValidationSettings(): ValidationSettings {
   };
 }
 
+function defaultParticipationSettings(): DeclarationSettings {
+  return {
+    participation_enabled: true,
+    declaration_enabled: true,
+    participation_requires_kyc: true,
+    declaration_threshold_pct: 420,
+    declaration_fee_pct: 15,
+    declaration_bonus_pct: 18,
+    declaration_near_limit_pct: 80,
+    declaration_period_days: 7,
+  };
+}
+
+function demoParticipationPlans(): ParticipationPlan[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'demo-participation-plan',
+      code: 'participacao_inicial',
+      name: 'Participação Inicial',
+      description: 'Plano de demonstração para o banco de pacotes.',
+      price_usd: 100,
+      currency: 'USD',
+      participation_pct: 10,
+      declaration_threshold_pct: 420,
+      declaration_fee_pct: 15,
+      declaration_bonus_pct: 18,
+      ad_limit: 10,
+      daily_start_cap: 100,
+      duration_days: 365,
+      terms_version: '2026-12-15',
+      is_active: true,
+      sort_order: 1,
+      created_at: now,
+      updated_at: now,
+    },
+  ];
+}
+
 function buildSeed(): DemoDb {
   return {
     profiles: [],
@@ -358,6 +422,15 @@ function buildSeed(): DemoDb {
     couponRedemptions: [],
     communityRequired: false,
     communityMinMembers: 100,
+    participationPlans: demoParticipationPlans(),
+    participationPayments: [],
+    participationPurchases: [],
+    participationReturns: [],
+    declarationRecords: [],
+    declarationPayments: [],
+    declarationSeals: [],
+    declarationBenefits: [],
+    participationSettings: defaultParticipationSettings(),
     bankAccounts: demoBankAccounts(),
     payoutAccounts: [],
     ads: [],
@@ -572,6 +645,15 @@ function readDb(): DemoDb {
       db.couponRedemptions ??= [];
       db.communityRequired ??= false;
       db.communityMinMembers ??= 100;
+      db.participationPlans ??= demoParticipationPlans();
+      db.participationPayments ??= [];
+      db.participationPurchases ??= [];
+      db.participationReturns ??= [];
+      db.declarationRecords ??= [];
+      db.declarationPayments ??= [];
+      db.declarationSeals ??= [];
+      db.declarationBenefits ??= [];
+      db.participationSettings = { ...defaultParticipationSettings(), ...db.participationSettings };
       db.currencyRates ??= demoCurrencyRates();
       db.siteMedia ??= demoSiteMedia();
       db.siteStats ??= demoSiteStats();
@@ -751,6 +833,72 @@ function maybeActivateStore(db: DemoDb, storeId: string): void {
     store.retention_pct = plan.retention_pct;
   }
   ensureSubscriptionRevenue(db);
+}
+
+function participationUiStatus(db: DemoDb, purchase: ParticipationPurchase): DeclarationUiStatus {
+  const latest = db.declarationRecords
+    .filter((row) => row.purchase_id === purchase.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  if (latest?.status === 'completed') return 'completed';
+  if (latest?.status === 'payment_pending') return 'payment_pending';
+  if (purchase.return_accrued >= purchase.threshold_amount) return 'required';
+  const near = (purchase.threshold_amount * purchase.declaration_near_limit_pct) / 100;
+  if (purchase.return_accrued >= near) return 'near_limit';
+  return 'not_eligible';
+}
+
+function participationPercent(purchase: ParticipationPurchase): number {
+  if (purchase.amount_local <= 0) return 0;
+  return Math.round((purchase.return_accrued / purchase.amount_local) * 10000) / 100;
+}
+
+function participationWeeklyTotal(
+  db: DemoDb,
+  userId: string,
+  currency: string,
+  start: string,
+  end: string,
+): number {
+  return db.earnings
+    .filter((row) => {
+      if (row.user_id !== userId || row.currency !== currency || row.status !== 'approved') return false;
+      const day = row.created_at.slice(0, 10);
+      return day >= start && day <= end;
+    })
+    .reduce((sum, row) => sum + row.amount, 0);
+}
+
+function applyLocalDeclarationBenefit(db: DemoDb, benefit: DeclarationBenefit): void {
+  if (benefit.status !== 'pending') return;
+  const store = db.stores.find((row) => row.owner_id === benefit.user_id && row.status === 'active');
+  if (!store) return;
+  const nextAdLimit = Math.min(100, store.ad_limit + benefit.ad_limit_bonus);
+  const nextCap = Math.min(100000, (store.daily_start_cap ?? 50) + benefit.daily_start_cap_bonus);
+  benefit.applied_ad_limit = Math.max(0, nextAdLimit - store.ad_limit);
+  benefit.applied_daily_start_cap = Math.max(0, nextCap - (store.daily_start_cap ?? 50));
+  benefit.store_id = store.id;
+  benefit.status = 'applied';
+  benefit.applied_at = new Date().toISOString();
+  store.ad_limit = nextAdLimit;
+  store.daily_start_cap = nextCap;
+}
+
+function expireLocalDeclarationBenefits(db: DemoDb): number {
+  let count = 0;
+  const now = Date.now();
+  for (const benefit of db.declarationBenefits) {
+    if (benefit.status !== 'applied' || !benefit.expires_at) continue;
+    if (new Date(benefit.expires_at).getTime() >= now) continue;
+    const store = benefit.store_id ? db.stores.find((row) => row.id === benefit.store_id) : null;
+    if (store) {
+      store.ad_limit = Math.max(1, store.ad_limit - benefit.applied_ad_limit);
+      store.daily_start_cap = Math.max(1, (store.daily_start_cap ?? 50) - benefit.applied_daily_start_cap);
+    }
+    benefit.status = 'expired';
+    benefit.reversed_at = new Date().toISOString();
+    count += 1;
+  }
+  return count;
 }
 
 function toSession(db: DemoDb, profile: Profile): SessionUser {
@@ -1961,6 +2109,627 @@ export class LocalBackend implements TikTokCashPayApi {
         store_slug: db.stores.find((store) => store.id === row.store_id)?.slug ?? row.store_slug,
       }))
       .sort((a, b) => b.redeemed_at.localeCompare(a.redeemed_at));
+  }
+
+  async adminCommunitySettings(): Promise<CommunitySettings> {
+    const db = readDb();
+    requireFinance(db);
+    return {
+      community_required: db.communityRequired,
+      community_min_members: db.communityMinMembers,
+    };
+  }
+
+  async saveCommunitySettings(required: boolean, minMembers: number): Promise<CommunitySettings> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (!Number.isInteger(minMembers) || minMembers < 0 || minMembers > 1000000) {
+      throw new ApiError('O mínimo de membros tem de estar entre 0 e 1 000 000.', 'invalid_input');
+    }
+    const before = { community_required: db.communityRequired, community_min_members: db.communityMinMembers };
+    db.communityRequired = required;
+    db.communityMinMembers = minMembers;
+    audit(
+      db,
+      admin.full_name,
+      'platform.community_settings',
+      'platform_settings',
+      null,
+      'Configuração de comunidade atualizada',
+      before,
+      { community_required: required, community_min_members: minMembers },
+    );
+    writeDb(db);
+    return { community_required: required, community_min_members: minMembers };
+  }
+
+  async publicParticipationPlans(): Promise<ParticipationPlan[]> {
+    const db = readDb();
+    return db.participationPlans
+      .filter((row) => row.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  }
+
+  async myParticipationSummary(): Promise<ParticipationSummary> {
+    const db = readDb();
+    const user = requireUser(db);
+    const settings = db.participationSettings;
+    const now = new Date();
+    const weekStart = new Date(now);
+    weekStart.setHours(0, 0, 0, 0);
+    weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    const start = weekStart.toISOString().slice(0, 10);
+    const end = weekEnd.toISOString().slice(0, 10);
+    const weeklyTotal = participationWeeklyTotal(db, user.id, user.currency, start, end);
+    const purchases = db.participationPurchases
+      .filter((row) => row.user_id === user.id)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((row) => {
+        const latest = db.declarationRecords
+          .filter((declaration) => declaration.purchase_id === row.id)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+        return {
+          ...row,
+          declaration_status: participationUiStatus(db, row),
+          percent_achieved: participationPercent(row),
+          remaining_to_threshold: Math.max(0, row.threshold_amount - row.return_accrued),
+          latest_declaration: latest,
+        };
+      });
+    return {
+      currency: user.currency,
+      participation_enabled: settings.participation_enabled,
+      declaration_enabled: settings.declaration_enabled,
+      settings: {
+        threshold_pct: settings.declaration_threshold_pct,
+        fee_pct: settings.declaration_fee_pct,
+        bonus_pct: settings.declaration_bonus_pct,
+        near_limit_pct: settings.declaration_near_limit_pct,
+        period_days: settings.declaration_period_days,
+      },
+      week: { start, end },
+      weekly_total: weeklyTotal,
+      estimated_fee: Math.round(weeklyTotal * (settings.declaration_fee_pct / 100) * 100) / 100,
+      purchases,
+      declarations: db.declarationRecords
+        .filter((row) => row.user_id === user.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+      declaration_payments: db.declarationPayments
+        .filter((row) => row.user_id === user.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+      purchase_payments: db.participationPayments
+        .filter((row) => row.user_id === user.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+      seals: db.declarationSeals
+        .filter((row) => row.user_id === user.id)
+        .sort((a, b) => b.issued_at.localeCompare(a.issued_at)),
+      benefits: db.declarationBenefits
+        .filter((row) => row.user_id === user.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    };
+  }
+
+  async purchaseParticipationPlan(payload: ParticipationPurchasePayload): Promise<ParticipationPurchase> {
+    const db = readDb();
+    const user = requireUser(db);
+    const settings = db.participationSettings;
+    if (!settings.participation_enabled) {
+      throw new ApiError('A participação está temporariamente desativada.', 'disabled');
+    }
+    const plan = db.participationPlans.find((row) => row.id === payload.plan_id && row.is_active);
+    if (!plan) throw new ApiError('Plano de participação indisponível.', 'not_found');
+    if (payload.reference.trim().length < 4) {
+      throw new ApiError('Indique uma referência de pagamento válida.', 'invalid_input');
+    }
+    const rate = unitsPerUsd(db, user.currency);
+    const amountLocal = Math.round(plan.price_usd * rate * 100) / 100;
+    const now = new Date().toISOString();
+    const purchase: ParticipationPurchase = {
+      id: uid(),
+      user_id: user.id,
+      plan_id: plan.id,
+      plan_code: plan.code,
+      plan_name: plan.name,
+      amount_usd: plan.price_usd,
+      amount_local: amountLocal,
+      local_currency: user.currency,
+      exchange_rate: rate,
+      status: 'pending_payment',
+      return_accrued: 0,
+      declaration_threshold_pct: plan.declaration_threshold_pct,
+      declaration_fee_pct: plan.declaration_fee_pct,
+      declaration_bonus_pct: plan.declaration_bonus_pct,
+      declaration_near_limit_pct: settings.declaration_near_limit_pct,
+      threshold_amount: Math.round(amountLocal * plan.declaration_threshold_pct) / 100,
+      ad_limit: plan.ad_limit,
+      daily_start_cap: plan.daily_start_cap,
+      duration_days: plan.duration_days,
+      terms_version: plan.terms_version,
+      accepted_at: now,
+      started_at: null,
+      expires_at: null,
+      created_at: now,
+      updated_at: now,
+      declaration_status: 'not_eligible',
+      percent_achieved: 0,
+      remaining_to_threshold: Math.round(amountLocal * plan.declaration_threshold_pct) / 100,
+      latest_declaration: null,
+    };
+    const payment: ParticipationPayment = {
+      id: uid(),
+      purchase_id: purchase.id,
+      user_id: user.id,
+      amount: amountLocal,
+      currency: user.currency,
+      method: 'transfer',
+      reference: payload.reference.trim(),
+      paid_on: payload.paid_on,
+      proof_path: `demo/participation/${payload.proof_name}`,
+      status: 'submitted',
+      review_reason: null,
+      reviewed_by: null,
+      reviewed_at: null,
+      created_at: now,
+      updated_at: now,
+    };
+    db.participationPurchases.unshift(purchase);
+    db.participationPayments.unshift(payment);
+    audit(db, user.full_name, 'participation.purchase_created', 'participation_purchases', purchase.id, 'Compra de participação submetida', null, {
+      plan_code: plan.code,
+      amount_local: amountLocal,
+      currency: user.currency,
+    });
+    writeDb(db);
+    return purchase;
+  }
+
+  async submitParticipationDeclaration(payload: DeclarationPayload): Promise<DeclarationRecord> {
+    const db = readDb();
+    const user = requireUser(db);
+    const settings = db.participationSettings;
+    if (!settings.declaration_enabled) {
+      throw new ApiError('A declaração está temporariamente desativada.', 'disabled');
+    }
+    const purchase = db.participationPurchases.find(
+      (row) => row.id === payload.purchase_id && row.user_id === user.id,
+    );
+    if (!purchase) throw new ApiError('Participação não encontrada.', 'not_found');
+    if (purchase.status !== 'active') {
+      throw new ApiError('A participação não está ativa.', 'invalid_status');
+    }
+    if (participationUiStatus(db, purchase) !== 'required') {
+      throw new ApiError('A declaração ainda não é obrigatória.', 'invalid_status');
+    }
+    if (
+      db.declarationRecords.some(
+        (row) =>
+          row.purchase_id === purchase.id &&
+          row.period_start === payload.period_start &&
+          ['payment_pending', 'completed'].includes(row.status),
+      )
+    ) {
+      throw new ApiError('Já existe uma declaração para este período.', 'duplicate');
+    }
+    if (!payload.period_start || !payload.period_end || payload.period_start > payload.period_end) {
+      throw new ApiError('Indique um período semanal válido.', 'invalid_input');
+    }
+    const days = Math.round(
+      (new Date(`${payload.period_end}T00:00:00`).getTime() -
+        new Date(`${payload.period_start}T00:00:00`).getTime()) /
+        86400000,
+    );
+    if (days !== settings.declaration_period_days - 1) {
+      throw new ApiError(`O período deve ter exatamente ${settings.declaration_period_days} dias.`, 'invalid_input');
+    }
+    if (payload.reference.trim().length < 4) {
+      throw new ApiError('Indique uma referência de pagamento válida.', 'invalid_input');
+    }
+    const total = participationWeeklyTotal(
+      db,
+      user.id,
+      user.currency,
+      payload.period_start,
+      payload.period_end,
+    );
+    if (total <= 0) {
+      throw new ApiError('Não há rendimentos aprovados neste período.', 'invalid_input');
+    }
+    const fee = Math.round(total * (purchase.declaration_fee_pct / 100) * 100) / 100;
+    const now = new Date().toISOString();
+    const declarationId = uid();
+    const paymentId = uid();
+    const revision =
+      Math.max(
+        0,
+        ...db.declarationRecords
+          .filter((row) => row.purchase_id === purchase.id && row.period_start === payload.period_start)
+          .map((row) => row.revision),
+      ) + 1;
+    const declaration: DeclarationRecord = {
+      id: declarationId,
+      purchase_id: purchase.id,
+      user_id: user.id,
+      period_start: payload.period_start,
+      period_end: payload.period_end,
+      revision,
+      transactions_total: total,
+      fee_pct: purchase.declaration_fee_pct,
+      fee_amount: fee,
+      currency: user.currency,
+      status: 'payment_pending',
+      snapshot: {
+        threshold_amount: purchase.threshold_amount,
+        return_accrued: purchase.return_accrued,
+        weekly_total: total,
+      },
+      payment_id: paymentId,
+      seal_id: null,
+      superseded_by: null,
+      created_at: now,
+      updated_at: now,
+    };
+    const payment: DeclarationPayment = {
+      id: paymentId,
+      declaration_id: declarationId,
+      user_id: user.id,
+      amount: fee,
+      currency: user.currency,
+      method: 'transfer',
+      reference: payload.reference.trim(),
+      paid_on: payload.paid_on,
+      proof_path: `demo/declarations/${payload.proof_name}`,
+      status: 'submitted',
+      review_reason: null,
+      reviewed_by: null,
+      reviewed_at: null,
+      created_at: now,
+      updated_at: now,
+    };
+    db.declarationRecords.unshift(declaration);
+    db.declarationPayments.unshift(payment);
+    audit(db, user.full_name, 'declaration.submitted', 'declaration_records', declaration.id, 'Declaração submetida', null, {
+      weekly_total: total,
+      fee_amount: fee,
+    });
+    writeDb(db);
+    return declaration;
+  }
+
+  async participationProofUrl(_path: string): Promise<string | null> {
+    return null;
+  }
+
+  async declarationProofUrl(_path: string): Promise<string | null> {
+    return null;
+  }
+
+  async adminDeclarationSettings(): Promise<DeclarationSettings> {
+    const db = readDb();
+    requireFinance(db);
+    return { ...db.participationSettings };
+  }
+
+  async updateDeclarationSettings(settings: Omit<DeclarationSettings, 'updated_at'>): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const next = { ...settings };
+    if (next.declaration_threshold_pct < 100 || next.declaration_threshold_pct > 1000) {
+      throw new ApiError('O limiar deve estar entre 100% e 1000%.', 'invalid_input');
+    }
+    if (next.declaration_fee_pct < 0 || next.declaration_fee_pct > 100) {
+      throw new ApiError('A taxa deve estar entre 0% e 100%.', 'invalid_input');
+    }
+    if (next.declaration_bonus_pct < 0 || next.declaration_bonus_pct > 100) {
+      throw new ApiError('O bónus deve estar entre 0% e 100%.', 'invalid_input');
+    }
+    if (next.declaration_near_limit_pct <= 0 || next.declaration_near_limit_pct >= 100) {
+      throw new ApiError('O aviso deve estar entre 0% e 100%.', 'invalid_input');
+    }
+    if (!Number.isInteger(next.declaration_period_days) || next.declaration_period_days < 1 || next.declaration_period_days > 31) {
+      throw new ApiError('O período deve estar entre 1 e 31 dias.', 'invalid_input');
+    }
+    const before = { ...db.participationSettings };
+    db.participationSettings = { ...next };
+    audit(db, admin.full_name, 'finance.declaration_settings', 'finance_settings', null, 'Configuração de declarações atualizada', before, next);
+    writeDb(db);
+  }
+
+  async adminParticipationPlans(): Promise<ParticipationPlan[]> {
+    const db = readDb();
+    requireFinance(db);
+    return [...db.participationPlans].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+  }
+
+  async saveParticipationPlan(payload: ParticipationPlanPayload): Promise<ParticipationPlan> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const code = payload.code.trim().toLowerCase();
+    if (!/^[a-z0-9_-]{3,40}$/.test(code)) {
+      throw new ApiError('Código inválido. Use letras, números, hífen ou underscore.', 'invalid_input');
+    }
+    if (payload.price_usd < 0 || payload.declaration_threshold_pct < 100 || payload.declaration_fee_pct < 0 || payload.declaration_bonus_pct < 0) {
+      throw new ApiError('Valores do plano inválidos.', 'invalid_input');
+    }
+    if (payload.ad_limit < 0 || payload.daily_start_cap < 0 || payload.duration_days < 1) {
+      throw new ApiError('Limites do plano inválidos.', 'invalid_input');
+    }
+    const now = new Date().toISOString();
+    if (!payload.id) {
+      if (db.participationPlans.some((row) => row.code === code)) {
+        throw new ApiError('Já existe um plano com este código.', 'duplicate');
+      }
+      const plan: ParticipationPlan = {
+        id: uid(),
+        code,
+        name: payload.name.trim(),
+        description: payload.description.trim(),
+        price_usd: payload.price_usd,
+        currency: 'USD',
+        participation_pct: payload.participation_pct,
+        declaration_threshold_pct: payload.declaration_threshold_pct,
+        declaration_fee_pct: payload.declaration_fee_pct,
+        declaration_bonus_pct: payload.declaration_bonus_pct,
+        ad_limit: payload.ad_limit,
+        daily_start_cap: payload.daily_start_cap,
+        duration_days: payload.duration_days,
+        terms_version: payload.terms_version.trim(),
+        is_active: payload.is_active,
+        sort_order: payload.sort_order,
+        created_at: now,
+        updated_at: now,
+      };
+      db.participationPlans.push(plan);
+      audit(db, admin.full_name, 'participation_plan.created', 'participation_plans', plan.id, 'Plano criado', null, { ...plan });
+      writeDb(db);
+      return plan;
+    }
+    const plan = db.participationPlans.find((row) => row.id === payload.id);
+    if (!plan) throw new ApiError('Plano não encontrado.', 'not_found');
+    if (db.participationPlans.some((row) => row.id !== plan.id && row.code === code)) {
+      throw new ApiError('Já existe um plano com este código.', 'duplicate');
+    }
+    const before = { ...plan };
+    Object.assign(plan, {
+      code,
+      name: payload.name.trim(),
+      description: payload.description.trim(),
+      price_usd: payload.price_usd,
+      participation_pct: payload.participation_pct,
+      declaration_threshold_pct: payload.declaration_threshold_pct,
+      declaration_fee_pct: payload.declaration_fee_pct,
+      declaration_bonus_pct: payload.declaration_bonus_pct,
+      ad_limit: payload.ad_limit,
+      daily_start_cap: payload.daily_start_cap,
+      duration_days: payload.duration_days,
+      terms_version: payload.terms_version.trim(),
+      is_active: payload.is_active,
+      sort_order: payload.sort_order,
+      updated_at: now,
+    });
+    audit(db, admin.full_name, 'participation_plan.updated', 'participation_plans', plan.id, 'Plano atualizado', before, { ...plan });
+    writeDb(db);
+    return plan;
+  }
+
+  async adminParticipationOverview(): Promise<AdminParticipationRow[]> {
+    const db = readDb();
+    requireFinance(db);
+    return db.participationPurchases
+      .map((purchase) => {
+        const profile = db.profiles.find((row) => row.id === purchase.user_id);
+        return {
+          purchase_id: purchase.id,
+          user_id: purchase.user_id,
+          user_name: profile?.full_name ?? '',
+          user_email: profile?.email ?? '',
+          plan_code: purchase.plan_code,
+          plan_name: purchase.plan_name,
+          amount_local: purchase.amount_local,
+          currency: purchase.local_currency,
+          return_accrued: purchase.return_accrued,
+          threshold_amount: purchase.threshold_amount,
+          threshold_pct: purchase.declaration_threshold_pct,
+          percent_achieved: participationPercent(purchase),
+          declaration_status: participationUiStatus(db, purchase),
+          status: purchase.status,
+          created_at: purchase.created_at,
+          purchase_payment:
+            db.participationPayments
+              .filter((row) => row.purchase_id === purchase.id)
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null,
+          latest_declaration:
+            db.declarationRecords
+              .filter((row) => row.purchase_id === purchase.id)
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null,
+          latest_payment:
+            db.declarationPayments
+              .filter((row) =>
+                db.declarationRecords.some(
+                  (declaration) => declaration.id === row.declaration_id && declaration.purchase_id === purchase.id,
+                ),
+              )
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null,
+          latest_seal:
+            db.declarationSeals
+              .filter((row) => row.purchase_id === purchase.id)
+              .sort((a, b) => b.issued_at.localeCompare(a.issued_at))[0] ?? null,
+          latest_benefit:
+            db.declarationBenefits
+              .filter((row) => row.purchase_id === purchase.id)
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null,
+        };
+      })
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  async reviewParticipationPayment(
+    paymentId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (decision === 'rejected' && reason.trim().length < 3) {
+      throw new ApiError('Indique o motivo da rejeição.', 'reason_required');
+    }
+    const payment = db.participationPayments.find((row) => row.id === paymentId);
+    if (!payment) throw new ApiError('Pagamento não encontrado.', 'not_found');
+    if (payment.status !== 'submitted') throw new ApiError('O pagamento já foi revisto.', 'invalid_status');
+    const purchase = db.participationPurchases.find((row) => row.id === payment.purchase_id);
+    if (!purchase) throw new ApiError('Compra não encontrada.', 'not_found');
+    const now = new Date();
+    payment.status = decision;
+    payment.review_reason = reason.trim() || null;
+    payment.reviewed_by = admin.id;
+    payment.reviewed_at = now.toISOString();
+    payment.updated_at = now.toISOString();
+    if (decision === 'confirmed') {
+      purchase.status = 'active';
+      purchase.started_at = now.toISOString();
+      const expires = new Date(now);
+      expires.setDate(expires.getDate() + purchase.duration_days);
+      purchase.expires_at = expires.toISOString();
+    } else {
+      purchase.status = 'cancelled';
+    }
+    purchase.updated_at = now.toISOString();
+    audit(db, admin.full_name, `participation.payment_${decision}`, 'participation_payments', payment.id, reason.trim(), null, {
+      status: decision,
+      purchase_status: purchase.status,
+    });
+    writeDb(db);
+  }
+
+  async creditParticipationReturn(
+    purchaseId: string,
+    amount: number,
+    description: string,
+    idempotencyKey: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (amount <= 0) throw new ApiError('O valor do retorno deve ser positivo.', 'invalid_input');
+    if (idempotencyKey.trim().length < 4) throw new ApiError('Chave de idempotência inválida.', 'invalid_input');
+    if (db.participationReturns.some((row) => row.idempotency_key === idempotencyKey)) return;
+    const purchase = db.participationPurchases.find((row) => row.id === purchaseId);
+    if (!purchase) throw new ApiError('Participação não encontrada.', 'not_found');
+    if (purchase.status !== 'active') throw new ApiError('A participação não está ativa.', 'invalid_status');
+    const now = new Date().toISOString();
+    const earning: DemoEarning = {
+      id: uid(),
+      user_id: purchase.user_id,
+      amount: Math.round(amount * 100) / 100,
+      currency: purchase.local_currency,
+      status: 'approved',
+      source_type: 'participation_return',
+      source_id: purchase.id,
+      description: description.trim() || 'Retorno de participação',
+      created_at: now,
+    };
+    db.earnings.unshift(earning);
+    const record: ParticipationReturn = {
+      id: uid(),
+      purchase_id: purchase.id,
+      user_id: purchase.user_id,
+      amount: earning.amount,
+      currency: purchase.local_currency,
+      source_type: 'manual',
+      source_id: null,
+      period_start: null,
+      period_end: null,
+      description: earning.description,
+      earning_id: earning.id,
+      idempotency_key: idempotencyKey,
+      created_by: admin.id,
+      created_at: now,
+    };
+    db.participationReturns.unshift(record);
+    purchase.return_accrued = Math.round((purchase.return_accrued + record.amount) * 100) / 100;
+    purchase.updated_at = now;
+    audit(db, admin.full_name, 'participation.return_credited', 'participation_returns', record.id, description.trim(), null, {
+      amount: record.amount,
+      return_accrued: purchase.return_accrued,
+    });
+    writeDb(db);
+  }
+
+  async reviewDeclarationPayment(
+    declarationId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (decision === 'rejected' && reason.trim().length < 3) {
+      throw new ApiError('Indique o motivo da rejeição.', 'reason_required');
+    }
+    const declaration = db.declarationRecords.find((row) => row.id === declarationId);
+    if (!declaration) throw new ApiError('Declaração não encontrada.', 'not_found');
+    if (declaration.status !== 'payment_pending') throw new ApiError('A declaração não está pendente.', 'invalid_status');
+    const payment = db.declarationPayments.find((row) => row.declaration_id === declaration.id);
+    if (!payment || payment.status !== 'submitted') throw new ApiError('Pagamento não está pendente.', 'invalid_status');
+    const purchase = db.participationPurchases.find((row) => row.id === declaration.purchase_id);
+    if (!purchase) throw new ApiError('Participação não encontrada.', 'not_found');
+    const plan = db.participationPlans.find((row) => row.id === purchase.plan_id);
+    const now = new Date().toISOString();
+    payment.status = decision;
+    payment.review_reason = reason.trim() || null;
+    payment.reviewed_by = admin.id;
+    payment.reviewed_at = now;
+    payment.updated_at = now;
+    if (decision === 'confirmed') {
+      declaration.status = 'completed';
+      declaration.updated_at = now;
+      const seal: DeclarationSeal = {
+        id: uid(),
+        declaration_id: declaration.id,
+        user_id: declaration.user_id,
+        purchase_id: declaration.purchase_id,
+        code: `SELO-${uid().replace(/-/g, '').slice(0, 12).toUpperCase()}`,
+        issued_at: now,
+        valid_until: new Date(Date.now() + 365 * 86400000).toISOString(),
+        status: 'active',
+      };
+      db.declarationSeals.unshift(seal);
+      declaration.seal_id = seal.id;
+      const benefit: DeclarationBenefit = {
+        id: uid(),
+        declaration_id: declaration.id,
+        user_id: declaration.user_id,
+        purchase_id: declaration.purchase_id,
+        store_id: null,
+        bonus_pct: purchase.declaration_bonus_pct,
+        ad_limit_bonus: Math.floor(((plan?.ad_limit ?? 0) * purchase.declaration_bonus_pct) / 100),
+        daily_start_cap_bonus: Math.floor(((plan?.daily_start_cap ?? 0) * purchase.declaration_bonus_pct) / 100),
+        applied_ad_limit: 0,
+        applied_daily_start_cap: 0,
+        status: 'pending',
+        applied_at: null,
+        expires_at: new Date(Date.now() + 30 * 86400000).toISOString(),
+        reversed_at: null,
+        created_at: now,
+      };
+      db.declarationBenefits.unshift(benefit);
+      applyLocalDeclarationBenefit(db, benefit);
+    } else {
+      declaration.status = 'required';
+      declaration.updated_at = now;
+    }
+    audit(db, admin.full_name, `declaration.${decision}`, 'declaration_records', declaration.id, reason.trim(), null, {
+      status: declaration.status,
+      payment_status: payment.status,
+    });
+    writeDb(db);
+  }
+
+  async expireDeclarationBenefits(): Promise<number> {
+    const db = readDb();
+    requireFinance(db);
+    const count = expireLocalDeclarationBenefits(db);
+    writeDb(db);
+    return count;
   }
 
   async joinBankAvailability(country: string, currency?: string): Promise<boolean> {

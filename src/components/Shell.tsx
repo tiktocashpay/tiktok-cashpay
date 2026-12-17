@@ -14,6 +14,7 @@ import {
   Menu,
   Megaphone,
   Package,
+  PieChart,
   Receipt,
   ScrollText,
   ShieldCheck,
@@ -107,6 +108,19 @@ function NotificationsBell({
         }
       } catch {
         /* sem sessão ou sem dados */
+      }
+      try {
+        const participation = await api.myParticipationSummary();
+        const required = participation.purchases.filter((row) => row.declaration_status === 'required');
+        if (required.length > 0) {
+          next.push({
+            id: 'participation-declaration',
+            label: `Declaração de rendimentos obrigatória (${required.length})`,
+            to: '/app/participacao',
+          });
+        }
+      } catch {
+        /* participação indisponível ou desativada */
       }
       if (isStaff) {
         try {
@@ -324,6 +338,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
         { to: '/app/visao-geral', label: 'Visão geral', icon: <LayoutDashboard className="h-4 w-4" /> },
         { to: '/app/atividade', label: 'Atividade', icon: <History className="h-4 w-4" /> },
         { to: '/app/compras', label: 'Compras', icon: <Package className="h-4 w-4" /> },
+        { to: '/app/participacao', label: 'Participação', icon: <PieChart className="h-4 w-4" /> },
         { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
         { to: '/app/afiliados', label: 'Afiliados', icon: <Users className="h-4 w-4" /> },
         ...(store ? [] : [{ to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> }]),
@@ -379,6 +394,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
         links: [
           { to: '/admin/pagamentos', label: 'Assinaturas', icon: <CreditCard className="h-4 w-4" /> },
           { to: '/admin/comunidade-cupoes', label: 'Comunidade e cupões', icon: <Users className="h-4 w-4" /> },
+          { to: '/admin/participacao', label: 'Participação', icon: <PieChart className="h-4 w-4" /> },
           { to: '/admin/planos', label: 'Planos, pacotes e câmbios', icon: <Package className="h-4 w-4" /> },
           { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
           { to: '/admin/kyc', label: 'KYC', icon: <ShieldCheck className="h-4 w-4" /> },

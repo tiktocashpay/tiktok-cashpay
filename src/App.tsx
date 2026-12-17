@@ -16,6 +16,7 @@ import { AdDetail } from './pages/AdDetail';
 import { BuyPackage } from './pages/BuyPackage';
 import { HowItWorks } from './pages/HowItWorks';
 import { Plans } from './pages/Plans';
+import { Participation } from './pages/Participation';
 import { PublicTables } from './pages/PublicTables';
 import { Transparency } from './pages/Transparency';
 import { AppPage } from './pages/AppPage';
@@ -34,6 +35,7 @@ import { SecurityPage } from './pages/user/SecurityPage';
 import { KycPage } from './pages/user/KycPage';
 import { Activity } from './pages/user/Activity';
 import { MyPurchases } from './pages/user/MyPurchases';
+import { ParticipationPage } from './pages/user/ParticipationPage';
 import { WalletPage } from './pages/Wallet';
 import { StoreDashboard } from './pages/store/StoreDashboard';
 import { StoreAds } from './pages/store/StoreAds';
@@ -51,6 +53,7 @@ import { AdminPayments } from './pages/admin/AdminPayments';
 import { AdminBanks } from './pages/admin/AdminBanks';
 import { AdminPlansPackages } from './pages/admin/AdminPlansPackages';
 import { AdminCommunityCoupons } from './pages/admin/AdminCommunityCoupons';
+import { AdminParticipation } from './pages/admin/AdminParticipation';
 import { AdminModeration } from './pages/admin/AdminModeration';
 import { AdminDistribution } from './pages/admin/AdminDistribution';
 import { AdminQuality } from './pages/admin/AdminQuality';
@@ -142,6 +145,7 @@ export default function App() {
           <Route path="/transparencia" element={<Transparency />} />
           <Route path="/como-funciona" element={<HowItWorks />} />
           <Route path="/planos" element={<Plans />} />
+          <Route path="/participacao" element={<Participation />} />
           <Route path="/aplicativo" element={<AppPage />} />
             <Route path="/entrar" element={<Login />} />
             <Route path="/registar" element={<Register />} />
@@ -213,6 +217,14 @@ export default function App() {
                   <RequireVerified>
                     <BuyPackage />
                   </RequireVerified>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/participacao"
+              element={
+                <RequireAuth>
+                  <ParticipationPage />
                 </RequireAuth>
               }
             />
@@ -434,6 +446,14 @@ export default function App() {
               element={
                 <RequireFinance>
                   <AdminCommunityCoupons />
+                </RequireFinance>
+              }
+            />
+            <Route
+              path="/admin/participacao"
+              element={
+                <RequireFinance>
+                  <AdminParticipation />
                 </RequireFinance>
               }
             />

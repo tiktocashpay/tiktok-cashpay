@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Clock3, HelpCircle, LayoutDashboard, LogOut, Save, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, Bell, Clock3, HelpCircle, LayoutDashboard, LogOut, Save, ShieldCheck } from 'lucide-react';
+import type { DeclarationSeal } from '../../types';
+import { api } from '../../lib/api';
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY, countryOption } from '../../lib/config';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
@@ -16,10 +18,23 @@ export function ProfilePage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [now, setNow] = useState(Date.now());
+  const [seal, setSeal] = useState<DeclarationSeal | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.myParticipationSummary()
+      .then((summary) => {
+        if (active) setSeal(summary.seals.find((row) => row.status === 'active') ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const verification = verificationState(user, now);
@@ -165,6 +180,21 @@ export function ProfilePage() {
               {verification.accountVerified ? t('verification.readyText') : t('verification.accountText')}
             </p>
           </Card>
+          {seal && (
+            <Card className="p-5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+                <BadgeCheck className="h-4 w-4 text-emerald-600" /> Selo de declaração
+              </p>
+              <p className="mt-2 font-mono text-sm font-semibold text-emerald-700">{seal.code}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Emitido em {new Date(seal.issued_at).toLocaleDateString('pt-PT')} · válido até{' '}
+                {seal.valid_until ? new Date(seal.valid_until).toLocaleDateString('pt-PT') : 'sem termo'}.
+              </p>
+              <Link to="/app/participacao" className="mt-3 inline-block text-xs font-semibold text-[#fe2c55] underline">
+                Ver participação
+              </Link>
+            </Card>
+          )}
           <Card className="p-5">
             <p className="text-sm font-semibold text-navy-900">Sessão</p>
             <p className="mt-1 text-xs text-slate-500">{user?.email}</p>

@@ -66,6 +66,13 @@ import type {
   StoreCoupon,
   StoreCouponRedemption,
   StoreCouponValidation,
+  ParticipationPlan,
+  ParticipationSummary,
+  ParticipationPurchase,
+  AdminParticipationRow,
+  DeclarationSettings,
+  DeclarationRecord,
+  CommunitySettings,
 } from '../types';
 
 export interface StoreFilters {
@@ -109,6 +116,42 @@ export interface JoinProofPayload {
   proof_name: string;
   proof_file?: File | null;
   bank_account_id: string | null;
+}
+
+export interface ParticipationPlanPayload {
+  id?: string;
+  code: string;
+  name: string;
+  description: string;
+  price_usd: number;
+  participation_pct: number;
+  declaration_threshold_pct: number;
+  declaration_fee_pct: number;
+  declaration_bonus_pct: number;
+  ad_limit: number;
+  daily_start_cap: number;
+  duration_days: number;
+  terms_version: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface ParticipationPurchasePayload {
+  plan_id: string;
+  reference: string;
+  paid_on: string;
+  proof_name: string;
+  proof_file?: File | null;
+}
+
+export interface DeclarationPayload {
+  purchase_id: string;
+  period_start: string;
+  period_end: string;
+  reference: string;
+  paid_on: string;
+  proof_name: string;
+  proof_file?: File | null;
 }
 
 export interface AdPayload {
@@ -363,6 +406,37 @@ export interface TikTokCashPayApi {
   adminStoreCoupons(): Promise<StoreCoupon[]>;
   saveStoreCoupon(payload: StoreCouponPayload): Promise<StoreCoupon>;
   adminStoreCouponRedemptions(couponId: string): Promise<StoreCouponRedemption[]>;
+  adminCommunitySettings(): Promise<CommunitySettings>;
+  saveCommunitySettings(required: boolean, minMembers: number): Promise<CommunitySettings>;
+
+  publicParticipationPlans(): Promise<ParticipationPlan[]>;
+  myParticipationSummary(): Promise<ParticipationSummary>;
+  purchaseParticipationPlan(payload: ParticipationPurchasePayload): Promise<ParticipationPurchase>;
+  submitParticipationDeclaration(payload: DeclarationPayload): Promise<DeclarationRecord>;
+  participationProofUrl(path: string): Promise<string | null>;
+  declarationProofUrl(path: string): Promise<string | null>;
+  adminDeclarationSettings(): Promise<DeclarationSettings>;
+  updateDeclarationSettings(settings: Omit<DeclarationSettings, 'updated_at'>): Promise<void>;
+  adminParticipationPlans(): Promise<ParticipationPlan[]>;
+  saveParticipationPlan(payload: ParticipationPlanPayload): Promise<ParticipationPlan>;
+  adminParticipationOverview(): Promise<AdminParticipationRow[]>;
+  reviewParticipationPayment(
+    paymentId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void>;
+  creditParticipationReturn(
+    purchaseId: string,
+    amount: number,
+    description: string,
+    idempotencyKey: string,
+  ): Promise<void>;
+  reviewDeclarationPayment(
+    declarationId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void>;
+  expireDeclarationBenefits(): Promise<number>;
 
   storeDashboard(storeId: string): Promise<StoreDashboard>;
   updateStore(storeId: string, patch: { name: string; description: string; country: string }): Promise<Store>;

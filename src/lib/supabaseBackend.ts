@@ -65,6 +65,13 @@ import type {
   StoreCoupon,
   StoreCouponRedemption,
   StoreCouponValidation,
+  ParticipationPlan,
+  ParticipationSummary,
+  ParticipationPurchase,
+  AdminParticipationRow,
+  DeclarationSettings,
+  DeclarationRecord,
+  CommunitySettings,
 } from '../types';
 import {
   ApiError,
@@ -88,6 +95,9 @@ import {
   type ExternalAdRequestPayload,
   type ExternalManagerSettingsInput,
   type ExternalPayoutMethodInput,
+  type ParticipationPlanPayload,
+  type ParticipationPurchasePayload,
+  type DeclarationPayload,
 } from './backend';
 import { DEFAULT_CURRENCY, publicUrl, supabaseConfig } from './config';
 import { youtubeId } from './youtube';
@@ -714,6 +724,209 @@ export class SupabaseBackend implements TikTokCashPayApi {
     });
     if (error) fail(error);
     return (data ?? []) as StoreCouponRedemption[];
+  }
+
+  async adminCommunitySettings(): Promise<CommunitySettings> {
+    const { data, error } = await this.client.rpc('admin_community_settings');
+    if (error) fail(error);
+    return data as CommunitySettings;
+  }
+
+  async saveCommunitySettings(required: boolean, minMembers: number): Promise<CommunitySettings> {
+    const { data, error } = await this.client.rpc('admin_save_community_settings', {
+      p_required: required,
+      p_min_members: minMembers,
+    });
+    if (error) fail(error);
+    return data as CommunitySettings;
+  }
+
+  async publicParticipationPlans(): Promise<ParticipationPlan[]> {
+    const { data, error } = await this.client.rpc('public_participation_plans');
+    if (error) fail(error);
+    return (data ?? []) as ParticipationPlan[];
+  }
+
+  async myParticipationSummary(): Promise<ParticipationSummary> {
+    const { data, error } = await this.client.rpc('my_participation_summary');
+    if (error) fail(error);
+    return data as ParticipationSummary;
+  }
+
+  private async uploadParticipationProof(
+    bucket: 'participation-proofs' | 'declaration-proofs',
+    name: string,
+    file: File,
+  ): Promise<string> {
+    const { data: authData } = await this.client.auth.getUser();
+    const userId = authData.user?.id;
+    if (!userId) throw new ApiError('Sessão necessária.', 'unauthorized');
+    const path = `${userId}/${Date.now()}-${name.replace(/[^\w.-]+/g, '_')}`;
+    const { error } = await this.client.storage.from(bucket).upload(path, file, { upsert: false });
+    if (error) fail(error);
+    return path;
+  }
+
+  async purchaseParticipationPlan(payload: ParticipationPurchasePayload): Promise<ParticipationPurchase> {
+    const proofPath = payload.proof_file
+      ? await this.uploadParticipationProof('participation-proofs', payload.proof_name, payload.proof_file)
+      : `pending/${payload.proof_name}`;
+    const { data, error } = await this.client.rpc('purchase_participation_plan', {
+      p_plan_id: payload.plan_id,
+      p_reference: payload.reference,
+      p_paid_on: payload.paid_on,
+      p_proof_path: proofPath,
+      p_accept_terms: true,
+    });
+    if (error) fail(error);
+    const row = data as Row;
+    return {
+      ...(row as unknown as ParticipationPurchase),
+      declaration_status: 'not_eligible',
+      percent_achieved: 0,
+      remaining_to_threshold: Number(row.threshold_amount ?? 0),
+      latest_declaration: null,
+    };
+  }
+
+  async submitParticipationDeclaration(payload: DeclarationPayload): Promise<DeclarationRecord> {
+    const proofPath = payload.proof_file
+      ? await this.uploadParticipationProof('declaration-proofs', payload.proof_name, payload.proof_file)
+      : `pending/${payload.proof_name}`;
+    const { data, error } = await this.client.rpc('submit_participation_declaration', {
+      p_purchase_id: payload.purchase_id,
+      p_period_start: payload.period_start,
+      p_period_end: payload.period_end,
+      p_reference: payload.reference,
+      p_paid_on: payload.paid_on,
+      p_proof_path: proofPath,
+    });
+    if (error) fail(error);
+    return data as DeclarationRecord;
+  }
+
+  async participationProofUrl(path: string): Promise<string | null> {
+    const { data, error } = await this.client.storage.from('participation-proofs').createSignedUrl(path, 300);
+    if (error) fail(error);
+    return data?.signedUrl ?? null;
+  }
+
+  async declarationProofUrl(path: string): Promise<string | null> {
+    const { data, error } = await this.client.storage.from('declaration-proofs').createSignedUrl(path, 300);
+    if (error) fail(error);
+    return data?.signedUrl ?? null;
+  }
+
+  async adminDeclarationSettings(): Promise<DeclarationSettings> {
+    const { data, error } = await this.client.rpc('admin_declaration_settings');
+    if (error) fail(error);
+    const row = (data ?? {}) as Row;
+    return {
+      participation_enabled: Boolean(row.participation_enabled),
+      declaration_enabled: Boolean(row.declaration_enabled),
+      participation_requires_kyc: Boolean(row.participation_requires_kyc),
+      declaration_threshold_pct: Number(row.declaration_threshold_pct ?? 420),
+      declaration_fee_pct: Number(row.declaration_fee_pct ?? 15),
+      declaration_bonus_pct: Number(row.declaration_bonus_pct ?? 18),
+      declaration_near_limit_pct: Number(row.declaration_near_limit_pct ?? 80),
+      declaration_period_days: Number(row.declaration_period_days ?? 7),
+      updated_at: (row.updated_at as string | undefined) ?? undefined,
+    };
+  }
+
+  async updateDeclarationSettings(settings: Omit<DeclarationSettings, 'updated_at'>): Promise<void> {
+    const { error } = await this.client.rpc('admin_update_declaration_settings', {
+      p_participation_enabled: settings.participation_enabled,
+      p_declaration_enabled: settings.declaration_enabled,
+      p_requires_kyc: settings.participation_requires_kyc,
+      p_threshold_pct: settings.declaration_threshold_pct,
+      p_fee_pct: settings.declaration_fee_pct,
+      p_bonus_pct: settings.declaration_bonus_pct,
+      p_near_limit_pct: settings.declaration_near_limit_pct,
+      p_period_days: settings.declaration_period_days,
+    });
+    if (error) fail(error);
+  }
+
+  async adminParticipationPlans(): Promise<ParticipationPlan[]> {
+    const { data, error } = await this.client.rpc('admin_participation_plans');
+    if (error) fail(error);
+    return (data ?? []) as ParticipationPlan[];
+  }
+
+  async saveParticipationPlan(payload: ParticipationPlanPayload): Promise<ParticipationPlan> {
+    const { data, error } = await this.client.rpc('admin_save_participation_plan', {
+      p_id: payload.id ?? null,
+      p_code: payload.code,
+      p_name: payload.name,
+      p_description: payload.description,
+      p_price_usd: payload.price_usd,
+      p_participation_pct: payload.participation_pct,
+      p_threshold_pct: payload.declaration_threshold_pct,
+      p_fee_pct: payload.declaration_fee_pct,
+      p_bonus_pct: payload.declaration_bonus_pct,
+      p_ad_limit: payload.ad_limit,
+      p_daily_start_cap: payload.daily_start_cap,
+      p_duration_days: payload.duration_days,
+      p_terms_version: payload.terms_version,
+      p_is_active: payload.is_active,
+      p_sort_order: payload.sort_order,
+    });
+    if (error) fail(error);
+    return data as ParticipationPlan;
+  }
+
+  async adminParticipationOverview(): Promise<AdminParticipationRow[]> {
+    const { data, error } = await this.client.rpc('admin_participation_overview');
+    if (error) fail(error);
+    return (data ?? []) as AdminParticipationRow[];
+  }
+
+  async reviewParticipationPayment(
+    paymentId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_participation_payment', {
+      p_payment_id: paymentId,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async creditParticipationReturn(
+    purchaseId: string,
+    amount: number,
+    description: string,
+    idempotencyKey: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_credit_participation_return', {
+      p_purchase_id: purchaseId,
+      p_amount: amount,
+      p_description: description,
+      p_idempotency_key: idempotencyKey,
+    });
+    if (error) fail(error);
+  }
+
+  async reviewDeclarationPayment(
+    declarationId: string,
+    decision: 'confirmed' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_declaration_payment', {
+      p_declaration_id: declarationId,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async expireDeclarationBenefits(): Promise<number> {
+    const { data, error } = await this.client.rpc('admin_expire_declaration_benefits');
+    if (error) fail(error);
+    return Number(data ?? 0);
   }
 
   async joinBankAvailability(country: string, currency?: string): Promise<boolean> {

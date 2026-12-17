@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, ExternalLink, Pencil, Plus, X } from 'lucide-react';
-import type { StoreCommunityAdminRow, StoreCoupon, StoreCouponRedemption } from '../../types';
+import type { CommunitySettings, StoreCommunityAdminRow, StoreCoupon, StoreCouponRedemption } from '../../types';
 import { api } from '../../lib/api';
 import type { StoreCouponPayload } from '../../lib/backend';
 import { COMMUNITY_STATUS, STORE_STATUS, formatDate, formatDateTime } from '../../lib/format';
@@ -57,20 +57,26 @@ export function AdminCommunityCoupons() {
   const [couponError, setCouponError] = useState('');
   const [couponSaving, setCouponSaving] = useState(false);
   const [redemptions, setRedemptions] = useState<StoreCouponRedemption[] | null>(null);
+  const [communitySettings, setCommunitySettings] = useState<CommunitySettings | null>(null);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsError, setSettingsError] = useState('');
 
   async function reload() {
-    const [communityRows, couponRows] = await Promise.all([
+    const [communityRows, couponRows, settingsRow] = await Promise.all([
       api.adminStoreCommunities(),
       api.adminStoreCoupons(),
+      api.adminCommunitySettings(),
     ]);
     setCommunities(communityRows);
     setCoupons(couponRows);
+    setCommunitySettings(settingsRow);
   }
 
   useEffect(() => {
     reload().catch(() => {
       setCommunities([]);
       setCoupons([]);
+      setCommunitySettings({ community_required: false, community_min_members: 100 });
     });
   }, []);
 
@@ -160,7 +166,25 @@ export function AdminCommunityCoupons() {
     }
   }
 
-  if (!communities || !coupons) {
+  async function saveCommunitySettings() {
+    if (!communitySettings) return;
+    setSettingsError('');
+    setSettingsSaving(true);
+    try {
+      const saved = await api.saveCommunitySettings(
+        communitySettings.community_required,
+        Number(communitySettings.community_min_members),
+      );
+      setCommunitySettings(saved);
+      push('Configuração de comunidade atualizada.', 'success');
+    } catch (err) {
+      setSettingsError(err instanceof Error ? err.message : 'Não foi possível guardar a configuração.');
+    } finally {
+      setSettingsSaving(false);
+    }
+  }
+
+  if (!communities || !coupons || !communitySettings) {
     return (
       <Shell>
         <Spinner />
@@ -184,6 +208,43 @@ export function AdminCommunityCoupons() {
           ) : undefined
         }
       />
+
+      <Card className="mt-5 p-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-navy-900">Regra de comunidade</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Quando obrigatória, a loja só é ativada com uma comunidade aprovada. O mínimo é usado na validação e na revisão.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+              <input
+                type="checkbox"
+                checked={communitySettings.community_required}
+                onChange={(event) =>
+                  setCommunitySettings({ ...communitySettings, community_required: event.target.checked })
+                }
+              />
+              Obrigatória
+            </label>
+            <div className="w-36">
+              <Field label="Mínimo de membros" htmlFor="community-min-members">
+                <TextInput
+                  id="community-min-members"
+                  type="number"
+                  value={communitySettings.community_min_members}
+                  onChange={(event) =>
+                    setCommunitySettings({ ...communitySettings, community_min_members: Number(event.target.value) })
+                  }
+                />
+              </Field>
+            </div>
+            <Button size="sm" onClick={saveCommunitySettings} loading={settingsSaving}>Guardar</Button>
+          </div>
+        </div>
+        {settingsError && <p className="mt-2 text-xs font-medium text-rose-700">{settingsError}</p>}
+      </Card>
 
       <div className="mt-5 inline-flex rounded-xl border border-line bg-white p-1">
         <button

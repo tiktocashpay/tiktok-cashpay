@@ -40,6 +40,7 @@ $DOCKER cp "$ROOT/supabase/tests/068_readiness_mfa.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/069_audit_hardening.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/070_comunidade_cupoes.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/071_participacao_declaracoes.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/073_participacao_config_beneficios.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -96,3 +97,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/070_com
 
 echo "→ teste participação e declarações 071"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/071_participacao_declaracoes.sql
+
+echo "→ teste configuração e bónus 073"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/073_participacao_config_beneficios.sql
