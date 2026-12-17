@@ -7,15 +7,15 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <header className="brand-bar">
+    <div className="site-theme flex min-h-screen flex-col bg-[#f3eee5]">
+      <header className="site-header">
         <div className="container-page flex h-16 items-center justify-between gap-3 sm:h-20">
-          <Brand light />
+          <Brand light accent="tiktok" />
           <div className="flex items-center gap-2">
             <LanguageSwitcher dark />
             <Link
               to={isAppRuntime ? '/app' : '/'}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" /> {isAppRuntime ? 'Aplicação' : 'Site'}
             </Link>

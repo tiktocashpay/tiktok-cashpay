@@ -78,13 +78,13 @@ export function Marketplace() {
 
   return (
     <PublicLayout>
-      <div className="border-b border-slate-200 bg-white">
-        <div className="container-page py-8">
-          <h1 className="text-2xl font-bold text-navy-900 sm:text-3xl">{t('market.title')}</h1>
-          <p className="mt-1 text-sm text-slate-600">{t('market.subtitle')}</p>
+      <div className="site-page-hero">
+        <div className="container-page py-10">
+          <h1 className="font-display text-3xl font-normal text-white sm:text-4xl">{t('market.title')}</h1>
+          <p className="mt-2 text-sm text-white/60">{t('market.subtitle')}</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div className="relative sm:col-span-2 lg:col-span-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
               <TextInput
                 className="pl-9"
                 placeholder={t('market.search')}
@@ -131,7 +131,7 @@ export function Marketplace() {
                   key={filter.key}
                   type="button"
                   onClick={filter.clear}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-navy-800 transition hover:border-slate-300 hover:bg-white"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/70 transition hover:border-white/30 hover:bg-white/10"
                 >
                   {filter.label}
                   <X className="h-3 w-3" aria-hidden />
@@ -139,12 +139,12 @@ export function Marketplace() {
               ))}
             </div>
           )}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-white/45">
             <span className="flex items-center gap-1">
               <SlidersHorizontal className="h-4 w-4" /> {filtered.length} {t('market.activeAds')}
             </span>
             {hasFilters && (
-              <button type="button" onClick={clear} className="font-medium text-navy-800 hover:underline">
+              <button type="button" onClick={clear} className="font-medium text-white/80 hover:text-white hover:underline">
                 {t('market.clear')}
               </button>
             )}
@@ -169,10 +169,10 @@ export function Marketplace() {
               ) : (
                 <div className="flex flex-wrap justify-center gap-2">
                   <Link to="/registar">
-                    <Button>{t('market.emptyCta')}</Button>
+                    <Button className="site-cta text-white">{t('market.emptyCta')}</Button>
                   </Link>
                   <Link to="/como-funciona">
-                    <Button variant="secondary">{t('market.emptyCtaSecondary')}</Button>
+                    <Button variant="secondary" className="border-black/15 bg-[#fffcf7] text-[#08080c] hover:bg-white">{t('market.emptyCtaSecondary')}</Button>
                   </Link>
                 </div>
               )

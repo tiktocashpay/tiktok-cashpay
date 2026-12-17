@@ -4,19 +4,24 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
+  Bookmark,
   Building2,
   ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
   Globe2,
+  Heart,
   LogIn,
+  MessageCircle,
+  Music2,
   ShieldCheck,
+  Share2,
   UserPlus,
   Video,
 } from 'lucide-react';
 import type { Ad, CompanyPartner, SiteMedia, SiteStat, SiteVideo, Store as StoreModel, SubscriptionPlan } from '../types';
 import { api } from '../lib/api';
-import { DEFAULT_COUNTRY, SUBSCRIPTION_FEE_USD, countryOption } from '../lib/config';
+import { SUBSCRIPTION_FEE_USD } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { usePricing } from '../lib/pricing';
@@ -175,126 +180,159 @@ export function Landing() {
 
   return (
     <PublicLayout wide>
-      <section className="relative isolate overflow-hidden bg-navy-1000 text-white">
-        <div className="pointer-events-none absolute inset-0 luxe-grid opacity-60" />
-        <div className="pointer-events-none absolute -left-48 top-0 h-[540px] w-[540px] rounded-full bg-lime-400/10 blur-[150px]" />
-        <div className="pointer-events-none absolute -right-24 top-1/4 h-[460px] w-[460px] rounded-full bg-champagne/10 blur-[150px]" />
+      <section className="site-hero relative isolate overflow-hidden text-white">
+        <div className="site-grid pointer-events-none absolute inset-0 opacity-70" />
+        <div className="pointer-events-none absolute -left-44 top-0 h-[560px] w-[560px] rounded-full bg-[#25f4ee]/10 blur-[150px]" />
+        <div className="pointer-events-none absolute -right-32 top-1/3 h-[520px] w-[520px] rounded-full bg-[#fe2c55]/15 blur-[160px]" />
 
         <div className="container-wide relative">
-          <div className="grid gap-12 py-14 lg:grid-cols-[1.02fr_0.98fr] lg:items-stretch lg:gap-16 lg:py-20">
-            <div className="flex flex-col justify-between">
-              <div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.3em]">
-                  <span className="text-lime-300">TikTok CashPay</span>
-                  <span className="text-white/20">/</span>
-                  <span className="text-white/50">{t('landing.badge')}</span>
-                </div>
-
-                <h1 className="mt-8 max-w-[34rem] font-display text-[2.75rem] font-normal leading-[0.98] tracking-[-0.03em] text-white sm:text-[3.15rem] lg:text-[3.4rem]">
-                  {t('landing.title1')}
-                  <br />
-                  <em className="font-normal italic text-lime-300">{t('landing.title2')}</em>
-                </h1>
-
-                <p className="mt-7 max-w-[32rem] text-[15px] leading-7 text-white/60">
-                  {t('landing.subtitle')}
-                </p>
+          <div className="grid gap-12 py-12 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16 lg:py-20">
+            <div className="flex flex-col justify-center">
+              <div className="inline-flex w-fit flex-wrap items-center gap-2.5 rounded-full border border-white/12 bg-[#fffcf7]/[0.045] px-3 py-1.5 backdrop-blur">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#25f4ee] opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#25f4ee]" />
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/75">LIVE</span>
+                <span className="h-3 w-px bg-white/15" />
+                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">{t('landing.badge')}</span>
               </div>
 
-              <div className="mt-10">
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link to="/entrar">
-                    <Button className="rounded-full px-5 shadow-[0_18px_50px_-20px_rgba(198,242,78,0.8)]">
-                      <LogIn className="h-4 w-4" /> {t('landing.ctaLogin')}
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Link to="/registar">
-                    <Button variant="ghost" className="rounded-full border border-white/10 px-5 text-white hover:bg-white/10">
-                      <UserPlus className="h-4 w-4" /> {t('landing.ctaCreate')}
-                    </Button>
-                  </Link>
-                  <Link
-                    to="/mercado"
-                    className="group inline-flex items-center gap-2 px-1 text-[13px] font-semibold text-white/60 transition hover:text-white"
-                  >
-                    {t('landing.ctaExplore')}
-                    <ArrowUpRight className="h-4 w-4 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                  </Link>
-                </div>
+              <h1 className="mt-8 max-w-[35rem] font-display text-[2.9rem] font-normal leading-[0.94] tracking-[-0.035em] text-white sm:text-[3.5rem] lg:text-[4rem]">
+                {t('landing.title1')}
+                <br />
+                <em className="site-gradient-text font-normal italic">{t('landing.title2')}</em>
+              </h1>
 
-                <p className="mt-5 max-w-lg text-[11px] leading-5 text-white/30">{t('landing.siteNote')}</p>
+              <p className="mt-7 max-w-[32rem] text-[15px] leading-7 text-white/60">
+                {t('landing.subtitle')}
+              </p>
 
-                <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                  <span className="inline-flex items-center gap-2">
-                    <ShieldCheck className="h-3.5 w-3.5 text-lime-300" /> Contas verificadas
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <BadgeCheck className="h-3.5 w-3.5 text-champagne" /> Revisão humana
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <Globe2 className="h-3.5 w-3.5 text-white/40" /> Multi-país
-                  </span>
-                </div>
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <Link to="/entrar">
+                  <Button className="site-cta rounded-full px-5 text-white">
+                    <LogIn className="h-4 w-4" /> {t('landing.ctaLogin')}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link to="/registar">
+                  <Button variant="ghost" className="site-ghost rounded-full px-5 text-white">
+                    <UserPlus className="h-4 w-4" /> {t('landing.ctaCreate')}
+                  </Button>
+                </Link>
+                <Link
+                  to="/mercado"
+                  className="group inline-flex items-center gap-2 px-1 text-[13px] font-semibold text-white/60 transition hover:text-white"
+                >
+                  {t('landing.ctaExplore')}
+                  <ArrowUpRight className="h-4 w-4 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </Link>
+              </div>
+
+              <p className="mt-5 max-w-lg text-[11px] leading-5 text-white/30">{t('landing.siteNote')}</p>
+
+              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#25f4ee]" /> Contas verificadas
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <BadgeCheck className="h-3.5 w-3.5 text-[#fe2c55]" /> Revisão humana
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Globe2 className="h-3.5 w-3.5 text-white/40" /> Multi-país
+                </span>
               </div>
             </div>
 
-            <div className="relative min-h-[420px] lg:min-h-[560px]">
-              <div className="absolute inset-0 overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/5 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]">
-                <img
-                  src={hero.image_url}
-                  alt=""
-                  loading="eager"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050d18] via-[#050d18]/20 to-transparent" />
-                <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5">
-                  <span className="rounded-full border border-white/20 bg-black/20 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/70 backdrop-blur">
-                    01 / Editorial
-                  </span>
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-white/50">TikTok CashPay / 2026</span>
-                </div>
-                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur-md sm:p-5">
-                    <p className="max-w-md text-[13px] leading-6 text-white/80">
-                      {hero.subtitle || t('landing.heroCaption')}
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {[(countryOption(DEFAULT_COUNTRY)?.flag ?? '') + ' GB · ' + DEFAULT_COUNTRY, 'Marketplace', 'TikTok CashPay'].map((label, index) => (
-                        <span
-                          key={label}
-                          className={`rounded-full border px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] ${
-                            index === 2
-                              ? 'border-lime-400/50 text-lime-300'
-                              : 'border-white/20 text-white/70'
-                          }`}
-                        >
-                          {label}
+            <div className="relative flex min-h-[540px] items-center justify-center lg:min-h-[640px]">
+              <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#fe2c55]/20 blur-[100px]" />
+              <div className="pointer-events-none absolute left-10 top-16 h-[260px] w-[260px] rounded-full bg-[#25f4ee]/20 blur-[90px]" />
+
+              <div className="absolute left-2 top-16 hidden h-[410px] w-[205px] -rotate-[10deg] overflow-hidden rounded-[2rem] border border-white/10 opacity-45 blur-[1px] sm:block">
+                <img src={slides[1]?.image_url ?? hero.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-black/50" />
+              </div>
+              <div className="absolute right-1 bottom-14 hidden h-[430px] w-[215px] rotate-[9deg] overflow-hidden rounded-[2rem] border border-white/10 opacity-35 blur-[1px] sm:block">
+                <img src={slides[2]?.image_url ?? hero.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-black/55" />
+              </div>
+
+              <div className="relative z-10 w-[300px] sm:w-[336px]">
+                <div className="site-phone-frame rounded-[2.5rem] p-2">
+                  <div className="site-phone-screen relative aspect-[9/16] overflow-hidden rounded-[2rem]">
+                    <img
+                      src={hero.image_url}
+                      alt=""
+                      loading="eager"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/10 to-[#050507]/30" />
+
+                    <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/85 backdrop-blur">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#fe2c55]" /> Para ti
+                      </span>
+                      <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-white/45">Cashtag / 01</span>
+                    </div>
+
+                    <div className="absolute bottom-28 right-3 flex flex-col items-center gap-3" aria-hidden="true">
+                      {[
+                        { icon: <Heart className="h-4 w-4" />, label: 'Guardar' },
+                        { icon: <MessageCircle className="h-4 w-4" />, label: 'Falar' },
+                        { icon: <Bookmark className="h-4 w-4" />, label: 'Marcar' },
+                        { icon: <Share2 className="h-4 w-4" />, label: 'Partilhar' },
+                      ].map((item) => (
+                        <span key={item.label} className="flex flex-col items-center gap-1">
+                          <span className="site-rail-icon">{item.icon}</span>
+                          <span className="text-[7px] font-semibold uppercase tracking-[0.08em] text-white/55">{item.label}</span>
                         </span>
                       ))}
                     </div>
+
+                    <div className="absolute inset-x-0 bottom-0 p-4">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-[#fffcf7]/10 text-[10px] font-bold text-white">
+                          T
+                        </span>
+                        <span className="text-[12px] font-bold text-white">@tiktokcashpay</span>
+                        <BadgeCheck className="h-3.5 w-3.5 text-[#25f4ee]" />
+                      </div>
+                      <p className="mt-3 line-clamp-2 font-display text-[1.45rem] leading-[1.08] text-white">
+                        {hero.title || t('landing.heroCaption')}
+                      </p>
+                      <p className="mt-2 line-clamp-2 text-[10px] leading-4 text-white/65">
+                        {hero.subtitle || t('landing.heroCaption')}
+                      </p>
+                      <div className="mt-3 flex items-center gap-2 text-[9px] text-white/55">
+                        <Music2 className="h-3 w-3 text-[#25f4ee]" />
+                        <span className="truncate">som original — TikTok CashPay</span>
+                      </div>
+                      <div className="mt-3 h-0.5 overflow-hidden rounded-full bg-[#fffcf7]/20">
+                        <span className="block h-full w-2/3 rounded-full bg-gradient-to-r from-[#25f4ee] to-[#fe2c55]" />
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
 
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="border-y border-white/10 bg-[#0b1626] text-white">
+      <section className="border-y border-white/10 bg-[#08080c] text-white">
         <div className="container-wide">
-          <div className="grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-px bg-[#fffcf7]/10 sm:grid-cols-4">
             {displayStats.map((stat) => (
-              <div key={stat.id} className="min-w-0 bg-[#0b1626] px-4 py-6 sm:px-6">
-                <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40 sm:text-[10px]">
+              <div key={stat.id} className="site-stat min-w-0 px-4 sm:px-6">
+                <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-white/35 sm:text-[10px]">
                   {stat.label}
                 </p>
-                <p className="mt-2 break-words font-display text-[1.65rem] leading-none text-white sm:text-[2rem]">
+                <p className="mt-3 break-words font-display text-[1.7rem] leading-none text-white sm:text-[2.1rem]">
                   {stat.value}
                   {stat.suffix ? (
-                    <span className="mt-1 block font-sans text-[10px] font-medium uppercase tracking-[0.14em] text-white/50 sm:ml-2 sm:mt-0 sm:inline">
+                    <span className="mt-1 block font-sans text-[10px] font-medium uppercase tracking-[0.14em] text-white/45 sm:ml-2 sm:mt-0 sm:inline">
                       {stat.suffix}
                     </span>
                   ) : null}
@@ -306,31 +344,31 @@ export function Landing() {
       </section>
 
       <Reveal>
-        <section className="bg-[#fbf8f1] py-14 sm:py-20">
+        <section className="bg-[#f3eee5] py-14 sm:py-20">
           <div className="container-wide">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <Kicker>Planos</Kicker>
-                <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-navy-950 sm:text-[2.5rem]">
+                <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
                   Planos de loja na moeda do seu país.
                 </h2>
-                <p className="mt-2 max-w-xl text-[13px] leading-6 text-slate-600">
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#52525b]">
                   O país indicado no registo define a moeda apresentada. O preço de referência da plataforma é convertido para a sua moeda.
                 </p>
               </div>
-              <Link to="/planos" className="inline-flex items-center gap-2 border-b border-navy-900/20 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-navy-900 transition hover:border-lime-500">
+              <Link to="/planos" className="inline-flex items-center gap-2 border-b border-black/15 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#08080c] transition hover:border-[#fe2c55]">
                 Ver todos os planos <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="mt-8">
-              <PlanCards plans={plans ?? []} loading={plans === null} />
+              <PlanCards plans={plans ?? []} loading={plans === null} theme="site" />
             </div>
           </div>
         </section>
       </Reveal>
 
       {video && (
-        <section className="bg-navy-1000 py-14 text-white sm:py-20">
+        <section className="bg-[#08080c] py-14 text-white sm:py-20">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <div className="grid gap-7 border-t border-white/10 pt-7 lg:grid-cols-[0.72fr_1.28fr] lg:gap-12">
               <div>
@@ -345,7 +383,7 @@ export function Landing() {
                   href={video.youtube_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-6 inline-flex items-center gap-2 border-b border-champagne/40 pb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-champagne transition hover:border-lime-300 hover:text-lime-300"
+                  className="mt-6 inline-flex items-center gap-2 border-b border-[#fe2c55]/50 pb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#25f4ee] transition hover:border-[#25f4ee] hover:text-[#25f4ee]"
                 >
                   {t('landing.video.open')} <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
@@ -360,7 +398,7 @@ export function Landing() {
       )}
 
       <Reveal>
-        <section className="bg-ivory py-14 text-navy-950 sm:py-20">
+        <section className="bg-[#f3eee5] py-14 text-[#08080c] sm:py-20">
           <div className="container-wide">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -368,7 +406,7 @@ export function Landing() {
                 <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
                   {t('landing.carousel.title')}
                 </h2>
-                <p className="mt-2 max-w-xl text-[13px] leading-6 text-slate-600">{t('landing.carousel.subtitle')}</p>
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#52525b]">{t('landing.carousel.subtitle')}</p>
               </div>
               {slides.length > 1 && (
                 <div className="flex gap-2">
@@ -376,7 +414,7 @@ export function Landing() {
                     type="button"
                     aria-label="Anterior"
                     onClick={() => setSlide((value) => (value - 1 + slides.length) % slides.length)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-navy-900/20 text-navy-900 transition hover:bg-navy-900 hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 text-[#08080c] transition hover:bg-[#08080c] hover:text-white"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -384,7 +422,7 @@ export function Landing() {
                     type="button"
                     aria-label="Seguinte"
                     onClick={() => setSlide((value) => (value + 1) % slides.length)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-navy-900/20 text-navy-900 transition hover:bg-navy-900 hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 text-[#08080c] transition hover:bg-[#08080c] hover:text-white"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -393,7 +431,7 @@ export function Landing() {
             </div>
 
             <div
-              className="mt-8 grid gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500/70 focus-visible:ring-offset-4 focus-visible:ring-offset-ivory lg:grid-cols-[1.55fr_0.45fr]"
+              className="mt-8 grid gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fe2c55]/70 focus-visible:ring-offset-4 focus-visible:ring-offset-[#f3eee5] lg:grid-cols-[1.55fr_0.45fr]"
               role="region"
               aria-label={t('landing.carousel.title')}
               tabIndex={0}
@@ -419,7 +457,7 @@ export function Landing() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8" aria-live="polite">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-champagne">TikTok CashPay / 0{slide + 1}</p>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#25f4ee]">TikTok CashPay / 0{slide + 1}</p>
                   <h3 className="mt-2 max-w-xl font-display text-[1.8rem] font-normal leading-tight text-white sm:text-[2.3rem]">
                     {current.title}
                   </h3>
@@ -434,13 +472,13 @@ export function Landing() {
                     type="button"
                     onClick={() => setSlide(index)}
                     className={`group relative min-h-[96px] overflow-hidden rounded-xl text-left ring-1 transition ${
-                      index === slide ? 'ring-lime-500' : 'ring-navy-900/10 hover:ring-navy-900/30'
+                      index === slide ? 'ring-[#fe2c55]' : 'ring-black/10 hover:ring-black/25'
                     }`}
                   >
                     <img src={item.image_url} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />
                     <div className="absolute inset-0 bg-black/40" />
                     <div className="relative flex h-full min-h-[96px] flex-col justify-between p-3">
-                      <span className="font-display text-sm text-champagne">0{index + 1}</span>
+                      <span className="font-display text-sm text-[#25f4ee]">0{index + 1}</span>
                       <span className="line-clamp-2 text-[11px] font-semibold leading-snug text-white">{item.title}</span>
                     </div>
                   </button>
@@ -452,17 +490,17 @@ export function Landing() {
       </Reveal>
 
       <Reveal>
-        <section className="bg-[#fbf8f1] py-14 sm:py-20">
+        <section className="bg-[#f3eee5] py-14 sm:py-20">
           <div className="container-wide">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <Kicker>Portfolio</Kicker>
-                <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-navy-950 sm:text-[2.5rem]">
+                <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
                   {t('landing.featured.title')}
                 </h2>
-                <p className="mt-2 max-w-xl text-[13px] leading-6 text-slate-600">{t('landing.featured.subtitle')}</p>
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#52525b]">{t('landing.featured.subtitle')}</p>
               </div>
-              <Link to="/lojas" className="inline-flex items-center gap-2 border-b border-navy-900/20 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-navy-900 transition hover:border-lime-500">
+              <Link to="/lojas" className="inline-flex items-center gap-2 border-b border-black/15 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#08080c] transition hover:border-[#fe2c55]">
                 {t('landing.featured.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -470,29 +508,29 @@ export function Landing() {
             {loading ? (
               <Spinner />
             ) : featured.length === 0 ? (
-              <p className="mt-8 border-y border-navy-900/10 py-8 text-[13px] text-slate-600">{t('landing.featured.empty')}</p>
+              <p className="mt-8 border-y border-black/10 py-8 text-[13px] text-[#52525b]">{t('landing.featured.empty')}</p>
             ) : (
               <div className="mt-8 grid gap-3">
                 {featured.map((store, index) => (
                   <Link
                     key={store.id}
                     to={`/loja/${store.slug}`}
-                    className="group grid gap-4 rounded-2xl border border-navy-900/10 bg-white/60 px-4 py-5 transition hover:border-navy-900/20 hover:bg-white sm:grid-cols-[44px_1fr_auto] sm:items-center"
+                    className="group grid gap-4 rounded-2xl border border-black/10 bg-[#fffcf7] px-4 py-5 transition hover:border-black/15 hover:bg-[#fffcf7] sm:grid-cols-[44px_1fr_auto] sm:items-center"
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-950 font-display text-xl text-champagne">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#08080c] font-display text-xl text-[#25f4ee]">
                       {store.name.slice(0, 1)}
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <p className="text-[15px] font-semibold text-navy-950 group-hover:text-navy-700">{store.name}</p>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">{store.country}</p>
+                        <p className="text-[15px] font-semibold text-[#08080c] group-hover:text-[#fe2c55]">{store.name}</p>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-[#71717a]">{store.country}</p>
                       </div>
-                      <p className="mt-1 line-clamp-2 max-w-2xl text-[13px] leading-6 text-slate-600">{store.description}</p>
+                      <p className="mt-1 line-clamp-2 max-w-2xl text-[13px] leading-6 text-[#52525b]">{store.description}</p>
                     </div>
-                    <div className="flex items-center gap-4 text-[11px] text-slate-500 sm:flex-col sm:items-end sm:gap-1">
-                      <span className="font-display text-sm text-slate-400">0{index + 1}</span>
-                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
-                        <BadgeCheck className="h-4 w-4 text-emerald-600" /> {store.active_ads} anúncios
+                    <div className="flex items-center gap-4 text-[11px] text-[#71717a] sm:flex-col sm:items-end sm:gap-1">
+                      <span className="font-display text-sm text-[#71717a]">0{index + 1}</span>
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[#52525b]">
+                        <BadgeCheck className="h-4 w-4 text-[#fe2c55]" /> {store.active_ads} anúncios
                       </span>
                     </div>
                   </Link>
@@ -505,10 +543,10 @@ export function Landing() {
 
       {partners.length > 0 && (
         <Reveal>
-          <section className="border-y border-navy-900/10 bg-white py-14 sm:py-20">
+          <section className="border-y border-black/10 bg-[#fffcf7] py-14 sm:py-20">
             <div className="container-wide">
               <Kicker>{t('landing.partners.label')}</Kicker>
-              <h2 className="mt-3 max-w-3xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-navy-950 sm:text-[2.5rem]">
+              <h2 className="mt-3 max-w-3xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
                 {t('landing.partners.title')}
               </h2>
               <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -518,7 +556,7 @@ export function Landing() {
                     href={partner.website || undefined}
                     target={partner.website ? '_blank' : undefined}
                     rel={partner.website ? 'noreferrer' : undefined}
-                    className="flex min-h-[136px] flex-col justify-between rounded-2xl border border-navy-900/10 p-4 transition hover:border-navy-900/25 hover:bg-ivory"
+                    className="flex min-h-[136px] flex-col justify-between rounded-2xl border border-black/10 p-4 transition hover:border-black/25 hover:bg-[#f3eee5]"
                   >
                     <div className="flex items-center gap-3">
                       {partner.logo_url ? (
@@ -529,19 +567,19 @@ export function Landing() {
                           className="h-10 w-10 rounded-lg object-contain"
                         />
                       ) : (
-                        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-950 font-display text-sm text-champagne">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#08080c] font-display text-sm text-[#25f4ee]">
                           {partner.name.slice(0, 1)}
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-[13px] font-semibold text-navy-950">{partner.name}</p>
+                        <p className="truncate text-[13px] font-semibold text-[#08080c]">{partner.name}</p>
                         {partner.partnership_type && (
-                          <p className="truncate text-[10px] uppercase tracking-[0.1em] text-slate-500">{partner.partnership_type}</p>
+                          <p className="truncate text-[10px] uppercase tracking-[0.1em] text-[#71717a]">{partner.partnership_type}</p>
                         )}
                       </div>
                     </div>
                     {partner.description && (
-                      <p className="mt-3 line-clamp-2 text-[12px] leading-5 text-slate-600">{partner.description}</p>
+                      <p className="mt-3 line-clamp-2 text-[12px] leading-5 text-[#52525b]">{partner.description}</p>
                     )}
                   </a>
                 ))}
@@ -552,8 +590,8 @@ export function Landing() {
       )}
 
       <Reveal>
-        <section className="relative overflow-hidden bg-navy-1000 py-14 text-white sm:py-20">
-          <div className="pointer-events-none absolute inset-0 luxe-grid opacity-40" />
+        <section className="relative overflow-hidden bg-[#08080c] py-14 text-white sm:py-20">
+          <div className="pointer-events-none absolute inset-0 site-grid opacity-40" />
           <div className="container-wide relative">
             <div className="flex flex-wrap items-end justify-between gap-5 border-b border-white/10 pb-7">
               <div>
@@ -571,13 +609,13 @@ export function Landing() {
                 { label: t('landing.advertisers.label'), icon: <ChartNoAxesCombined className="h-4 w-4" />, prefix: 'adv' },
               ].map((column) => (
                 <div key={column.prefix}>
-                  <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-champagne">
+                  <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#25f4ee]">
                     {column.icon} {column.label}
                   </p>
                   <ol className="mt-5 border-t border-white/10">
                     {STEPS.map((step) => (
                       <li key={step} className="grid gap-4 border-b border-white/10 py-5 sm:grid-cols-[42px_1fr]">
-                        <span className="font-display text-xl text-champagne/80">0{step}</span>
+                        <span className="font-display text-xl text-[#25f4ee]/80">0{step}</span>
                         <div>
                           <p className="text-[13px] font-semibold text-white">{t(`landing.steps.${column.prefix}.${step}.title`)}</p>
                           <p className="mt-1 max-w-md text-[12px] leading-5 text-white/60">{t(`landing.steps.${column.prefix}.${step}.text`)}</p>
@@ -593,19 +631,19 @@ export function Landing() {
       </Reveal>
 
       <Reveal>
-        <section className="border-t border-navy-900/10 bg-ivory py-14 sm:py-20">
+        <section className="border-t border-black/10 bg-[#f3eee5] py-14 sm:py-20">
           <div className="container-wide grid gap-8 sm:grid-cols-3">
             {[
               { icon: <ShieldCheck className="h-5 w-5" />, title: t('landing.trust.1.title'), text: t('landing.trust.1.text') },
               { icon: <Video className="h-5 w-5" />, title: t('landing.trust.2.title'), text: t('landing.trust.2.text') },
               { icon: <ChartNoAxesCombined className="h-5 w-5" />, title: t('landing.trust.3.title'), text: t('landing.trust.3.text') },
             ].map((item) => (
-              <div key={item.title} className="border-t border-navy-900/15 pt-5">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-navy-900/15 text-navy-800">
+              <div key={item.title} className="border-t border-black/10 pt-5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 text-[#08080c]">
                   {item.icon}
                 </span>
-                <p className="mt-4 text-[13px] font-semibold text-navy-950">{item.title}</p>
-                <p className="mt-1 text-[12px] leading-5 text-slate-600">{item.text}</p>
+                <p className="mt-4 text-[13px] font-semibold text-[#08080c]">{item.title}</p>
+                <p className="mt-1 text-[12px] leading-5 text-[#52525b]">{item.text}</p>
               </div>
             ))}
           </div>
@@ -616,9 +654,5 @@ export function Landing() {
 }
 
 function Kicker({ children, light = false }: { children: ReactNode; light?: boolean }) {
-  return (
-    <p className={`text-[10px] font-semibold uppercase tracking-[0.28em] ${light ? 'text-white/40' : 'text-slate-500'}`}>
-      {children}
-    </p>
-  );
+  return <p className={`site-kicker ${light ? 'site-kicker-light' : ''}`}>{children}</p>;
 }

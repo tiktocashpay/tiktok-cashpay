@@ -60,7 +60,7 @@ export function AdDetail() {
   return (
     <PublicLayout>
       <div className="container-page py-6">
-        <Link to="/mercado" className="inline-flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-navy-900">
+        <Link to="/mercado" className="inline-flex items-center gap-1 text-sm font-medium text-[#71717a] hover:text-[#fe2c55]">
           <ArrowLeft className="h-4 w-4" /> Marketplace
         </Link>
         <div className="mt-4 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -74,7 +74,7 @@ export function AdDetail() {
                 <Badge label={t('ad.approved')} tone="success" />
                 <span className="text-xs text-slate-500">{t('ad.published')} {formatDate(ad.approved_at ?? ad.created_at)}</span>
               </div>
-              <h1 className="mt-3 text-2xl font-bold text-navy-900">{ad.title}</h1>
+              <h1 className="mt-3 font-display text-3xl font-normal text-[#08080c]">{ad.title}</h1>
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">{ad.description}</p>
             </div>
           </div>
@@ -84,7 +84,7 @@ export function AdDetail() {
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {ad.is_external ? 'Publicidade externa' : t('ad.price')}
               </p>
-              <p className="mt-2 text-3xl font-extrabold text-navy-900">
+              <p className="mt-2 font-display text-3xl font-normal text-[#08080c]">
                 {ad.is_external ? 'TikTok CashPay' : formatMoney(ad.price, ad.currency)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
@@ -92,11 +92,11 @@ export function AdDetail() {
               </p>
               <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
                 <p className="flex items-start gap-2">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-navy-700" />
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#fe2c55]" />
                   {t('ad.direct')}
                 </p>
                 <p className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#25f4ee]" />
                   {t('ad.audit')}
                 </p>
               </div>

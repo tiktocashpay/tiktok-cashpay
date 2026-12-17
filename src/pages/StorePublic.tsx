@@ -68,7 +68,7 @@ export function StorePublic() {
             title={t('store.notFound')}
             description={t('store.notFoundDesc')}
             action={
-              <Link to="/lojas" className="text-sm font-semibold text-navy-800 underline">
+              <Link to="/lojas" className="text-sm font-semibold text-[#fe2c55] underline">
                 {t('store.viewAll')}
               </Link>
             }
@@ -85,20 +85,20 @@ export function StorePublic() {
 
   return (
     <PublicLayout>
-      <div className="bg-navy-950 text-white">
+      <div className="site-page-hero">
         <div className="container-page py-10">
           <div className="flex flex-wrap items-start gap-5">
-            <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-white/10 text-2xl font-bold text-lime-400">
+            <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-white/10 text-2xl font-bold text-[#25f4ee]">
               {store.name.slice(0, 1)}
             </span>
             <div className="min-w-0 flex-1">
-              <h1 className="text-2xl font-bold sm:text-3xl">{store.name}</h1>
-              <p className="mt-1 flex items-center gap-1 text-sm text-slate-300">
+              <h1 className="font-display text-3xl font-normal sm:text-4xl">{store.name}</h1>
+              <p className="mt-2 flex items-center gap-1 text-sm text-white/60">
                 <MapPin className="h-4 w-4" /> {store.country}
-                <span className="mx-2 text-slate-600">·</span>
+                <span className="mx-2 text-white/25">·</span>
                 {store.status === 'active' ? (
                   <>
-                    <BadgeCheck className="h-4 w-4 text-lime-400" /> {t('store.verified')}
+                    <BadgeCheck className="h-4 w-4 text-[#25f4ee]" /> {t('store.verified')}
                   </>
                 ) : (
                   <>
@@ -106,11 +106,11 @@ export function StorePublic() {
                   </>
                 )}
               </p>
-              <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-300">{store.description}</p>
+              <p className="mt-4 max-w-3xl text-sm leading-relaxed text-white/60">{store.description}</p>
             </div>
             <div className="rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm">
-              <p className="text-xs uppercase tracking-wide text-slate-400">{t('store.activeAds')}</p>
-              <p className="mt-1 text-2xl font-bold text-lime-400">{store.active_ads}</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/40">{t('store.activeAds')}</p>
+              <p className="mt-1 text-2xl font-bold text-[#25f4ee]">{store.active_ads}</p>
             </div>
           </div>
         </div>
@@ -133,7 +133,7 @@ export function StorePublic() {
             title={t('store.noAds')}
             description={t('store.noAdsDesc')}
             action={
-              <Link to="/mercado" className="text-sm font-semibold text-navy-800 underline">
+              <Link to="/mercado" className="text-sm font-semibold text-[#fe2c55] underline">
                 {t('store.goMarket')}
               </Link>
             }

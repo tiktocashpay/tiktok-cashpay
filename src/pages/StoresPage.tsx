@@ -29,10 +29,10 @@ export function StoresPage() {
 
   return (
     <PublicLayout>
-      <div className="border-b border-slate-200 bg-white">
-        <div className="container-page py-8">
-          <h1 className="text-2xl font-bold text-navy-900 sm:text-3xl">{t('stores.title')}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">{t('stores.subtitle')}</p>
+      <div className="site-page-hero">
+        <div className="container-page py-10">
+          <h1 className="font-display text-3xl font-normal text-white sm:text-4xl">{t('stores.title')}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-white/60">{t('stores.subtitle')}</p>
         </div>
       </div>
       <div className="container-page py-8">
@@ -46,20 +46,20 @@ export function StoresPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {stores.map((store) => (
-              <Link key={store.id} to={`/loja/${store.slug}`} className="card p-5 transition duration-200 hover:-translate-y-0.5 hover:border-navy-300 hover:shadow-card">
+              <Link key={store.id} to={`/loja/${store.slug}`} className="card p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#fe2c55]/30 hover:shadow-card">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-navy-900 text-lg font-bold text-lime-400">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#08080c] text-lg font-bold text-[#25f4ee]">
                     {store.name.slice(0, 1)}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-navy-900">{store.name}</p>
-                    <p className="flex items-center gap-1 text-xs text-slate-500">
+                    <p className="truncate font-semibold text-[#08080c]">{store.name}</p>
+                    <p className="flex items-center gap-1 text-xs text-[#71717a]">
                       <MapPin className="h-3 w-3" /> {store.country}
                     </p>
                   </div>
                 </div>
-                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-600">{store.description}</p>
-                <p className="mt-4 flex items-center gap-2 text-xs font-medium text-emerald-700">
+                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#52525b]">{store.description}</p>
+                <p className="mt-4 flex items-center gap-2 text-xs font-medium text-[#fe2c55]">
                   <BadgeCheck className="h-4 w-4" /> {store.active_ads} {t('stores.activeAds')}
                 </p>
               </Link>
