@@ -1,7 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, UserPlus } from 'lucide-react';
-import { COUNTRY_OPTIONS, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, countryOption, currencyForCountry } from '../lib/config';
+import {
+  COUNTRY_OPTIONS,
+  CURRENCIES,
+  DEFAULT_COUNTRY,
+  DEFAULT_CURRENCY,
+  LEGAL_VERSION,
+  MIN_PASSWORD_LENGTH,
+  countryOption,
+  currencyForCountry,
+} from '../lib/config';
+import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { AuthLayout } from '../components/AuthLayout';
@@ -21,7 +31,11 @@ export function Register() {
   const [iban, setIban] = useState('');
   const [ibanHolder, setIbanHolder] = useState('');
   const [referralCode, setReferralCode] = useState(searchParams.get('ref')?.trim().toUpperCase() ?? '');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState('');
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [resending, setResending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const selectedCountry = countryOption(country);
 
@@ -41,6 +55,14 @@ export function Register() {
       setError('Indique o banco e o titular da conta.');
       return;
     }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`A palavra-passe deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      return;
+    }
+    if (!ageConfirmed || !termsAccepted) {
+      setError('Confirme que tem 18 anos ou mais e aceite os termos e a privacidade.');
+      return;
+    }
     setSubmitting(true);
     try {
       await signUp(fullName, email, password, country, {
@@ -49,12 +71,34 @@ export function Register() {
         iban_holder: ibanHolder.trim(),
         currency,
         referral_code: referralCode.trim().toUpperCase(),
+        terms_accepted: termsAccepted,
+        age_confirmed: ageConfirmed,
+        terms_version: LEGAL_VERSION,
       });
       navigate('/app', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.');
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
+      if (code === 'confirm_email') {
+        setPendingEmail(email.trim());
+        setError('');
+      } else {
+        setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.');
+      }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function resendConfirmation() {
+    if (!pendingEmail) return;
+    setResending(true);
+    try {
+      await api.resendConfirmation(pendingEmail);
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível reenviar o email.');
+    } finally {
+      setResending(false);
     }
   }
 
@@ -67,7 +111,7 @@ export function Register() {
             {t('auth.register.subtitle')}
           </p>
           <ul className="mt-8 space-y-3 text-sm text-[#52525b]">
-            {['Dados bancários apresentados por país e moeda.', 'Comprovativo enviado com referência e data.', 'Verificação automática em 5 minutos. Sem aprovação manual.'].map((item) => (
+            {['Dados bancários apresentados por país e moeda.', 'Confirmação de email obrigatória.', 'KYC manual antes do primeiro levantamento.'].map((item) => (
               <li key={item} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#fe2c55]" />
                 {item}
@@ -77,8 +121,21 @@ export function Register() {
         </div>
         <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
           <h2 className="font-display text-2xl font-normal text-[#08080c]">{t('auth.register.submit')}</h2>
-          <p className="mt-1 text-sm text-[#52525b]">5 minutos de verificação interna. Sem autorização manual.</p>
+          <p className="mt-1 text-sm text-[#52525b]">Confirmação de email e verificação de identidade obrigatórias.</p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
+            {pendingEmail && (
+              <Alert tone="success">
+                Conta criada para <strong>{pendingEmail}</strong>. Confirme o email antes de entrar.
+                <button
+                  type="button"
+                  className="ml-2 font-semibold underline"
+                  onClick={() => void resendConfirmation()}
+                  disabled={resending}
+                >
+                  {resending ? 'A reenviar…' : 'Reenviar email'}
+                </button>
+              </Alert>
+            )}
             {error && <Alert tone="danger">{error}</Alert>}
             <Field label={t('auth.register.name')} htmlFor="name">
               <TextInput
@@ -180,7 +237,7 @@ export function Register() {
                 id="password"
                 type="password"
                 required
-                minLength={8}
+                minLength={MIN_PASSWORD_LENGTH}
                 maxLength={72}
                 autoComplete="new-password"
                 value={password}
@@ -197,6 +254,36 @@ export function Register() {
                 placeholder="Ex.: ABC12345"
               />
             </Field>
+            <label className="flex items-start gap-2 text-xs leading-relaxed text-[#52525b]">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4"
+                checked={ageConfirmed}
+                onChange={(event) => setAgeConfirmed(event.target.checked)}
+                required
+              />
+              <span>Confirmo que tenho 18 anos ou mais.</span>
+            </label>
+            <label className="flex items-start gap-2 text-xs leading-relaxed text-[#52525b]">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4"
+                checked={termsAccepted}
+                onChange={(event) => setTermsAccepted(event.target.checked)}
+                required
+              />
+              <span>
+                Li e aceito os{' '}
+                <Link to="/termos" target="_blank" className="font-semibold text-[#fe2c55] underline">
+                  Termos
+                </Link>{' '}
+                e a{' '}
+                <Link to="/privacidade" target="_blank" className="font-semibold text-[#fe2c55] underline">
+                  Política de Privacidade
+                </Link>
+                , versão {LEGAL_VERSION}.
+              </span>
+            </label>
             <Button type="submit" className="site-cta w-full text-white" loading={submitting}>
               <UserPlus className="h-4 w-4" /> {t('auth.register.submit')}
             </Button>

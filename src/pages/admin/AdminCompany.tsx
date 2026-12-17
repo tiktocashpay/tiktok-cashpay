@@ -81,6 +81,10 @@ export function AdminCompany() {
       setError('Indique o nome público da empresa.');
       return;
     }
+    if (!form.legal_name.trim() || !form.tax_id.trim() || !form.email.trim() || !form.phone.trim() || !form.address.trim()) {
+      setError('Para lançamento comercial, preencha razão social, NIF, email, telefone e endereço legal.');
+      return;
+    }
     setSaving(true);
     try {
       const row = await api.adminSaveCompanyProfile(form);

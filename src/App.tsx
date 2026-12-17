@@ -21,12 +21,17 @@ import { Transparency } from './pages/Transparency';
 import { AppPage } from './pages/AppPage';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
+import { ForgotPassword } from './pages/ForgotPassword';
+import { ResetPassword } from './pages/ResetPassword';
+import { TermsPage, PrivacyPage } from './pages/Legal';
 import { Audience } from './pages/Audience';
 import { Overview } from './pages/user/Overview';
 import { OverviewDashboard } from './pages/user/OverviewDashboard';
 import { CreateStore } from './pages/user/CreateStore';
 import { JoinPayment } from './pages/user/JoinPayment';
 import { ProfilePage } from './pages/user/ProfilePage';
+import { SecurityPage } from './pages/user/SecurityPage';
+import { KycPage } from './pages/user/KycPage';
 import { Activity } from './pages/user/Activity';
 import { MyPurchases } from './pages/user/MyPurchases';
 import { WalletPage } from './pages/Wallet';
@@ -55,6 +60,8 @@ import { AdminObligations } from './pages/admin/AdminObligations';
 import { AdminFinanceReports } from './pages/admin/AdminFinanceReports';
 import { AdminReports } from './pages/admin/AdminReports';
 import { AdminUsers } from './pages/admin/AdminUsers';
+import { AdminKyc } from './pages/admin/AdminKyc';
+import { AdminSecurity } from './pages/admin/AdminSecurity';
 import { AdminSiteContent } from './pages/admin/AdminSiteContent';
 import { AdminVideos } from './pages/admin/AdminVideos';
 import { AdminCompany } from './pages/admin/AdminCompany';
@@ -137,6 +144,10 @@ export default function App() {
           <Route path="/aplicativo" element={<AppPage />} />
             <Route path="/entrar" element={<Login />} />
             <Route path="/registar" element={<Register />} />
+            <Route path="/recuperar-password" element={<ForgotPassword />} />
+            <Route path="/redefinir-password" element={<ResetPassword />} />
+            <Route path="/termos" element={<TermsPage />} />
+            <Route path="/privacidade" element={<PrivacyPage />} />
             <Route path="/ver" element={<Audience />} />
 
             <Route
@@ -225,6 +236,22 @@ export default function App() {
               element={
                 <RequireAuth>
                   <ProfilePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/seguranca"
+              element={
+                <RequireAuth>
+                  <SecurityPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/verificacao"
+              element={
+                <RequireAuth>
+                  <KycPage />
                 </RequireAuth>
               }
             />
@@ -478,6 +505,22 @@ export default function App() {
               element={
                 <RequireAdminRole>
                   <AdminUsers />
+                </RequireAdminRole>
+              }
+            />
+            <Route
+              path="/admin/kyc"
+              element={
+                <RequireFinance>
+                  <AdminKyc />
+                </RequireFinance>
+              }
+            />
+            <Route
+              path="/admin/seguranca"
+              element={
+                <RequireAdminRole>
+                  <AdminSecurity />
                 </RequireAdminRole>
               }
             />

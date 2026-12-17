@@ -27,6 +27,9 @@ describe('Moeda do perfil', () => {
       iban: 'GB00 0000 0000 0000 0000 00',
       bank_name: 'Barclays',
       iban_holder: 'Utilizador Escolha',
+      terms_accepted: true,
+      age_confirmed: true,
+      terms_version: '2026-12-15',
     });
     expect(user.currency).toBe('USD');
   });

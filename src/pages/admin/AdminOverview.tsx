@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, CreditCard, Landmark, Package, Store } from 'lucide-react';
-import type { AdminOverview as OverviewData, Ad, AdPackage, JoinPayment, PlatformBankAccount } from '../../types';
+import type { AdminOverview as OverviewData, Ad, AdPackage, JoinPayment, LaunchReadiness, PlatformBankAccount } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { canFinance as userCanFinance, canModerate, canViewModeration } from '../../lib/permissions';
@@ -19,6 +19,7 @@ export function AdminOverview() {
   const [queue, setQueue] = useState<Ad[]>([]);
   const [banks, setBanks] = useState<PlatformBankAccount[]>([]);
   const [packages, setPackages] = useState<AdPackage[]>([]);
+  const [readiness, setReadiness] = useState<LaunchReadiness | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -28,13 +29,15 @@ export function AdminOverview() {
       canModerateView ? api.adminModerationQueue() : Promise.resolve([]),
       canFinance ? api.adminBankAccounts() : Promise.resolve([]),
       canFinance ? api.adminPackages() : Promise.resolve([]),
-    ]).then(([overview, rows, ads, bankRows, packageRows]) => {
+      api.platformLaunchReadiness().catch(() => null),
+    ]).then(([overview, rows, ads, bankRows, packageRows, ready]) => {
       if (!active) return;
       setData(overview);
       setPayments(rows);
       setQueue(ads);
       setBanks(bankRows);
       setPackages(packageRows);
+      setReadiness(ready);
     });
     return () => {
       active = false;
@@ -49,6 +52,9 @@ export function AdminOverview() {
     );
   }
 
+  const launchReady = Boolean(
+    readiness?.ready_for_store_adhesion && readiness?.ready_for_withdrawals && readiness?.company_legal_complete && readiness?.pending_kyc === 0,
+  );
   const pendingPayments = payments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status)).slice(0, 4);
   const activeBanks = banks.filter((bank) => bank.status === 'active');
   const activePackages = packages.filter((pack) => pack.is_active && pack.total_views > 0);
@@ -60,6 +66,25 @@ export function AdminOverview() {
         title="Resumo da plataforma"
         description="Lojas, assinaturas, moderação e distribuição num só lugar."
       />
+
+      {readiness && (
+        <Card className={`mt-6 p-5 ${launchReady ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              {launchReady ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" /> : <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />}
+              <div>
+                <p className={`font-semibold ${launchReady ? 'text-emerald-900' : 'text-amber-900'}`}>
+                  {launchReady ? 'Pronto para lançamento' : 'Lançamento bloqueado por pendências'}
+                </p>
+                <p className={`mt-1 text-sm ${launchReady ? 'text-emerald-800' : 'text-amber-800'}`}>
+                  Email confirmado, {readiness.active_bank_accounts} conta(s) bancária(s), {readiness.reserve_funded_currencies} reserva(s) com saldo, {readiness.pending_kyc} KYC pendente(s).
+                </p>
+              </div>
+            </div>
+            <Link to="/admin/seguranca"><Button size="sm" variant="secondary">Abrir checklist</Button></Link>
+          </div>
+        </Card>
+      )}
 
       <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${canFinance ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         <Stat label="Lojas ativas" value={data.active_stores} hint={`${data.pending_stores} pedidos pendentes`} />

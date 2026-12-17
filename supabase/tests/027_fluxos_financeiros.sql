@@ -56,6 +56,13 @@ begin
   v_token := (v_next ->> 'distribution_token')::uuid;
   assert (v_next -> 'ad' ->> 'id') = 'a0270270-2000-0000-0000-000000000001', 'anúncio correto';
 
+  update public.profiles
+  set kyc_status = 'verified', terms_accepted_at = now(), age_confirmed_at = now()
+  where id = 'a0270270-0000-0000-0000-000000000001';
+  update public.ad_distributions
+  set created_at = now() - interval '16 seconds'
+  where session_token = v_token;
+
   perform public.record_ad_event(
     (v_next -> 'ad' ->> 'id')::uuid, 'complete', 15, 'viewer-test-027', v_token);
 
@@ -134,7 +141,7 @@ begin
   select email_confirmed_at into v_confirmed from auth.users
   where id = 'a0270270-0000-0000-0000-000000000005';
   assert v_confirmed is null, 'confirmação de email exigida quando ativada';
-  perform public.admin_set_email_confirmation(false);
+  perform public.admin_set_email_confirmation(true);
 end
 $$;
 

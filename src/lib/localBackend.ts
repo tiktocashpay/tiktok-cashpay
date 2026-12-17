@@ -67,6 +67,14 @@ import type {
   AdminExternalAds,
   ValidationSettings,
   UserSuspension,
+  KycStatus,
+  KycSubmission,
+  AdminKycRequest,
+  ReserveOverviewRow,
+  SecuritySettings,
+  LaunchReadiness,
+  MfaStatus,
+  MfaEnrollment,
 } from '../types';
 import {
   ApiError,
@@ -1163,7 +1171,7 @@ export class LocalBackend implements TikTokCashPayApi {
     if (db.profiles.some((p) => p.email.toLowerCase() === normalized)) {
       throw new ApiError('Já existe uma conta com este email.', 'email_taken');
     }
-    if (password.length < 8) throw new ApiError('A palavra-passe deve ter pelo menos 8 caracteres.', 'weak_password');
+    if (password.length < 10) throw new ApiError('A palavra-passe deve ter pelo menos 10 caracteres.', 'weak_password');
     const profile: Profile = {
       id: uid(),
       full_name: fullName.trim(),
@@ -1174,6 +1182,9 @@ export class LocalBackend implements TikTokCashPayApi {
       iban: details?.iban?.trim() || null,
       bank_name: details?.bank_name?.trim() || null,
       iban_holder: details?.iban_holder?.trim() || null,
+      terms_accepted_at: details?.terms_accepted ? new Date().toISOString() : null,
+      terms_version: details?.terms_accepted ? details.terms_version : null,
+      age_confirmed_at: details?.age_confirmed ? new Date().toISOString() : null,
       created_at: new Date().toISOString(),
     };
     db.profiles.push(profile);
@@ -1218,6 +1229,138 @@ export class LocalBackend implements TikTokCashPayApi {
     if (patch.iban_holder !== undefined) profile.iban_holder = patch.iban_holder.trim() || null;
     writeDb(db);
     return toSession(db, profile);
+  }
+
+  async resetPassword(_email: string): Promise<void> {
+    return;
+  }
+
+  async updatePassword(_password: string): Promise<void> {
+    return;
+  }
+
+  async resendConfirmation(_email: string): Promise<void> {
+    return;
+  }
+
+  async mfaStatus(): Promise<MfaStatus> {
+    return { currentLevel: 'aal2', nextLevel: 'aal2', factors: [] };
+  }
+
+  async enrollMfa(): Promise<MfaEnrollment> {
+    throw new ApiError('MFA não está disponível no modo local.', 'not_supported');
+  }
+
+  async verifyMfa(_factorId: string, _code: string): Promise<void> {
+    throw new ApiError('MFA não está disponível no modo local.', 'not_supported');
+  }
+
+  async unenrollMfa(_factorId: string): Promise<void> {
+    return;
+  }
+
+  async myKycStatus(): Promise<KycStatus> {
+    const db = readDb();
+    const user = requireUser(db);
+    const profile = db.profiles.find((row) => row.id === user.id)!;
+    return {
+      status: 'verified',
+      submitted_at: null,
+      reviewed_at: null,
+      review_reason: null,
+      document_type: null,
+      document_path: null,
+      terms_accepted_at: profile.terms_accepted_at ?? null,
+      age_confirmed_at: profile.age_confirmed_at ?? null,
+      can_submit: false,
+    };
+  }
+
+  async submitKyc(_payload: KycSubmission): Promise<void> {
+    return;
+  }
+
+  async uploadKycDocument(file: File): Promise<string> {
+    const db = readDb();
+    const user = requireUser(db);
+    return `${user.id}/${Date.now()}-${file.name}`;
+  }
+
+  async kycDocumentUrl(_path: string): Promise<string> {
+    return '';
+  }
+
+  async acceptLegalTerms(version: string, ageConfirmed: boolean): Promise<void> {
+    if (!ageConfirmed) throw new ApiError('Confirme que tem 18 anos ou mais.', 'invalid_input');
+    const db = readDb();
+    const user = requireUser(db);
+    const profile = db.profiles.find((row) => row.id === user.id)!;
+    profile.terms_accepted_at = profile.terms_accepted_at ?? new Date().toISOString();
+    profile.terms_version = profile.terms_version ?? version;
+    profile.age_confirmed_at = profile.age_confirmed_at ?? new Date().toISOString();
+    writeDb(db);
+  }
+
+  async repairViewerRef(ref: string): Promise<{ viewer_ref: string; changed: boolean }> {
+    const db = readDb();
+    const user = requireUser(db);
+    const profile = db.profiles.find((row) => row.id === user.id)!;
+    const changed = profile.viewer_ref !== ref;
+    profile.viewer_ref = ref;
+    profile.viewer_ref_rebound_at = new Date().toISOString();
+    writeDb(db);
+    return { viewer_ref: ref, changed };
+  }
+
+  async adminKycQueue(): Promise<AdminKycRequest[]> {
+    return [];
+  }
+
+  async adminReviewKyc(_userId: string, _status: 'verified' | 'rejected', _reason: string): Promise<void> {
+    return;
+  }
+
+  async adminReserveOverview(): Promise<ReserveOverviewRow[]> {
+    return [];
+  }
+
+  async adminSecuritySettings(): Promise<SecuritySettings> {
+    return {
+      email_confirmation_required: true,
+      terms_version: '2026-12-15',
+      privacy_version: '2026-12-15',
+      min_watch_seconds: 5,
+      max_completes_per_user_hour: 10,
+      max_completes_per_user_day: 30,
+      auto_reward_enabled: true,
+      mfa_factors: 1,
+      aal: 'aal2',
+    };
+  }
+
+  async adminUpdateSecuritySettings(_minWatchSeconds: number, _maxHour: number, _maxDay: number): Promise<void> {
+    return;
+  }
+
+  async platformLaunchReadiness(): Promise<LaunchReadiness> {
+    const db = readDb();
+    const activeBanks = db.bankAccounts.filter((bank) => bank.status === 'active').length;
+    const activeAdmins = Object.values(db.roles).filter((roles) => roles.includes('admin')).length;
+    const company = db.companyProfile;
+    const companyLegalComplete = Boolean(
+      company.legal_name?.trim() && company.tax_id?.trim() && company.email?.trim() && company.phone?.trim() && company.address?.trim(),
+    );
+    return {
+      active_bank_accounts: activeBanks,
+      reserve_funded_currencies: 0,
+      pending_kyc: 0,
+      active_admins: activeAdmins,
+      email_confirmation_required: true,
+      company_legal_complete: companyLegalComplete,
+      terms_version: '2026-12-15',
+      ready_for_store_adhesion: activeBanks > 0,
+      ready_for_withdrawals: false,
+    };
   }
 
   async verifyNow(): Promise<SessionUser> {

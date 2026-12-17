@@ -52,6 +52,14 @@ import type {
   ExternalPayoutMethod,
   AdminExternalAds,
   ValidationSettings,
+  KycStatus,
+  KycSubmission,
+  AdminKycRequest,
+  ReserveOverviewRow,
+  SecuritySettings,
+  LaunchReadiness,
+  MfaStatus,
+  MfaEnrollment,
 } from '../types';
 import {
   ApiError,
@@ -75,7 +83,7 @@ import {
   type ExternalManagerSettingsInput,
   type ExternalPayoutMethodInput,
 } from './backend';
-import { DEFAULT_CURRENCY, supabaseConfig } from './config';
+import { DEFAULT_CURRENCY, publicUrl, supabaseConfig } from './config';
 import { youtubeId } from './youtube';
 
 const EMPTY_METRICS: AdMetrics = {
@@ -264,20 +272,16 @@ export class SupabaseBackend implements TikTokCashPayApi {
           bank_name: profile?.bank_name ?? '',
           iban_holder: profile?.iban_holder ?? '',
           referral_code: profile?.referral_code ?? '',
+          terms_accepted: profile?.terms_accepted ?? false,
+          age_confirmed: profile?.age_confirmed ?? false,
+          terms_version: profile?.terms_version ?? '2026-12-15',
         },
       },
     });
     if (error) fail(error);
     if (!data.user) throw new ApiError('Não foi possível criar a conta.', 'signup_failed');
     if (!data.session) {
-      const { data: signedIn, error: signInError } = await this.client.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (signInError || !signedIn.session) {
-        throw new ApiError('Conta criada. Confirme o email antes de entrar.', 'confirm_email');
-      }
-      return this.loadUser(signedIn.user.id);
+      throw new ApiError('Conta criada. Confirme o email antes de entrar.', 'confirm_email');
     }
     return this.loadUser(data.user.id);
   }
@@ -291,6 +295,78 @@ export class SupabaseBackend implements TikTokCashPayApi {
     if (error) fail(error);
     if (!data.session?.user) return null;
     return this.loadUser(data.session.user.id);
+  }
+
+  async resetPassword(email: string): Promise<void> {
+    const { error } = await this.client.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${publicUrl}/redefinir-password`,
+    });
+    if (error) fail(error);
+  }
+
+  async updatePassword(password: string): Promise<void> {
+    const { error } = await this.client.auth.updateUser({ password });
+    if (error) fail(error);
+  }
+
+  async resendConfirmation(email: string): Promise<void> {
+    const { error } = await this.client.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo: publicUrl },
+    });
+    if (error) fail(error);
+  }
+
+  async mfaStatus(): Promise<MfaStatus> {
+    const [{ data: factors, error: factorsError }, { data: level, error: levelError }] = await Promise.all([
+      this.client.auth.mfa.listFactors(),
+      this.client.auth.mfa.getAuthenticatorAssuranceLevel(),
+    ]);
+    if (factorsError) fail(factorsError);
+    if (levelError) fail(levelError);
+    return {
+      currentLevel: level?.currentLevel ?? null,
+      nextLevel: level?.nextLevel ?? null,
+      factors: (factors?.all ?? []).map((factor) => ({
+        id: factor.id,
+        friendly_name: factor.friendly_name ?? null,
+        factor_type: factor.factor_type,
+        status: factor.status,
+        created_at: factor.created_at,
+      })),
+    };
+  }
+
+  async enrollMfa(): Promise<MfaEnrollment> {
+    const { data, error } = await this.client.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: `TikTok CashPay ${new Date().toISOString().slice(0, 10)}`,
+    });
+    if (error) fail(error);
+    if (!data?.totp) throw new ApiError('Não foi possível iniciar a configuração MFA.', 'mfa_failed');
+    return {
+      id: data.id,
+      qr_code: data.totp.qr_code,
+      secret: data.totp.secret,
+      uri: data.totp.uri,
+    };
+  }
+
+  async verifyMfa(factorId: string, code: string): Promise<void> {
+    const { data: challenge, error: challengeError } = await this.client.auth.mfa.challenge({ factorId });
+    if (challengeError) fail(challengeError);
+    const { error } = await this.client.auth.mfa.verify({
+      factorId,
+      challengeId: challenge.id,
+      code: code.trim(),
+    });
+    if (error) fail(error);
+  }
+
+  async unenrollMfa(factorId: string): Promise<void> {
+    const { error } = await this.client.auth.mfa.unenroll({ factorId });
+    if (error) fail(error);
   }
 
   async updateProfile(patch: {
@@ -1461,6 +1537,92 @@ export class SupabaseBackend implements TikTokCashPayApi {
       p_details: details,
     });
     if (error) fail(error);
+  }
+
+  async myKycStatus(): Promise<KycStatus> {
+    const { data, error } = await this.client.rpc('my_kyc_status');
+    if (error) fail(error);
+    return data as KycStatus;
+  }
+
+  async submitKyc(payload: KycSubmission): Promise<void> {
+    const { error } = await this.client.rpc('submit_kyc', { p_payload: payload });
+    if (error) fail(error);
+  }
+
+  async uploadKycDocument(file: File): Promise<string> {
+    const { data: auth } = await this.client.auth.getUser();
+    if (!auth.user) throw new ApiError('Sessão expirada.', 'unauthorized');
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'pdf';
+    const path = `${auth.user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const { error } = await this.client.storage.from('kyc-documents').upload(path, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (error) fail(error);
+    return path;
+  }
+
+  async kycDocumentUrl(path: string): Promise<string> {
+    const { data, error } = await this.client.storage.from('kyc-documents').createSignedUrl(path, 600);
+    if (error) fail(error);
+    return data.signedUrl;
+  }
+
+  async acceptLegalTerms(version: string, ageConfirmed: boolean): Promise<void> {
+    const { error } = await this.client.rpc('accept_legal_terms', {
+      p_terms_version: version,
+      p_age_confirmed: ageConfirmed,
+    });
+    if (error) fail(error);
+  }
+
+  async repairViewerRef(ref: string): Promise<{ viewer_ref: string; changed: boolean }> {
+    const { data, error } = await this.client.rpc('repair_viewer_ref', { p_ref: ref });
+    if (error) fail(error);
+    return data as { viewer_ref: string; changed: boolean };
+  }
+
+  async adminKycQueue(): Promise<AdminKycRequest[]> {
+    const { data, error } = await this.client.rpc('admin_kyc_queue');
+    if (error) fail(error);
+    return (data ?? []) as AdminKycRequest[];
+  }
+
+  async adminReviewKyc(userId: string, status: 'verified' | 'rejected', reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_kyc', {
+      p_user_id: userId,
+      p_status: status,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
+  async adminReserveOverview(): Promise<ReserveOverviewRow[]> {
+    const { data, error } = await this.client.rpc('admin_reserve_overview');
+    if (error) fail(error);
+    return (data ?? []) as ReserveOverviewRow[];
+  }
+
+  async adminSecuritySettings(): Promise<SecuritySettings> {
+    const { data, error } = await this.client.rpc('admin_security_settings');
+    if (error) fail(error);
+    return data as SecuritySettings;
+  }
+
+  async adminUpdateSecuritySettings(minWatchSeconds: number, maxHour: number, maxDay: number): Promise<void> {
+    const { error } = await this.client.rpc('admin_update_security_settings', {
+      p_min_watch_seconds: minWatchSeconds,
+      p_max_hour: maxHour,
+      p_max_day: maxDay,
+    });
+    if (error) fail(error);
+  }
+
+  async platformLaunchReadiness(): Promise<LaunchReadiness> {
+    const { data, error } = await this.client.rpc('platform_launch_readiness');
+    if (error) fail(error);
+    return data as LaunchReadiness;
   }
 
   async adminWalletOverview(): Promise<AdminWalletOverview> {

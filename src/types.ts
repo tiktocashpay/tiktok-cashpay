@@ -51,8 +51,108 @@ export interface Profile {
   iban?: string | null;
   iban_holder?: string | null;
   bank_name?: string | null;
+  viewer_ref?: string | null;
+  viewer_ref_rebound_at?: string | null;
+  terms_accepted_at?: string | null;
+  terms_version?: string | null;
+  age_confirmed_at?: string | null;
+  kyc_status?: KycStatusValue;
+  kyc_submitted_at?: string | null;
+  kyc_reviewed_at?: string | null;
+  kyc_review_reason?: string | null;
   created_at: string;
   advertiser_verification_until?: string | null;
+}
+
+export type KycStatusValue = 'unverified' | 'pending' | 'verified' | 'rejected';
+
+export interface KycStatus {
+  status: KycStatusValue;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  review_reason: string | null;
+  document_type: string | null;
+  document_path: string | null;
+  terms_accepted_at: string | null;
+  age_confirmed_at: string | null;
+  can_submit: boolean;
+}
+
+export interface KycSubmission {
+  full_name: string;
+  date_of_birth: string;
+  country: string;
+  document_type: 'passport' | 'national_id' | 'drivers_license' | 'residence_permit';
+  document_number: string;
+  document_path: string;
+}
+
+export interface AdminKycRequest {
+  user_id: string;
+  full_name: string;
+  email: string;
+  country: string;
+  currency: string;
+  status: KycStatusValue;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  review_reason: string | null;
+  legal_full_name: string | null;
+  date_of_birth: string | null;
+  document_type: string | null;
+  document_number: string | null;
+  document_path: string | null;
+}
+
+export interface ReserveOverviewRow {
+  currency: string;
+  reserve_balance: number;
+  profit_balance: number;
+}
+
+export interface SecuritySettings {
+  email_confirmation_required: boolean;
+  terms_version: string;
+  privacy_version: string;
+  min_watch_seconds: number;
+  max_completes_per_user_hour: number;
+  max_completes_per_user_day: number;
+  auto_reward_enabled: boolean;
+  mfa_factors: number;
+  aal: string;
+}
+
+export interface LaunchReadiness {
+  active_bank_accounts: number;
+  reserve_funded_currencies: number;
+  pending_kyc: number;
+  active_admins: number;
+  email_confirmation_required: boolean;
+  company_legal_complete: boolean;
+  terms_version: string;
+  ready_for_store_adhesion: boolean;
+  ready_for_withdrawals: boolean;
+}
+
+export interface MfaFactor {
+  id: string;
+  friendly_name: string | null;
+  factor_type: string;
+  status: string;
+  created_at: string;
+}
+
+export interface MfaStatus {
+  currentLevel: string | null;
+  nextLevel: string | null;
+  factors: MfaFactor[];
+}
+
+export interface MfaEnrollment {
+  id: string;
+  qr_code: string;
+  secret: string;
+  uri: string;
 }
 
 export interface SessionUser extends Profile {

@@ -235,7 +235,7 @@ const pt: Messages = {
   'auth.register.country': 'País',
   'auth.register.currency': 'Moeda da conta',
   'auth.register.password': 'Palavra-passe',
-  'auth.register.hint': 'Mínimo de 8 caracteres.',
+  'auth.register.hint': 'Mínimo de 10 caracteres.',
   'auth.register.submit': 'Criar conta',
   'auth.register.haveAccount': 'Já tem conta?',
   'auth.register.login': 'Entrar',
@@ -465,7 +465,7 @@ const en: Messages = {
   'auth.register.country': 'Country',
   'auth.register.currency': 'Account currency',
   'auth.register.password': 'Password',
-  'auth.register.hint': 'At least 8 characters.',
+  'auth.register.hint': 'At least 10 characters.',
   'auth.register.submit': 'Create account',
   'auth.register.haveAccount': 'Already have an account?',
   'auth.register.login': 'Sign in',
@@ -680,7 +680,7 @@ const fr: Messages = {
   'auth.register.country': 'Pays',
   'auth.register.currency': 'Devise du compte',
   'auth.register.password': 'Mot de passe',
-  'auth.register.hint': 'Au moins 8 caractères.',
+  'auth.register.hint': 'Au moins 10 caractères.',
   'auth.register.submit': 'Créer un compte',
   'auth.register.haveAccount': 'Vous avez déjà un compte ?',
   'auth.register.login': 'Se connecter',
@@ -731,7 +731,7 @@ const es: Messages = {
   'auth.register.title': 'Crea tu cuenta TikTok CashPay.', 'auth.register.subtitle': 'Después del registro puedes solicitar una tienda. La suscripción se muestra en la moneda de tu país.',
   'auth.register.name': 'Nombre completo', 'auth.register.email': 'Email', 'auth.register.country': 'País',
   'auth.register.currency': 'Moneda de la cuenta', 'auth.register.password': 'Contraseña',
-  'auth.register.hint': 'Al menos 8 caracteres.', 'auth.register.submit': 'Crear cuenta',
+  'auth.register.hint': 'Al menos 10 caracteres.', 'auth.register.submit': 'Crear cuenta',
   'auth.register.haveAccount': '¿Ya tienes una cuenta?', 'auth.register.login': 'Entrar',
 };
 
@@ -761,7 +761,7 @@ const zh: Messages = {
   'auth.login.noAccount': '还没有账户？', 'auth.login.create': '创建账户',
   'auth.register.title': '创建您的 TikTok CashPay 账户。', 'auth.register.subtitle': '注册后可以申请商店。订阅费用按您所在国家的货币显示。',
   'auth.register.name': '全名', 'auth.register.email': '邮箱', 'auth.register.country': '国家',
-  'auth.register.currency': '账户货币', 'auth.register.password': '密码', 'auth.register.hint': '至少 8 个字符。',
+  'auth.register.currency': '账户货币', 'auth.register.password': '密码', 'auth.register.hint': '至少 10 个字符。',
   'auth.register.submit': '创建账户', 'auth.register.haveAccount': '已有账户？', 'auth.register.login': '登录',
 };
 
@@ -795,7 +795,7 @@ const de: Messages = {
   'auth.register.title': 'Erstellen Sie Ihr TikTok CashPay-Konto.', 'auth.register.subtitle': 'Nach der Registrierung können Sie einen Shop beantragen. Das Abo wird in der Währung Ihres Landes angezeigt.',
   'auth.register.name': 'Vollständiger Name', 'auth.register.email': 'E-Mail', 'auth.register.country': 'Land',
   'auth.register.currency': 'Kontowährung', 'auth.register.password': 'Passwort',
-  'auth.register.hint': 'Mindestens 8 Zeichen.', 'auth.register.submit': 'Konto erstellen',
+  'auth.register.hint': 'Mindestens 10 Zeichen.', 'auth.register.submit': 'Konto erstellen',
   'auth.register.haveAccount': 'Sie haben bereits ein Konto?', 'auth.register.login': 'Anmelden',
 };
 
@@ -827,7 +827,7 @@ const ja: Messages = {
   'auth.login.noAccount': 'アカウントをお持ちでないですか？', 'auth.login.create': 'アカウント作成',
   'auth.register.title': 'TikTok CashPay アカウントを作成。', 'auth.register.subtitle': '登録後にストアを申請できます。購読料はお住まいの国の通貨で表示されます。',
   'auth.register.name': '氏名', 'auth.register.email': 'メール', 'auth.register.country': '国',
-  'auth.register.currency': '口座通貨', 'auth.register.password': 'パスワード', 'auth.register.hint': '8文字以上。',
+  'auth.register.currency': '口座通貨', 'auth.register.password': 'パスワード', 'auth.register.hint': '10文字以上。',
   'auth.register.submit': 'アカウント作成', 'auth.register.haveAccount': 'すでにアカウントをお持ちですか？',
   'auth.register.login': 'ログイン',
 };

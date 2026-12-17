@@ -327,6 +327,8 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
         { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
         { to: '/app/afiliados', label: 'Afiliados', icon: <Users className="h-4 w-4" /> },
         ...(store ? [] : [{ to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> }]),
+        { to: '/app/verificacao', label: 'Verificação', icon: <ShieldCheck className="h-4 w-4" /> },
+        { to: '/app/seguranca', label: 'Segurança', icon: <ShieldCheck className="h-4 w-4" /> },
         { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-4 w-4" /> },
       ],
     },
@@ -378,6 +380,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
           { to: '/admin/pagamentos', label: 'Assinaturas', icon: <CreditCard className="h-4 w-4" /> },
           { to: '/admin/planos', label: 'Planos, pacotes e câmbios', icon: <Package className="h-4 w-4" /> },
           { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
+          { to: '/admin/kyc', label: 'KYC', icon: <ShieldCheck className="h-4 w-4" /> },
           { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
           { to: '/admin/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
           { to: '/admin/obrigacoes', label: 'Obrigações', icon: <ReceiptText className="h-4 w-4" /> },
@@ -400,6 +403,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
     groups.push({
       section: 'Sistema',
       links: [
+        { to: '/admin/seguranca', label: 'Segurança', icon: <ShieldCheck className="h-4 w-4" /> },
         { to: '/admin/auditoria', label: 'Auditoria', icon: <ScrollText className="h-4 w-4" /> },
         { to: '/admin/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
         ...(isAdmin

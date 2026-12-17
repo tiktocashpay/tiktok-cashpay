@@ -1,10 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, LogIn } from 'lucide-react';
+import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { AuthLayout } from '../components/AuthLayout';
 import { Alert, Button, Field, TextInput } from '../components/ui';
+
+function safeNext(value: string | null): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\u0000-\u001f]/.test(value)) {
+    return '/app';
+  }
+  return value;
+}
 
 export function Login() {
   const { signIn, user, loading: authLoading } = useAuth();
@@ -14,9 +22,11 @@ export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resending, setResending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const next = params.get('next') ?? '/app';
+  const next = safeNext(params.get('next'));
   const target = user?.isStaff && next === '/app' ? '/admin' : next;
 
   useEffect(() => {
@@ -31,9 +41,25 @@ export function Login() {
       const session = await signIn(email, password);
       navigate(session.isStaff && next === '/app' ? '/admin' : next, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível entrar.');
+      const message = err instanceof Error ? err.message : 'Não foi possível entrar.';
+      setUnconfirmed(/confirm/i.test(message));
+      setError(message);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function resendConfirmation() {
+    if (!email.trim()) return;
+    setResending(true);
+    try {
+      await api.resendConfirmation(email);
+      setError('Email de confirmação reenviado. Verifique a caixa de entrada.');
+      setUnconfirmed(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível reenviar o email.');
+    } finally {
+      setResending(false);
     }
   }
 
@@ -59,6 +85,11 @@ export function Login() {
           <p className="mt-1 text-sm text-[#52525b]">Use o email e a palavra-passe da sua conta.</p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
+            {unconfirmed && (
+              <Button type="button" variant="secondary" className="w-full" loading={resending} onClick={() => void resendConfirmation()}>
+                Reenviar email de confirmação
+              </Button>
+            )}
             <Field label={t('auth.login.email')} htmlFor="email">
               <TextInput
                 id="email"
@@ -84,6 +115,11 @@ export function Login() {
             <Button type="submit" className="site-cta w-full text-white" loading={submitting}>
               <LogIn className="h-4 w-4" /> {t('auth.login.submit')}
             </Button>
+            <p className="text-center text-sm">
+              <Link to="/recuperar-password" className="font-semibold text-[#fe2c55] underline">
+                Esqueci-me da palavra-passe
+              </Link>
+            </p>
           </form>
           <p className="mt-3 text-center text-xs text-[#71717a]">
             A sessão fica guardada neste dispositivo até terminar sessão.

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowDownToLine, Wallet as WalletIcon } from 'lucide-react';
-import type { UserWallet, UserWithdrawal, WalletEarning } from '../types';
+import { Link } from 'react-router-dom';
+import { ArrowDownToLine, ShieldCheck, Wallet as WalletIcon } from 'lucide-react';
+import type { KycStatus, UserWallet, UserWithdrawal, WalletEarning } from '../types';
 import { api } from '../lib/api';
 import { formatDateTime, formatMoney } from '../lib/format';
 import { useToast } from '../lib/toast';
@@ -35,6 +36,7 @@ function Metric({ label, value, hint }: { label: string; value: string; hint?: s
 export function WalletPage() {
   const { push } = useToast();
   const [wallet, setWallet] = useState<UserWallet | null>(null);
+  const [kyc, setKyc] = useState<KycStatus | null>(null);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('Transferência bancária');
   const [details, setDetails] = useState('');
@@ -47,7 +49,12 @@ export function WalletPage() {
     setLoadingWallet(true);
     setLoadError('');
     try {
-      setWallet(await api.myWallet());
+      const [nextWallet, nextKyc] = await Promise.all([
+        api.myWallet(),
+        api.myKycStatus().catch(() => null),
+      ]);
+      setWallet(nextWallet);
+      setKyc(nextKyc);
     } catch (err) {
       setWallet(null);
       setLoadError(err instanceof Error ? err.message : 'Não foi possível carregar a carteira.');
@@ -112,6 +119,8 @@ export function WalletPage() {
   const hasWithdrawalInProgress = wallet.withdrawals.some((row) =>
     ['requested', 'under_review', 'approved'].includes(row.status),
   );
+  const kycBlocked = kyc?.status !== 'verified';
+  const legalBlocked = !kyc?.terms_accepted_at || !kyc?.age_confirmed_at;
 
   return (
     <Shell>
@@ -146,6 +155,18 @@ export function WalletPage() {
           {!wallet.can_request ? (
             <div className="mt-4">
               <Alert tone="info">Contas de administração e financeiro não podem pedir levantamento.</Alert>
+            </div>
+          ) : legalBlocked ? (
+            <div className="mt-4 space-y-3">
+              <Alert tone="warning">Aceite os termos e confirme que tem 18 anos ou mais antes de pedir levantamento.</Alert>
+              <Link to="/app/seguranca"><Button type="button" variant="secondary" className="w-full">Abrir segurança</Button></Link>
+            </div>
+          ) : kycBlocked ? (
+            <div className="mt-4 space-y-3">
+              <Alert tone="warning">
+                A verificação de identidade (KYC) tem de estar aprovada antes do primeiro levantamento.
+              </Alert>
+              <Link to="/app/verificacao"><Button type="button" variant="secondary" className="w-full"><ShieldCheck className="h-4 w-4" /> Verificar identidade</Button></Link>
             </div>
           ) : hasWithdrawalInProgress ? (
             <div className="mt-4">

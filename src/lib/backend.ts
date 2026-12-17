@@ -52,6 +52,14 @@ import type {
   ExternalPayoutMethod,
   AdminExternalAds,
   ValidationSettings,
+  KycStatus,
+  KycSubmission,
+  AdminKycRequest,
+  ReserveOverviewRow,
+  SecuritySettings,
+  LaunchReadiness,
+  MfaStatus,
+  MfaEnrollment,
 } from '../types';
 
 export interface StoreFilters {
@@ -126,6 +134,9 @@ export interface SignUpProfile {
   bank_name: string;
   iban_holder: string;
   referral_code?: string;
+  terms_accepted: boolean;
+  age_confirmed: boolean;
+  terms_version: string;
 }
 
 export interface StoreObligationPayload {
@@ -245,6 +256,13 @@ export interface TikTokCashPayApi {
   signOut(): Promise<void>;
   getSession(): Promise<SessionUser | null>;
   onAuthStateChange(callback: (user: SessionUser | null) => void): () => void;
+  resetPassword(email: string): Promise<void>;
+  updatePassword(password: string): Promise<void>;
+  resendConfirmation(email: string): Promise<void>;
+  mfaStatus(): Promise<MfaStatus>;
+  enrollMfa(): Promise<MfaEnrollment>;
+  verifyMfa(factorId: string, code: string): Promise<void>;
+  unenrollMfa(factorId: string): Promise<void>;
   updateProfile(patch: {
     full_name: string;
     country: string;
@@ -429,6 +447,18 @@ export interface TikTokCashPayApi {
 
   myWallet(): Promise<UserWallet>;
   requestWithdrawal(amount: number, method: string, details: string): Promise<void>;
+  myKycStatus(): Promise<KycStatus>;
+  submitKyc(payload: KycSubmission): Promise<void>;
+  uploadKycDocument(file: File): Promise<string>;
+  kycDocumentUrl(path: string): Promise<string>;
+  acceptLegalTerms(version: string, ageConfirmed: boolean): Promise<void>;
+  repairViewerRef(ref: string): Promise<{ viewer_ref: string; changed: boolean }>;
+  adminKycQueue(): Promise<AdminKycRequest[]>;
+  adminReviewKyc(userId: string, status: 'verified' | 'rejected', reason: string): Promise<void>;
+  adminReserveOverview(): Promise<ReserveOverviewRow[]>;
+  adminSecuritySettings(): Promise<SecuritySettings>;
+  adminUpdateSecuritySettings(minWatchSeconds: number, maxHour: number, maxDay: number): Promise<void>;
+  platformLaunchReadiness(): Promise<LaunchReadiness>;
   adminWalletOverview(): Promise<AdminWalletOverview>;
   reviewWithdrawal(
     id: string,

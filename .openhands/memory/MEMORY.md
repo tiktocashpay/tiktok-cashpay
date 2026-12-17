@@ -468,3 +468,18 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 ## Logotipo AIRTM (2026-12-15)
 - `public/media/airtm-logo.svg` é uma recriação vetorial do wordmark (o anexo do utilizador não estava acessível como ficheiro). `062_airtm_logo.sql` aponta `company_partners.logo_url` da AIRTM para esse caminho.
 - Landing mostra `h-8 w-auto max-w-[120px]`; Transparency usa tile branco para o logo preto no cartão escuro. Deploy READY e SVG 200.
+
+## Auditoria de segurança 2026-12-17
+- Fixes: open redirect Login, IBAN próprio, revogação anon, react-router 7.18.8, headers Vercel. `npm audit --omit=dev` = 0.
+- Migration `065_contas_financeiras_todas_moedas.sql`: 5 contas por moeda para as 52 de `currency_rates` + trigger; produção 260 contas. Sem isto, GBP/NGN/KES falhavam em `_post_financial_transaction`.
+- Bloqueios de lançamento: reservas a zero sem UI de transferência; `platform_bank_accounts`=0; external methods/settings vazios; sem termos/privacidade/KYC/idade; email auto-confirmado; sem reset password/MFA; fraude de visualização; viewer_ref travado ao 1.º dispositivo.
+- Ver `.openhands/memory/2026-12-17.md` para detalhe.
+
+## P0 segurança/KYC/MFA concluído (2026-12-17)
+- Migrações `063`–`067` aplicadas em produção (`ojlnkhtclzqmgdhlrmhq`). `067_mfa_obrigatorio_servidor.sql` exige `aal2` em `is_admin`/`can_finance`/`can_moderate`/`can_view_moderation`/`is_staff`/`has_role`; `has_mfa()` assume `aal2` quando o JWT não tem claim (service_role/SQL), mas tokens Supabase em `aal1` ficam bloqueados.
+- Auth de produção: `mailer_autoconfirm=false`, `password_min_length=10`, `site_url=https://tiktok-cashpay.vercel.app`. HIBP (`password_hibp_enabled`) devolve 402 no plano free (Pro+); única lacuna da política de password.
+- KYC: bucket privado `kyc-documents` (8 MB, PDF/JPG/PNG), `submit_kyc`/`admin_kyc_queue`/`admin_review_kyc`, trigger `enforce_withdrawal_kyc`; `request_user_withdrawal` exige termos/idade + KYC verificado. `public_platform_terms` continua anon; restantes RPCs de equipa só authenticated e aal2.
+- QA produção com utilizadores temporários: admin em aal1 recebe 403, após TOTP aal2 recebe 200; KYC pending -> verified; `platform_launch_readiness` = 0 bancos ativos, 0 reservas, company_legal_complete=false, pending_kyc=0. Limpeza: 0 QA users/profiles/KYC/audit, 1 admin real.
+- **Operação:** o admin real ainda não tem MFA; depois de 067 fica bloqueado das áreas de equipa até configurar TOTP em `/app/seguranca` (o `MfaGate` mostra o enroll). Não remover o fator sem plano de recuperação.
+- Testes: typecheck, 33 unit, 67 component, build e SQL 066/067 OK. HIBP fica pendente de upgrade Pro.
+- Deploy produção 2026-12-17: commit local no topo de `master`, Vercel `tiktok-cashpay` READY em `https://tiktok-cashpay.vercel.app` (deployment `tiktok-cashpay-caw06tg14-adexpress-projects.vercel.app`). Rotas `/termos`, `/privacidade`, `/recuperar-password`, `/app/seguranca`, `/app/verificacao`, `/admin/seguranca` devolvem 200 e o bundle contém a UI de MFA/KYC.

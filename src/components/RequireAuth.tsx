@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { canFinance, canViewModeration, isAdmin, isStaff } from '../lib/permissions';
+import { MfaGate } from './MfaGate';
 import { Spinner } from './ui';
 
 function useGuard() {
@@ -22,7 +23,7 @@ export function RequireStaff({ children }: { children: ReactNode }) {
   if (loading) return <Spinner label="A validar sessão…" />;
   if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
   if (!isStaff(user.roles)) return <Navigate to="/app" replace />;
-  return <>{children}</>;
+  return <MfaGate>{children}</MfaGate>;
 }
 
 export function RequireFinance({ children }: { children: ReactNode }) {
@@ -30,7 +31,7 @@ export function RequireFinance({ children }: { children: ReactNode }) {
   if (loading) return <Spinner label="A validar sessão…" />;
   if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
   if (!canFinance(user.roles)) return <Navigate to="/admin" replace />;
-  return <>{children}</>;
+  return <MfaGate>{children}</MfaGate>;
 }
 
 export function RequireModeration({ children }: { children: ReactNode }) {
@@ -38,7 +39,7 @@ export function RequireModeration({ children }: { children: ReactNode }) {
   if (loading) return <Spinner label="A validar sessão…" />;
   if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
   if (!canViewModeration(user.roles)) return <Navigate to="/admin" replace />;
-  return <>{children}</>;
+  return <MfaGate>{children}</MfaGate>;
 }
 
 export function RequireAdminRole({ children }: { children: ReactNode }) {
@@ -46,5 +47,5 @@ export function RequireAdminRole({ children }: { children: ReactNode }) {
   if (loading) return <Spinner label="A validar sessão…" />;
   if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
   if (!isAdmin(user.roles)) return <Navigate to="/admin" replace />;
-  return <>{children}</>;
+  return <MfaGate>{children}</MfaGate>;
 }

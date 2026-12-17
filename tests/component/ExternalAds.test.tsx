@@ -15,6 +15,9 @@ async function createStore(backend: LocalBackend, email: string, planCode: strin
     iban: 'AO06000000000000000000001',
     bank_name: 'BAI',
     iban_holder: 'Gestor Externo',
+    terms_accepted: true,
+    age_confirmed: true,
+    terms_version: '2026-12-15',
   });
   const store = await backend.requestStore({
     name: `Loja ${email}`,

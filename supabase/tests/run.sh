@@ -31,6 +31,11 @@ $DOCKER cp "$ROOT/supabase/tests/037_catalogo_videos.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/043_publicidade_externa.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/054_validacao_video.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/055_tiktok_video.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/063_audit_hardening.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/064_audit_privileges.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/065_contas_moedas.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/066_p0_security.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/067_mfa_servidor.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -60,3 +65,18 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/054_val
 
 echo "→ teste de vídeo TikTok 055"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/055_tiktok_video.sql
+
+echo "→ teste de endurecimento 063"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/063_audit_hardening.sql
+
+echo "→ teste de privilégios 064"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/064_audit_privileges.sql
+
+echo "→ teste de contas por moeda 065"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/065_contas_moedas.sql
+
+echo "→ teste P0 de segurança 066"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/066_p0_security.sql
+
+echo "→ teste MFA servidor 067"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/067_mfa_servidor.sql

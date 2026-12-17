@@ -240,6 +240,10 @@ begin
   assert v_result -> 'ad' ->> 'id' = current_setting('test.ad_id'), 'anúncio correto';
   assert v_result ? 'distribution_token', 'token de distribuição emitido';
 
+  update public.ad_distributions
+  set created_at = now() - interval '15 seconds'
+  where session_token = (v_result ->> 'distribution_token')::uuid;
+
   perform public.record_ad_event(
     current_setting('test.ad_id')::uuid, 'complete', 14, 'viewer-teste',
     (v_result ->> 'distribution_token')::uuid);
@@ -532,6 +536,9 @@ begin
   perform public.admin_transfer_to_reserve(1000, 'Reserva AOA para o teste da carteira.', 'AOA');
   perform public.admin_declare_user_earning(
     '88888888-8888-8888-8888-888888888888', 50, 'AOA', 'Valor de teste da carteira.');
+  update public.profiles
+  set terms_accepted_at = now(), age_confirmed_at = now(), kyc_status = 'verified'
+  where id = '88888888-8888-8888-8888-888888888888';
 
   v_overview := public.admin_wallet_overview();
   assert ((v_overview -> 'settings') ->> 'withdrawal_limit_usd')::numeric = 100, 'limite de 100 USD';

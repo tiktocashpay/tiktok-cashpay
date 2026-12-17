@@ -265,6 +265,8 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 <li>{t('footer.direct')}</li>
                 <li>{t('footer.approved')}</li>
                 <li>{t('footer.airtm')}</li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/termos">Termos</Link></li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/privacidade">Privacidade</Link></li>
               </ul>
             </div>
           </div>

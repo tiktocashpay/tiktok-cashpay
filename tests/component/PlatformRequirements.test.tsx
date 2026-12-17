@@ -17,6 +17,9 @@ async function createActiveStore(backend: LocalBackend, email: string) {
     iban: 'AO06000000000000000000001',
     bank_name: 'BAI',
     iban_holder: 'Lojista Requisitos',
+    terms_accepted: true,
+    age_confirmed: true,
+    terms_version: '2026-12-15',
   });
   const store = await backend.requestStore({
     name: `Loja ${email}`,
@@ -63,6 +66,9 @@ describe('Requisitos da plataforma', () => {
       iban: 'AO06000000000000000000001',
       bank_name: 'BAI',
       iban_holder: 'Moeda Escolhida',
+      terms_accepted: true,
+      age_confirmed: true,
+      terms_version: '2026-12-15',
     });
     expect(user.currency).toBe('USD');
   });
@@ -137,6 +143,9 @@ describe('Requisitos da plataforma', () => {
       iban: 'PT50000201231234567890154',
       bank_name: 'Banco Teste',
       iban_holder: 'Utilizador IBAN',
+      terms_accepted: true,
+      age_confirmed: true,
+      terms_version: '2026-12-15',
     });
     expect(user.iban).toBe('PT50000201231234567890154');
     const updated = await backend.updateProfile({
@@ -153,6 +162,9 @@ describe('Requisitos da plataforma', () => {
       iban: 'GB00 0000 0000 0000 0000 00',
       bank_name: 'Barclays',
       iban_holder: 'Lojista Banco',
+      terms_accepted: true,
+      age_confirmed: true,
+      terms_version: '2026-12-15',
     });
     const store = await backend.requestStore({
       name: 'Loja Banco',
