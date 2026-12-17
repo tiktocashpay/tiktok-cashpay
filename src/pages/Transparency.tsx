@@ -548,7 +548,9 @@ export function Transparency() {
             <div className="rounded-2xl border border-[#25f4ee]/25 bg-[#25f4ee]/[0.06] p-5">
               <div className="flex items-center gap-3">
                 {airtm?.logo_url ? (
-                  <img src={airtm.logo_url} alt={airtm.name} className="h-10 w-10 rounded-lg object-contain" />
+                  <span className="flex h-12 w-24 items-center justify-center rounded-lg bg-white p-2">
+                    <img src={airtm.logo_url} alt={airtm.name} className="h-full w-full object-contain" />
+                  </span>
                 ) : (
                   <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#25f4ee] font-display text-sm text-[#08080c]">A</span>
                 )}

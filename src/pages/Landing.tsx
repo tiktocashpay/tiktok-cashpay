@@ -674,7 +674,7 @@ export function Landing() {
                           src={partner.logo_url}
                           alt={partner.name}
                           loading="lazy"
-                          className="h-10 w-10 rounded-lg object-contain"
+                          className="h-8 w-auto max-w-[120px] object-contain"
                         />
                       ) : (
                         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#08080c] font-display text-sm text-[#25f4ee]">

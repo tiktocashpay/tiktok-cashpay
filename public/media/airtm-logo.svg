@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100" role="img" aria-labelledby="airtmTitle">
+  <title id="airtmTitle">AIRTM</title>
+  <g fill="#000">
+    <path d="M24 84 56 16h14l32 68H88L60 28 38 84Z"/>
+    <path d="M30 70 82 44l6 12-52 26Z"/>
+    <text x="110" y="83" font-family="Arial, Helvetica, sans-serif" font-size="96" font-weight="700" letter-spacing="-4">IRTM</text>
+  </g>
+</svg>
