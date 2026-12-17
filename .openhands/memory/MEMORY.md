@@ -463,3 +463,8 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `060_public_terms_and_airtm.sql` cria `public_platform_terms()` (reward 0.01 USD, store charge 0.02 USD, limite 100 USD, taxa 0%, SLA 48h, auto ON) e insere AIRTM. `061_hero_participant_copy.sql` atualiza o hero.
 - Tabelas públicas e compra de pacote usam `reward_per_complete_usd` público, não o `reward_per_view_usd` do seed (0.001). Comprar pacote é distribuição, não investimento: a recompensa vai para quem assiste.
 - Idioma padrão do site passou a PT. Testes 67/67, typecheck/build OK; produção `https://tiktok-cashpay.vercel.app`. Evitar `vercel --token` (imprime o token); o CLI sem `--token` está autenticado.
+
+
+## Logotipo AIRTM (2026-12-15)
+- `public/media/airtm-logo.svg` é uma recriação vetorial do wordmark (o anexo do utilizador não estava acessível como ficheiro). `062_airtm_logo.sql` aponta `company_partners.logo_url` da AIRTM para esse caminho.
+- Landing mostra `h-8 w-auto max-w-[120px]`; Transparency usa tile branco para o logo preto no cartão escuro. Deploy READY e SVG 200.
