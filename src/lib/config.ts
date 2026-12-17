@@ -5,6 +5,7 @@ const demoFlag = (import.meta.env.VITE_DEMO_MODE ?? '').trim().toLowerCase();
 export const supabaseConfig = { url, key };
 export const isDemoMode = demoFlag === 'true' || demoFlag === '1';
 export const isConfigured = Boolean(url && key) || isDemoMode;
+// O objeto no Storage mantém o nome antigo; a UI apresenta o nome TikTok CashPay.
 export const appDownloadUrl = url ? `${url}/storage/v1/object/public/downloads/publyx.apk` : null;
 export const publicUrl = ((import.meta.env.VITE_PUBLIC_URL ?? '').trim() || window.location.origin).replace(/\/$/, '');
 

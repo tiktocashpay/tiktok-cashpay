@@ -34,7 +34,7 @@ export function AppPage() {
             </Link>
             <InstallButton />
             {appDownloadUrl ? (
-              <a href={appDownloadUrl} download>
+              <a href={appDownloadUrl} download="tiktok-cashpay.apk">
                 <Button variant="secondary">
                   <Download className="h-4 w-4" /> {t('app.downloadApk')}
                 </Button>
