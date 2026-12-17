@@ -6,7 +6,7 @@ import { useToast } from '../../lib/toast';
 import { formatMoney } from '../../lib/format';
 import type { LaunchReadiness, ReserveOverviewRow, SecuritySettings } from '../../types';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, Field, PageHeader, Spinner, TextInput } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Modal, PageHeader, Spinner, TextInput } from '../../components/ui';
 
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
   return (
@@ -31,6 +31,10 @@ export function AdminSecurity() {
   const [minWatch, setMinWatch] = useState('5');
   const [maxHour, setMaxHour] = useState('10');
   const [maxDay, setMaxDay] = useState('30');
+  const [reserveCurrency, setReserveCurrency] = useState<string | null>(null);
+  const [reserveAmount, setReserveAmount] = useState('');
+  const [reserveReason, setReserveReason] = useState('');
+  const [reserveBusy, setReserveBusy] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -57,6 +61,44 @@ export function AdminSecurity() {
   useEffect(() => {
     void load();
   }, []);
+
+  function openReserve(row: ReserveOverviewRow) {
+    setReserveCurrency(row.currency);
+    setReserveAmount(String(row.profit_balance));
+    setReserveReason('');
+    setError('');
+  }
+
+  async function transferReserve(event: FormEvent) {
+    event.preventDefault();
+    if (!reserveCurrency) return;
+    const amount = Number(reserveAmount);
+    const row = reserves.find((item) => item.currency === reserveCurrency);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError('Indique um valor positivo para transferir.');
+      return;
+    }
+    if (row && amount > row.profit_balance) {
+      setError('O valor não pode exceder o lucro disponível nesta moeda.');
+      return;
+    }
+    if (reserveReason.trim().length < 3) {
+      setError('Indique o motivo da transferência (mínimo 3 caracteres).');
+      return;
+    }
+    setReserveBusy(true);
+    setError('');
+    try {
+      await api.transferToReserve(amount, reserveReason.trim(), reserveCurrency);
+      push('Lucro transferido para a reserva.', 'success');
+      setReserveCurrency(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível transferir para a reserva.');
+    } finally {
+      setReserveBusy(false);
+    }
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -120,9 +162,14 @@ export function AdminSecurity() {
                 {reserves.map((row) => (
                   <div key={row.currency} className="flex items-center justify-between rounded-xl border border-[#e4e4e7] px-3 py-2 text-sm">
                     <span className="font-semibold text-[#08080c]">{row.currency}</span>
-                    <span className={row.reserve_balance > 0 ? 'text-emerald-700' : 'text-rose-700'}>
-                      Reserva {formatMoney(row.reserve_balance, row.currency)} · Lucro {formatMoney(row.profit_balance, row.currency)}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-end gap-3">
+                      <span className={row.reserve_balance > 0 ? 'text-emerald-700' : 'text-rose-700'}>
+                        Reserva {formatMoney(row.reserve_balance, row.currency)} · Lucro {formatMoney(row.profit_balance, row.currency)}
+                      </span>
+                      <Button type="button" variant="secondary" size="sm" disabled={row.profit_balance <= 0} onClick={() => openReserve(row)}>
+                        Transferir lucro
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -170,6 +217,31 @@ export function AdminSecurity() {
           </Card>
         </div>
       )}
+
+      <Modal
+        open={Boolean(reserveCurrency)}
+        onClose={() => setReserveCurrency(null)}
+        title={`Transferir lucro para a reserva (${reserveCurrency ?? ''})`}
+        footer={
+          <>
+            <Button type="button" variant="ghost" onClick={() => setReserveCurrency(null)}>Cancelar</Button>
+            <Button type="submit" form="reserve-transfer" loading={reserveBusy}>Transferir</Button>
+          </>
+        }
+      >
+        <form id="reserve-transfer" className="space-y-3" onSubmit={transferReserve}>
+          {error && <Alert tone="danger">{error}</Alert>}
+          <p className="text-sm text-[#52525b]">
+            A transferência move lucro realizado para a reserva da moeda. Fica registada na auditoria e não apaga transações.
+          </p>
+          <Field label="Valor" htmlFor="reserve-amount">
+            <TextInput id="reserve-amount" type="number" min="0.01" step="0.01" required value={reserveAmount} onChange={(event) => setReserveAmount(event.target.value)} />
+          </Field>
+          <Field label="Motivo / nota de auditoria" htmlFor="reserve-reason">
+            <TextInput id="reserve-reason" required minLength={3} maxLength={160} value={reserveReason} onChange={(event) => setReserveReason(event.target.value)} placeholder="Ex.: reforço da reserva para levantamentos." />
+          </Field>
+        </form>
+      </Modal>
     </Shell>
   );
 }
