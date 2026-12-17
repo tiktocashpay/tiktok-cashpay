@@ -72,13 +72,13 @@ const pt = {
     kicker: 'Câmbio e divisão da receita',
     title: 'O câmbio é o resultado do pagamento, não uma taxa escondida.',
     lead:
-      'A plataforma publica as taxas de conversão usadas nos preços e nos créditos. O valor em moeda local é calculado a partir do valor de referência em USD e da taxa publicada. A taxa pode mudar entre o momento da compra e o momento do crédito.',
+      'A plataforma publica as taxas de conversão usadas nos preços e nos créditos. O valor em moeda local é calculado a partir do valor de referência em USD e da taxa publicada. A taxa pode mudar entre o momento da compra e o momento do crédito. Nesta página, “plataforma” e “empresa” são a mesma parte: a TikTok CashPay. A loja é independente.',
     formulas: [
       { label: 'Preço do pacote', text: 'Preço de revenda definido pela loja, na moeda da oferta.' },
       { label: 'Loja recebe', text: 'Preço de revenda × comissão da loja (%).' },
-      { label: 'Plataforma recebe', text: 'Preço de revenda − parte da loja.' },
+      { label: 'Empresa / plataforma recebe', text: 'Preço de revenda − parte da loja.' },
       { label: 'Participante recebe', text: 'Conclusões validadas × recompensa por conclusão (USD) × câmbio da moeda da conta.' },
-      { label: 'Loja paga à plataforma', text: 'Conclusões validadas × taxa por conclusão (USD) × câmbio, quando aplicável.' },
+      { label: 'Loja paga à empresa', text: 'Conclusões validadas × taxa por conclusão (USD) × câmbio, quando aplicável.' },
     ],
     liveTitle: 'Valores publicados agora',
     liveNote: 'Estes valores vêm da configuração pública da plataforma e podem ser atualizados pela administração.',
@@ -232,13 +232,13 @@ const en = {
     kicker: 'FX and revenue split',
     title: 'The exchange rate is the result of the payment, not a hidden fee.',
     lead:
-      'The platform publishes the conversion rates used in prices and credits. The local amount is calculated from the USD reference and the published rate. The rate can change between purchase and credit.',
+      'The platform publishes the conversion rates used in prices and credits. The local amount is calculated from the USD reference and the published rate. The rate can change between purchase and credit. On this page, “platform” and “company” are the same party: TikTok CashPay. The store is independent.',
     formulas: [
       { label: 'Package price', text: 'Resale price set by the store, in the offer currency.' },
       { label: 'Store receives', text: 'Resale price × store commission (%).' },
-      { label: 'Platform receives', text: 'Resale price − store share.' },
+      { label: 'Company / platform receives', text: 'Resale price − store share.' },
       { label: 'Participant receives', text: 'Validated completions × reward per completion (USD) × account currency rate.' },
-      { label: 'Store pays platform', text: 'Validated completions × per-completion fee (USD) × rate, where applicable.' },
+      { label: 'Store pays company', text: 'Validated completions × per-completion fee (USD) × rate, where applicable.' },
     ],
     liveTitle: 'Values published now',
     liveNote: 'These values come from the platform’s public configuration and can be updated by administration.',
