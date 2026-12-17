@@ -4,4 +4,4 @@ Allow: /
 Disallow: /tiktok-cashpay/admin
 Disallow: /tiktok-cashpay/app
 
-Sitemap: https://djim-dog.github.io/tiktok-cashpay/sitemap.xml
+Sitemap: https://tiktocashpay.github.io/tiktok-cashpay/sitemap.xml

@@ -46,7 +46,7 @@ DOCS = [
                 ["Plano de participação", "1 ativo; 0 compras"],
                 ["Testes", "112 (38 unitários + 74 de componente)"],
                 ["RLS", "54/54 tabelas; 75 políticas"],
-                ["Deploy", "GitHub Pages · djim-dog.github.io/tiktok-cashpay"],
+                ["Deploy", "GitHub Pages · tiktocashpay.github.io/tiktok-cashpay"],
             ], (60, 120))),
             ("h2", "O que já está operacional"),
             ("bullets", [

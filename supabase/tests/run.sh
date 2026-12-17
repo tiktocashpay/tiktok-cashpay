@@ -43,6 +43,7 @@ $DOCKER cp "$ROOT/supabase/tests/071_participacao_declaracoes.sql" "$CONTAINER":
 $DOCKER cp "$ROOT/supabase/tests/073_participacao_config_beneficios.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/074_recompensa_por_view.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/075_confirmacao_email_desativada.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/076_urls_organizacao.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -108,3 +109,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/074_rec
 
 echo "→ teste confirmação de email 075"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/075_confirmacao_email_desativada.sql
+
+echo "→ teste URLs da organização 076"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/076_urls_organizacao.sql

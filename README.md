@@ -191,7 +191,7 @@ O deployment oficial é **GitHub Pages**, através de `.github/workflows/pages.y
 Para testar localmente com o mesmo subcaminho:
 
 ```bash
-VITE_BASE=/tiktok-cashpay/ VITE_PUBLIC_URL=https://djim-dog.github.io/tiktok-cashpay npm run build
+VITE_BASE=/tiktok-cashpay/ VITE_PUBLIC_URL=https://tiktocashpay.github.io/tiktok-cashpay npm run build
 ```
 
 Também funciona em Netlify (`public/_redirects`) e Nginx (`try_files $uri $uri/ /index.html;`).

@@ -2,7 +2,7 @@
 -- O deployment oficial passou de Vercel para GitHub Pages.
 
 update public.company_profile
-set website = 'https://djim-dog.github.io/tiktok-cashpay',
+set website = 'https://tiktocashpay.github.io/tiktok-cashpay',
     updated_at = now()
 where id = 1;
 
@@ -34,7 +34,7 @@ begin
 
   return jsonb_build_object(
     'code', v_profile.code,
-    'invite_url', 'https://djim-dog.github.io/tiktok-cashpay/registar?ref=' || v_profile.code,
+    'invite_url', 'https://tiktocashpay.github.io/tiktok-cashpay/registar?ref=' || v_profile.code,
     'max_referrals', v_profile.max_referrals,
     'referral_count', v_count,
     'remaining', greatest(0, v_profile.max_referrals - v_count),
