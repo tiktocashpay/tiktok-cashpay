@@ -3,7 +3,7 @@ import { packageRewardTotal } from '../lib/publicOffers';
 import type { AdPackage } from '../types';
 import { usePricing } from '../lib/pricing';
 
-export function PublicCatalogTable({ packages, limit }: { packages: AdPackage[]; limit?: number }) {
+export function PublicCatalogTable({ packages, limit, rewardPerViewUsd }: { packages: AdPackage[]; limit?: number; rewardPerViewUsd?: number }) {
   const { formatIn } = usePricing();
   const rows = typeof limit === 'number' ? packages.slice(0, limit) : packages;
 
@@ -25,7 +25,7 @@ export function PublicCatalogTable({ packages, limit }: { packages: AdPackage[];
               <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Pacote</th>
               <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Preço base</th>
               <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Visualizações</th>
-              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Recompensa / view</th>
+              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Recompensa / conclusão</th>
               <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Recompensa total</th>
               <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Prazo</th>
             </tr>
@@ -45,9 +45,9 @@ export function PublicCatalogTable({ packages, limit }: { packages: AdPackage[];
                   <p className="text-[13px] font-semibold text-[#08080c]">{pack.total_views || '—'}</p>
                   <p className="mt-1 text-[10px] text-[#71717a]">{pack.daily_views ? `${pack.daily_views}/dia` : 'sem limite diário'}</p>
                 </td>
-                <td className="px-4 py-4 text-[13px] font-semibold text-[#08080c]">{formatIn(pack.reward_per_view_usd, pack.currency)}</td>
+                <td className="px-4 py-4 text-[13px] font-semibold text-[#08080c]">{formatIn(rewardPerViewUsd ?? pack.reward_per_view_usd, pack.currency)}</td>
                 <td className="px-4 py-4 text-[13px] font-semibold text-[#08080c]">
-                  {pack.total_views > 0 ? formatIn(packageRewardTotal(pack), pack.currency) : '—'}
+                  {pack.total_views > 0 ? formatIn(packageRewardTotal(pack, rewardPerViewUsd), pack.currency) : '—'}
                 </td>
                 <td className="px-4 py-4 text-[13px] font-semibold text-[#08080c]">{pack.duration_days} dias</td>
               </tr>

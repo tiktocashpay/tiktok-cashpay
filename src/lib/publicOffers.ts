@@ -33,6 +33,6 @@ export function packagePlatformShare(offer: StorePackageOffer): number {
   return Math.round((offer.resale_amount - packageStoreShare(offer)) * 100) / 100;
 }
 
-export function packageRewardTotal(pack: AdPackage): number {
-  return Math.round(pack.reward_per_view_usd * pack.total_views * 100) / 100;
+export function packageRewardTotal(pack: AdPackage, rewardPerViewUsd = pack.reward_per_view_usd): number {
+  return Math.round(rewardPerViewUsd * pack.total_views * 100) / 100;
 }

@@ -164,7 +164,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - `submit_join_proof` exige `p_bank_account_id` (obter via `public_join_bank_accounts`); bucket de comprovativos é `join-proofs`, caminho `<store_id>/...`.
 - RLS impede DELETE direto em `storage.objects`; usar Storage API, com nome do objeto URL-encoded (slash cru dá 400).
 - `supabase/admin/create_staff.sql` cria conta de equipa (`public.create_staff`) e exige `profiles.email` (NOT NULL); testado e idempotente; função criada em produção.
-- APK debug em `android/app/build/outputs/apk/debug/app-debug.apk` (6.3 MB, `uk.publyx.app`, minSdk 26); a entrega inclui `PUBLYX_Android.apk`.
+- APK debug antigo em `android/app/build/outputs/apk/debug/app-debug.apk` (6.3 MB, appId legado); o novo APK ainda não foi compilado.
 - Router híbrido: `BrowserRouter` na web, `HashRouter` no nativo. Scripts npm: `android:sync`, `android:apk`, `android:aab`, `icons`.
 - Deploy SPA: `vercel.json` (rewrite) e `public/_redirects`. Edge function `site` e bucket `site` foram removidos (função já não existia no projeto).
 - Testes: typecheck + 14 unit + 7 component passam. Migração `007_auto_confirm_signup.sql` aplicada.
@@ -359,8 +359,8 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 ## Produção PUBLYX — migrações e Vercel (2026-12-16)
 - Supabase de produção `ojlnkhtclzqmgdhlrmhq`: migrações **035, 036 e 037** aplicadas e registadas em `supabase_migrations.schema_migrations`. A 037 criou `admin_video_catalog()`.
 - Smoke autenticado com o admin real: login OK, papel `admin`, `admin_video_catalog()` devolve `{platform, store}` e `admin_finance_summary()` responde; chamada anónima ao catálogo devolve 401/42501.
-- Vercel: projeto `publyx` (team `adexpress-projects`) em **https://publyx.vercel.app**, com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PUBLIC_URL`, `VITE_DEMO_MODE=false` e `VITE_FORCE_APP=false`. Deploy por CLI; projeto sem integração Git.
-- Supabase Auth: `site_url` passou de `http://localhost:3000` para `https://publyx.vercel.app`; `uri_allow_list` inclui o domínio. `mailer_autoconfirm=false`, `smtp_host=null` e `platform_settings.require_email_confirmation=true` — **registo público continua bloqueado até configurar SMTP ou desativar a confirmação**.
+- Vercel: projeto `tiktok-cashpay` (team `adexpress-projects`) em **https://tiktok-cashpay.vercel.app**, com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PUBLIC_URL`, `VITE_DEMO_MODE=false` e `VITE_FORCE_APP=false`. Deploy por CLI; projeto sem integração Git.
+- Supabase Auth: `site_url` passou de `http://localhost:3000` para `https://tiktok-cashpay.vercel.app`; `uri_allow_list` inclui o domínio. `mailer_autoconfirm=false`, `smtp_host=null` e `platform_settings.require_email_confirmation=true` — **registo público continua bloqueado até configurar SMTP ou desativar a confirmação**.
 - Conta bancária da plataforma continua por configurar; a UI mostra “Conta bancária de adesão — Por configurar”.
 - Corrigido o título de `/admin/videos` em `RouteEffects.tsx` (commit `8692b14`) e redesenhado o deploy.
 
@@ -399,7 +399,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - Identidade do front-end passou a ter Reino Unido como referência: `DEFAULT_COUNTRY = 'Reino Unido'`, `DEFAULT_CURRENCY = 'GBP'`. Angola continua disponível nos seletores, como Brasil/EUA, com `AOA`.
 - Angola (`AO`) e `AOA` continuam disponíveis nos seletores; apenas deixaram de ser o default. `Multicaixa Express` mantém-se como método de conta bancária no admin.
 - Registo, perfil, criação de loja, admin, lojas, planos/pacotes, vendas, pagamentos e publicidade externa usam defaults UK/GBP; IBAN `GB…`, telefone `+44`, bancos Barclays/HSBC/Lloyds/NatWest/Santander/Nationwide/TSB/Halifax.
-- App ID Android passou para `uk.publyx.app`; pacote Java movido para `android/app/src/main/java/uk/publyx/app`; Gradle, strings e Capacitor sincronizados.
+- App ID Android final é `uk.tiktokcashpay.app`; pacote Java em `android/app/src/main/java/uk/tiktokcashpay/app`; Gradle, strings e Capacitor sincronizados.
 - `public/sw.js` passou para `publyx-v3`; manifest `pt-GB`.
 - Validação: 27 unit + 57 component, typecheck e build OK; APK debug compilado com JDK 21 + Android SDK 37.
 - `scripts/package_releases.py` inclui `PUBLYX_Android.apk` no pacote completo e nos hashes.
@@ -437,8 +437,29 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 
 
 ## Rebrand TikTok CashPay e deploy (2026-12-17, commits `b92e918`..`0425e0b`)
-- Marca aplicada em UI, `BrandMark.tsx`, `index.html`, manifest, service worker, Capacitor/Android, ícones/splash e pacotes de entrega. `appId`/`uk.publyx.app` e chaves internas antigas ficam por compatibilidade.
+- Marca aplicada em UI, `BrandMark.tsx`, `index.html`, manifest, service worker, Capacitor/Android, ícones/splash e pacotes de entrega. `appId` passou para `uk.tiktokcashpay.app`; chaves internas antigas foram rebranded.
 - Supabase: 055 (TikTok), 056 (perfil/planos) e 057 (default/fallback do perfil) aplicadas. `company_profile.display_name=TikTok CashPay`, website/OG `https://tiktok-cashpay.vercel.app`; 055 test OK.
-- Vercel: projeto renomeado para `tiktok-cashpay` (`prj_eD1Y3430p7f3T46qbwgwpHocgQMY`), domínios `tiktok-cashpay.vercel.app` e `publyx.vercel.app`; `VITE_PUBLIC_URL` atualizado. Link GitHub antigo (`Djim-dog/Publyx`) desligado para não publicar código antigo.
+- Vercel: projeto renomeado para `tiktok-cashpay` (`prj_eD1Y3430p7f3T46qbwgwpHocgQMY`), domínio `tiktok-cashpay.vercel.app`; o antigo `publyx.vercel.app` foi removido; `VITE_PUBLIC_URL` atualizado. Link GitHub antigo (`Djim-dog/Publyx`) desligado para não publicar código antigo.
 - Deploy via API `POST /v13/deployments` com `files` inline e `projectSettings.buildCommand='true'`; incluir sempre `vercel.json` no payload, senão rotas SPA dão 404. `gitForkProtection` foi desativado temporariamente e reposto; CLI normal bloqueia por autor `openhands` sem acesso à equipa.
 - Validação: 31 unit + 62 component, typecheck/build OK; `/`, `/app`, `/mercado`, `/planos` devolvem 200; screenshot desktop e login confirmam a marca.
+
+## Site público premium TikTok (2026-12-15)
+- Tema apenas no site (`PublicLayout`/`AuthLayout` com `.site-theme`): preto `#050507`, creme `#f3eee5`, papel `#fffcf7`, ciano `#25f4ee`, rosa `#fe2c55`. Componentes em `src/styles.css` (`site-hero`, `site-page-hero`, `site-kicker`, `site-cta`, `site-ghost`, `site-panel`, `site-footer`, `site-phone-frame`).
+- Landing reescrita com hero de telefone TikTok, gradiente ciano/rosa, rail de ações e estética editorial. Páginas públicas, planos, lojas, app, login/registo e detalhe de loja receberam o tema; runtime autenticado ficou intacto.
+- `PlanCards` aceita `theme="site"`; `Brand` aceita `accent="tiktok"`. Cuidado com `:focus-visible` global lime: `main` focado gerava uma linha lima acima do footer; corrigido com `.site-theme #main:focus-visible { box-shadow:none }`.
+- Validação: typecheck, 31 unit, 62 component, build OK. Deploy produção `https://tiktok-cashpay.vercel.app`, CSS `index-DLGEuvO6.css`; todas as rotas públicas 200.
+- CLI Vercel: usar `npx vercel@latest --prod --yes --token "$VERCEL_TOKEN"`; a v39 falha com endpoint desatualizado. O token apareceu no log do `npx` ao passar `--token`; rodar/rotacionar se necessário.
+
+## Tabelas públicas e SEO (2026-12-15)
+- Nova rota pública `/tabelas` (`PublicTables`), com pesquisa por anúncio/pacote/loja/país, tabela de anúncios individuais, tabela de pacotes/ofertas, catálogo base, prazos e FAQ. Componentes `PublicPackageTable`, `PublicCatalogTable` e `JsonLd`; helpers em `src/lib/publicOffers.ts`; backend `publicPackageOffers()` em `localBackend` e `supabaseBackend`.
+- `api.packages()` falha em produção para anon com `42501 permission denied for function can_finance`: a policy `packages_select_public` (028) usa `is_active or can_finance()`. Migração `058_public_package_catalog.sql` troca por `using (is_active)` e foi aplicada em produção.
+- Produção `ojlnkhtclzqmgdhlrmhq`: `v_public_stores=0`, `v_public_ads=0`, `store_package_offers=0`; os pacotes seed de 028 têm `is_active=false` por omissão. Com 058 aplicada, a tabela mostra o pacote ativo `starter`; continua sem lojas/ofertas.
+- SEO: `RouteEffects` atualiza title/description/OG/Twitter/canonical por rota; `public/robots.txt`, `public/sitemap.xml`; JSON-LD FAQPage + ItemList na página de tabelas; meta descrição da home mais rica.
+- Build/typecheck: 33 unit + 64 component + build passam. Sem `VERCEL_TOKEN`, `VERCEL_OIDC_TOKEN` ou escrita GitHub nesta sessão, não foi possível publicar; `git push` devolve 403 e CLI Vercel está logged out.
+
+
+## Transparência e pagamentos (2026-12-15)
+- Rota pública `/transparencia` explica participante sem loja, pagamento entre utilizadores fora da plataforma, câmbio/divisão da receita, origem e requisitos dos anúncios, papéis da equipa, AIRTM, site vs app e FAQ. Está ligada no header/footer/landing/como-funciona/planos e no sitemap.
+- `060_public_terms_and_airtm.sql` cria `public_platform_terms()` (reward 0.01 USD, store charge 0.02 USD, limite 100 USD, taxa 0%, SLA 48h, auto ON) e insere AIRTM. `061_hero_participant_copy.sql` atualiza o hero.
+- Tabelas públicas e compra de pacote usam `reward_per_complete_usd` público, não o `reward_per_view_usd` do seed (0.001). Comprar pacote é distribuição, não investimento: a recompensa vai para quem assiste.
+- Idioma padrão do site passou a PT. Testes 67/67, typecheck/build OK; produção `https://tiktok-cashpay.vercel.app`. Evitar `vercel --token` (imprime o token); o CLI sem `--token` está autenticado.

@@ -18,6 +18,7 @@ const NAV_SITE = [
   { to: '/planos', key: 'nav.plans' },
   { to: '/tabelas', key: 'nav.tables' },
   { to: '/como-funciona', key: 'nav.how' },
+  { to: '/transparencia', key: 'nav.transparency' },
   { to: '/aplicativo', key: 'nav.app' },
 ];
 
@@ -27,6 +28,7 @@ const NAV_APP = [
   { to: '/planos', key: 'nav.plans' },
   { to: '/tabelas', key: 'nav.tables' },
   { to: '/como-funciona', key: 'nav.how' },
+  { to: '/transparencia', key: 'nav.transparency' },
   { to: '/ver', key: 'nav.viewAds' },
 ];
 
@@ -243,6 +245,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 <li><Link className="transition hover:text-[#25f4ee]" to="/planos">{t('nav.plans')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/tabelas">{t('footer.tables')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/como-funciona">{t('footer.how')}</Link></li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/transparencia">{t('footer.transparencyPage')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/aplicativo">{t('footer.mobile')}</Link></li>
               </ul>
             </div>
@@ -261,6 +264,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 <li>{t('footer.subscription')}</li>
                 <li>{t('footer.direct')}</li>
                 <li>{t('footer.approved')}</li>
+                <li>{t('footer.airtm')}</li>
               </ul>
             </div>
           </div>

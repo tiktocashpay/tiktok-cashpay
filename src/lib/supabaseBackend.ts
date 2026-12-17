@@ -43,6 +43,7 @@ import type {
   CompanyProfile,
   PackageCooldown,
   CurrencyRate,
+  PublicPlatformTerms,
   StorePayoutBeneficiary,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
@@ -873,6 +874,20 @@ export class SupabaseBackend implements TikTokCashPayApi {
       currency: String(row.currency),
       units_per_usd: Number(row.units_per_usd),
     }));
+  }
+
+  async publicPlatformTerms(): Promise<PublicPlatformTerms> {
+    const { data, error } = await this.client.rpc('public_platform_terms');
+    if (error) fail(error);
+    const row = (data ?? {}) as Row;
+    return {
+      auto_reward_enabled: Boolean(row.auto_reward_enabled),
+      reward_per_complete_usd: Number(row.reward_per_complete_usd ?? 0),
+      store_charge_per_complete_usd: Number(row.store_charge_per_complete_usd ?? 0),
+      withdrawal_limit_usd: Number(row.withdrawal_limit_usd ?? 0),
+      withdrawal_fee_pct: Number(row.withdrawal_fee_pct ?? 0),
+      withdrawal_sla_hours: Number(row.withdrawal_sla_hours ?? 0),
+    };
   }
 
   async adminPlans(): Promise<SubscriptionPlan[]> {

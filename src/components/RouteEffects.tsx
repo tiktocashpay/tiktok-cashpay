@@ -5,10 +5,11 @@ import { useReducedMotion } from './Motion';
 const SITE_URL = 'https://tiktok-cashpay.vercel.app';
 
 const TITLES: Record<string, string> = {
-  '/': 'TikTok CashPay — Publicidade organizada',
+  '/': 'TikTok CashPay — Publicidade para quem participa',
   '/mercado': 'Marketplace · TikTok CashPay',
   '/planos': 'Planos e preços · TikTok CashPay',
   '/tabelas': 'Anúncios à venda, valores e prazos · TikTok CashPay',
+  '/transparencia': 'Transparência, pagamentos e AIRTM · TikTok CashPay',
   '/lojas': 'Lojas · TikTok CashPay',
   '/como-funciona': 'Como funciona · TikTok CashPay',
   '/aplicativo': 'Aplicativo · TikTok CashPay',
@@ -56,11 +57,12 @@ const TITLES: Record<string, string> = {
 };
 
 const DESCRIPTIONS: Record<string, string> = {
-  '/': 'Marketplace de publicidade com lojas independentes, anúncios à venda, pacotes com preços, recompensas e prazos claros.',
+  '/': 'Publicidade para participantes, lojas e empresas: audiência validada, pacotes com regras, pagamentos diretos e câmbio publicado.',
   '/mercado': 'Explore anúncios aprovados de lojas independentes, com preço, categoria, país e ligação direta à loja.',
   '/lojas': 'Conheça as lojas ativas da TikTok CashPay, os seus anúncios e os pacotes de publicidade disponíveis.',
   '/planos': 'Compare planos de loja, limites de anúncios e preços na moeda do seu país.',
   '/tabelas': 'Tabelas públicas de anúncios à venda, preço, valor a receber pela loja, recompensa total e prazos de campanha.',
+  '/transparencia': 'Quem participa, como um utilizador paga outro, como funciona o câmbio, a divisão da receita, a AIRTM e de onde vêm os anúncios.',
   '/como-funciona': 'Entenda o fluxo completo: conta, loja, anúncio, pagamento, distribuição, venda e recebimento.',
   '/aplicativo': 'Instale a aplicação TikTok CashPay e acompanhe anúncios, campanhas e recebimentos.',
   '/entrar': 'Entre na sua conta TikTok CashPay para gerir loja, anúncios, compras e recebimentos.',
@@ -71,7 +73,7 @@ function descriptionFor(pathname: string) {
   if (DESCRIPTIONS[pathname]) return DESCRIPTIONS[pathname];
   if (pathname.startsWith('/loja/')) return 'Loja independente na TikTok CashPay: anúncios, pacotes, preços e prazos.';
   if (pathname.startsWith('/anuncio/')) return 'Detalhe de um anúncio aprovado na TikTok CashPay, com preço, loja e informação de compra.';
-  return 'TikTok CashPay — marketplace de publicidade com lojas independentes e distribuição organizada.';
+  return 'TikTok CashPay — publicidade para participantes, lojas e empresas, com pagamentos e câmbio publicados.';
 }
 
 function setMeta(attribute: 'name' | 'property', key: string, content: string) {
@@ -99,7 +101,7 @@ function titleFor(pathname: string) {
   if (pathname.startsWith('/loja/')) return 'Loja · TikTok CashPay';
   if (pathname.startsWith('/publicidade/')) return 'Publicidade externa · TikTok CashPay';
   if (pathname.startsWith('/anuncio/')) return 'Anúncio · TikTok CashPay';
-  return 'TikTok CashPay — Publicidade organizada';
+  return 'TikTok CashPay — Publicidade para quem participa';
 }
 
 export function RouteEffects() {

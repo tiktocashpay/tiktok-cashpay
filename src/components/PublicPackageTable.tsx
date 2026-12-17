@@ -9,10 +9,12 @@ export function PublicPackageTable({
   offers,
   loading = false,
   limit,
+  rewardPerViewUsd,
 }: {
   offers: PublicPackageOffer[];
   loading?: boolean;
   limit?: number;
+  rewardPerViewUsd?: number;
 }) {
   const { formatIn } = usePricing();
   const rows = typeof limit === 'number' ? offers.slice(0, limit) : offers;
@@ -54,9 +56,10 @@ export function PublicPackageTable({
           </thead>
           <tbody className="divide-y divide-black/10">
             {rows.map(({ offer, pack, store }) => {
-              const reward = formatIn(pack.reward_per_view_usd, offer.currency);
+              const rewardPerView = rewardPerViewUsd ?? pack.reward_per_view_usd;
+              const reward = formatIn(rewardPerView, offer.currency);
               const totalReward = pack.total_views > 0
-                ? formatIn(packageRewardTotal(pack), offer.currency)
+                ? formatIn(packageRewardTotal(pack, rewardPerView), offer.currency)
                 : '—';
               return (
                 <tr key={`${offer.store_id}-${offer.package_id}`} className="align-top transition hover:bg-[#f3eee5]/60">
@@ -80,7 +83,7 @@ export function PublicPackageTable({
                   </td>
                   <td className="px-4 py-4">
                     <p className="text-[13px] font-semibold text-[#08080c]">{totalReward}</p>
-                    <p className="mt-1 text-[10px] text-[#71717a]">{reward} por visualização</p>
+                    <p className="mt-1 text-[10px] text-[#71717a]">{reward} por conclusão validada</p>
                   </td>
                   <td className="px-4 py-4">
                     <p className="text-[13px] font-semibold text-[#08080c]">{pack.total_views || '—'}</p>

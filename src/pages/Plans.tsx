@@ -55,6 +55,17 @@ export function Plans() {
               </Button>
             </Link>
           </div>
+          <p className="mt-5 max-w-xl text-[12px] leading-6 text-white/50">
+            Estes planos são para quem quer abrir loja. Para participar sem loja, crie conta e{' '}
+            <Link to="/ver" className="font-semibold text-[#25f4ee] underline decoration-[#25f4ee]/40 underline-offset-4">
+              assista a anúncios para receber
+            </Link>
+            . As regras de pagamento e câmbio estão na{' '}
+            <Link to="/transparencia" className="font-semibold text-[#25f4ee] underline decoration-[#25f4ee]/40 underline-offset-4">
+              página de transparência
+            </Link>
+            .
+          </p>
         </div>
       </section>
 

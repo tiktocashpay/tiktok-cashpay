@@ -948,6 +948,15 @@ export interface CurrencyRate {
   units_per_usd: number;
 }
 
+export interface PublicPlatformTerms {
+  auto_reward_enabled: boolean;
+  reward_per_complete_usd: number;
+  store_charge_per_complete_usd: number;
+  withdrawal_limit_usd: number;
+  withdrawal_fee_pct: number;
+  withdrawal_sla_hours: number;
+}
+
 export interface WalletSettings {
   withdrawal_limit_usd: number;
   withdrawal_fee_pct: number;

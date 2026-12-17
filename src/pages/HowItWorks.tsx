@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, CircleDollarSign, Eye, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, CircleDollarSign, Eye, Landmark, ShieldCheck, Wallet } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout';
 import { useI18n } from '../lib/i18n';
 import { isAppRuntime } from '../lib/runtime';
@@ -42,6 +42,34 @@ export function HowItWorks() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="bg-[#fffcf7] py-14 sm:py-16">
+        <div className="container-wide">
+          <div className="max-w-3xl">
+            <p className="site-kicker">{t('how.user.kicker')}</p>
+            <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
+              {t('how.user.title')}
+            </h2>
+            <p className="mt-3 text-[13px] leading-6 text-[#52525b]">{t('how.user.lead')}</p>
+          </div>
+          <div className="mt-7 grid gap-3 md:grid-cols-3">
+            {[
+              { icon: <Eye className="h-5 w-5" />, title: t('how.user.card1.title'), text: t('how.user.card1.text') },
+              { icon: <Wallet className="h-5 w-5" />, title: t('how.user.card2.title'), text: t('how.user.card2.text') },
+              { icon: <Landmark className="h-5 w-5" />, title: t('how.user.card3.title'), text: t('how.user.card3.text') },
+            ].map((item) => (
+              <div key={item.title} className="rounded-2xl border border-black/10 bg-[#f3eee5] p-5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#08080c] text-[#25f4ee]">{item.icon}</span>
+                <h3 className="mt-4 text-[14px] font-semibold text-[#08080c]">{item.title}</h3>
+                <p className="mt-2 text-[12px] leading-6 text-[#52525b]">{item.text}</p>
+              </div>
+            ))}
+          </div>
+          <Link to="/transparencia" className="mt-5 inline-flex items-center gap-2 border-b border-black/15 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#08080c] transition hover:border-[#fe2c55]">
+            {t('how.user.cta')}
+          </Link>
         </div>
       </section>
 

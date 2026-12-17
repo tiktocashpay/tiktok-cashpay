@@ -46,6 +46,7 @@ import type {
   CompanyRevenue,
   PlatformPurchase,
   CurrencyRate,
+  PublicPlatformTerms,
   WalletSettings,
   SiteMedia,
   SiteMediaSlot,
@@ -203,8 +204,8 @@ function demoSiteMedia(): SiteMedia[] {
     {
       id: 'demo-hero',
       slot: 'hero',
-      title: 'Publicidade que faz a loja crescer.',
-      subtitle: 'Lojas independentes, campanhas reais e distribuição com critério.',
+      title: 'Publicidade que faz o participante crescer.',
+      subtitle: 'Participantes, lojas e empresas, com regras claras e distribuição auditada.',
       image_url: '/media/hero-market.jpg',
       link_url: '/mercado',
       sort_order: 0,
@@ -2172,6 +2173,18 @@ export class LocalBackend implements TikTokCashPayApi {
 
   async publicCurrencyRates(): Promise<CurrencyRate[]> {
     return readDb().currencyRates.map((row) => ({ ...row }));
+  }
+
+  async publicPlatformTerms(): Promise<PublicPlatformTerms> {
+    const settings = readDb().financeSettings;
+    return {
+      auto_reward_enabled: settings.auto_reward_enabled,
+      reward_per_complete_usd: settings.reward_per_complete_usd,
+      store_charge_per_complete_usd: settings.store_charge_per_complete_usd,
+      withdrawal_limit_usd: settings.withdrawal_limit_usd,
+      withdrawal_fee_pct: settings.withdrawal_fee_pct,
+      withdrawal_sla_hours: settings.withdrawal_sla_hours,
+    };
   }
 
   async adminPlans(): Promise<SubscriptionPlan[]> {

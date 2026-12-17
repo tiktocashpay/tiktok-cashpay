@@ -44,6 +44,7 @@ import type {
   PackageCooldown,
   StorePayoutBeneficiary,
   CurrencyRate,
+  PublicPlatformTerms,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
   ExternalManagerData,
@@ -339,6 +340,7 @@ export interface TikTokCashPayApi {
   setBankAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void>;
   plans(): Promise<SubscriptionPlan[]>;
   publicCurrencyRates(): Promise<CurrencyRate[]>;
+  publicPlatformTerms(): Promise<PublicPlatformTerms>;
   adminPlans(): Promise<SubscriptionPlan[]>;
   savePlan(payload: PlanPayload): Promise<SubscriptionPlan>;
   packages(): Promise<AdPackage[]>;

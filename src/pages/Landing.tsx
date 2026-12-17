@@ -8,6 +8,8 @@ import {
   Building2,
   ChartNoAxesCombined,
   ChevronLeft,
+  Eye,
+  Landmark,
   ChevronRight,
   Globe2,
   Heart,
@@ -17,9 +19,10 @@ import {
   ShieldCheck,
   Share2,
   UserPlus,
+  Wallet,
   Video,
 } from 'lucide-react';
-import type { Ad, AdPackage, CompanyPartner, SiteMedia, SiteStat, SiteVideo, Store as StoreModel, StorePackageOffer, SubscriptionPlan } from '../types';
+import type { Ad, AdPackage, CompanyPartner, PublicPlatformTerms, SiteMedia, SiteStat, SiteVideo, Store as StoreModel, StorePackageOffer, SubscriptionPlan } from '../types';
 import { api } from '../lib/api';
 import { SUBSCRIPTION_FEE_USD } from '../lib/config';
 import { useAuth } from '../lib/auth';
@@ -39,8 +42,8 @@ const FALLBACK_MEDIA: SiteMedia[] = [
   {
     id: 'fallback-hero',
     slot: 'hero',
-    title: 'Publicidade que faz a loja crescer.',
-    subtitle: 'Lojas independentes, campanhas reais e distribuição com critério.',
+    title: 'Publicidade que faz o participante crescer.',
+    subtitle: 'Participantes, lojas e empresas, com regras claras e distribuição auditada.',
     image_url: '/media/hero-market.jpg',
     link_url: '/mercado',
     sort_order: 0,
@@ -99,6 +102,7 @@ export function Landing() {
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
   const [packages, setPackages] = useState<AdPackage[]>([]);
   const [offerRows, setOfferRows] = useState<StorePackageOffer[]>([]);
+  const [terms, setTerms] = useState<PublicPlatformTerms | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [video, setVideo] = useState<SiteVideo | null>(null);
   const [partners, setPartners] = useState<CompanyPartner[]>([]);
@@ -140,11 +144,12 @@ export function Landing() {
         if (active) setPartners(rows);
       })
       .catch(() => undefined);
-    Promise.all([api.packages(), api.publicPackageOffers()])
-      .then(([packageRows, offerRows]) => {
+    Promise.all([api.packages(), api.publicPackageOffers(), api.publicPlatformTerms()])
+      .then(([packageRows, offerRows, termRows]) => {
         if (!active) return;
         setPackages(packageRows);
         setOfferRows(offerRows);
+        setTerms(termRows);
       })
       .catch(() => undefined)
       .finally(() => {
@@ -364,6 +369,42 @@ export function Landing() {
       </section>
 
       <Reveal>
+        <section className="bg-[#fffcf7] py-14 sm:py-20">
+          <div className="container-wide">
+            <div className="max-w-3xl">
+              <Kicker>{t('landing.user.kicker')}</Kicker>
+              <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
+                {t('landing.user.title')}
+              </h2>
+              <p className="mt-3 text-[14px] leading-7 text-[#52525b]">{t('landing.user.lead')}</p>
+            </div>
+            <div className="mt-8 grid gap-3 md:grid-cols-3">
+              {[
+                { icon: <Eye className="h-5 w-5" />, title: t('landing.user.card1.title'), text: t('landing.user.card1.text'), to: '/ver' },
+                { icon: <Wallet className="h-5 w-5" />, title: t('landing.user.card2.title'), text: t('landing.user.card2.text'), to: '/tabelas' },
+                { icon: <Landmark className="h-5 w-5" />, title: t('landing.user.card3.title'), text: t('landing.user.card3.text'), to: '/transparencia' },
+              ].map((item) => (
+                <Link key={item.title} to={item.to} className="group rounded-2xl border border-black/10 bg-[#f3eee5] p-5 transition hover:border-[#fe2c55]/40 hover:bg-[#fffcf7]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#08080c] text-[#25f4ee]">{item.icon}</span>
+                  <h3 className="mt-4 text-[15px] font-semibold text-[#08080c]">{item.title}</h3>
+                  <p className="mt-2 text-[12px] leading-6 text-[#52525b]">{item.text}</p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#fe2c55]">
+                    {t('landing.user.cardCta')} <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link to="/transparencia" className="site-cta inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold">
+                {t('landing.user.cta')} <ArrowRight className="h-4 w-4" />
+              </Link>
+              <span className="max-w-xl text-[11px] leading-5 text-[#71717a]">{t('landing.user.note')}</span>
+            </div>
+          </div>
+        </section>
+      </Reveal>
+
+      <Reveal>
         <section className="bg-[#f3eee5] py-14 sm:py-20">
           <div className="container-wide">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -407,7 +448,7 @@ export function Landing() {
             </div>
 
             <div className="mt-8">
-              <PublicPackageTable offers={packageOffers} loading={loading || catalogLoading} limit={4} />
+              <PublicPackageTable offers={packageOffers} loading={loading || catalogLoading} limit={4} rewardPerViewUsd={terms?.reward_per_complete_usd} />
             </div>
 
             {!catalogLoading && packageOffers.length === 0 && packages.length > 0 && (
@@ -415,12 +456,12 @@ export function Landing() {
                 <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#71717a]">
                   Catálogo base — preços de referência enquanto não há ofertas de lojas
                 </p>
-                <PublicCatalogTable packages={packages} limit={4} />
+                <PublicCatalogTable packages={packages} limit={4} rewardPerViewUsd={terms?.reward_per_complete_usd} />
               </div>
             )}
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <InfoNote title="Loja recebe" text="Preço de revenda × comissão da loja. O restante é liquidado à plataforma." />
-              <InfoNote title="Recompensa total" text="Recompensa por visualização × visualizações incluídas no pacote." />
+              <InfoNote title="Recompensa total" text="Recompensa por conclusão validada × visualizações incluídas. O valor por conclusão é definido pela plataforma." />
               <InfoNote title="Prazo" text="Duração da campanha depois da confirmação do pagamento. O prazo aparece em cada linha." />
             </div>
 

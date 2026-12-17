@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Clock3, Info, Search, Table2, Wallet } from 'lucide-react';
-import type { Ad, AdPackage, Store, StorePackageOffer } from '../types';
+import type { Ad, AdPackage, PublicPlatformTerms, Store, StorePackageOffer } from '../types';
 import { api } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { buildPublicPackageOffers, packageRewardTotal, type PublicPackageOffer } from '../lib/publicOffers';
@@ -56,7 +56,7 @@ const FAQ = [
   {
     question: 'Quanto recebe quem vê os anúncios?',
     answer:
-      'Cada pacote tem uma recompensa por visualização. A recompensa total apresentada na tabela é uma estimativa: recompensa por visualização multiplicada pelo total de visualizações incluídas no pacote.',
+      'Cada pacote tem uma recompensa por conclusão validada. A recompensa total apresentada na tabela é uma estimativa: recompensa por conclusão multiplicada pelo total de visualizações incluídas no pacote.',
   },
   {
     question: 'Qual é o prazo de uma campanha?',
@@ -71,7 +71,7 @@ const FAQ = [
   {
     question: 'Em que moeda aparecem os valores?',
     answer:
-      'Cada oferta mostra a moeda definida pela loja. A recompensa por visualização é configurada em USD e convertida para a moeda da oferta com os câmbios públicos da plataforma.',
+      'Cada oferta mostra a moeda definida pela loja. A recompensa por conclusão validada é definida em USD pela plataforma e convertida para a moeda da oferta com os câmbios públicos. O valor exato aparece no painel e na carteira.',
   },
 ];
 
@@ -81,6 +81,7 @@ export function PublicTables() {
   const [ads, setAds] = useState<Ad[]>([]);
   const [packages, setPackages] = useState<AdPackage[]>([]);
   const [offers, setOffers] = useState<StorePackageOffer[]>([]);
+  const [terms, setTerms] = useState<PublicPlatformTerms | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [country, setCountry] = useState('');
@@ -88,13 +89,20 @@ export function PublicTables() {
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([api.listStores(), api.listAds(), api.packages(), api.publicPackageOffers()])
-      .then(([storesResult, adsResult, packagesResult, offersResult]) => {
+    Promise.allSettled([
+      api.listStores(),
+      api.listAds(),
+      api.packages(),
+      api.publicPackageOffers(),
+      api.publicPlatformTerms(),
+    ])
+      .then(([storesResult, adsResult, packagesResult, offersResult, termsResult]) => {
         if (!active) return;
         if (storesResult.status === 'fulfilled') setStores(storesResult.value);
         if (adsResult.status === 'fulfilled') setAds(adsResult.value);
         if (packagesResult.status === 'fulfilled') setPackages(packagesResult.value);
         if (offersResult.status === 'fulfilled') setOffers(offersResult.value);
+        if (termsResult.status === 'fulfilled') setTerms(termsResult.value);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -144,18 +152,25 @@ export function PublicTables() {
         .some((value) => value.toLowerCase().includes(term));
     });
     return [...rows].sort((a, b) => {
-      if (sort === 'reward') return packageRewardTotal(b.pack) - packageRewardTotal(a.pack);
+      if (sort === 'reward') {
+        return packageRewardTotal(b.pack, terms?.reward_per_complete_usd)
+          - packageRewardTotal(a.pack, terms?.reward_per_complete_usd);
+      }
       if (sort === 'duration') return a.pack.duration_days - b.pack.duration_days;
       return a.offer.resale_amount - b.offer.resale_amount;
     });
-  }, [country, packageOffers, sort, term]);
+  }, [country, packageOffers, sort, term, terms?.reward_per_complete_usd]);
 
   const cheapest = packageOffers.reduce<PublicPackageOffer | null>(
     (best, row) => (!best || row.offer.resale_amount < best.offer.resale_amount ? row : best),
     null,
   );
   const bestReward = packageOffers.reduce<PublicPackageOffer | null>(
-    (best, row) => (!best || packageRewardTotal(row.pack) > packageRewardTotal(best.pack) ? row : best),
+    (best, row) => (!best
+      || packageRewardTotal(row.pack, terms?.reward_per_complete_usd)
+        > packageRewardTotal(best.pack, terms?.reward_per_complete_usd)
+      ? row
+      : best),
     null,
   );
   const shortest = packageOffers.reduce<PublicPackageOffer | null>(
@@ -243,7 +258,7 @@ export function PublicTables() {
         <div className="container-wide grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SummaryCard icon={<Table2 className="h-4 w-4" />} label="Pacotes ativos" value={String(packageOffers.length)} detail="ofertas de lojas ativas" />
           <SummaryCard icon={<Wallet className="h-4 w-4" />} label="Preço mais baixo" value={cheapest ? formatMoney(cheapest.offer.resale_amount, cheapest.offer.currency) : '—'} detail={cheapest?.store.name ?? 'sem ofertas'} />
-          <SummaryCard icon={<BadgeCheck className="h-4 w-4" />} label="Maior recompensa" value={bestReward ? formatIn(packageRewardTotal(bestReward.pack), bestReward.offer.currency) : '—'} detail={bestReward?.pack.name ?? 'sem ofertas'} />
+          <SummaryCard icon={<BadgeCheck className="h-4 w-4" />} label="Maior recompensa" value={bestReward ? formatIn(packageRewardTotal(bestReward.pack, terms?.reward_per_complete_usd), bestReward.offer.currency) : '—'} detail={bestReward?.pack.name ?? 'sem ofertas'} />
           <SummaryCard icon={<Clock3 className="h-4 w-4" />} label="Prazo mais curto" value={shortest ? `${shortest.pack.duration_days} dias` : '—'} detail={shortest?.pack.name ?? 'sem ofertas'} />
         </div>
       </section>
@@ -325,14 +340,15 @@ export function PublicTables() {
             count={filteredOffers.length}
           />
           <div className="mt-7">
-            <PublicPackageTable offers={filteredOffers} loading={loading} />
+            <PublicPackageTable offers={filteredOffers} loading={loading} rewardPerViewUsd={terms?.reward_per_complete_usd} />
           </div>
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-black/10 bg-[#f3eee5] px-4 py-3 text-[11px] leading-5 text-[#52525b]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#fe2c55]" />
             <p>
               <strong className="text-[#08080c]">Como ler:</strong> “Loja recebe” é o preço de revenda multiplicado pela
-              comissão da loja. “Recompensa total” é a recompensa por visualização multiplicada pelas visualizações
-              incluídas. “Prazo” é a duração da campanha depois da confirmação do pagamento.
+              comissão da loja. “Recompensa total” usa a recompensa por conclusão validada definida pela plataforma,
+              multiplicada pelas visualizações incluídas. “Prazo” é a duração da campanha depois da confirmação do
+              pagamento.
             </p>
           </div>
         </div>
@@ -347,7 +363,7 @@ export function PublicTables() {
             count={filteredCatalog.length}
           />
           <div className="mt-7">
-            <PublicCatalogTable packages={filteredCatalog} />
+            <PublicCatalogTable packages={filteredCatalog} rewardPerViewUsd={terms?.reward_per_complete_usd} />
           </div>
           <p className="mt-4 text-[11px] leading-5 text-[#71717a]">
             O preço final de revenda e a comissão da loja são definidos em cada oferta. A tabela de pacotes acima mostra

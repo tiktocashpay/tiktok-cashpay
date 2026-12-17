@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, FileUp, Landmark } from 'lucide-react';
-import type { Ad, AdPackage, PackageCooldown, PayoutAccount, Store, StorePackageOffer } from '../types';
+import type { Ad, AdPackage, PackageCooldown, PayoutAccount, PublicPlatformTerms, Store, StorePackageOffer } from '../types';
 import { api } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { usePricing } from '../lib/pricing';
@@ -20,6 +20,7 @@ export function BuyPackage() {
   const [offer, setOffer] = useState<StorePackageOffer | null>(null);
   const [account, setAccount] = useState<PayoutAccount | null>(null);
   const [cooldowns, setCooldowns] = useState<PackageCooldown[]>([]);
+  const [terms, setTerms] = useState<PublicPlatformTerms | null>(null);
   const [ads, setAds] = useState<Ad[]>([]);
   const [adId, setAdId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -38,18 +39,20 @@ export function BuyPackage() {
         if (!active) return;
         setStore(row);
         if (!row) return;
-        const [packageRows, offerRows, accountRow, adRows, cooldownRows] = await Promise.all([
+        const [packageRows, offerRows, accountRow, adRows, cooldownRows, termRow] = await Promise.all([
           api.packages(),
           api.storePackageOffers(row.id),
           api.storePaymentAccount(row.id),
           api.myAds(),
           api.myPackageCooldowns().catch(() => []),
+          api.publicPlatformTerms().catch(() => null),
         ]);
         if (!active) return;
         setPack(packageRows.find((item) => item.id === packageId) ?? null);
         setOffer(offerRows.find((item) => item.package_id === packageId && item.is_active) ?? null);
         setAccount(accountRow);
         setCooldowns(cooldownRows);
+        setTerms(termRow);
         setAds(adRows);
         setAdId(adRows.find((item) => item.status === 'active')?.id ?? adRows[0]?.id ?? '');
       })
@@ -175,8 +178,8 @@ export function BuyPackage() {
               <dd className="mt-1 font-semibold text-navy-900">{pack.total_views || '—'}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">Recompensa</dt>
-              <dd className="mt-1 font-semibold text-navy-900">{formatLocalPrice(pack.reward_per_view_usd)}</dd>
+              <dt className="text-slate-500">Recompensa / conclusão</dt>
+              <dd className="mt-1 font-semibold text-navy-900">{formatLocalPrice(terms?.reward_per_complete_usd ?? pack.reward_per_view_usd)}</dd>
             </div>
           </dl>
 
