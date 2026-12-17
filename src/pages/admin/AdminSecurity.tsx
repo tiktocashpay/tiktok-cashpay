@@ -138,6 +138,7 @@ export function AdminSecurity() {
                 <Check ok={readiness.reserve_funded_currencies > 0} label="Reserva de pagamento" detail={`${readiness.reserve_funded_currencies} moeda(s) com reserva > 0. Sem reserva não há levantamentos.`} />
                 <Check ok={readiness.company_legal_complete} label="Dados legais da empresa" detail={readiness.company_legal_complete ? 'Nome legal, NIF, email, telefone e endereço preenchidos.' : 'Preencha em Empresa. Sem isto os termos não identificam o operador.'} />
                 <Check ok={readiness.pending_kyc === 0} label="Fila KYC" detail={`${readiness.pending_kyc} pedido(s) pendente(s).`} />
+                <Check ok={readiness.admins_without_mfa === 0} label="MFA da equipa" detail={readiness.admins_without_mfa === 0 ? 'Todos os administradores têm um autenticador verificado.' : `${readiness.admins_without_mfa} administrador(es) sem MFA. Configure em Segurança antes de abrir as áreas de equipa.`} />
               </div>
             )}
             <div className="flex flex-wrap gap-2 pt-1">

@@ -53,7 +53,7 @@ export function AdminOverview() {
   }
 
   const launchReady = Boolean(
-    readiness?.ready_for_store_adhesion && readiness?.ready_for_withdrawals && readiness?.company_legal_complete && readiness?.pending_kyc === 0,
+    readiness?.ready_for_store_adhesion && readiness?.ready_for_withdrawals && readiness?.company_legal_complete && readiness?.pending_kyc === 0 && readiness?.ready_for_admin_operations,
   );
   const pendingPayments = payments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status)).slice(0, 4);
   const activeBanks = banks.filter((bank) => bank.status === 'active');
@@ -77,7 +77,7 @@ export function AdminOverview() {
                   {launchReady ? 'Pronto para lançamento' : 'Lançamento bloqueado por pendências'}
                 </p>
                 <p className={`mt-1 text-sm ${launchReady ? 'text-emerald-800' : 'text-amber-800'}`}>
-                  Email confirmado, {readiness.active_bank_accounts} conta(s) bancária(s), {readiness.reserve_funded_currencies} reserva(s) com saldo, {readiness.pending_kyc} KYC pendente(s).
+                  Email confirmado, {readiness.active_bank_accounts} conta(s) bancária(s), {readiness.reserve_funded_currencies} reserva(s) com saldo, {readiness.pending_kyc} KYC pendente(s), {readiness.admins_without_mfa} admin(s) sem MFA.
                 </p>
               </div>
             </div>

@@ -36,6 +36,8 @@ $DOCKER cp "$ROOT/supabase/tests/064_audit_privileges.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/065_contas_moedas.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/066_p0_security.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/067_mfa_servidor.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/068_readiness_mfa.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/069_audit_hardening.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -80,3 +82,9 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/066_p0_
 
 echo "→ teste MFA servidor 067"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/067_mfa_servidor.sql
+
+echo "→ teste prontidão MFA 068"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/068_readiness_mfa.sql
+
+echo "→ teste hardening auditoria 069"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/069_audit_hardening.sql

@@ -127,11 +127,13 @@ export interface LaunchReadiness {
   reserve_funded_currencies: number;
   pending_kyc: number;
   active_admins: number;
+  admins_without_mfa: number;
   email_confirmation_required: boolean;
   company_legal_complete: boolean;
   terms_version: string;
   ready_for_store_adhesion: boolean;
   ready_for_withdrawals: boolean;
+  ready_for_admin_operations: boolean;
 }
 
 export interface MfaFactor {

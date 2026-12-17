@@ -1355,11 +1355,13 @@ export class LocalBackend implements TikTokCashPayApi {
       reserve_funded_currencies: 0,
       pending_kyc: 0,
       active_admins: activeAdmins,
+      admins_without_mfa: 0,
       email_confirmation_required: true,
       company_legal_complete: companyLegalComplete,
       terms_version: '2026-12-15',
       ready_for_store_adhesion: activeBanks > 0,
       ready_for_withdrawals: false,
+      ready_for_admin_operations: true,
     };
   }
 
