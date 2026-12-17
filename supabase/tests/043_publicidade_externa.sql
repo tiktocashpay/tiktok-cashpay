@@ -7,6 +7,13 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('a0430000-0000-0000-0000-000000000002', 'admin043@test.ao', '{"full_name":"Admin 043","country":"Angola"}')
 on conflict (id) do nothing;
 
+update public.profiles
+set created_at = now() - interval '20 minutes'
+where id in (
+  'a0430000-0000-0000-0000-000000000001',
+  'a0430000-0000-0000-0000-000000000002'
+);
+
 update public.profiles set currency = 'AOA'
 where id in ('a0430000-0000-0000-0000-000000000001', 'a0430000-0000-0000-0000-000000000002');
 

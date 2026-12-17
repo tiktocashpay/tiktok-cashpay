@@ -10,6 +10,15 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('a0270270-0000-0000-0000-000000000004', 'suspect027@test.ao', '{"full_name":"Suspect 027","country":"Angola"}')
 on conflict (id) do nothing;
 
+update public.profiles
+set created_at = now() - interval '20 minutes'
+where id in (
+  'a0270270-0000-0000-0000-000000000001',
+  'a0270270-0000-0000-0000-000000000002',
+  'a0270270-0000-0000-0000-000000000003',
+  'a0270270-0000-0000-0000-000000000004'
+);
+
 update public.profiles set viewer_ref = 'viewer-test-027', currency = 'AOA'
 where id = 'a0270270-0000-0000-0000-000000000001';
 update public.profiles set currency = 'AOA'

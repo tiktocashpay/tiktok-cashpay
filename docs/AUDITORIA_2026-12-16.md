@@ -19,6 +19,10 @@ arquitetura financeira existente.
   aplicada no schema mas ausente do histórico. 053 e 054 foram registadas.
 - Trigger de validação de URL testado com uma tabela temporária: URL YouTube
   aceite; URL não suportada rejeitada.
+- Suites SQL/RLS 999, 027, 035, 037 e 043 executadas em produção dentro de uma
+  transação com rollback; 054 executada separadamente. Todas passaram.
+- Smoke autenticado com login real por password, três contas temporárias e
+  fluxo completo de loja, anúncio e RLS; dados temporários removidos.
 
 ## Correções aplicadas
 
@@ -55,25 +59,44 @@ para que o histórico remoto corresponda ao schema.
 tabela publicada, edita a taxa `1 USD = X moeda` e grava através de
 `admin_set_currency_rate`.
 
+## Smoke autenticado de produção
+
+Executado contra a API real do Supabase, com login por password no GoTrue e
+tokens `authenticated` reais:
+
+- `my_wallet` do utilizador temporário: OK, moeda AOA.
+- `admin_overview` com utilizador normal: bloqueado com `42501`.
+- Pedido de loja imediato: bloqueado pelos 5 minutos de verificação.
+- Pedido de loja após verificação: criado, pagamento de 25 USD visível ao admin.
+- Comprovativo submetido e adesão confirmada pelo admin: loja ativa.
+- Anúncio imediato: bloqueado pela verificação de anunciante.
+- URL inválida (`https://evil.example/video`): rejeitada pelo SQL.
+- Anúncio com YouTube: criado, submetido, aprovado e ativado.
+- `next_ad` devolveu o anúncio do smoke; evento `complete` registado.
+- RLS negativa: outro utilizador não vê dashboard, pagamento nem perfil.
+- Limpeza final: 0 utilizadores de smoke, 0 lojas, 0 anúncios, 0 pagamentos e
+  0 bancos temporários; `auth.users` voltou às 4 contas existentes.
+
+As suites SQL 999, 027, 035, 037 e 043 foram executadas na mesma transação de
+produção e passaram; a 054 passou isoladamente. Os testes 027 e 043 foram
+ajustados para retroceder `profiles.created_at`, porque a regra de 5 minutos
+passou a bloquear lojas de teste criadas imediatamente.
+
 ## O que não foi feito e por quê
 
-- **APK Android atualizado:** não há JDK/Android SDK neste ambiente. O APK
-  disponível é o build anterior; a PWA e o código-fonte estão atualizados.
-- **CAPTCHA e limite por IP no portal público:** exigem infraestrutura/proxy
-  confiável para obter o IP e um serviço de CAPTCHA. Não foi implementado um
-  mecanismo caseiro que desse falsa sensação de proteção.
+- **APK Android atualizado/assinado:** não há JDK/Android SDK neste ambiente.
+  O APK disponível é o build anterior; a PWA e o código-fonte estão atualizados.
+  Este é o único bloqueio externo para a distribuição Android.
+- **CAPTCHA e limite por IP no portal público:** não foram implementados no
+  SQL. Ficam na camada HTML/proxy, que é o local correto para os aplicar.
 - **Teste de concorrência real:** a serialização foi adicionada com
   `for update`, mas não foi executado um teste com duas transações simultâneas.
-- **Testes SQL/RLS completos:** o ambiente não tem Docker/PostgreSQL local.
-  A migração 054 foi testada diretamente em produção com rollback; as restantes
-  suites SQL continuam a exigir o ambiente Docker.
-- **Smoke autenticado de produção:** não foram usadas credenciais de
-  administrador real nesta sessão.
 - **IBAN obrigatório em todos os países:** alterar o registo exige rever o
   fluxo de criação de perfil e os testes; não foi alterado sem validação.
 
 ## Decisão
 
-**GO para homologação controlada. NO-GO para lançamento público** enquanto não
-existirem provas dos fluxos autenticados de produção, dos testes SQL/RLS
-completos e de um APK/AAB de produção assinado e testado.
+**GO para a web/PWA e para homologação.** O smoke autenticado e as suites
+SQL/RLS foram executados com sucesso. O único NO-GO que resta é externo: o
+APK/AAB Android tem de ser construído e assinado num ambiente com JDK/Android
+SDK. O HTML/PWA já cobre o fluxo web e não depende desse passo.
