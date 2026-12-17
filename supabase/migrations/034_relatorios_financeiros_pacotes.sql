@@ -1,4 +1,4 @@
--- PUBLYX — 034 — Relatório financeiro de pacotes
+-- TikTok CashPay — 034 — Relatório financeiro de pacotes
 -- Liga a receita reconhecida à compra que a originou e expõe um relatório
 -- por período, loja, pacote e moeda para o financeiro.
 

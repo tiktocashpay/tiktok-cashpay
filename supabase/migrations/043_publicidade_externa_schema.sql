@@ -1,4 +1,4 @@
--- PUBLYX — 043 — Gestão de publicidade externa: esquema
+-- TikTok CashPay — 043 — Gestão de publicidade externa: esquema
 -- O gestor é uma loja ativa com plano elegível. As empresas externas pedem
 -- publicidade pelo link público da loja e pagam diretamente ao gestor.
 

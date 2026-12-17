@@ -1,4 +1,4 @@
--- PUBLYX — 019 — Resumo sem dados financeiros para perfis não financeiros
+-- TikTok CashPay — 019 — Resumo sem dados financeiros para perfis não financeiros
 
 create or replace function public.admin_overview()
 returns jsonb

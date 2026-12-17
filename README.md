@@ -61,7 +61,7 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
 
 - React 18 + TypeScript + Vite + Tailwind, React Router.
 - Supabase (Postgres + RLS + RPC `security definer`, Auth, Storage).
-- Capacitor 9 para o APK Android. O `appId` `uk.publyx.app` é legado e mantém-se para atualizações instaladas.
+- Capacitor 9 para o APK Android. O `appId` `uk.tiktokcashpay.app` identifica a aplicação Android.
 
 ## Estrutura
 
@@ -205,7 +205,7 @@ O APK de debug sai em `android/app/build/outputs/apk/debug/app-debug.apk`. Para 
 criar um keystore, configurar `android/key.properties` e correr `npm run android:aab`.
 
 O ficheiro servido em `/aplicativo` vem de `appDownloadUrl`
-(`<SUPABASE_URL>/storage/v1/object/public/downloads/publyx.apk`; nome antigo do objeto, apresentado
+(`<SUPABASE_URL>/storage/v1/object/public/downloads/tiktok-cashpay.apk`; objeto de download, apresentado
 como `tiktok-cashpay.apk`). Substituir o objeto no bucket `downloads` sempre que sair uma versão nova.
 
 ## Segurança

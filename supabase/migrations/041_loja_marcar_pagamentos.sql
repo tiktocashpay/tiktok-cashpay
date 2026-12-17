@@ -1,4 +1,4 @@
--- PUBLYX — 041 — Loja marca pagamentos diretos a utilizadores
+-- TikTok CashPay — 041 — Loja marca pagamentos diretos a utilizadores
 -- O lojista confirma que pagou uma obrigação de user_payout pelo IBAN do perfil.
 -- A operação fica auditada e não cria lançamentos no razão da plataforma.
 

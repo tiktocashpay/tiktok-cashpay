@@ -19,7 +19,7 @@ HTML_README = """TikTok CashPay — pacote para HTML to App
 2. No HTML to App, escolha a pasta que contém o index.html.
 3. Definições sugeridas:
    - Nome: TikTok CashPay
-   - Package/Application ID: uk.publyx.app (legado, mantém atualizações)
+   - Package/Application ID: uk.tiktokcashpay.app
    - Versão: 1.0.0
    - Orientação: retrato no telemóvel; qualquer no desktop
 4. Ative JavaScript, armazenamento local e acesso à Internet.
@@ -154,8 +154,8 @@ def main() -> None:
 
     complete = OUT / 'TikTok_CashPay_Completo.zip'
     extras = [
-        ROOT / 'docs' / 'PUBLYX_6_Documentos_PDF.zip',
-        ROOT / 'docs' / 'PUBLYX_7_Interface_Usuario_Loja_Admin.pdf',
+        ROOT / 'docs' / 'TikTok_CashPay_6_Documentos_PDF.zip',
+        ROOT / 'docs' / 'TikTok_CashPay_7_Interface_Usuario_Loja_Admin.pdf',
         ROOT / 'docs' / 'AUDITORIA_FRONTEND_2026-12-15.md',
         ROOT / 'docs' / 'AUDITORIA_2026-12-16.md',
         OUT / 'LEIA-ME.txt',

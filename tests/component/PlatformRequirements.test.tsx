@@ -4,7 +4,7 @@ import { COUNTRY_OPTIONS, currencyForCountry } from '../../src/lib/countries';
 import { LANGUAGES } from '../../src/lib/i18n';
 
 const PASSWORD = 'palavra-passe-forte';
-const STORAGE_KEY = 'publyx.demo.v1';
+const STORAGE_KEY = 'tiktokcashpay.demo.v1';
 
 function promoteToAdmin(userId: string) {
   const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
@@ -106,10 +106,10 @@ describe('Requisitos da plataforma', () => {
       display_name: 'TikTok CashPay Angola',
       legal_name: 'TikTok CashPay Angola, Lda.',
       tax_id: '5000000000',
-      email: 'geral@publyx.example',
+      email: 'geral@tiktokcashpay.example',
       phone: '+244 900 000 000',
       address: 'Luanda',
-      website: 'https://publyx.vercel.app',
+      website: 'https://tiktokcashpay.vercel.app',
       description: 'Marketplace de publicidade em Angola.',
       logo_url: '',
     });

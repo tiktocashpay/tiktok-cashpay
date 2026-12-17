@@ -1,4 +1,4 @@
--- PUBLYX — 039 — Moeda por país para todos os países apresentados na interface
+-- TikTok CashPay — 039 — Moeda por país para todos os países apresentados na interface
 -- A interface usa os nomes de país do Intl.DisplayNames(pt). O SQL passa a
 -- devolver a mesma moeda para os países com câmbio publicado.
 

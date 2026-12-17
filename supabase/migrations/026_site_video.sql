@@ -1,4 +1,4 @@
--- PUBLYX — 026 — Vídeo do YouTube na página inicial
+-- TikTok CashPay — 026 — Vídeo do YouTube na página inicial
 -- O administrador adiciona o link; o primeiro vídeo ativo é apresentado.
 
 create table if not exists public.site_videos (

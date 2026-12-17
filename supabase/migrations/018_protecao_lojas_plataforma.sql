@@ -1,4 +1,4 @@
--- PUBLYX — 018 — Proteção das lojas de inventário próprio
+-- TikTok CashPay — 018 — Proteção das lojas de inventário próprio
 -- Uma loja da plataforma não tem assinatura semestral e o marcador interno
 -- não pode ser removido por uma alteração de distribuição.
 

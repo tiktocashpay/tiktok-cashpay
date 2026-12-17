@@ -1,4 +1,4 @@
--- PUBLYX — 002 — Segurança: funções de apoio, RLS e privilégios
+-- TikTok CashPay — 002 — Segurança: funções de apoio, RLS e privilégios
 -- Todas as escritas passam por RPC (SECURITY DEFINER). O cliente só lê.
 
 create or replace function public.has_role(p_user uuid, p_role public.app_role)

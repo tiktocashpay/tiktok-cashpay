@@ -1,4 +1,4 @@
--- PUBLYX — 020 — Limites internos fora das vistas e respostas da loja
+-- TikTok CashPay — 020 — Limites internos fora das vistas e respostas da loja
 
 create or replace view public.v_my_stores
 with (security_invoker = true) as

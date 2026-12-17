@@ -8,7 +8,7 @@ const NEW_STORE = {
 };
 
 const PASSWORD = 'palavra-passe-forte';
-const STORAGE_KEY = 'publyx.demo.v1';
+const STORAGE_KEY = 'tiktokcashpay.demo.v1';
 
 function promoteToAdmin(userId: string) {
   const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');

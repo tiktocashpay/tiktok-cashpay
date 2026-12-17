@@ -1,4 +1,4 @@
--- PUBLYX — 029 — Compra de pacotes de anúncios
+-- TikTok CashPay — 029 — Compra de pacotes de anúncios
 -- O utilizador compra uma oferta de revenda de uma loja. O pagamento é manual:
 -- referência + data + comprovativo; a loja (ou o financeiro) confirma e ativa
 -- as visualizações do pacote.

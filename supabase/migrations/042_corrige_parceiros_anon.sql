@@ -1,4 +1,4 @@
--- PUBLYX — 042 — Leitura pública de parceiros sem executar is_staff como anon
+-- TikTok CashPay — 042 — Leitura pública de parceiros sem executar is_staff como anon
 -- A política anterior chamava is_staff(auth.uid()) também para anon. Como anon
 -- não tem execute nessa função, a API devolvia 401 mesmo com a tabela vazia.
 -- Separa a leitura pública da leitura administrativa.

@@ -1,4 +1,4 @@
-# PUBLYX — Auditoria prática de 2026-12-16
+# TikTok CashPay — Auditoria prática de 2026-12-16
 
 ## Âmbito
 
@@ -14,7 +14,7 @@ arquitetura financeira existente.
 - `npm run build`: OK.
 - Migração 054 validada com `pglast` (9 statements) e executada em produção.
 - Teste SQL 054 executado em produção dentro de uma transação com rollback:
-  `PUBLYX 054 VIDEO: OK`.
+  `TikTok CashPay 054 VIDEO: OK`.
 - Histórico remoto de migrações comparado com os ficheiros locais; 053 estava
   aplicada no schema mas ausente do histórico. 053 e 054 foram registadas.
 - Trigger de validação de URL testado com uma tabela temporária: URL YouTube

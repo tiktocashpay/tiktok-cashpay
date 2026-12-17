@@ -1,4 +1,4 @@
--- PUBLYX — 003 — Operações de servidor (RPC)
+-- TikTok CashPay — 003 — Operações de servidor (RPC)
 -- Idempotentes, com validação de permissões e auditoria das ações sensíveis.
 
 create or replace function public._store_json(p_store_id uuid)

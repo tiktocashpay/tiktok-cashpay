@@ -1,4 +1,4 @@
--- PUBLYX — 032 — Consumo das visualizações de pacotes
+-- TikTok CashPay — 032 — Consumo das visualizações de pacotes
 -- Cada início de anúncio financiado por um pacote desconta uma visualização.
 -- O pacote pode ser associado a um anúncio do comprador no momento da compra.
 

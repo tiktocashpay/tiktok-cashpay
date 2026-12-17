@@ -5,7 +5,7 @@
 set -euo pipefail
 
 DOCKER=${DOCKER:-docker}
-CONTAINER=${CONTAINER:-publyx-sql-test}
+CONTAINER=${CONTAINER:-tiktok-cashpay-sql-test}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
 cleanup() {

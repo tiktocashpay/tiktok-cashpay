@@ -1,4 +1,4 @@
--- PUBLYX — 052 — Verificação de conta em 5 minutos e câmbios públicos
+-- TikTok CashPay — 052 — Verificação de conta em 5 minutos e câmbios públicos
 -- A conta normal passa a ter 5 minutos de verificação. O perfil de anunciante
 -- mantém os 5 minutos definidos na criação da primeira loja.
 

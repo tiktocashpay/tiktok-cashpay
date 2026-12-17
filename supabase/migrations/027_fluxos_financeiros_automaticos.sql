@@ -1,4 +1,4 @@
--- PUBLYX — 027 — Fluxos financeiros automáticos, sessões de distribuição e suspeitas
+-- TikTok CashPay — 027 — Fluxos financeiros automáticos, sessões de distribuição e suspeitas
 -- Fecha as lacunas entre visualização concluída, carteira do utilizador e obrigação
 -- da loja. Os valores são configuráveis; o evento só é aceite com o token emitido
 -- por next_ad e a recompensa é idempotente por distribuição.
@@ -706,7 +706,7 @@ begin
 
   v_phone := regexp_replace(coalesce(v_owner.phone, ''), '[^0-9]', '', 'g');
   v_message := format(
-    'Olá %s, a loja %s tem %s %s em obrigações pendentes na PUBLYX (%s em atraso). Regularize para evitar a suspensão.',
+    'Olá %s, a loja %s tem %s %s em obrigações pendentes na TikTok CashPay (%s em atraso). Regularize para evitar a suspensão.',
     coalesce(nullif(v_owner.full_name, ''), 'lojista'),
     v_store.name,
     round(coalesce(v_total, 0), 2),

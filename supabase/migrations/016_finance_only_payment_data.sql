@@ -1,4 +1,4 @@
--- PUBLYX — 016 — Dados financeiros apenas para admin/finance
+-- TikTok CashPay — 016 — Dados financeiros apenas para admin/finance
 -- Moderadores e suporte continuam a ver lojas e anúncios, mas não contas
 -- bancárias, comprovativos de adesão ou contas de recepção.
 

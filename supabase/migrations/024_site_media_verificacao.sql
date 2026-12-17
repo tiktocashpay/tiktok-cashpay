@@ -1,4 +1,4 @@
--- PUBLYX — 024 — Conteúdo do site, uploads e verificação temporizada
+-- TikTok CashPay — 024 — Conteúdo do site, uploads e verificação temporizada
 -- A verificação é automática: 10 minutos para a conta e 5 minutos para o
 -- perfil de anunciante. Não exige autorização manual de um administrador.
 

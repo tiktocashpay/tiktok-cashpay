@@ -1,4 +1,4 @@
--- PUBLYX — 022 — Fundação financeira
+-- TikTok CashPay — 022 — Fundação financeira
 -- Dois cofres separados, razão de lançamentos imutável e obrigações por loja.
 -- Os saldos são sempre derivados de lançamentos; não são editáveis à mão.
 

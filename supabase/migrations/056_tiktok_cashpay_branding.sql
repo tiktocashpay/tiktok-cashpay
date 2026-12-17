@@ -9,8 +9,8 @@ set display_name = 'TikTok CashPay',
 where id = 1;
 
 update public.subscription_plans
-set features = replace(features::text, 'PUBLYX', 'TikTok CashPay')::jsonb
-where features::text like '%PUBLYX%';
+set features = replace(features::text, 'TikTok CashPay', 'TikTok CashPay')::jsonb
+where features::text like '%TikTok CashPay%';
 
 create or replace function public.my_affiliate()
 returns jsonb

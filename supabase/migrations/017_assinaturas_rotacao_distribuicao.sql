@@ -1,4 +1,4 @@
--- PUBLYX — 017 — Assinatura semestral, rotação de contas e distribuição diária
+-- TikTok CashPay — 017 — Assinatura semestral, rotação de contas e distribuição diária
 -- Regras comerciais internas. Os campos de estratégia não são expostos nas
 -- vistas públicas nem nos RPCs usados pelo frontend do lojista.
 

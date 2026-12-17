@@ -1,4 +1,4 @@
--- PUBLYX — 038 — Regras comerciais, IBAN, bancos, afiliados e instituições
+-- TikTok CashPay — 038 — Regras comerciais, IBAN, bancos, afiliados e instituições
 -- Consolida os requisitos de 2026-12-16: quatro planos, cooldown de pacotes,
 -- IBAN por utilizador, métodos de pagamento, afiliados e informação institucional.
 
@@ -9,13 +9,13 @@ insert into public.subscription_plans
    retention_pct, priority, max_stores, features, is_active, is_featured)
 values
   ('loja_semestral', 'Plano mínimo', 'Entrada na plataforma, com uma loja e capacidade base.', 25, 6, 50, 3, 50, 0, 1,
-   '["1 loja", "3 anúncios ativos", "50 inícios por dia", "Distribuição central PUBLYX"]'::jsonb, true, false),
+   '["1 loja", "3 anúncios ativos", "50 inícios por dia", "Distribuição central TikTok CashPay"]'::jsonb, true, false),
   ('plano_2', 'Plano 2', 'Mais capacidade de anúncios e distribuição para lojas em crescimento.', 45, 6, 100, 10, 50, 10, 1,
-   '["1 loja", "10 anúncios ativos", "100 inícios por dia", "Distribuição central PUBLYX"]'::jsonb, true, false),
+   '["1 loja", "10 anúncios ativos", "100 inícios por dia", "Distribuição central TikTok CashPay"]'::jsonb, true, false),
   ('plano_3', 'Plano 3', 'Plano profissional para operações com maior volume.', 80, 6, 200, 25, 50, 20, 2,
-   '["2 lojas", "25 anúncios ativos", "200 inícios por dia", "Distribuição central PUBLYX"]'::jsonb, true, false),
+   '["2 lojas", "25 anúncios ativos", "200 inícios por dia", "Distribuição central TikTok CashPay"]'::jsonb, true, false),
   ('plano_4', 'Plano 4', 'Capacidade máxima para operações de grande escala.', 100, 6, 400, 50, 50, 30, 3,
-   '["3 lojas", "50 anúncios ativos", "400 inícios por dia", "Distribuição central PUBLYX"]'::jsonb, true, false)
+   '["3 lojas", "50 anúncios ativos", "400 inícios por dia", "Distribuição central TikTok CashPay"]'::jsonb, true, false)
 on conflict (code) do update set
   name = excluded.name,
   description = excluded.description,
@@ -99,7 +99,7 @@ begin
 end;
 $$;
 
--- Contas bancárias PUBLYX: IBAN e Multicaixa ---------------------------------
+-- Contas bancárias TikTok CashPay: IBAN e Multicaixa ---------------------------------
 
 alter table public.platform_bank_accounts
   add column if not exists method text not null default 'iban',
@@ -557,7 +557,7 @@ begin
 
   return jsonb_build_object(
     'code', v_profile.code,
-    'invite_url', 'https://publyx.vercel.app/registar?ref=' || v_profile.code,
+    'invite_url', 'https://tiktok-cashpay.vercel.app/registar?ref=' || v_profile.code,
     'max_referrals', v_profile.max_referrals,
     'referral_count', v_count,
     'remaining', greatest(0, v_profile.max_referrals - v_count),
@@ -722,7 +722,7 @@ grant execute on function public.store_payout_beneficiaries(uuid) to authenticat
 
 create table if not exists public.company_profile (
   id integer primary key default 1 check (id = 1),
-  display_name text not null default 'PUBLYX',
+  display_name text not null default 'TikTok CashPay',
   legal_name text not null default '',
   tax_id text not null default '',
   email text not null default '',
@@ -800,7 +800,7 @@ begin
     raise exception 'Sem permissão.' using errcode = '42501';
   end if;
   update public.company_profile set
-    display_name = coalesce(nullif(trim(p_payload ->> 'display_name'), ''), 'PUBLYX'),
+    display_name = coalesce(nullif(trim(p_payload ->> 'display_name'), ''), 'TikTok CashPay'),
     legal_name = coalesce(p_payload ->> 'legal_name', ''),
     tax_id = coalesce(p_payload ->> 'tax_id', ''),
     email = coalesce(p_payload ->> 'email', ''),

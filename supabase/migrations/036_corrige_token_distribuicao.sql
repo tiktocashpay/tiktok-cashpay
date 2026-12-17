@@ -1,4 +1,4 @@
--- PUBLYX — 036 — Restaura o token de sessão devolvido por next_ad
+-- TikTok CashPay — 036 — Restaura o token de sessão devolvido por next_ad
 -- A migração 032 substituiu next_ad e deixou de devolver distribution_token;
 -- sem ele, record_ad_event rejeita os eventos do player.
 

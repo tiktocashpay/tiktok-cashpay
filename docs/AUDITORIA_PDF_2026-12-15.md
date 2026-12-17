@@ -1,22 +1,22 @@
 # Auditoria dos PDFs face ao produto implementado
 
 Data: 2026-12-15  
-Âmbito: PUBLYX/PUBLX, arquivo `PUBLIX.7z`, documentos PDF e código em `master`  
+Âmbito: TikTok CashPay/TikTok CashPay, arquivo `PUBLIX.7z`, documentos PDF e código em `master`  
 Estado do código auditado: `6fdfac5`  
-Produção: projeto Supabase `PUBLYX` (`ojlnkhtclzqmgdhlrmhq`), migrações `001`–`021` aplicadas
+Produção: projeto Supabase `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`), migrações `001`–`021` aplicadas
 
 ## 1. Resumo executivo
 
-O produto atual implementa, com boa cobertura, o **marketplace PUBLYX** descrito nos documentos 1–7:
+O produto atual implementa, com boa cobertura, o **marketplace TikTok CashPay** descrito nos documentos 1–7:
 lojas independentes, assinatura semestral de 25 USD, pagamento direto das vendas à loja, moderação,
 limites de anúncios, distribuição centralizada, métricas, contas bancárias da plataforma, auditoria e
 separação de papéis.
 
 Existem, porém, duas lacunas que impedem considerar o produto “completo” face aos PDFs:
 
-1. **Conflito de definição do produto (P0).** O PDF de 15 páginas apresenta a **PUBLX — Advertising &
+1. **Conflito de definição do produto (P0).** O PDF de 15 páginas apresenta a **TikTok CashPay — Advertising &
    Rewards Platform**, com campanhas, pacotes pagos pelo utilizador, carteira, levantamentos e
-   comissões de referral. Os documentos 1–7 e o código atual descrevem a **PUBLYX — marketplace de
+   comissões de referral. Os documentos 1–7 e o código atual descrevem a **TikTok CashPay — marketplace de
    publicidade** com lojas e assinatura semestral. São dois modelos de negócio diferentes, não uma
    diferença de interface. É necessária uma decisão antes de continuar a implementar.
 2. **Módulo financeiro exigido pelas Orientações (P0/P1).** O PDF “Orientações para desenvolvimento”
@@ -31,19 +31,19 @@ isso é respeitado: a área de recompensas diz explicitamente que depende de dec
 
 ### 2.1 Documentos
 
-- `PUBLX_Apresentacao_Institucional.pdf` — 15 páginas, conceito PUBLX com pacotes e rewards.
-- `PUBLYX_6_Documentos_PDF.zip` — documentos 01–06:
+- `TikTok CashPay_Apresentacao_Institucional.pdf` — 15 páginas, conceito TikTok CashPay com pacotes e rewards.
+- `TikTok CashPay_6_Documentos_PDF.zip` — documentos 01–06:
   - 01 apresentação institucional;
   - 02 modelo de negócio;
   - 03 especificação funcional;
   - 04 experiência e interfaces;
   - 05 painel administrativo;
   - 06 arquitetura Supabase.
-- `PUBLYX_Interface_Usuario_Loja_Admin.pdf` — documento 07, interface dos três perfis.
-- `PUBLYX_Orientacoes_Desenvolvimento.pdf` — requisitos adicionais de desenvolvimento, finanças e
+- `TikTok CashPay_Interface_Usuario_Loja_Admin.pdf` — documento 07, interface dos três perfis.
+- `TikTok CashPay_Orientacoes_Desenvolvimento.pdf` — requisitos adicionais de desenvolvimento, finanças e
   entregáveis.
 
-Os PDFs 01–06 do ZIP são idênticos aos já existentes em `docs/PUBLYX_6_Documentos_PDF.zip`
+Os PDFs 01–06 do ZIP são idênticos aos já existentes em `docs/TikTok CashPay_6_Documentos_PDF.zip`
 (mesmos hashes SHA-256).
 
 ### 2.2 Código e produção
@@ -90,7 +90,7 @@ Legenda: **C** = conforme, **P** = parcial, **F** = em falta, **D** = decisão p
 | Reembolsos e divergências com estado próprio | P | `join_status.refunded` existe, mas não há fluxo administrativo de reembolso |
 | Loja define anúncios e preços | C | `ads.price`, `store_create_ad` |
 | Venda direta à loja | C | `store_sales`; sem gateway central |
-| Comissão da PUBLYX não presumida | C | não há comissão implementada |
+| Comissão da TikTok CashPay não presumida | C | não há comissão implementada |
 | Limite de anúncios definido pelo admin | C | `stores.ad_limit`, `admin_set_ad_limit` |
 | Limite aplicado no servidor | C | trigger `enforce_ad_limit` |
 | Ajuste de limite com motivo e histórico | C | `admin_set_ad_limit` + `write_audit` |
@@ -163,7 +163,7 @@ Legenda: **C** = conforme, **P** = parcial, **F** = em falta, **D** = decisão p
 | Modelo de dados do marketplace | C | 14 tabelas em `001_schema.sql` |
 | Relações essenciais | C | FKs e índices |
 | RLS em tabelas acessíveis | C | `002_rls.sql` e migrações seguintes |
-| Contas PUBLYX restritas | C | `016_finance_only_payment_data.sql` |
+| Contas TikTok CashPay restritas | C | `016_finance_only_payment_data.sql` |
 | Conta de recepção privada | C | `store_payout_accounts` + RLS |
 | Operações privilegiadas atómicas | P | `for update` e verificações de estado; sem chaves de idempotência explícitas |
 | Comprovativos privados e URLs assinadas | C | bucket `join-proofs`, `createSignedUrl(300)` |
@@ -215,13 +215,13 @@ Legenda: **C** = conforme, **P** = parcial, **F** = em falta, **D** = decisão p
 | Permissões adequadas | C | RLS + RPCs |
 | Manter histórico de alterações | C | `audit_logs` |
 
-### 3.9 Apresentação PUBLX (15 páginas)
+### 3.9 Apresentação TikTok CashPay (15 páginas)
 
 Esta apresentação descreve um produto diferente do marketplace atual.
 
 | Requisito | Estado | Evidência / observação |
 |---|---|---|
-| Marca PUBLX — Advertising & Rewards | F | código usa PUBLYX |
+| Marca TikTok CashPay — Advertising & Rewards | F | código usa TikTok CashPay |
 | Campanhas de anunciantes e parceiros | F | não existem tabelas/páginas de campanhas |
 | Pacotes pagos pelo utilizador (Starter…VIP) | F | não existem pacotes, preços ou compras |
 | Modalidade imediata e modalidade diária | F | não existem |
@@ -237,10 +237,10 @@ Esta apresentação descreve um produto diferente do marketplace atual.
 
 ### P0 — Bloqueadores de decisão
 
-1. **Há dois produtos nos PDFs.** O deck PUBLX (rewards/pacotes) e os documentos PUBLYX (marketplace/assinatura)
+1. **Há dois produtos nos PDFs.** O deck TikTok CashPay (rewards/pacotes) e os documentos TikTok CashPay (marketplace/assinatura)
    não podem ser implementados como se fossem o mesmo produto. É necessário escolher:
-   - **A:** manter PUBLYX marketplace e tratar o deck PUBLX como conceito futuro;
-   - **B:** pivotar para PUBLX rewards e substituir o modelo de lojas/assinatura;
+   - **A:** manter TikTok CashPay marketplace e tratar o deck TikTok CashPay como conceito futuro;
+   - **B:** pivotar para TikTok CashPay rewards e substituir o modelo de lojas/assinatura;
    - **C:** manter o marketplace e adicionar rewards como módulo separado, com regras financeiras próprias.
 
 2. **O módulo Finanças exigido pelas Orientações não existe.** Não há rota, tabela, RPC, UI ou testes.
@@ -329,7 +329,7 @@ risco de ser construída para o modelo errado.
 
 ### Fase 1 — Fundação financeira do marketplace
 
-Se for mantido o modelo PUBLYX:
+Se for mantido o modelo TikTok CashPay:
 
 - tabela de lançamentos (`financial_ledger`) com débito/crédito, origem, estado e idempotency key;
 - cofres `platform_profit` e `payment_reserve`, com saldos derivados de lançamentos, nunca editáveis à mão;
@@ -353,7 +353,7 @@ Se for mantido o modelo PUBLYX:
 - tabela de preços configuráveis e histórico de alterações;
 - validação de incorporação e disponibilidade.
 
-### Fase 4 — PUBLX rewards, apenas se for o modelo escolhido
+### Fase 4 — TikTok CashPay rewards, apenas se for o modelo escolhido
 
 - campanhas/anunciantes, pacotes, modalidades, carteira, levantamentos, referral e reconciliação;
 - exige decisão jurídica, fiscal e económica antes de qualquer promessa de remuneração;
@@ -361,9 +361,9 @@ Se for mantido o modelo PUBLYX:
 
 ## 8. Decisões que precisam do utilizador
 
-1. O produto a construir é **PUBLYX marketplace** (documentos 1–7), **PUBLX rewards** (deck de 15 páginas)
+1. O produto a construir é **TikTok CashPay marketplace** (documentos 1–7), **TikTok CashPay rewards** (deck de 15 páginas)
    ou um híbrido?
-2. A marca final é **PUBLYX** ou **PUBLX**?
+2. A marca final é **TikTok CashPay** ou **TikTok CashPay**?
 3. Para a Fase 1, quais são as regras de cálculo dos valores devidos às lojas/utilizadores?
 4. Quais são os meios, limites, taxas e prazos de levantamento?
 5. Quais são as regras de dívida, suspensão e reativação?
@@ -374,7 +374,7 @@ fictícios e não implementar promessas de recompensa.
 
 ## 9. Adenda — Fase 1 financeira implementada
 
-Decisão do utilizador: **A — manter o marketplace PUBLYX e adicionar a fundação financeira**.
+Decisão do utilizador: **A — manter o marketplace TikTok CashPay e adicionar a fundação financeira**.
 
 Implementado em 2026-12-15:
 
@@ -392,7 +392,7 @@ Implementado em 2026-12-15:
 - testes de fundação financeira adicionados.
 
 Ainda não implementado (Fases 2–4): dívidas com aviso WhatsApp, levantamentos e suspeitas,
-catálogo de vídeos do admin, preços configuráveis, reembolsos e o modelo PUBLX rewards.
+catálogo de vídeos do admin, preços configuráveis, reembolsos e o modelo TikTok CashPay rewards.
 
 Estado de aplicação: a migração `022` foi validada sintaticamente, mas **não foi aplicada à
 produção nesta sessão** porque não está disponível um token de acesso Supabase com permissão de

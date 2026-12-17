@@ -1,4 +1,4 @@
-const VIEWER_KEY = 'publyx.viewer';
+const VIEWER_KEY = 'tiktokcashpay.viewer';
 
 export function getViewerRef(): string {
   let value = localStorage.getItem(VIEWER_KEY);

@@ -1,4 +1,4 @@
--- PUBLYX — 004 — Operações administrativas, distribuição e audiência
+-- TikTok CashPay — 004 — Operações administrativas, distribuição e audiência
 
 create or replace function public.is_admin(p_user uuid default auth.uid())
 returns boolean

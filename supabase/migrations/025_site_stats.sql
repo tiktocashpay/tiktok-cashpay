@@ -1,4 +1,4 @@
--- PUBLYX — 025 — Números públicos editáveis no painel
+-- TikTok CashPay — 025 — Números públicos editáveis no painel
 -- Estatísticas manuais apresentadas na página inicial. O administrador
 -- atualiza os valores quando os dados mudarem.
 

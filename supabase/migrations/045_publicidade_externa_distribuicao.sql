@@ -1,4 +1,4 @@
--- PUBLYX — 045 — Distribuição de anúncios externos
+-- TikTok CashPay — 045 — Distribuição de anúncios externos
 -- Mantém os pacotes pagos primeiro e dá prioridade aos anúncios externos
 -- aprovados nas chamadas seguintes do player.
 

@@ -1,4 +1,4 @@
--- PUBLYX — 037 — Catálogo administrativo de vídeos
+-- TikTok CashPay — 037 — Catálogo administrativo de vídeos
 -- O catálogo da plataforma (site_videos) e os vídeos das lojas (ads.video_url)
 -- continuam separados; esta função apenas reúne a leitura para administração.
 

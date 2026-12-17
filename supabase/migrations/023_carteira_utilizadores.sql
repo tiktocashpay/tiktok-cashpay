@@ -1,4 +1,4 @@
--- PUBLYX — 023 — Carteira de utilizadores, levantamentos e compras
+-- TikTok CashPay — 023 — Carteira de utilizadores, levantamentos e compras
 -- Regras definidas: utilizadores normais, limite de 100 USD por levantamento,
 -- sem taxa, decisão em até 48 horas e moeda da conta definida no registo.
 -- Os saldos continuam derivados de registos; nenhum saldo é editado à mão.

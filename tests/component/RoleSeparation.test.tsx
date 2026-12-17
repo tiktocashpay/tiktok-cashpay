@@ -3,7 +3,7 @@ import { LocalBackend, resetDemoData } from '../../src/lib/localBackend';
 import type { Role } from '../../src/types';
 
 const PASSWORD = 'palavra-passe-forte';
-const STORAGE_KEY = 'publyx.demo.v1';
+const STORAGE_KEY = 'tiktokcashpay.demo.v1';
 
 function assignRoles(userId: string, roles: Role[]) {
   const db = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');

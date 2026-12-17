@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 export type Language = 'en' | 'pt' | 'fr' | 'es' | 'zh' | 'de' | 'ja';
 
-const STORAGE_KEY = 'publyx.language';
+const STORAGE_KEY = 'tiktokcashpay.language';
 
 export const LANGUAGES: { code: Language; label: string; short: string }[] = [
   { code: 'en', label: 'English', short: 'EN' },

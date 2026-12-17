@@ -1,4 +1,4 @@
--- PUBLYX — 028 — Planos de loja e catálogo de pacotes de anúncios
+-- TikTok CashPay — 028 — Planos de loja e catálogo de pacotes de anúncios
 -- O admin define planos e pacotes; as lojas revendem os pacotes. Os valores
 -- comerciais são editáveis e não são fixados no código do frontend.
 

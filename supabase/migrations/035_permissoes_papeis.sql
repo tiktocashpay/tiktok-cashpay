@@ -1,4 +1,4 @@
--- PUBLYX — 035 — Separação de papéis na fila de moderação
+-- TikTok CashPay — 035 — Separação de papéis na fila de moderação
 -- Admin, moderador e suporte podem consultar a fila; só admin e moderador decidem.
 -- Financeiro mantém acesso apenas aos módulos financeiros.
 

@@ -1,4 +1,4 @@
--- PUBLYX — 005 — Storage e dados iniciais
+-- TikTok CashPay — 005 — Storage e dados iniciais
 -- As contas bancárias de adesão são criadas pelo administrador em /admin/bancos
 -- com dados reais. Não inserir IBAN/números de exemplo: seriam apresentados
 -- aos lojistas como destino de transferência.

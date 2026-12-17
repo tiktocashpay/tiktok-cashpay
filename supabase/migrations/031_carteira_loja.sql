@@ -1,4 +1,4 @@
--- PUBLYX — 031 — Carteira da loja e comissão de pacotes
+-- TikTok CashPay — 031 — Carteira da loja e comissão de pacotes
 -- A comissão da loja na venda de um pacote entra na carteira do proprietário.
 -- O proprietário da loja pode pedir levantamento desse saldo.
 

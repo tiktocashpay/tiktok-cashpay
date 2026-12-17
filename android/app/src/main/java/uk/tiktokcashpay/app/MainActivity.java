@@ -1,4 +1,4 @@
-package uk.publyx.app;
+package uk.tiktokcashpay.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

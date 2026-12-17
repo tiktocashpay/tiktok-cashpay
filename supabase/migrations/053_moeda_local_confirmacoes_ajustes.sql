@@ -1,4 +1,4 @@
--- PUBLYX — 053 — Moeda local no pagamento, plano recomendado e ajustes
+-- TikTok CashPay — 053 — Moeda local no pagamento, plano recomendado e ajustes
 -- O pagamento mantém o valor de referência em USD, mas passa a guardar também
 -- o valor e a moeda que o utilizador viu no momento do pedido.
 

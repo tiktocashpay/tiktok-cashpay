@@ -1,4 +1,4 @@
--- PUBLYX — 001 — Esquema base
+-- TikTok CashPay — 001 — Esquema base
 -- Modelo de dados do documento 06 (Arquitetura Supabase).
 -- Idempotente: pode ser executado mais de uma vez.
 

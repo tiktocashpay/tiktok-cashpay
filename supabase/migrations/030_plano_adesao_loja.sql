@@ -1,4 +1,4 @@
--- PUBLYX — 030 — Plano escolhido na adesão da loja
+-- TikTok CashPay — 030 — Plano escolhido na adesão da loja
 -- O lojista escolhe um plano ativo. O pedido guarda o plano, o preço e o
 -- período; a confirmação do pagamento aplica os limites do plano à loja.
 

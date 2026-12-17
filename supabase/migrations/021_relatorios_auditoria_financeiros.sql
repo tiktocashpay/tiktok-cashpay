@@ -1,4 +1,4 @@
--- PUBLYX — 021 — Relatórios e auditoria sem dados financeiros para moderadores
+-- TikTok CashPay — 021 — Relatórios e auditoria sem dados financeiros para moderadores
 
 create or replace function public.admin_reports()
 returns jsonb

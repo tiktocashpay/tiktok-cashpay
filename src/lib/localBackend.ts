@@ -95,8 +95,8 @@ import { slugify } from './format';
 import { CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, currencyForCountry } from './config';
 import { validateProofFile } from './validation';
 
-const STORAGE_KEY = 'publyx.demo.v1';
-const SESSION_KEY = 'publyx.demo.session';
+const STORAGE_KEY = 'tiktokcashpay.demo.v1';
+const SESSION_KEY = 'tiktokcashpay.demo.session';
 
 interface DemoFinancialAccount {
   id: string;
@@ -624,7 +624,7 @@ function writeSessionId(id: string | null) {
 }
 
 
-const VIEWER_LINK_KEY = 'publyx.demo.viewerlink';
+const VIEWER_LINK_KEY = 'tiktokcashpay.demo.viewerlink';
 
 function readViewerLinks(): Record<string, string> {
   try {

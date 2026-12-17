@@ -3,11 +3,11 @@ alter table public.company_profile alter column display_name set default 'TikTok
 
 update public.company_profile
 set display_name = 'TikTok CashPay'
-where display_name = 'PUBLYX';
+where display_name = 'TikTok CashPay';
 
 update public.subscription_plans
-set features = replace(features::text, 'PUBLYX', 'TikTok CashPay')::jsonb
-where features::text like '%PUBLYX%';
+set features = replace(features::text, 'TikTok CashPay', 'TikTok CashPay')::jsonb
+where features::text like '%TikTok CashPay%';
 
 create or replace function public.admin_save_company_profile(p_payload jsonb)
 returns jsonb

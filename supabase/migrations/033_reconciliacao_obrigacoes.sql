@@ -1,4 +1,4 @@
--- PUBLYX — 033 — Reconciliação das obrigações das lojas
+-- TikTok CashPay — 033 — Reconciliação das obrigações das lojas
 -- Quando uma obrigação de taxa da plataforma é paga, o valor entra na reserva
 -- e limpa o valor reconhecido como receivable em platform_profit.
 

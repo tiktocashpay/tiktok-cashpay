@@ -1,4 +1,4 @@
--- PUBLYX — 044 — Gestão de publicidade externa: funções
+-- TikTok CashPay — 044 — Gestão de publicidade externa: funções
 -- Portal público, painel do gestor, painel administrativo, prazos e suspensões.
 
 -- Helpers -------------------------------------------------------------------
