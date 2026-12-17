@@ -555,7 +555,7 @@ export function Transparency() {
                   <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#25f4ee] font-display text-sm text-[#08080c]">A</span>
                 )}
                 <div>
-                  <p className="text-sm font-semibold text-white">{airtm?.name ?? 'AIRTM'}</p>
+                  <p className={airtm?.logo_url ? 'sr-only' : 'text-sm font-semibold text-white'}>{airtm?.name ?? 'AIRTM'}</p>
                   <p className="text-[10px] uppercase tracking-[0.12em] text-[#25f4ee]">{airtm?.partnership_type ?? copy.airtm.kicker}</p>
                 </div>
               </div>

@@ -682,7 +682,7 @@ export function Landing() {
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-[13px] font-semibold text-[#08080c]">{partner.name}</p>
+                        <p className={partner.logo_url ? 'sr-only' : 'truncate text-[13px] font-semibold text-[#08080c]'}>{partner.name}</p>
                         {partner.partnership_type && (
                           <p className="truncate text-[10px] uppercase tracking-[0.1em] text-[#71717a]">{partner.partnership_type}</p>
                         )}
