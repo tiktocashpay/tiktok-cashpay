@@ -16,6 +16,7 @@ const NAV_SITE = [
   { to: '/mercado', key: 'nav.marketplace' },
   { to: '/lojas', key: 'nav.stores' },
   { to: '/planos', key: 'nav.plans' },
+  { to: '/tabelas', key: 'nav.tables' },
   { to: '/como-funciona', key: 'nav.how' },
   { to: '/aplicativo', key: 'nav.app' },
 ];
@@ -24,6 +25,7 @@ const NAV_APP = [
   { to: '/mercado', key: 'nav.marketplace' },
   { to: '/lojas', key: 'nav.stores' },
   { to: '/planos', key: 'nav.plans' },
+  { to: '/tabelas', key: 'nav.tables' },
   { to: '/como-funciona', key: 'nav.how' },
   { to: '/ver', key: 'nav.viewAds' },
 ];
@@ -239,6 +241,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 <li><Link className="transition hover:text-[#25f4ee]" to="/mercado">{t('footer.marketplace')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/lojas">{t('footer.stores')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/planos">{t('nav.plans')}</Link></li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/tabelas">{t('footer.tables')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/como-funciona">{t('footer.how')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/aplicativo">{t('footer.mobile')}</Link></li>
               </ul>

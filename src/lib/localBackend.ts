@@ -2286,6 +2286,11 @@ export class LocalBackend implements TikTokCashPayApi {
     return db.packageOffers.filter((offer) => offer.store_id === storeId);
   }
 
+  async publicPackageOffers(): Promise<StorePackageOffer[]> {
+    const db = readDb();
+    return (db.packageOffers ?? []).filter((offer) => offer.is_active);
+  }
+
   async saveStorePackageOffer(payload: StorePackageOfferPayload): Promise<StorePackageOffer> {
     const db = readDb();
     const user = requireUser(db);

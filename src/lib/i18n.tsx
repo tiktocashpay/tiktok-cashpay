@@ -18,6 +18,7 @@ type Messages = Record<string, string>;
 
 const pt: Messages = {
   'nav.plans': 'Planos',
+  'nav.tables': 'Tabelas',
   'nav.marketplace': 'Marketplace',
   'nav.stores': 'Lojas',
   'nav.how': 'Como funciona',
@@ -34,6 +35,7 @@ const pt: Messages = {
   'nav.language': 'Idioma',
   'footer.tagline': 'Publicidade organizada. Operação transparente. Distribuição com qualidade.',
   'footer.platform': 'Plataforma',
+  'footer.tables': 'Tabelas e prazos',
   'footer.storesTitle': 'Lojas',
   'footer.transparency': 'Transparência',
   'footer.marketplace': 'Marketplace',
@@ -230,6 +232,7 @@ const pt: Messages = {
 
 const en: Messages = {
   'nav.plans': 'Plans',
+  'nav.tables': 'Tables',
   'how.eyebrow': 'How it works',
   'how.title': 'Clear rules, from first click to payout.',
   'how.subtitle': 'TikTok CashPay brings independent stores together, verifies inventory and coordinates distribution. Every side knows what it does and what it receives.',
@@ -344,6 +347,7 @@ const en: Messages = {
   'nav.language': 'Language',
   'footer.tagline': 'Organised advertising. Transparent operations. Quality distribution.',
   'footer.platform': 'Platform',
+  'footer.tables': 'Tables & deadlines',
   'footer.storesTitle': 'Stores',
   'footer.transparency': 'Transparency',
   'footer.marketplace': 'Marketplace',
@@ -442,6 +446,7 @@ const en: Messages = {
 
 const fr: Messages = {
   'nav.plans': 'Forfaits',
+  'nav.tables': 'Tableaux',
   'how.eyebrow': 'Comment ça marche',
   'how.title': 'Des règles claires, du premier clic au paiement.',
   'how.subtitle': 'TikTok CashPay réunit des boutiques indépendantes, vérifie l’inventaire et coordonne la distribution. Chaque partie sait ce qu’elle fait et ce qu’elle reçoit.',
@@ -556,6 +561,7 @@ const fr: Messages = {
   'nav.language': 'Langue',
   'footer.tagline': 'Publicité organisée. Opérations transparentes. Distribution de qualité.',
   'footer.platform': 'Plateforme',
+  'footer.tables': 'Tableaux et délais',
   'footer.storesTitle': 'Boutiques',
   'footer.transparency': 'Transparence',
   'footer.marketplace': 'Marketplace',
@@ -654,6 +660,7 @@ const fr: Messages = {
 
 const es: Messages = {
   'nav.plans': 'Planes',
+  'nav.tables': 'Tablas',
   'nav.marketplace': 'Marketplace', 'nav.stores': 'Tiendas', 'nav.how': 'Cómo funciona',
   'nav.app': 'Aplicación', 'nav.installApp': 'Instalar app', 'nav.viewAds': 'Ver anuncios',
   'nav.install': 'Instalar app', 'nav.openApp': 'Abrir aplicación', 'nav.login': 'Entrar',
@@ -661,6 +668,7 @@ const es: Messages = {
   'nav.logout': 'Salir', 'nav.language': 'Idioma',
   'footer.tagline': 'Publicidad organizada. Operación transparente. Distribución con calidad.',
   'footer.platform': 'Plataforma', 'footer.storesTitle': 'Tiendas', 'footer.transparency': 'Transparencia',
+  'footer.tables': 'Tablas y plazos',
   'footer.marketplace': 'Marketplace', 'footer.stores': 'Tiendas', 'footer.how': 'Cómo funciona',
   'footer.mobile': 'Aplicación móvil', 'footer.install': 'Instalar aplicación', 'footer.join': 'Abrir tienda',
   'footer.viewStores': 'Ver tiendas', 'footer.subscription': 'Suscripción de tienda en la moneda de tu país',
@@ -686,12 +694,14 @@ const es: Messages = {
 
 const zh: Messages = {
   'nav.plans': '方案',
+  'nav.tables': '表格',
   'nav.marketplace': '市场', 'nav.stores': '商店', 'nav.how': '如何运作',
   'nav.app': '应用', 'nav.installApp': '安装应用', 'nav.viewAds': '查看广告',
   'nav.install': '安装应用', 'nav.openApp': '打开应用', 'nav.login': '登录',
   'nav.register': '创建账户', 'nav.myArea': '我的区域', 'nav.admin': '管理',
   'nav.logout': '退出', 'nav.language': '语言',
   'footer.tagline': '有序广告。透明运营。高质量分发。', 'footer.platform': '平台', 'footer.storesTitle': '商店',
+  'footer.tables': '表格与期限',
   'footer.transparency': '透明度', 'footer.marketplace': '市场', 'footer.stores': '商店', 'footer.how': '如何运作',
   'footer.mobile': '移动应用', 'footer.install': '安装应用', 'footer.join': '开设商店', 'footer.viewStores': '查看商店',
   'footer.subscription': '按您所在国家的货币显示的商店订阅', 'footer.direct': '销售款项直接支付给商店',
@@ -714,6 +724,7 @@ const zh: Messages = {
 
 const de: Messages = {
   'nav.plans': 'Tarife',
+  'nav.tables': 'Tabellen',
   'nav.marketplace': 'Marktplatz', 'nav.stores': 'Shops', 'nav.how': 'So funktioniert es',
   'nav.app': 'App', 'nav.installApp': 'App installieren', 'nav.viewAds': 'Anzeigen ansehen',
   'nav.install': 'App installieren', 'nav.openApp': 'App öffnen', 'nav.login': 'Anmelden',
@@ -721,6 +732,7 @@ const de: Messages = {
   'nav.logout': 'Abmelden', 'nav.language': 'Sprache',
   'footer.tagline': 'Organisierte Werbung. Transparente Abläufe. Qualitätsverteilung.',
   'footer.platform': 'Plattform', 'footer.storesTitle': 'Shops', 'footer.transparency': 'Transparenz',
+  'footer.tables': 'Tabellen & Fristen',
   'footer.marketplace': 'Marktplatz', 'footer.stores': 'Shops', 'footer.how': 'So funktioniert es',
   'footer.mobile': 'Mobile App', 'footer.install': 'App installieren', 'footer.join': 'Shop eröffnen',
   'footer.viewStores': 'Shops ansehen', 'footer.subscription': 'Shop-Abo in Ihrer Landeswährung',
@@ -746,12 +758,14 @@ const de: Messages = {
 
 const ja: Messages = {
   'nav.plans': 'プラン',
+  'nav.tables': '表',
   'nav.marketplace': 'マーケットプレイス', 'nav.stores': 'ストア', 'nav.how': '仕組み',
   'nav.app': 'アプリ', 'nav.installApp': 'アプリをインストール', 'nav.viewAds': '広告を見る',
   'nav.install': 'アプリをインストール', 'nav.openApp': 'アプリを開く', 'nav.login': 'ログイン',
   'nav.register': 'アカウント作成', 'nav.myArea': 'マイエリア', 'nav.admin': '管理',
   'nav.logout': 'ログアウト', 'nav.language': '言語',
   'footer.tagline': '整理された広告。透明な運営。高品質な配信。', 'footer.platform': 'プラットフォーム',
+  'footer.tables': '表と期限',
   'footer.storesTitle': 'ストア', 'footer.transparency': '透明性', 'footer.marketplace': 'マーケットプレイス',
   'footer.stores': 'ストア', 'footer.how': '仕組み', 'footer.mobile': 'モバイルアプリ',
   'footer.install': 'アプリをインストール', 'footer.join': 'ストアを開く', 'footer.viewStores': 'ストアを見る',

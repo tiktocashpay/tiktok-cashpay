@@ -946,6 +946,16 @@ export class SupabaseBackend implements TikTokCashPayApi {
     return (data ?? []) as StorePackageOffer[];
   }
 
+  async publicPackageOffers(): Promise<StorePackageOffer[]> {
+    const { data, error } = await this.client
+      .from('store_package_offers')
+      .select('*')
+      .eq('is_active', true)
+      .order('resale_amount');
+    if (error) fail(error);
+    return (data ?? []) as StorePackageOffer[];
+  }
+
   async saveStorePackageOffer(payload: StorePackageOfferPayload): Promise<StorePackageOffer> {
     const { data, error } = await this.client.rpc('store_save_package_offer', {
       p_store_id: payload.store_id,

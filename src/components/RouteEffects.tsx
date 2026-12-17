@@ -2,9 +2,13 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useReducedMotion } from './Motion';
 
+const SITE_URL = 'https://tiktok-cashpay.vercel.app';
+
 const TITLES: Record<string, string> = {
   '/': 'TikTok CashPay — Publicidade organizada',
   '/mercado': 'Marketplace · TikTok CashPay',
+  '/planos': 'Planos e preços · TikTok CashPay',
+  '/tabelas': 'Anúncios à venda, valores e prazos · TikTok CashPay',
   '/lojas': 'Lojas · TikTok CashPay',
   '/como-funciona': 'Como funciona · TikTok CashPay',
   '/aplicativo': 'Aplicativo · TikTok CashPay',
@@ -51,6 +55,45 @@ const TITLES: Record<string, string> = {
   '/admin/publicidade-externa': 'Publicidade externa · TikTok CashPay',
 };
 
+const DESCRIPTIONS: Record<string, string> = {
+  '/': 'Marketplace de publicidade com lojas independentes, anúncios à venda, pacotes com preços, recompensas e prazos claros.',
+  '/mercado': 'Explore anúncios aprovados de lojas independentes, com preço, categoria, país e ligação direta à loja.',
+  '/lojas': 'Conheça as lojas ativas da TikTok CashPay, os seus anúncios e os pacotes de publicidade disponíveis.',
+  '/planos': 'Compare planos de loja, limites de anúncios e preços na moeda do seu país.',
+  '/tabelas': 'Tabelas públicas de anúncios à venda, preço, valor a receber pela loja, recompensa total e prazos de campanha.',
+  '/como-funciona': 'Entenda o fluxo completo: conta, loja, anúncio, pagamento, distribuição, venda e recebimento.',
+  '/aplicativo': 'Instale a aplicação TikTok CashPay e acompanhe anúncios, campanhas e recebimentos.',
+  '/entrar': 'Entre na sua conta TikTok CashPay para gerir loja, anúncios, compras e recebimentos.',
+  '/registar': 'Crie a sua conta TikTok CashPay e candidate a sua loja ao marketplace de publicidade.',
+};
+
+function descriptionFor(pathname: string) {
+  if (DESCRIPTIONS[pathname]) return DESCRIPTIONS[pathname];
+  if (pathname.startsWith('/loja/')) return 'Loja independente na TikTok CashPay: anúncios, pacotes, preços e prazos.';
+  if (pathname.startsWith('/anuncio/')) return 'Detalhe de um anúncio aprovado na TikTok CashPay, com preço, loja e informação de compra.';
+  return 'TikTok CashPay — marketplace de publicidade com lojas independentes e distribuição organizada.';
+}
+
+function setMeta(attribute: 'name' | 'property', key: string, content: string) {
+  let element = document.head.querySelector(`meta[${attribute}="${key}"]`);
+  if (!element) {
+    element = document.createElement('meta');
+    element.setAttribute(attribute, key);
+    document.head.appendChild(element);
+  }
+  element.setAttribute('content', content);
+}
+
+function setCanonical(href: string) {
+  let element = document.head.querySelector('link[rel="canonical"]');
+  if (!element) {
+    element = document.createElement('link');
+    element.setAttribute('rel', 'canonical');
+    document.head.appendChild(element);
+  }
+  element.setAttribute('href', href);
+}
+
 function titleFor(pathname: string) {
   if (TITLES[pathname]) return TITLES[pathname];
   if (pathname.startsWith('/loja/')) return 'Loja · TikTok CashPay';
@@ -64,7 +107,17 @@ export function RouteEffects() {
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    document.title = titleFor(pathname);
+    const title = titleFor(pathname);
+    const description = descriptionFor(pathname);
+    const url = `${SITE_URL}${pathname === '/' ? '/' : pathname}`;
+    document.title = title;
+    setMeta('name', 'description', description);
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description);
+    setMeta('property', 'og:url', url);
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', description);
+    setCanonical(url);
     try {
       window.scrollTo({ top: 0, left: 0, behavior: reduced ? 'auto' : 'smooth' });
     } catch {

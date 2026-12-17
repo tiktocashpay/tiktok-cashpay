@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /app
+
+Sitemap: https://tiktok-cashpay.vercel.app/sitemap.xml

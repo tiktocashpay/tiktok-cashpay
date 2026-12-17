@@ -19,15 +19,18 @@ import {
   UserPlus,
   Video,
 } from 'lucide-react';
-import type { Ad, CompanyPartner, SiteMedia, SiteStat, SiteVideo, Store as StoreModel, SubscriptionPlan } from '../types';
+import type { Ad, AdPackage, CompanyPartner, SiteMedia, SiteStat, SiteVideo, Store as StoreModel, StorePackageOffer, SubscriptionPlan } from '../types';
 import { api } from '../lib/api';
 import { SUBSCRIPTION_FEE_USD } from '../lib/config';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { usePricing } from '../lib/pricing';
 import { isAppRuntime } from '../lib/runtime';
+import { buildPublicPackageOffers } from '../lib/publicOffers';
 import { PublicLayout } from '../components/PublicLayout';
 import { PlanCards } from '../components/PlanCards';
+import { PublicPackageTable } from '../components/PublicPackageTable';
+import { PublicCatalogTable } from '../components/PublicCatalogTable';
 import { Reveal } from '../components/Motion';
 import { YouTubeVideo } from '../components/YouTubeVideo';
 import { Button, Spinner } from '../components/ui';
@@ -94,6 +97,9 @@ export function Landing() {
   const [media, setMedia] = useState<SiteMedia[]>(FALLBACK_MEDIA);
   const [stats, setStats] = useState<SiteStat[]>([]);
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
+  const [packages, setPackages] = useState<AdPackage[]>([]);
+  const [offerRows, setOfferRows] = useState<StorePackageOffer[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [video, setVideo] = useState<SiteVideo | null>(null);
   const [partners, setPartners] = useState<CompanyPartner[]>([]);
   const [loading, setLoading] = useState(true);
@@ -134,6 +140,16 @@ export function Landing() {
         if (active) setPartners(rows);
       })
       .catch(() => undefined);
+    Promise.all([api.packages(), api.publicPackageOffers()])
+      .then(([packageRows, offerRows]) => {
+        if (!active) return;
+        setPackages(packageRows);
+        setOfferRows(offerRows);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -153,6 +169,10 @@ export function Landing() {
   }, [slides.length]);
 
   const featured = stores.slice(0, 3);
+  const packageOffers = useMemo(
+    () => buildPublicPackageOffers(stores, packages, offerRows),
+    [stores, packages, offerRows],
+  );
 
   const subscriptionFeeUsd = (plans ?? []).length > 0
     ? Math.min(...(plans ?? []).map((plan) => plan.price_usd))
@@ -362,6 +382,55 @@ export function Landing() {
             </div>
             <div className="mt-8">
               <PlanCards plans={plans ?? []} loading={plans === null} theme="site" />
+            </div>
+          </div>
+        </section>
+      </Reveal>
+
+      <Reveal>
+        <section className="bg-[#fffcf7] py-14 sm:py-20">
+          <div className="container-wide">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Kicker>Tabelas</Kicker>
+                <h2 className="mt-3 max-w-2xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
+                  Anúncios à venda, valores a receber e prazos.
+                </h2>
+                <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#52525b]">
+                  Compare o preço de cada pacote, a parte que fica para a loja, a recompensa total e a duração da
+                  campanha. Os valores vêm diretamente das ofertas ativas.
+                </p>
+              </div>
+              <Link to="/tabelas" className="inline-flex items-center gap-2 border-b border-black/15 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#08080c] transition hover:border-[#fe2c55]">
+                Ver tabelas completas <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="mt-8">
+              <PublicPackageTable offers={packageOffers} loading={loading || catalogLoading} limit={4} />
+            </div>
+
+            {!catalogLoading && packageOffers.length === 0 && packages.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#71717a]">
+                  Catálogo base — preços de referência enquanto não há ofertas de lojas
+                </p>
+                <PublicCatalogTable packages={packages} limit={4} />
+              </div>
+            )}
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <InfoNote title="Loja recebe" text="Preço de revenda × comissão da loja. O restante é liquidado à plataforma." />
+              <InfoNote title="Recompensa total" text="Recompensa por visualização × visualizações incluídas no pacote." />
+              <InfoNote title="Prazo" text="Duração da campanha depois da confirmação do pagamento. O prazo aparece em cada linha." />
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to="/tabelas" className="site-cta inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold">
+                Comparar todas as ofertas <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link to="/mercado" className="inline-flex items-center gap-2 rounded-full border border-black/15 px-5 py-3 text-sm font-semibold text-[#08080c] transition hover:border-[#fe2c55]">
+                Explorar anúncios
+              </Link>
             </div>
           </div>
         </section>
@@ -655,4 +724,13 @@ export function Landing() {
 
 function Kicker({ children, light = false }: { children: ReactNode; light?: boolean }) {
   return <p className={`site-kicker ${light ? 'site-kicker-light' : ''}`}>{children}</p>;
+}
+
+function InfoNote({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="rounded-xl border border-black/10 bg-[#f3eee5] px-4 py-3">
+      <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#71717a]">{title}</p>
+      <p className="mt-1 text-[11px] leading-5 text-[#52525b]">{text}</p>
+    </div>
+  );
 }

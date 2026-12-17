@@ -1,0 +1,112 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { formatMoney } from '../lib/format';
+import { packageRewardTotal, packageStoreShare, type PublicPackageOffer } from '../lib/publicOffers';
+import { usePricing } from '../lib/pricing';
+import { Spinner } from './ui';
+
+export function PublicPackageTable({
+  offers,
+  loading = false,
+  limit,
+}: {
+  offers: PublicPackageOffer[];
+  loading?: boolean;
+  limit?: number;
+}) {
+  const { formatIn } = usePricing();
+  const rows = typeof limit === 'number' ? offers.slice(0, limit) : offers;
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-black/10 bg-[#fffcf7] py-8">
+        <Spinner label="A carregar pacotes…" />
+      </div>
+    );
+  }
+
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-black/15 bg-[#fffcf7] px-5 py-8 text-sm text-[#52525b]">
+        Ainda não há pacotes de anúncios à venda. Quando uma loja publicar uma oferta ativa, ela aparece aqui.
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-black/10 bg-[#fffcf7]">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[900px] border-collapse text-left">
+          <caption className="sr-only">
+            Pacotes de anúncios à venda, preço, valor a receber pela loja, recompensa total e prazo.
+          </caption>
+          <thead className="bg-[#08080c] text-white">
+            <tr>
+              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Pacote</th>
+              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Loja</th>
+              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Preço de venda</th>
+              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Loja recebe</th>
+              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Recompensa total</th>
+              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Visualizações</th>
+              <th scope="col" className="px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">Prazo</th>
+              <th scope="col" className="px-4 py-3"><span className="sr-only">Abrir pacote</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-black/10">
+            {rows.map(({ offer, pack, store }) => {
+              const reward = formatIn(pack.reward_per_view_usd, offer.currency);
+              const totalReward = pack.total_views > 0
+                ? formatIn(packageRewardTotal(pack), offer.currency)
+                : '—';
+              return (
+                <tr key={`${offer.store_id}-${offer.package_id}`} className="align-top transition hover:bg-[#f3eee5]/60">
+                  <td className="px-4 py-4">
+                    <p className="text-[13px] font-semibold text-[#08080c]">{pack.name}</p>
+                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717a]">{pack.code}</p>
+                  </td>
+                  <td className="px-4 py-4">
+                    <Link to={`/loja/${store.slug}`} className="text-[13px] font-semibold text-[#08080c] underline decoration-black/15 underline-offset-4 transition hover:text-[#fe2c55]">
+                      {store.name}
+                    </Link>
+                    <p className="mt-1 text-[11px] text-[#71717a]">{store.country}</p>
+                  </td>
+                  <td className="px-4 py-4">
+                    <p className="font-display text-lg text-[#08080c]">{formatMoney(offer.resale_amount, offer.currency)}</p>
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.1em] text-[#71717a]">{offer.currency}</p>
+                  </td>
+                  <td className="px-4 py-4">
+                    <p className="text-[13px] font-semibold text-[#08080c]">{formatMoney(packageStoreShare(offer), offer.currency)}</p>
+                    <p className="mt-1 text-[10px] text-[#71717a]">comissão {offer.commission_pct}%</p>
+                  </td>
+                  <td className="px-4 py-4">
+                    <p className="text-[13px] font-semibold text-[#08080c]">{totalReward}</p>
+                    <p className="mt-1 text-[10px] text-[#71717a]">{reward} por visualização</p>
+                  </td>
+                  <td className="px-4 py-4">
+                    <p className="text-[13px] font-semibold text-[#08080c]">{pack.total_views || '—'}</p>
+                    <p className="mt-1 text-[10px] text-[#71717a]">{pack.daily_views ? `${pack.daily_views}/dia` : 'sem limite diário'}</p>
+                  </td>
+                  <td className="px-4 py-4">
+                    <p className="text-[13px] font-semibold text-[#08080c]">{pack.duration_days} dias</p>
+                    <p className="mt-1 text-[10px] text-[#71717a]">após confirmação</p>
+                  </td>
+                  <td className="px-4 py-4 text-right">
+                    <Link
+                      to={`/pacotes/${store.slug}/${pack.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#fe2c55] px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#ff3d63]"
+                    >
+                      Comprar <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="border-t border-black/10 px-4 py-3 text-[11px] leading-5 text-[#71717a] sm:hidden">
+        Deslize a tabela para ver preço, recebimento, recompensa e prazo.
+      </p>
+    </div>
+  );
+}

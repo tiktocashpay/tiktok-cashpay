@@ -345,6 +345,7 @@ export interface TikTokCashPayApi {
   adminPackages(): Promise<AdPackage[]>;
   savePackage(payload: PackagePayload): Promise<AdPackage>;
   storePackageOffers(storeId: string): Promise<StorePackageOffer[]>;
+  publicPackageOffers(): Promise<StorePackageOffer[]>;
   saveStorePackageOffer(payload: StorePackageOfferPayload): Promise<StorePackageOffer>;
   storePaymentAccount(storeId: string): Promise<PayoutAccount | null>;
   purchasePackage(payload: PackagePurchasePayload): Promise<PackagePurchase>;
