@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 
-Disallow: /admin
-Disallow: /app
+Disallow: /tiktok-cashpay/admin
+Disallow: /tiktok-cashpay/app
 
 Sitemap: https://djim-dog.github.io/tiktok-cashpay/sitemap.xml

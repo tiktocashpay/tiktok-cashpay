@@ -31,3 +31,7 @@ supabase/.temp/
 dist-htmltoapp
 entrega/
 .env*
+
+__pycache__/
+*.pyc
+PUBLIX.7z
