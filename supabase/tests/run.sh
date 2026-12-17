@@ -41,6 +41,7 @@ $DOCKER cp "$ROOT/supabase/tests/069_audit_hardening.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/070_comunidade_cupoes.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/071_participacao_declaracoes.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/073_participacao_config_beneficios.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/074_recompensa_por_view.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -100,3 +101,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/071_par
 
 echo "→ teste configuração e bónus 073"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/073_participacao_config_beneficios.sql
+
+echo "→ teste recompensa por view 074"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/074_recompensa_por_view.sql

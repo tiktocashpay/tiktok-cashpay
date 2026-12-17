@@ -161,7 +161,7 @@ describe('Modelo de assinatura e distribuição', () => {
       total_views: 100,
       daily_views: 20,
       duration_days: 7,
-      reward_per_view_usd: 0.01,
+      reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 1,
     });
@@ -194,7 +194,7 @@ describe('Modelo de assinatura e distribuição', () => {
       total_views: 100,
       daily_views: 20,
       duration_days: 7,
-      reward_per_view_usd: 0.01,
+      reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 2,
     });
@@ -369,7 +369,7 @@ describe('Consumo de visualizações de pacotes', () => {
       total_views: 100,
       daily_views: 20,
       duration_days: 7,
-      reward_per_view_usd: 0.01,
+      reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 3,
     });

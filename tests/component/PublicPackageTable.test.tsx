@@ -22,7 +22,7 @@ const pack = {
   total_views: 1000,
   daily_views: 100,
   duration_days: 7,
-  reward_per_view_usd: 0.01,
+  reward_per_view_usd: 0.095,
 } as AdPackage;
 
 const offer = {

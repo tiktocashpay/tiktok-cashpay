@@ -190,7 +190,7 @@ describe('Requisitos da plataforma', () => {
       total_views: 100,
       daily_views: 20,
       duration_days: 7,
-      reward_per_view_usd: 0.01,
+      reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 1,
     });

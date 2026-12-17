@@ -25,7 +25,7 @@ const pack = {
   total_views: 1000,
   daily_views: 100,
   duration_days: 7,
-  reward_per_view_usd: 0.01,
+  reward_per_view_usd: 0.095,
 } as AdPackage;
 
 const offer = {
@@ -51,5 +51,5 @@ test('constrói apenas ofertas ativas com loja e pacote correspondentes', () => 
 test('calcula a parte da loja, da plataforma e a recompensa total', () => {
   assert.equal(packageStoreShare(offer), 400);
   assert.equal(packagePlatformShare(offer), 600);
-  assert.equal(packageRewardTotal(pack), 10);
+  assert.equal(packageRewardTotal(pack), 95);
 });

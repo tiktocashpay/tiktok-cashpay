@@ -356,7 +356,7 @@ function defaultFinanceSettings(): WalletSettings {
     withdrawal_fee_pct: 0,
     withdrawal_sla_hours: 48,
     auto_reward_enabled: true,
-    reward_per_complete_usd: 0.01,
+    reward_per_complete_usd: 0.095,
     store_charge_per_complete_usd: 0.02,
     store_obligation_due_days: 7,
   };
@@ -549,7 +549,7 @@ function demoPackages(): AdPackage[] {
     total_views: 0,
     daily_views: 0,
     duration_days: 7,
-    reward_per_view_usd: 0,
+    reward_per_view_usd: 0.095,
     is_active: false,
     sort_order: (index + 1) * 10,
     created_at: now,
@@ -672,7 +672,7 @@ function readDb(): DemoDb {
         ...defaultFinanceSettings(),
         ...db.financeSettings,
         auto_reward_enabled: db.financeSettings?.auto_reward_enabled ?? true,
-        reward_per_complete_usd: db.financeSettings?.reward_per_complete_usd ?? 0.01,
+        reward_per_complete_usd: db.financeSettings?.reward_per_complete_usd ?? 0.095,
         store_charge_per_complete_usd: db.financeSettings?.store_charge_per_complete_usd ?? 0.02,
         store_obligation_due_days: db.financeSettings?.store_obligation_due_days ?? 7,
       };

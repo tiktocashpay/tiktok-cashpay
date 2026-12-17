@@ -23,7 +23,7 @@ export function AdminDistribution() {
   const [share, setShare] = useState('45');
   const [houseShare, setHouseShare] = useState('55');
   const [autoReward, setAutoReward] = useState(true);
-  const [rewardUsd, setRewardUsd] = useState('0.01');
+  const [rewardUsd, setRewardUsd] = useState('0.095');
   const [storeChargeUsd, setStoreChargeUsd] = useState('0.02');
   const [dueDays, setDueDays] = useState('7');
   const [saving, setSaving] = useState(false);
@@ -187,7 +187,7 @@ export function AdminDistribution() {
                     id="reward-usd"
                     type="number"
                     min={0}
-                    step="0.01"
+                    step="0.001"
                     value={rewardUsd}
                     onChange={(event) => setRewardUsd(event.target.value)}
                   />
@@ -197,7 +197,7 @@ export function AdminDistribution() {
                     id="store-charge-usd"
                     type="number"
                     min={0}
-                    step="0.01"
+                    step="0.001"
                     value={storeChargeUsd}
                     onChange={(event) => setStoreChargeUsd(event.target.value)}
                   />

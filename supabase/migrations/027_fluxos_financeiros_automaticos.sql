@@ -7,7 +7,7 @@
 
 alter table public.finance_settings
   add column if not exists auto_reward_enabled boolean not null default true,
-  add column if not exists reward_per_complete_usd numeric(14, 4) not null default 0.01
+  add column if not exists reward_per_complete_usd numeric(14, 4) not null default 0.095
     check (reward_per_complete_usd >= 0),
   add column if not exists store_charge_per_complete_usd numeric(14, 4) not null default 0.02
     check (store_charge_per_complete_usd >= 0),

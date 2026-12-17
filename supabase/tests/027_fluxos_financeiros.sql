@@ -72,7 +72,7 @@ begin
     where session_token = v_token and event = 'complete'
   );
   assert v_earning.id is not null, 'recompensa criada';
-  assert v_earning.amount = 9.20, 'recompensa convertida para AOA';
+  assert v_earning.amount = 87.40, 'recompensa convertida para AOA';
   assert v_earning.user_id = 'a0270270-0000-0000-0000-000000000001', 'recompensa do utilizador';
 
   select * into v_obligation from public.store_financial_obligations

@@ -38,9 +38,10 @@ rotas operacionais funcionam no browser; o aplicativo é reconhecido por
    ativa o anúncio (`active`), respeitando o limite da loja e a assinatura válida.
 3. **Distribuição**: `next_ad` escolhe anúncios aprovados e ativos de lojas ativas, com
    controlo de frequência por espectador, limite diário de inícios por loja e prioridade por
-   qualidade/menos exposição. A plataforma reserva uma quota diária configurável entre 50% e
-   95% para o seu inventário próprio; essa quota e o marcador de loja interna nunca são expostos
-   nas vistas públicas.
+   qualidade/menos exposição. A recompensa por conclusão é 0,095 USD; o encargo à loja é
+   0,02 USD. A plataforma reserva uma quota diária configurável entre 50% e 95% para o seu
+   inventário próprio; essa quota e o marcador de loja interna nunca são expostos nas vistas
+   públicas.
 4. **Qualidade**: impressões, conclusões, abandonos e reclamações alimentam o score usado na
    distribuição e nas páginas de moderação.
 5. **Vendas**: registadas pela loja (`store_create_sale`) com estado próprio; a TikTok CashPay não
@@ -128,7 +129,8 @@ e a verificação temporizada; `025_site_stats.sql` cria os números públicos e
 adicionar um vídeo do YouTube à página inicial. `071_participacao_declaracoes.sql` cria os planos
 de participação, compras, retornos, declarações, pagamentos, selos e bónus;
 `073_participacao_config_e_beneficios.sql` fecha a configuração de comunidade, a aplicação e
-expiração do bónus e as leituras de resumo. `052_verificacao_5min_moeda_local.sql` reduz a
+expiração do bónus e as leituras de resumo; `074_recompensa_por_view.sql` fixa a recompensa
+por visualização/conclusão em 0,095 USD na configuração global e nos pacotes. `052_verificacao_5min_moeda_local.sql` reduz a
 verificação normal para 5 minutos e expõe os câmbios públicos; `053_moeda_local_confirmacoes_ajustes.sql`
 guarda o valor e a moeda local no pedido de adesão; `054_validacao_video_limites.sql` aplica no SQL
 a mesma validação de links de vídeo do frontend e serializa a verificação de quota por loja.
@@ -169,6 +171,7 @@ DOCKER="sudo docker" bash supabase/tests/run.sh   # migrações + smoke SQL
 
 O smoke SQL aplica todas as migrações por ordem, testa permissões, assinatura, moderação,
 distribuição e isolamento entre lojas, e termina com `TikTok CashPay SQL SMOKE: OK`.
+Estado atual: 38 testes unitários, 74 testes de componente e smoke SQL até à migração 074.
 
 ## Deploy do site e da PWA
 
