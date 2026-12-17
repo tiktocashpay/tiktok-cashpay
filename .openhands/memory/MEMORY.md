@@ -490,3 +490,7 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 ## Documentos PDF v2 (2026-12-17)
 - `docs/01_...`–`06_...` são os 6 PDFs TikTok CashPay (4/4/4/4/4/5 páginas), gerados por `/tmp/build_pdfs.py` (Chromium `--print-to-pdf=<path>`; argumento separado falha com exit 13). `docs/07_TikTok_CashPay_Interface_Usuario_Loja_Admin.pdf` (8 páginas) compila interface/permissões; o antigo `TikTok_CashPay_7_...` PUBLYX foi removido.
 - ZIP `docs/TikTok_CashPay_6_Documentos_PDF.zip` (~1.8 MB, SHA256 `60ee2e208751912e9bed42c1eaabdf5fc0c3454bf7001d3e12926c1354a43c5b`); `scripts/package_releases.py` aponta para o novo 07.
+
+## GitHub Pages produção (2026-12-17)
+- 070/071/072 aplicadas em produção; `community_required=false`, participação/declaração off; Auth `site_url` e allow-list em `https://djim-dog.github.io/tiktok-cashpay`.
+- `GITHUB_TOKEN` atual não tem write/create repo (403 em `PATCH` e `git push`). `origin` local aponta para `Djim-dog/tiktok-cashpay`, que ainda não existe. Precisa de PAT `repo`+`workflow` ou criação manual; depois secrets de Actions e Pages `build_type=workflow`.
