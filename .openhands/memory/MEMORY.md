@@ -424,3 +424,9 @@ React 18 + Vite + TypeScript + Tailwind frontend with Supabase (Auth, Postgres/R
 - 054 adiciona `public.is_supported_video_url(text)` + triggers em `ads.video_url` e `external_ad_requests.video_url` (YouTube/Vimeo/MP4/WebM/OGV), e `for update` em `enforce_ad_limit()` e `create_external_ad_request()`.
 - `Wallet.tsx`/`AdminWallet.tsx` distinguem loading/erro/dados; mostram erro e "Tentar novamente". `AdminPlansPackages` ganhou separador **Câmbios** usando `publicCurrencyRates`/`setCurrencyRate`.
 - Validação: 30 unit + 59 component, typecheck, build OK. Pacotes regenerados; APK continua build anterior por falta de JDK/Android SDK. Servidor de downloads na porta 12001.
+
+## Smoke autenticado e SQL/RLS em produção (2026-12-16, commit `677ed50`)
+- Suites 999, 027, 035, 037 e 043 executadas na mesma transação de produção com rollback; 054 isoladamente. Todas passaram. 027/043 precisaram de retroceder `profiles.created_at` por causa da verificação de 5 min.
+- Smoke autenticado real: 3 utilizadores temporários criados em `auth.users` com `crypt`, login por password no GoTrue e tokens `authenticated`; fluxo carteira -> verificação 5 min -> pedido de loja -> comprovativo -> confirmação admin -> anúncio -> moderação -> ativação -> `next_ad` -> evento -> RLS negativa. Tudo OK.
+- Limpeza: 0 utilizadores smoke, 0 lojas, 0 anúncios, 0 pagamentos, 0 bancos; `auth.users` voltou a 4. `financial_transactions`/`audit_logs` exigem `session_replication_role=replica` para limpeza por causa de triggers de imutabilidade.
+- Decisão atual: web/PWA GO; único NO-GO externo é APK/AAB assinado (sem JDK/Android SDK aqui). CAPTCHA/IP fica na camada HTML/proxy.
