@@ -32,7 +32,7 @@ supabase/.temp/
 dist-htmltoapp
 entrega/
 .env*
+!.env.example
 
 __pycache__/
 *.pyc
-PUBLIX.7z

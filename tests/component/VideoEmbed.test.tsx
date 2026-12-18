@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { VideoEmbed } from '../../src/components/VideoEmbed';
 
 describe('VideoEmbed', () => {
@@ -15,6 +15,32 @@ describe('VideoEmbed', () => {
     const frame = screen.getByTitle('Campanha');
     expect(frame.tagName).toBe('IFRAME');
     expect(frame).toHaveAttribute('src', expect.stringContaining('youtube-nocookie.com/embed/aqz-KE-bpKQ'));
+    expect(frame).toHaveAttribute('src', expect.stringContaining('enablejsapi=1'));
+  });
+
+  it('ativa e desativa o som sem recarregar o iframe do YouTube', () => {
+    const { rerender } = render(
+      <VideoEmbed url="https://www.youtube.com/watch?v=aqz-KE-bpKQ" title="Campanha" muted />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reproduzir Campanha' }));
+    const frame = screen.getByTitle('Campanha') as HTMLIFrameElement;
+    const postMessage = vi.spyOn(frame.contentWindow!, 'postMessage');
+
+    rerender(<VideoEmbed url="https://www.youtube.com/watch?v=aqz-KE-bpKQ" title="Campanha" muted={false} />);
+
+    expect(screen.getByTitle('Campanha')).toBe(frame);
+    expect(postMessage).toHaveBeenCalledWith(expect.stringContaining('"func":"unMute"'), '*');
+  });
+
+  it('aplica o som diretamente ao elemento video', () => {
+    const { rerender } = render(
+      <VideoEmbed url="https://cdn.exemplo.ao/campanha.mp4" title="Campanha direta" muted />,
+    );
+    const video = screen.getByLabelText('Campanha direta') as HTMLVideoElement;
+    expect(video.muted).toBe(true);
+
+    rerender(<VideoEmbed url="https://cdn.exemplo.ao/campanha.mp4" title="Campanha direta" muted={false} />);
+    expect(video.muted).toBe(false);
   });
 
   it('usa o elemento video para ficheiros diretos', () => {

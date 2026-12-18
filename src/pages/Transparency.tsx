@@ -21,7 +21,7 @@ import { formatMoney, formatUsd } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { usePricing } from '../lib/pricing';
 import { PublicLayout } from '../components/PublicLayout';
-import { Button } from '../components/ui';
+import { Alert, Button } from '../components/ui';
 
 const pt = {
   eyebrow: 'Transparência',
@@ -436,10 +436,13 @@ export function Transparency() {
                 </li>
               ))}
             </ol>
-            <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[12px] leading-6 text-amber-900">{copy.payments.warning}</div>
+            <Alert tone="warning" className="mt-5">{copy.payments.warning}</Alert>
             <div className="mt-4 rounded-2xl border border-black/10 bg-[#f3eee5] p-4">
               <p className="flex items-center gap-2 text-[13px] font-semibold text-[#08080c]"><Landmark className="h-4 w-4 text-[#fe2c55]" /> {copy.payments.withdrawalsTitle}</p>
               <p className="mt-2 text-[12px] leading-6 text-[#52525b]">{copy.payments.withdrawalsText}</p>
+              <Link to="/politica-pagamentos" className="mt-3 inline-flex border-b border-[#fe2c55]/40 pb-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#fe2c55]">
+                Ver política completa
+              </Link>
             </div>
           </div>
         </div>

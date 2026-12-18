@@ -168,15 +168,26 @@ export function ibanSpec(countryOrCode?: string | null): IbanSpecResolved | unde
   return spec ? { code, ...spec } : undefined;
 }
 
+function exampleBban(spec: IbanSpecResolved) {
+  const length = spec.length - 4;
+  return spec.bban.slice(0, length).padEnd(length, '0');
+}
+
 export function ibanExample(countryOrCode?: string | null) {
   const spec = ibanSpec(countryOrCode);
   if (!spec) return '';
-  const value = `${spec.code}${checkDigits(spec.code, spec.bban)}${spec.bban}`;
+  const bban = exampleBban(spec);
+  const value = `${spec.code}${checkDigits(spec.code, bban)}${bban}`;
   return group(value);
 }
 
+export function ibanCountryCode(value: string) {
+  const code = normalizeBankNumber(value).slice(0, 2);
+  return SPECS[code] ? code : undefined;
+}
+
 export function normalizeBankNumber(value: string) {
-  return value.replace(/[\s-]/g, '').toUpperCase();
+  return value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 }
 
 export function validateBankIdentifier(value: string, countryOrCode?: string | null): BankIdentifierResult {

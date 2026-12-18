@@ -289,6 +289,7 @@ export function Landing() {
                       src={hero.image_url}
                       alt=""
                       loading="eager"
+                      fetchPriority="high"
                       decoding="async"
                       className="absolute inset-0 h-full w-full object-cover"
                     />
@@ -561,7 +562,7 @@ export function Landing() {
                 <img
                   src={current.image_url}
                   alt={current.title}
-                  loading="eager"
+                  loading="lazy"
                   decoding="async"
                   className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
                 />

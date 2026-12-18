@@ -107,7 +107,7 @@ export function AdDetail() {
                 {ad.is_external ? 'Loja gestora' : t('ad.store')}
               </p>
               <Link to={`/loja/${ad.store_slug}`} className="mt-3 flex items-center gap-3 hover:opacity-80">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-900 font-bold text-lime-400">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#050507] font-bold text-[#25f4ee]">
                   {ad.store_name.slice(0, 1)}
                 </span>
                 <div>

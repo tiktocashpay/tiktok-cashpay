@@ -4,6 +4,7 @@ import { BrowserRouter, HashRouter } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import App from './App';
 import { registerServiceWorker } from './lib/pwa';
+import '@fontsource-variable/tiktok-sans';
 import './styles.css';
 
 registerServiceWorker();

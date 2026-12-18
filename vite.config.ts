@@ -7,9 +7,18 @@ const htmlToApp = process.env.VITE_APP_TARGET === 'htmltoapp';
 export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
   plugins: [react(), ...(htmlToApp ? [viteSingleFile()] : [])],
-  ...(htmlToApp
-    ? { build: { assetsInlineLimit: 100_000_000, cssCodeSplit: false } }
-    : {}),
+  build: htmlToApp
+    ? { assetsInlineLimit: 100_000_000, cssCodeSplit: false }
+    : {
+        rollupOptions: {
+          output: {
+            manualChunks: {
+              'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+              'supabase-vendor': ['@supabase/supabase-js'],
+            },
+          },
+        },
+      },
   server: { host: '0.0.0.0', port: 12000, allowedHosts: ['.prod-runtime.all-hands.dev'] },
   preview: { host: '0.0.0.0', port: 12000, allowedHosts: ['.prod-runtime.all-hands.dev'] },
   test: {

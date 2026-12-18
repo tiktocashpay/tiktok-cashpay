@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MoreHorizontal, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, MoreHorizontal, X, XCircle } from 'lucide-react';
 import { toneClass } from '../lib/format';
 import { formatAccountNumber, formatMoneyInput, formatPhone } from '../lib/masks';
 import { useFocusTrap } from '../lib/useFocusTrap';
@@ -10,7 +10,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'bg-lime-500 text-navy-950 shadow-sm hover:bg-lime-400 active:bg-lime-600 disabled:bg-slate-200 disabled:text-slate-500',
+    'bg-[#fe2c55] text-white shadow-sm hover:bg-[#ff3d63] active:bg-[#e11d48] disabled:bg-slate-200 disabled:text-slate-500',
   secondary:
     'border border-slate-300 bg-white text-navy-900 shadow-sm hover:border-slate-400 hover:bg-slate-50 disabled:border-slate-200 disabled:text-slate-400',
   ghost: 'text-navy-800 hover:bg-slate-100 disabled:text-slate-400',
@@ -28,7 +28,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className = 
     <button
       {...rest}
       disabled={rest.disabled || loading}
-      className={`inline-flex touch-manipulation items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed ${
+      className={`inline-flex touch-manipulation items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fe2c55] focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed ${
         size === 'sm' ? 'min-h-10 px-3 text-xs' : 'min-h-11 px-4 py-2.5 text-sm'
       } ${VARIANTS[variant]} ${className}`}
     >
@@ -384,7 +384,7 @@ export function RowActions({ label = 'Ações', children }: { label?: string; ch
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fe2c55]"
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>
@@ -498,7 +498,7 @@ export function Modal({
   if (!open) return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-navy-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-[#050507]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -518,7 +518,7 @@ export function Modal({
             type="button"
             aria-label="Fechar"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fe2c55]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -535,8 +535,94 @@ export function Modal({
   );
 }
 
-export function Alert({ tone = 'info', children }: { tone?: 'info' | 'warning' | 'danger' | 'success'; children: ReactNode }) {
-  return <div className={`rounded-lg border px-4 py-3 text-sm ${toneClass(tone)}`}>{children}</div>;
+const NOTICE_TONES = {
+  info: {
+    shell: 'border-white/10 bg-[#101a1c] text-white',
+    icon: 'bg-[#25f4ee]/15 text-[#25f4ee]',
+    body: 'text-white/70',
+  },
+  warning: {
+    shell: 'border-[#fe2c55]/25 bg-[#1b1115] text-white',
+    icon: 'bg-[#fe2c55]/15 text-[#fe2c55]',
+    body: 'text-white/75',
+  },
+  danger: {
+    shell: 'border-[#fe2c55]/40 bg-[#2a0b12] text-white',
+    icon: 'bg-[#fe2c55] text-white',
+    body: 'text-white/80',
+  },
+  success: {
+    shell: 'border-[#25f4ee]/25 bg-[#0b1a17] text-white',
+    icon: 'bg-[#25f4ee]/15 text-[#25f4ee]',
+    body: 'text-white/75',
+  },
+} as const;
+
+const NOTICE_ICONS = {
+  info: Info,
+  warning: AlertTriangle,
+  danger: XCircle,
+  success: CheckCircle2,
+} as const;
+
+type NoticeTone = keyof typeof NOTICE_TONES;
+
+export function Notice({
+  tone = 'info',
+  title,
+  children,
+  className = '',
+  compact = false,
+}: {
+  tone?: NoticeTone;
+  title?: string;
+  children: ReactNode;
+  className?: string;
+  compact?: boolean;
+}) {
+  const styles = NOTICE_TONES[tone];
+  const Icon = NOTICE_ICONS[tone];
+  return (
+    <div
+      role={tone === 'danger' ? 'alert' : 'status'}
+      className={`flex items-start gap-3 rounded-2xl border shadow-[0_10px_30px_-24px_rgba(0,0,0,0.8)] ${
+        compact ? 'p-3' : 'p-4'
+      } ${styles.shell} ${className}`}
+    >
+      <span
+        className={`flex shrink-0 items-center justify-center rounded-full ${
+          compact ? 'h-8 w-8' : 'h-9 w-9'
+        } ${styles.icon}`}
+        aria-hidden="true"
+      >
+        <Icon className={compact ? 'h-4 w-4' : 'h-[18px] w-[18px]'} />
+      </span>
+      <div className="min-w-0 flex-1">
+        {title && <p className="text-[13px] font-semibold leading-5 tracking-[-0.01em] text-white">{title}</p>}
+        <div className={`text-[13px] leading-6 ${title ? 'mt-0.5' : ''} ${styles.body}`}>{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Alert({
+  tone = 'info',
+  title,
+  children,
+  className,
+  compact,
+}: {
+  tone?: NoticeTone;
+  title?: string;
+  children: ReactNode;
+  className?: string;
+  compact?: boolean;
+}) {
+  return (
+    <Notice tone={tone} title={title} className={className} compact={compact}>
+      {children}
+    </Notice>
+  );
 }
 
 export function Progress({ value }: { value: number }) {

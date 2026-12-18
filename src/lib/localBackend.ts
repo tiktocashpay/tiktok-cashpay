@@ -73,6 +73,9 @@ import type {
   ReserveOverviewRow,
   SecuritySettings,
   LaunchReadiness,
+  AdminRiskOverview,
+  FraudWatchAccount,
+  FraudWatchAccountPayload,
   MfaStatus,
   MfaEnrollment,
   StoreCommunity,
@@ -123,6 +126,7 @@ import {
 import { youtubeId } from './youtube';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
+import { calculatePackagePricing } from './packagePricing';
 import { CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, currencyForCountry, publicUrl } from './config';
 import { validateProofFile } from './validation';
 
@@ -222,6 +226,7 @@ interface DemoDb {
   externalRequests: ExternalAdRequest[];
   suspensions: UserSuspension[];
   validation: ValidationSettings;
+  fraudWatchAccounts: FraudWatchAccount[];
 }
 
 function uid() {
@@ -469,6 +474,7 @@ function buildSeed(): DemoDb {
     externalRequests: [],
     suspensions: [],
     validation: defaultValidationSettings(),
+    fraudWatchAccounts: [],
   };
 }
 
@@ -665,9 +671,7 @@ function readDb(): DemoDb {
       db.externalRequests ??= [];
       db.suspensions ??= [];
       db.validation ??= defaultValidationSettings();
-      for (const profile of db.profiles) {
-        profile.advertiser_verification_until ??= null;
-      }
+      db.fraudWatchAccounts ??= [];
       db.financeSettings = {
         ...defaultFinanceSettings(),
         ...db.financeSettings,
@@ -1395,6 +1399,10 @@ export function resetDemoData(): void {
 export class LocalBackend implements TikTokCashPayApi {
   readonly mode = 'demo' as const;
 
+  async signInWithFacebook(): Promise<void> {
+    throw new ApiError('O acesso com Facebook só está disponível com o Supabase configurado.', 'unsupported');
+  }
+
   async signIn(email: string, password: string): Promise<SessionUser> {
     const db = readDb();
     const profile = db.profiles.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
@@ -1485,6 +1493,19 @@ export class LocalBackend implements TikTokCashPayApi {
     return;
   }
 
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const db = readDb();
+    const user = requireUser(db);
+    if (db.passwords[user.id] !== currentPassword) {
+      throw new ApiError('A palavra-passe atual está incorreta.', 'invalid_credentials');
+    }
+    if (newPassword.length < 10) {
+      throw new ApiError('A palavra-passe deve ter pelo menos 10 caracteres.', 'weak_password');
+    }
+    db.passwords[user.id] = newPassword;
+    writeDb(db);
+  }
+
   async resendConfirmation(_email: string): Promise<void> {
     return;
   }
@@ -1516,6 +1537,8 @@ export class LocalBackend implements TikTokCashPayApi {
       review_reason: null,
       document_type: null,
       document_path: null,
+      tiktok_url: null,
+      profile_photo_path: null,
       terms_accepted_at: profile.terms_accepted_at ?? null,
       age_confirmed_at: profile.age_confirmed_at ?? null,
       can_submit: false,
@@ -1532,8 +1555,30 @@ export class LocalBackend implements TikTokCashPayApi {
     return `${user.id}/${Date.now()}-${file.name}`;
   }
 
+  async uploadKycProfilePhoto(file: File): Promise<string> {
+    const db = readDb();
+    const user = requireUser(db);
+    return `${user.id}/profile-${Date.now()}-${file.name}`;
+  }
+
   async kycDocumentUrl(_path: string): Promise<string> {
     return '';
+  }
+
+  async kycProfilePhotoUrl(_path: string): Promise<string> {
+    return '';
+  }
+
+  async deleteAccount(): Promise<void> {
+    const db = readDb();
+    const user = requireUser(db);
+    if (db.stores.some((row) => row.owner_id === user.id)) {
+      throw new ApiError('Feche ou transfira a loja antes de eliminar a conta.', 'invalid_input');
+    }
+    db.profiles = db.profiles.filter((row) => row.id !== user.id);
+    delete db.roles[user.id];
+    writeDb(db);
+    writeSessionId(null);
   }
 
   async acceptLegalTerms(version: string, ageConfirmed: boolean): Promise<void> {
@@ -1588,6 +1633,142 @@ export class LocalBackend implements TikTokCashPayApi {
     return;
   }
 
+  async adminRiskOverview(days = 30): Promise<AdminRiskOverview> {
+    const db = readDb();
+    requireFinance(db);
+    const totalDays = Math.max(1, Math.min(days, 90));
+    const rate = (currency: string) => db.currencyRates.find((row) => row.currency === currency)?.units_per_usd ?? 1;
+    const dayKey = (value: string | null | undefined) => (value ? value.slice(0, 10) : '');
+    const today = new Date();
+    const series = Array.from({ length: totalDays }, (_, index) => {
+      const date = new Date(today);
+      date.setUTCDate(date.getUTCDate() - (totalDays - 1 - index));
+      const day = date.toISOString().slice(0, 10);
+      const entries =
+        db.joinPayments
+          .filter((row) => row.status === 'confirmed' && dayKey(row.created_at) === day)
+          .reduce((sum, row) => sum + row.amount_usd, 0) +
+        db.participationPayments
+          .filter((row) => row.status === 'confirmed' && dayKey(row.reviewed_at ?? row.created_at) === day)
+          .reduce((sum, row) => {
+            const purchase = db.participationPurchases.find((item) => item.id === row.purchase_id);
+            return sum + (purchase?.amount_usd ?? 0);
+          }, 0) +
+        db.purchases
+          .filter((row) => row.status === 'confirmed' && dayKey(row.created_at) === day)
+          .reduce((sum, row) => sum + row.amount_usd, 0) +
+        db.companyRevenues
+          .filter((row) => row.received_on === day)
+          .reduce((sum, row) => sum + row.amount_usd, 0);
+      const exits =
+        db.withdrawals
+          .filter((row) => row.status === 'paid' && dayKey(row.paid_at ?? row.requested_at) === day)
+          .reduce((sum, row) => sum + row.amount_usd, 0) +
+        db.obligations
+          .filter((row) => row.status === 'paid' && dayKey(row.paid_at ?? row.created_at) === day)
+          .reduce((sum, row) => sum + row.amount / rate(row.currency), 0) +
+        db.participationReturns
+          .filter((row) => dayKey(row.created_at) === day)
+          .reduce((sum, row) => sum + row.amount / rate(row.currency), 0);
+      return {
+        day,
+        entries_usd: Math.round(entries * 100) / 100,
+        exits_usd: Math.round(exits * 100) / 100,
+        new_users: db.profiles.filter((row) => dayKey(row.created_at) === day).length,
+        unique_recipients: new Set(
+          db.withdrawals
+            .filter((row) => dayKey(row.requested_at) === day && row.payout_details)
+            .map((row) => row.payout_details),
+        ).size,
+      };
+    });
+    const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const entries24h = db.joinPayments
+      .filter((row) => row.status === 'confirmed' && (row.created_at ?? '') >= last24h)
+      .reduce((sum, row) => sum + row.amount_usd, 0);
+    const exits24h = db.withdrawals
+      .filter((row) => row.status === 'paid' && (row.paid_at ?? row.requested_at) >= last24h)
+      .reduce((sum, row) => sum + row.amount_usd, 0);
+    const pending = db.withdrawals
+      .filter((row) => ['requested', 'under_review', 'approved'].includes(row.status))
+      .reduce((sum, row) => sum + row.amount_usd, 0);
+    const reserve = db.financialAccounts
+      .filter((row) => row.code === 'payment_reserve' && row.is_active)
+      .reduce((sum, row) => sum + accountBalance(db, row.id) / rate(row.currency), 0);
+    return {
+      days: series,
+      entries_24h_usd: Math.round(entries24h * 100) / 100,
+      exits_24h_usd: Math.round(exits24h * 100) / 100,
+      pending_withdrawals_usd: Math.round(pending * 100) / 100,
+      reserve_balance_usd: Math.round(reserve * 100) / 100,
+      watchlist_hits: 0,
+      suspicious_withdrawals: db.withdrawals.filter(
+        (row) => row.suspicion && ['requested', 'under_review', 'approved'].includes(row.status),
+      ).length,
+      active_watch_accounts: db.fraudWatchAccounts.filter((row) => row.status === 'active').length,
+      generated_at: new Date().toISOString(),
+    };
+  }
+
+  async adminFraudWatchAccounts(): Promise<FraudWatchAccount[]> {
+    const db = readDb();
+    requireFinance(db);
+    return [...db.fraudWatchAccounts].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  async saveFraudWatchAccount(payload: FraudWatchAccountPayload): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const hash = payload.account_hash.trim().toLowerCase();
+    if (!payload.label.trim()) throw new ApiError('Indique um nome para a conta.', 'invalid_input');
+    if (!/^[a-f0-9]{64}$/.test(hash)) throw new ApiError('O identificador tem de ser um hash SHA-256.', 'invalid_input');
+    const existing = payload.id ? db.fraudWatchAccounts.find((row) => row.id === payload.id) : undefined;
+    if (payload.id && !existing) throw new ApiError('Conta sob vigilância não encontrada.', 'not_found');
+    if (db.fraudWatchAccounts.some((row) => row.account_hash === hash && row.id !== existing?.id)) {
+      throw new ApiError('Esta conta já está sob vigilância.', 'duplicate');
+    }
+    if (existing) {
+      Object.assign(existing, {
+        ...payload,
+        account_hash: hash,
+        currency: payload.currency.toUpperCase(),
+        updated_at: new Date().toISOString(),
+      });
+    } else {
+      db.fraudWatchAccounts.unshift({
+        ...payload,
+        id: uid(),
+        account_hash: hash,
+        currency: payload.currency.toUpperCase(),
+        status: 'active',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    audit(
+      db,
+      admin.full_name,
+      payload.id ? 'fraud_watch.updated' : 'fraud_watch.created',
+      'fraud_watch_accounts',
+      existing?.id ?? db.fraudWatchAccounts[0]?.id ?? null,
+      'Conta sob vigilância',
+      null,
+      { label: payload.label, account_masked: payload.account_masked, risk_level: payload.risk_level },
+    );
+    writeDb(db);
+  }
+
+  async setFraudWatchAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const account = db.fraudWatchAccounts.find((row) => row.id === id);
+    if (!account) throw new ApiError('Conta sob vigilância não encontrada.', 'not_found');
+    account.status = status;
+    account.updated_at = new Date().toISOString();
+    audit(db, admin.full_name, `fraud_watch.${status}`, 'fraud_watch_accounts', id, null, null, { status });
+    writeDb(db);
+  }
+
   async platformLaunchReadiness(): Promise<LaunchReadiness> {
     const db = readDb();
     const activeBanks = db.bankAccounts.filter((bank) => bank.status === 'active').length;
@@ -1609,16 +1790,6 @@ export class LocalBackend implements TikTokCashPayApi {
       ready_for_withdrawals: false,
       ready_for_admin_operations: true,
     };
-  }
-
-  async verifyNow(): Promise<SessionUser> {
-    const db = readDb();
-    const user = requireUser(db);
-    const profile = db.profiles.find((row) => row.id === user.id)!;
-    profile.created_at = new Date(Date.now() - 20 * 60 * 1000).toISOString();
-    profile.advertiser_verification_until = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    writeDb(db);
-    return toSession(db, profile);
   }
 
   async listSiteMedia(): Promise<SiteMedia[]> {
@@ -2841,10 +3012,6 @@ export class LocalBackend implements TikTokCashPayApi {
       retention_pct: plan.retention_pct,
     };
     db.stores.push(store);
-    if (profile && !profile.advertiser_verification_until) {
-      profile.advertiser_verification_until = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-    }
-
     if (db.communityRequired || communityUrl) {
       db.storeCommunities.push({
         store_id: store.id,
@@ -3448,6 +3615,7 @@ export class LocalBackend implements TikTokCashPayApi {
       withdrawal_limit_usd: settings.withdrawal_limit_usd,
       withdrawal_fee_pct: settings.withdrawal_fee_pct,
       withdrawal_sla_hours: settings.withdrawal_sla_hours,
+      kyc_verification_fee_usd: 0,
       terms_version: '2026-12-15',
       privacy_version: '2026-12-15',
       kyc_required_for_withdrawal: true,
@@ -3545,9 +3713,32 @@ export class LocalBackend implements TikTokCashPayApi {
     if (!Number.isFinite(payload.reward_per_view_usd) || payload.reward_per_view_usd < 0) {
       throw new ApiError('Recompensa inválida.', 'invalid_input');
     }
+    const currency = payload.currency.trim().toUpperCase() || DEFAULT_CURRENCY;
+    if (payload.price_assistant !== false) {
+      const rate = db.currencyRates.find((row) => row.currency === currency)?.units_per_usd ?? null;
+      const pricing = calculatePackagePricing({
+        priceAmount: payload.price_amount,
+        unitsPerUsd: rate,
+        totalViews: payload.total_views,
+        rewardPerViewUsd: db.financeSettings.auto_reward_enabled
+          ? db.financeSettings.reward_per_complete_usd
+          : 0,
+        storeChargePerViewUsd: db.financeSettings.store_charge_per_complete_usd,
+      });
+      if (pricing.breakEvenPriceLocal === null) {
+        throw new ApiError(`Câmbio não configurado para ${currency}.`, 'invalid_input');
+      }
+      if (!pricing.safe) {
+        throw new ApiError(
+          `Preço abaixo do mínimo seguro de ${pricing.breakEvenPriceLocal.toFixed(2)} ${currency}.`,
+          'invalid_input',
+        );
+      }
+    }
     const existing = payload.id
       ? db.packages.find((pack) => pack.id === payload.id)
       : db.packages.find((pack) => pack.code === code);
+    const before = existing ? { ...existing } : null;
     const now = new Date().toISOString();
     const pack: AdPackage = {
       id: existing?.id ?? uid(),
@@ -3555,7 +3746,7 @@ export class LocalBackend implements TikTokCashPayApi {
       name: payload.name.trim(),
       description: payload.description.trim(),
       price_amount: payload.price_amount,
-      currency: payload.currency.trim().toUpperCase() || DEFAULT_CURRENCY,
+      currency,
       total_views: payload.total_views,
       daily_views: payload.daily_views,
       duration_days: payload.duration_days,
@@ -3567,7 +3758,7 @@ export class LocalBackend implements TikTokCashPayApi {
     };
     if (existing) Object.assign(existing, pack);
     else db.packages.push(pack);
-    audit(db, admin.full_name, 'admin.package_saved', 'ad_packages', pack.id, 'Pacote ' + code, existing ? { ...existing } : null, { ...pack });
+    audit(db, admin.full_name, 'admin.package_saved', 'ad_packages', pack.id, 'Pacote ' + code, before, { ...pack });
     writeDb(db);
     return pack;
   }

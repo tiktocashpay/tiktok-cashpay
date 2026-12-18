@@ -58,6 +58,9 @@ import type {
   ReserveOverviewRow,
   SecuritySettings,
   LaunchReadiness,
+  AdminRiskOverview,
+  FraudWatchAccount,
+  FraudWatchAccountPayload,
   MfaStatus,
   MfaEnrollment,
   CommunityType,
@@ -287,6 +290,7 @@ export interface PackagePayload {
   reward_per_view_usd: number;
   is_active: boolean;
   sort_order: number;
+  price_assistant?: boolean;
 }
 
 export interface StorePackageOfferPayload {
@@ -311,6 +315,7 @@ export interface PackagePurchasePayload {
 export interface TikTokCashPayApi {
   readonly mode: 'demo' | 'supabase';
   signIn(email: string, password: string): Promise<SessionUser>;
+  signInWithFacebook(): Promise<void>;
   signUp(
     fullName: string,
     email: string,
@@ -323,6 +328,7 @@ export interface TikTokCashPayApi {
   onAuthStateChange(callback: (user: SessionUser | null) => void): () => void;
   resetPassword(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
   resendConfirmation(email: string): Promise<void>;
   mfaStatus(): Promise<MfaStatus>;
   enrollMfa(): Promise<MfaEnrollment>;
@@ -336,7 +342,6 @@ export interface TikTokCashPayApi {
     bank_name?: string;
     iban_holder?: string;
   }): Promise<SessionUser>;
-  verifyNow(): Promise<SessionUser>;
 
   listSiteMedia(): Promise<SiteMedia[]>;
   adminSiteMedia(): Promise<SiteMedia[]>;
@@ -558,7 +563,10 @@ export interface TikTokCashPayApi {
   myKycStatus(): Promise<KycStatus>;
   submitKyc(payload: KycSubmission): Promise<void>;
   uploadKycDocument(file: File): Promise<string>;
+  uploadKycProfilePhoto(file: File): Promise<string>;
   kycDocumentUrl(path: string): Promise<string>;
+  kycProfilePhotoUrl(path: string): Promise<string>;
+  deleteAccount(): Promise<void>;
   acceptLegalTerms(version: string, ageConfirmed: boolean): Promise<void>;
   repairViewerRef(ref: string): Promise<{ viewer_ref: string; changed: boolean }>;
   adminKycQueue(): Promise<AdminKycRequest[]>;
@@ -567,6 +575,10 @@ export interface TikTokCashPayApi {
   adminSecuritySettings(): Promise<SecuritySettings>;
   adminUpdateSecuritySettings(minWatchSeconds: number, maxHour: number, maxDay: number): Promise<void>;
   platformLaunchReadiness(): Promise<LaunchReadiness>;
+  adminRiskOverview(days?: number): Promise<AdminRiskOverview>;
+  adminFraudWatchAccounts(): Promise<FraudWatchAccount[]>;
+  saveFraudWatchAccount(payload: FraudWatchAccountPayload): Promise<void>;
+  setFraudWatchAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void>;
   adminWalletOverview(): Promise<AdminWalletOverview>;
   reviewWithdrawal(
     id: string,

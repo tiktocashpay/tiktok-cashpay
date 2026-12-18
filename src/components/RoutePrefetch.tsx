@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { useAuth } from '../lib/auth';
-import { prefetchAppCore, prefetchPublicCore, prefetchRoute } from '../lib/lazyPages';
+import { prefetchRoute } from '../lib/lazyPages';
 
 function pathFromLink(link: HTMLAnchorElement) {
   const raw = link.getAttribute('href');
@@ -16,8 +15,6 @@ function pathFromLink(link: HTMLAnchorElement) {
 }
 
 export function RoutePrefetch() {
-  const { user } = useAuth();
-
   useEffect(() => {
     const onIntent = (event: Event) => {
       const target = event.target;
@@ -37,17 +34,6 @@ export function RoutePrefetch() {
       document.removeEventListener('touchstart', onIntent);
     };
   }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(prefetchPublicCore, 1200);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    const timer = window.setTimeout(() => prefetchAppCore(user.isStaff), 900);
-    return () => window.clearTimeout(timer);
-  }, [user]);
 
   return null;
 }

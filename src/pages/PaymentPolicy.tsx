@@ -1,0 +1,267 @@
+import { Link } from 'react-router-dom';
+import { Clock3, FileCheck2, Landmark, ShieldCheck, Wallet } from 'lucide-react';
+import { PublicLayout } from '../components/PublicLayout';
+
+const LIMITS = [
+  ['Levantamento mínimo', '£2'],
+  ['Limite máximo por operação', '£85'],
+  ['Limite diário', '£85'],
+  ['Limite mensal', '£425'],
+  ['Frequência normal', 'uma solicitação a cada 24 horas'],
+];
+
+const STATES = [
+  ['Pendente', 'valor registado, ainda sem validação concluída.'],
+  ['Em validação', 'atividade ou operação em análise.'],
+  ['Aprovado', 'valor validado e autorizado para levantamento.'],
+  ['Em pagamento', 'ordem de pagamento encaminhada para processamento.'],
+  ['Pago', 'operação com confirmação de pagamento.'],
+  ['Suspenso', 'operação temporariamente retida para verificação adicional.'],
+  ['Rejeitado', 'operação não aprovada, com indicação do motivo sempre que possível.'],
+];
+
+export function PaymentPolicyPage() {
+  return (
+    <PublicLayout>
+      <article className="container-page max-w-3xl py-14">
+        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#fe2c55]">
+          Documento operacional · atualizado em dezembro de 2026
+        </p>
+        <h1 className="mt-3 font-display text-4xl font-normal leading-tight text-[#08080c]">
+          Política de Validação, Pagamentos e Levantamentos
+        </h1>
+        <p className="mt-4 text-sm leading-7 text-[#52525b]">
+          Esta política explica como a TikTok CashPay valida atividades, processa pagamentos e disponibiliza
+          levantamentos. Os prazos e limites indicados são referências operacionais e podem ser ajustados conforme o
+          país, o método de pagamento e as condições dos parceiros envolvidos.
+        </p>
+
+        <div className="mt-7 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
+            <Clock3 className="h-5 w-5 text-[#fe2c55]" />
+            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#71717a]">Prazo estimado</p>
+            <p className="mt-1 text-lg font-semibold text-[#08080c]">7 a 10 dias</p>
+          </div>
+          <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
+            <Wallet className="h-5 w-5 text-[#fe2c55]" />
+            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#71717a]">Mínimo</p>
+            <p className="mt-1 text-lg font-semibold text-[#08080c]">£2</p>
+          </div>
+          <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
+            <Landmark className="h-5 w-5 text-[#fe2c55]" />
+            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#71717a]">Máximo por operação</p>
+            <p className="mt-1 text-lg font-semibold text-[#08080c]">£85</p>
+          </div>
+        </div>
+
+        <div className="mt-9 space-y-8 text-sm leading-7 text-[#3f3f46]">
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">1. O nosso compromisso com a transparência</h2>
+            <p className="mt-2">
+              Na TikTok CashPay, a confiança, a integridade das operações e a segurança dos participantes são
+              prioridades.
+            </p>
+            <p className="mt-2">
+              Por esse motivo, os pagamentos não são processados imediatamente após a realização de uma atividade. A
+              plataforma estabelece um prazo estimado de 7 a 10 dias para validação, reconciliação e processamento dos
+              valores elegíveis.
+            </p>
+            <p className="mt-2">
+              Este procedimento permite verificar os registos de atividade, confirmar as visualizações qualificadas e
+              conciliar as operações financeiras relacionadas com as campanhas e os serviços disponibilizados.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">2. Como funciona o ciclo de pagamento?</h2>
+
+            <h3 className="mt-5 text-base font-semibold text-[#08080c]">Primeiros dias — Registo e acompanhamento</h3>
+            <p className="mt-2">
+              Durante o período inicial, o sistema regista e organiza as atividades realizadas, incluindo
+              visualizações, conclusões de anúncios, operações elegíveis e movimentos associados às campanhas.
+            </p>
+
+            <h3 className="mt-5 text-base font-semibold text-[#08080c]">5.º dia — Recolha e consolidação de dados</h3>
+            <p className="mt-2">
+              Através do mecanismo ARTM, o sistema inicia a recolha e consolidação dos dados necessários à validação do
+              ciclo.
+            </p>
+            <p className="mt-2">
+              São reunidas informações sobre visualizações, atividades dos participantes e registos financeiros
+              disponibilizados pelas entidades e pelos parceiros envolvidos nas operações.
+            </p>
+
+            <h3 className="mt-5 text-base font-semibold text-[#08080c]">
+              Após a recolha — Validação e reconciliação
+            </h3>
+            <p className="mt-2">
+              Os dados recolhidos passam por verificações destinadas a identificar duplicações, inconsistências,
+              atividades não elegíveis e divergências entre os registos de atividade e os movimentos financeiros.
+            </p>
+            <p className="mt-2">
+              Quando aplicável, são considerados os dados de confirmação disponibilizados pelas entidades participantes
+              no processamento das transações.
+            </p>
+
+            <h3 className="mt-5 text-base font-semibold text-[#08080c]">
+              Entre o 7.º e o 10.º dia — Processamento e disponibilização
+            </h3>
+            <p className="mt-2">
+              Após a conclusão das verificações necessárias, os valores aprovados são encaminhados para processamento.
+            </p>
+            <p className="mt-2">
+              O prazo de 7 a 10 dias representa uma estimativa operacional, não uma garantia de liquidação numa data
+              exata. A disponibilização efetiva também depende dos prazos do método de pagamento e da entidade
+              financeira responsável pela operação.
+            </p>
+            <p className="mt-2">
+              Caso seja necessária uma verificação adicional, determinadas operações poderão permanecer pendentes até à
+              sua resolução, sendo o utilizador informado sobre o respetivo estado.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">3. Participação de entidades e conformidade</h2>
+            <p className="mt-2">
+              A TikTok CashPay utiliza uma estrutura de processamento que pode envolver diferentes entidades,
+              prestadores de serviços e parceiros financeiros, conforme o país, o método de pagamento e a natureza da
+              operação.
+            </p>
+            <p className="mt-2">
+              O mecanismo ARTM permite organizar e consolidar os dados necessários à análise das atividades e à
+              reconciliação dos movimentos associados às transações.
+            </p>
+            <p className="mt-2">
+              Os procedimentos são definidos tendo em consideração os requisitos aplicáveis aos serviços utilizados em
+              cada mercado, incluindo as obrigações legais e operacionais relevantes.
+            </p>
+            <p className="mt-2">
+              A existência de diferentes entidades envolvidas não significa que todas aprovem individualmente cada
+              pagamento. As verificações dependem das responsabilidades e dos serviços efetivamente prestados por cada
+              participante.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">4. Limites de levantamento</h2>
+            <p className="mt-2">
+              Para assegurar uma gestão organizada dos pagamentos e permitir o acompanhamento adequado das operações, a
+              TikTok CashPay estabelece os seguintes limites gerais de referência:
+            </p>
+            <div className="mt-4 overflow-hidden rounded-2xl border border-[#e4e4e7]">
+              <table className="w-full border-collapse text-left text-sm">
+                <tbody>
+                  {LIMITS.map(([label, value], index) => (
+                    <tr key={label} className={index % 2 === 0 ? 'bg-[#fafafa]' : 'bg-white'}>
+                      <th scope="row" className="border-b border-[#e4e4e7] px-4 py-3 font-medium text-[#52525b]">
+                        {label}
+                      </th>
+                      <td className="border-b border-[#e4e4e7] px-4 py-3 font-semibold text-[#08080c]">{value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3">
+              Os limites podem estar sujeitos a ajustes de acordo com o país, o método de pagamento, as condições
+              operacionais dos parceiros e os requisitos de segurança aplicáveis.
+            </p>
+            <p className="mt-2">
+              Operações que ultrapassem os limites estabelecidos poderão exigir análise adicional ou autorização
+              específica.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">5. Condições para solicitar um levantamento</h2>
+            <p className="mt-2">Para solicitar um levantamento, o utilizador deverá:</p>
+            <ul className="mt-3 space-y-2">
+              {[
+                'Possuir saldo aprovado e disponível.',
+                'Ter uma conta de destino válida.',
+                'Cumprir os requisitos de identificação aplicáveis.',
+                'Respeitar os limites de levantamento.',
+                'Não possuir operações pendentes de verificação que impeçam o processamento.',
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <FileCheck2 className="mt-1 h-4 w-4 shrink-0 text-[#fe2c55]" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3">Os valores ainda em validação não são considerados disponíveis para levantamento.</p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">6. Estados dos valores e das operações</h2>
+            <p className="mt-2">A TikTok CashPay distingue os seguintes estados:</p>
+            <div className="mt-4 space-y-2">
+              {STATES.map(([state, description]) => (
+                <div key={state} className="rounded-xl border border-[#e4e4e7] bg-white px-4 py-3">
+                  <p className="font-semibold text-[#08080c]">{state}</p>
+                  <p className="mt-0.5 text-sm text-[#52525b]">{description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">
+              7. Verificações adicionais e proteção das operações
+            </h2>
+            <p className="mt-2">
+              A TikTok CashPay reserva-se o direito de submeter determinadas operações a verificações adicionais quando
+              forem identificadas divergências, padrões de atividade anormais ou requisitos de conformidade que
+              justifiquem uma análise mais aprofundada.
+            </p>
+            <p className="mt-2">
+              Estas verificações destinam-se a proteger os participantes, os anunciantes, os parceiros e a integridade
+              financeira da plataforma.
+            </p>
+            <p className="mt-2">
+              Quando uma operação não puder ser concluída dentro do prazo estimado devido a uma verificação adicional
+              ou a uma ocorrência externa, o respetivo estado deverá ser atualizado e o utilizador deverá receber
+              informação adequada.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">8. O nosso compromisso</h2>
+            <p className="mt-2">
+              A TikTok CashPay procura manter um processo de pagamentos estruturado, rastreável e transparente.
+            </p>
+            <p className="mt-2">
+              O período de processamento não representa uma cobrança adicional nem uma redução automática das
+              recompensas. É uma etapa operacional destinada a confirmar os valores elegíveis antes da sua
+              disponibilização.
+            </p>
+            <p className="mt-2">
+              Na TikTok CashPay, cada pagamento deve ter um registo, cada valor deve ter uma origem identificável e cada
+              operação deve seguir critérios claros de validação e processamento.
+            </p>
+          </section>
+
+          <div className="flex items-start gap-3 rounded-2xl border border-[#bae6fd] bg-[#f0f9ff] p-4 text-[#075985]">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>
+              Esta página é informativa e operacional. Não substitui os Termos e Condições, a Política de Privacidade
+              nem os requisitos legais aplicáveis em cada mercado.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-4 border-t border-[#e4e4e7] pt-6">
+            <Link to="/transparencia" className="font-semibold text-[#fe2c55] underline">
+              Transparência e pagamentos
+            </Link>
+            <Link to="/termos" className="font-semibold text-[#fe2c55] underline">
+              Termos e Condições
+            </Link>
+            <Link to="/app/carteira" className="font-semibold text-[#fe2c55] underline">
+              Abrir carteira
+            </Link>
+          </div>
+        </div>
+      </article>
+    </PublicLayout>
+  );
+}

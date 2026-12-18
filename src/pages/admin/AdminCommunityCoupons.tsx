@@ -256,7 +256,7 @@ export function AdminCommunityCoupons() {
         >
           Comunidades
           {pending.length > 0 && (
-            <span className="ml-2 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-900">{pending.length}</span>
+            <span className="ml-2 rounded-full bg-[#fe2c55]/10 px-1.5 py-0.5 text-[10px] text-[#be123c]">{pending.length}</span>
           )}
         </button>
         <button

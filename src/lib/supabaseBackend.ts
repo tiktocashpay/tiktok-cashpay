@@ -58,6 +58,9 @@ import type {
   ReserveOverviewRow,
   SecuritySettings,
   LaunchReadiness,
+  AdminRiskOverview,
+  FraudWatchAccount,
+  FraudWatchAccountPayload,
   MfaStatus,
   MfaEnrollment,
   StoreCommunity,
@@ -236,6 +239,7 @@ export class SupabaseBackend implements TikTokCashPayApi {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        flowType: 'pkce',
       },
     });
     this.client.auth.onAuthStateChange((_event, session) => {
@@ -269,8 +273,19 @@ export class SupabaseBackend implements TikTokCashPayApi {
     return { ...p, roles: list, isStaff: list.length > 0, isAdmin: list.includes('admin') };
   }
 
+  async signInWithFacebook(): Promise<void> {
+    const { error } = await this.client.auth.signInWithOAuth({
+      provider: 'facebook',
+      options: {
+        redirectTo: `${publicUrl}/app`,
+        scopes: 'email public_profile',
+      },
+    });
+    if (error) fail(error);
+  }
+
   async signIn(email: string, password: string): Promise<SessionUser> {
-    const { data, error } = await this.client.auth.signInWithPassword({ email: email.trim(), password });
+    const { data, error } = await this.client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (error) fail(error);
     if (!data.user) throw new ApiError('Sessão não criada.', 'unauthorized');
     return this.loadUser(data.user.id);
@@ -284,9 +299,10 @@ export class SupabaseBackend implements TikTokCashPayApi {
     profile?: SignUpProfile,
   ): Promise<SessionUser> {
     const { data, error } = await this.client.auth.signUp({
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       password,
       options: {
+        emailRedirectTo: `${publicUrl}/entrar`,
         data: {
           full_name: fullName.trim(),
           country,
@@ -321,7 +337,7 @@ export class SupabaseBackend implements TikTokCashPayApi {
   }
 
   async resetPassword(email: string): Promise<void> {
-    const { error } = await this.client.auth.resetPasswordForEmail(email.trim(), {
+    const { error } = await this.client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
       redirectTo: `${publicUrl}/redefinir-password`,
     });
     if (error) fail(error);
@@ -332,11 +348,31 @@ export class SupabaseBackend implements TikTokCashPayApi {
     if (error) fail(error);
   }
 
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const { data, error: sessionError } = await this.client.auth.getUser();
+    if (sessionError) fail(sessionError);
+    if (!data.user?.email) throw new ApiError('Sessão sem email. Entre novamente.', 'unauthorized');
+
+    const { error: authError } = await this.client.auth.signInWithPassword({
+      email: data.user.email,
+      password: currentPassword,
+    });
+    if (authError) {
+      if (authError.code === 'invalid_credentials') {
+        throw new ApiError('A palavra-passe atual está incorreta.', 'invalid_credentials');
+      }
+      fail(authError);
+    }
+
+    const { error } = await this.client.auth.updateUser({ password: newPassword });
+    if (error) fail(error);
+  }
+
   async resendConfirmation(email: string): Promise<void> {
     const { error } = await this.client.auth.resend({
       type: 'signup',
-      email: email.trim(),
-      options: { emailRedirectTo: publicUrl },
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: `${publicUrl}/entrar` },
     });
     if (error) fail(error);
   }
@@ -405,10 +441,6 @@ export class SupabaseBackend implements TikTokCashPayApi {
     const { error } = await this.client.from('profiles').update(patch).eq('id', auth.user.id);
     if (error) fail(error);
     return this.loadUser(auth.user.id);
-  }
-
-  async verifyNow(): Promise<SessionUser> {
-    throw new ApiError('A verificação é automática e termina ao fim do tempo indicado.', 'not_supported');
   }
 
   async listSiteMedia(): Promise<SiteMedia[]> {
@@ -1265,6 +1297,7 @@ export class SupabaseBackend implements TikTokCashPayApi {
       withdrawal_limit_usd: Number(row.withdrawal_limit_usd ?? 0),
       withdrawal_fee_pct: Number(row.withdrawal_fee_pct ?? 0),
       withdrawal_sla_hours: Number(row.withdrawal_sla_hours ?? 0),
+      kyc_verification_fee_usd: row.kyc_verification_fee_usd == null ? undefined : Number(row.kyc_verification_fee_usd),
       terms_version: (row.terms_version as string | undefined) ?? undefined,
       privacy_version: (row.privacy_version as string | undefined) ?? undefined,
       kyc_required_for_withdrawal: row.kyc_required_for_withdrawal == null ? undefined : Boolean(row.kyc_required_for_withdrawal),
@@ -1343,6 +1376,7 @@ export class SupabaseBackend implements TikTokCashPayApi {
       p_reward_per_view_usd: payload.reward_per_view_usd,
       p_is_active: payload.is_active,
       p_sort_order: payload.sort_order,
+      p_price_assistant: payload.price_assistant ?? true,
     });
     if (error) fail(error);
     return data as AdPackage;
@@ -1884,10 +1918,33 @@ export class SupabaseBackend implements TikTokCashPayApi {
     return path;
   }
 
+  async uploadKycProfilePhoto(file: File): Promise<string> {
+    const { data: auth } = await this.client.auth.getUser();
+    if (!auth.user) throw new ApiError('Sessão expirada.', 'unauthorized');
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `${auth.user.id}/profile-${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const { error } = await this.client.storage.from('kyc-documents').upload(path, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (error) fail(error);
+    return path;
+  }
+
   async kycDocumentUrl(path: string): Promise<string> {
     const { data, error } = await this.client.storage.from('kyc-documents').createSignedUrl(path, 600);
     if (error) fail(error);
     return data.signedUrl;
+  }
+
+  async kycProfilePhotoUrl(path: string): Promise<string> {
+    return this.kycDocumentUrl(path);
+  }
+
+  async deleteAccount(): Promise<void> {
+    const { error } = await this.client.rpc('delete_my_account');
+    if (error) fail(error);
+    await this.client.auth.signOut();
   }
 
   async acceptLegalTerms(version: string, ageConfirmed: boolean): Promise<void> {
@@ -1944,6 +2001,44 @@ export class SupabaseBackend implements TikTokCashPayApi {
     const { data, error } = await this.client.rpc('platform_launch_readiness');
     if (error) fail(error);
     return data as LaunchReadiness;
+  }
+
+  async adminRiskOverview(days = 30): Promise<AdminRiskOverview> {
+    const { data, error } = await this.client.rpc('admin_risk_overview', { p_days: days });
+    if (error) fail(error);
+    return data as AdminRiskOverview;
+  }
+
+  async adminFraudWatchAccounts(): Promise<FraudWatchAccount[]> {
+    const { data, error } = await this.client
+      .from('fraud_watch_accounts')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) fail(error);
+    return (data ?? []) as FraudWatchAccount[];
+  }
+
+  async saveFraudWatchAccount(payload: FraudWatchAccountPayload): Promise<void> {
+    const { error } = await this.client.rpc('admin_save_fraud_watch_account', {
+      p_id: payload.id ?? null,
+      p_label: payload.label,
+      p_account_hash: payload.account_hash,
+      p_account_masked: payload.account_masked,
+      p_bank_name: payload.bank_name,
+      p_country: payload.country,
+      p_currency: payload.currency,
+      p_risk_level: payload.risk_level,
+      p_notes: payload.notes,
+    });
+    if (error) fail(error);
+  }
+
+  async setFraudWatchAccountStatus(id: string, status: 'active' | 'inactive'): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_fraud_watch_status', {
+      p_id: id,
+      p_status: status,
+    });
+    if (error) fail(error);
   }
 
   async adminWalletOverview(): Promise<AdminWalletOverview> {

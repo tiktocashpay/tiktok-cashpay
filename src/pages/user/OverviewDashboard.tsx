@@ -155,9 +155,9 @@ export function OverviewDashboard() {
       </section>
 
       {!store && (
-        <Card className="mt-5 overflow-hidden border-0 bg-navy-950 p-5 text-white">
+        <Card className="mt-5 overflow-hidden border-0 bg-[#050507] p-5 text-white">
           <div className="flex items-center justify-between gap-3">
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-lime-200">Ativar loja</span>
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-[#25f4ee]">Ativar loja</span>
             <span className="text-xs text-slate-300">6 meses</span>
           </div>
           <p className="mt-3 text-3xl font-extrabold">{formatLocalPrice(25)}</p>
@@ -167,7 +167,7 @@ export function OverviewDashboard() {
             <span>3. Comprovativo</span>
           </div>
           <Link to="/app/criar-loja" className="mt-4 block">
-            <Button className="w-full bg-lime-400 text-navy-950 hover:bg-lime-300">
+            <Button className="w-full bg-[#fe2c55] text-white hover:bg-[#ff3d63]">
               Começar pedido <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>

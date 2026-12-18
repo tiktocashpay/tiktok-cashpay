@@ -30,7 +30,8 @@ describe('PublicCatalogTable', () => {
     );
 
     expect(screen.getByText('Starter')).toBeInTheDocument();
-    expect(screen.getByText('500,00 AOA')).toBeInTheDocument();
+    expect(screen.getByText('0,43 £')).toBeInTheDocument();
+    expect(screen.getByText('GBP')).toBeInTheDocument();
     expect(screen.getByText('1000')).toBeInTheDocument();
     expect(screen.getByText('7 dias')).toBeInTheDocument();
   });

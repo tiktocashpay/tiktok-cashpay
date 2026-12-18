@@ -70,6 +70,20 @@ describe('AdFeed', () => {
     await waitFor(() => expect(api.nextAd).toHaveBeenCalledTimes(2));
   });
 
+  it('permite ligar e desligar o som do vídeo', async () => {
+    vi.mocked(api.nextAd).mockResolvedValueOnce(session).mockResolvedValue(null);
+    renderFeed();
+    await screen.findByText('Campanha vertical');
+
+    const enableSound = screen.getByRole('button', { name: 'Ativar som do vídeo' });
+    expect(enableSound).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(enableSound);
+
+    const disableSound = screen.getByRole('button', { name: 'Desativar som do vídeo' });
+    expect(disableSound).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Com som')).toBeInTheDocument();
+  });
+
   it('regista abandono ao avançar sem concluir o vídeo', async () => {
     vi.mocked(api.nextAd).mockResolvedValueOnce(session).mockResolvedValue(null);
     renderFeed();

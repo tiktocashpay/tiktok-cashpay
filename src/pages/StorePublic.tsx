@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { STORE_STATUS, formatDate, formatMoney } from '../lib/format';
 import { PublicLayout } from '../components/PublicLayout';
 import { AdCard } from '../components/AdCard';
-import { Badge, EmptyState, Spinner } from '../components/ui';
+import { Alert, Badge, EmptyState, Spinner } from '../components/ui';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 
@@ -102,7 +102,7 @@ export function StorePublic() {
                   </>
                 ) : (
                   <>
-                    <Clock3 className="h-4 w-4 text-amber-300" /> {STORE_STATUS[store.status].label}
+                    <Clock3 className="h-4 w-4 text-[#fe2c55]" /> {STORE_STATUS[store.status].label}
                   </>
                 )}
               </p>
@@ -118,9 +118,7 @@ export function StorePublic() {
 
       <div className="container-page py-8">
         {store.status !== 'active' && (
-          <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            {t('store.preview')}
-          </div>
+          <Alert tone="warning" className="mb-6">{t('store.preview')}</Alert>
         )}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-navy-900">{t('store.catalog')}</h2>
@@ -169,9 +167,9 @@ export function StorePublic() {
                       {pack.total_views || '—'} visualizações · {pack.duration_days} dias
                     </p>
                     {cooldown ? (
-                      <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                      <Alert tone="warning" compact className="mt-4">
                         Já utilizado. Disponível novamente a {formatDate(cooldown.available_at)}.
-                      </div>
+                      </Alert>
                     ) : (
                       <Link
                         to={`/pacotes/${store.slug}/${pack.id}`}

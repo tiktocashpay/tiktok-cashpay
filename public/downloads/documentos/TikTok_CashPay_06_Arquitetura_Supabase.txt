@@ -1,0 +1,134 @@
+TIKTOK CASHPAY
+DOCUMENTAÇÃO OFICIAL
+
+Arquitetura Supabase
+====================
+
+Dados, segurança, RPCs, storage e operação da plataforma.
+
+Descreve a arquitetura técnica, o modelo de dados, as regras de acesso e os procedimentos de operação e recuperação.
+
+Código: DOC-06
+Edição: dezembro de 2026 · Versão 1.0
+Idioma: Português (pt-PT)
+Classificação: documento operacional
+
+
+1. Visão de arquitetura
+-----------------------
+A TikTok CashPay usa uma aplicação React/Vite no browser e uma API de dados no Supabase. O frontend recebe apenas a chave publicável; a lógica sensível vive em funções security definer e políticas RLS. O storage privado guarda comprovativos e documentos KYC.
+
+Camada | Tecnologia | Responsabilidade
+--- | --- | ---
+Frontend | React, TypeScript, Vite, Tailwind, React Router | Interface, navegação, validação de formulário e estados.
+Dados | PostgreSQL no Supabase | Tabelas, relações, índices, vistas e funções.
+Acesso | RLS + RPCs security definer | Isolamento por utilizador, loja e papel.
+Auth | Supabase Auth | Sessões, palavras-passe, MFA e recuperação.
+Storage | Buckets privados | KYC, comprovativos e documentos.
+Entrega | Vercel / GitHub Pages / PWA / Capacitor | Build estático, cache e aplicação Android.
+
+
+2. Stack e componentes
+----------------------
+- React 18 com TypeScript e Vite.
+- Tailwind para estilos e componentes reutilizáveis.
+- Supabase Postgres, Auth, Storage e RPCs.
+- Vitest para componentes e node:test para unidades.
+- Capacitor para Android, com o mesmo código web.
+- Pré-renderização das rotas públicas e sitemap.
+
+
+3. Modelo de dados
+------------------
+Domínio | Tabelas principais | Notas
+--- | --- | ---
+Identidade | profiles, user_roles, auth.users | Perfil, país, moeda, KYC e papéis.
+Lojas | stores, store_members, store_join_payments | Adesão, assinatura, membros e estados.
+Anúncios | ads, ad_reviews, distributions | Conteúdo, revisão, eventos e distribuição.
+Vendas | sales, sale_messages, sale_proofs | Estados, mensagens e comprovativos.
+Finanças | ledger_entries, obligations, finance_settings | Lançamentos imutáveis e configuração.
+Carteira | user_withdrawals, wallets | Saldo, reserva e pedidos.
+Participação | participation_plans, participations, declarations | Planos, retornos e declarações.
+Campanhas | campaigns, campaign_funding, campaign_participants | Orçamento, dono e confirmações.
+Comunidade | community_tasks, community_coupons | Tarefas e cupões.
+Risco | fraud_watch_accounts, risk views | Hash, máscara e sinais.
+Auditoria | audit_logs | Leitura via RPC e filtro financeiro.
+
+
+4. RLS e RPCs
+-------------
+Todas as tabelas de negócio acessíveis têm RLS. A escrita passa por funções transacionais que verificam o utilizador, o papel e a loja. As funções usam search_path fixo e não confiam em dados do cliente para decisões financeiras.
+
+- Leitura limitada ao titular, membros da loja ou equipa autorizada.
+- Aprovação, moderação, limites e pagamentos em RPCs.
+- Estados finais bloqueiam decisões repetidas.
+- Operações idempotentes para evitar duplicação.
+- Auditoria com autor, motivo e estado anterior.
+
+
+5. Auth, MFA e KYC
+------------------
+- Registo sem confirmação de email, por decisão de produto.
+- Palavra-passe alterada apenas após confirmação da atual.
+- MFA obrigatório para contas de equipa.
+- KYC gratuito, obrigatório para recompensas e levantamentos.
+- Documentos em bucket privado com URLs assinados temporários.
+
+
+6. Storage
+----------
+Bucket | Conteúdo | Acesso
+--- | --- | ---
+KYC | Documento de identidade e prova de residência. | Titular e equipa financeira autorizada.
+Comprovativos | Transferências de assinaturas, campanhas e vendas. | Titular, loja e financeiro.
+Materiais | Criativos e documentos de campanha. | Equipa e anunciante autorizado.
+
+
+7. Distribuição e performance
+-----------------------------
+A distribuição usa anúncios aprovados e ativos, com controlo de frequência, limite diário e prioridade por qualidade. Os contadores diários e os índices evitam varrer histórico em cada pedido. A CDN e o cache de assets reduzem latência.
+
+Métrica | Referência
+--- | ---
+p95 next_ad | Abaixo de 100 ms.
+p99 next_ad | Abaixo de 250 ms.
+Erros 5xx | Abaixo de 0,5%.
+Pool Postgres | Abaixo de 70%.
+CPU Supabase | Abaixo de 70% no pico.
+
+
+8. Migrações e ambientes
+------------------------
+- Migrações versionadas em supabase/migrations, aplicadas por ordem.
+- Nunca alterar dados de produção sem backup e transação.
+- Separar desenvolvimento, staging e produção.
+- Testar RLS e RPCs com utilizadores reais temporários.
+- Registar a versão aplicada e o resultado dos testes.
+
+
+9. Observabilidade e backup
+---------------------------
+- Monitorizar latência, erros, 429, pool e CPU.
+- Alertas para picos de levantamentos e falhas de pagamento.
+- Backup automático diário e retenção conforme política.
+- Teste de restauro trimestral com evidência.
+- Registos de auditoria protegidos contra leitura direta indevida.
+
+
+10. Segurança e limites
+-----------------------
+- service_role e segredos nunca no frontend.
+- CSP, HSTS, X-Frame-Options, Referrer-Policy e Permissions-Policy.
+- Validação de URLs de vídeo no servidor.
+- Limites e estados aplicados no servidor, não apenas na UI.
+- Revisão de acessos e rotação de chaves.
+
+
+11. Runbook de incidentes
+-------------------------
+1. Detetar e classificar o incidente.
+2. Conter o acesso ou a operação afetada.
+3. Preservar logs e evidências.
+4. Comunicar internamente e, se necessário, aos utilizadores.
+5. Corrigir, testar e repor o serviço.
+6. Registar causa, impacto e ação preventiva.

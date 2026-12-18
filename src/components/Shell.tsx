@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   BarChart3,
   Bell,
   Building2,
@@ -17,6 +18,7 @@ import {
   PieChart,
   Receipt,
   ScrollText,
+  ShieldAlert,
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
@@ -40,8 +42,8 @@ import {
   isStaff as userIsStaff,
 } from '../lib/permissions';
 import { Brand } from './Brand';
+import { VerificationPrompt } from './VerificationPrompt';
 import { PageTransition } from './Motion';
-import { VerificationBanner } from './VerificationBanner';
 import { useFocusTrap } from '../lib/useFocusTrap';
 
 interface NavItem {
@@ -49,6 +51,11 @@ interface NavItem {
   label: string;
   icon: ReactNode;
   end?: boolean;
+}
+
+interface NavGroup {
+  section: string;
+  links: NavItem[];
 }
 
 interface Notice {
@@ -242,20 +249,29 @@ function NotificationsBell({
   );
 }
 
-function MobileTabBar({ dark = false, alwaysVisible = false }: { dark?: boolean; alwaysVisible?: boolean }) {
-  const tabs = [
-    { to: '/app', label: 'Início', icon: <Clapperboard className="h-5 w-5" />, end: true },
-    { to: '/mercado', label: 'Marketplace', icon: <ShoppingBag className="h-5 w-5" /> },
-    { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-5 w-5" /> },
-    { to: '/app/atividade', label: 'Atividade', icon: <History className="h-5 w-5" /> },
-    { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-5 w-5" /> },
-  ];
+const userTabs: NavItem[] = [
+  { to: '/app', label: 'Início', icon: <Clapperboard className="h-5 w-5" />, end: true },
+  { to: '/mercado', label: 'Marketplace', icon: <ShoppingBag className="h-5 w-5" /> },
+  { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-5 w-5" /> },
+  { to: '/app/atividade', label: 'Atividade', icon: <History className="h-5 w-5" /> },
+  { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-5 w-5" /> },
+];
+
+function MobileTabBar({
+  dark = false,
+  alwaysVisible = false,
+  tabs = userTabs,
+}: {
+  dark?: boolean;
+  alwaysVisible?: boolean;
+  tabs?: NavItem[];
+}) {
 
   const tabClass = ({ isActive }: { isActive: boolean }) =>
     `flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[10px] font-semibold transition sm:text-[11px] ${
       isActive
         ? dark
-          ? 'text-lime-300'
+          ? 'text-[#25f4ee]'
           : 'text-navy-900'
         : dark
           ? 'text-white/60 hover:text-white'
@@ -267,7 +283,7 @@ function MobileTabBar({ dark = false, alwaysVisible = false }: { dark?: boolean;
       aria-label="Navegação rápida"
       className={`fixed inset-x-0 bottom-0 z-40 border-t ${
         dark
-          ? 'border-white/10 bg-navy-950/85 text-white shadow-[0_-12px_30px_rgba(0,0,0,0.35)]'
+          ? 'border-white/10 bg-[#050507]/85 text-white shadow-[0_-12px_30px_rgba(0,0,0,0.35)]'
           : 'border-line bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]'
       } ${alwaysVisible ? '' : 'lg:hidden'}`}
       style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
@@ -284,7 +300,15 @@ function MobileTabBar({ dark = false, alwaysVisible = false }: { dark?: boolean;
   );
 }
 
-export function Shell({ children, immersive = false }: { children: ReactNode; immersive?: boolean }) {
+export function Shell({
+  children,
+  immersive = false,
+  adminArea,
+}: {
+  children: ReactNode;
+  immersive?: boolean;
+  adminArea?: boolean;
+}) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [stores, setStores] = useState<Store[]>([]);
@@ -328,54 +352,55 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, []);
 
+  const location = useLocation();
+  const isAdminArea = adminArea ?? (location.pathname === '/admin' || location.pathname.startsWith('/admin/'));
   const store = stores[0] ?? null;
+  const isStaff = Boolean(user && userIsStaff(user.roles));
+  const canFinance = Boolean(user && userCanFinance(user.roles));
+  const canModerateView = Boolean(user && canViewModeration(user.roles));
+  const isAdmin = Boolean(user && userIsAdmin(user.roles));
 
-  const groups: { section: string; links: NavItem[] }[] = [
-    {
-      section: 'Conta',
-      links: [
-        { to: '/app', label: 'Feed', icon: <Clapperboard className="h-4 w-4" />, end: true },
-        { to: '/app/visao-geral', label: 'Visão geral', icon: <LayoutDashboard className="h-4 w-4" /> },
-        { to: '/app/atividade', label: 'Atividade', icon: <History className="h-4 w-4" /> },
-        { to: '/app/compras', label: 'Compras', icon: <Package className="h-4 w-4" /> },
-        { to: '/app/participacao', label: 'Participação', icon: <PieChart className="h-4 w-4" /> },
-        { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
-        { to: '/app/afiliados', label: 'Afiliados', icon: <Users className="h-4 w-4" /> },
-        ...(store ? [] : [{ to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> }]),
-        { to: '/app/verificacao', label: 'Verificação', icon: <ShieldCheck className="h-4 w-4" /> },
-        { to: '/app/seguranca', label: 'Segurança', icon: <ShieldCheck className="h-4 w-4" /> },
-        { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-4 w-4" /> },
-      ],
-    },
-  ];
+  const accountGroup: NavGroup = {
+    section: 'Conta',
+    links: [
+      { to: '/app', label: 'Feed', icon: <Clapperboard className="h-4 w-4" />, end: true },
+      { to: '/app/visao-geral', label: 'Visão geral', icon: <LayoutDashboard className="h-4 w-4" /> },
+      { to: '/app/atividade', label: 'Atividade', icon: <History className="h-4 w-4" /> },
+      { to: '/app/compras', label: 'Compras', icon: <Package className="h-4 w-4" /> },
+      { to: '/app/participacao', label: 'Participação', icon: <PieChart className="h-4 w-4" /> },
+      { to: '/app/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
+      { to: '/app/afiliados', label: 'Afiliados', icon: <Users className="h-4 w-4" /> },
+      ...(store ? [] : [{ to: '/app/criar-loja', label: 'Criar loja', icon: <StoreIcon className="h-4 w-4" /> }]),
+      { to: '/app/verificacao', label: 'Verificação', icon: <ShieldCheck className="h-4 w-4" /> },
+      { to: '/app/seguranca', label: 'Segurança', icon: <ShieldCheck className="h-4 w-4" /> },
+      { to: '/app/perfil', label: 'Perfil', icon: <UserRound className="h-4 w-4" /> },
+    ],
+  };
 
-  if (store) {
-    groups.push({
-      section: 'Minha loja',
-      links: [
-        { to: '/app/loja', label: 'Painel', icon: <StoreIcon className="h-4 w-4" />, end: true },
-        { to: '/app/loja/anuncios', label: 'Anúncios', icon: <Megaphone className="h-4 w-4" /> },
-        { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-4 w-4" /> },
-        { to: '/app/loja/recebimentos', label: 'Recebimentos', icon: <Landmark className="h-4 w-4" /> },
-        { to: '/app/loja/pagar-utilizadores', label: 'Pagar utilizadores', icon: <Users className="h-4 w-4" /> },
-        { to: '/app/loja/pacotes', label: 'Pacotes', icon: <Package className="h-4 w-4" /> },
-        { to: '/app/loja/compras', label: 'Compras', icon: <Receipt className="h-4 w-4" /> },
-        { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
-        { to: '/app/loja/financas', label: 'Finanças', icon: <Wallet className="h-4 w-4" /> },
-        { to: '/app/publicidade-externa', label: 'Publicidade externa', icon: <Megaphone className="h-4 w-4" /> },
-      ],
-    });
-  }
+  const storeGroup: NavGroup | null = store
+    ? {
+        section: 'Minha loja',
+        links: [
+          { to: '/app/loja', label: 'Painel', icon: <StoreIcon className="h-4 w-4" />, end: true },
+          { to: '/app/loja/anuncios', label: 'Anúncios', icon: <Megaphone className="h-4 w-4" /> },
+          { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-4 w-4" /> },
+          { to: '/app/loja/recebimentos', label: 'Recebimentos', icon: <Landmark className="h-4 w-4" /> },
+          { to: '/app/loja/pagar-utilizadores', label: 'Pagar utilizadores', icon: <Users className="h-4 w-4" /> },
+          { to: '/app/loja/pacotes', label: 'Pacotes', icon: <Package className="h-4 w-4" /> },
+          { to: '/app/loja/compras', label: 'Compras', icon: <Receipt className="h-4 w-4" /> },
+          { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
+          { to: '/app/loja/financas', label: 'Finanças', icon: <Wallet className="h-4 w-4" /> },
+          { to: '/app/publicidade-externa', label: 'Publicidade externa', icon: <Megaphone className="h-4 w-4" /> },
+        ],
+      }
+    : null;
 
-  if (user && userIsStaff(user.roles)) {
-    const canFinance = userCanFinance(user.roles);
-    const canModerateView = canViewModeration(user.roles);
-    const isAdmin = userIsAdmin(user.roles);
-
-    groups.push({
+  const adminGroups: NavGroup[] = [];
+  if (isStaff) {
+    adminGroups.push({
       section: 'Operação',
       links: [
-        { to: '/admin', label: 'Resumo', icon: <ShieldCheck className="h-4 w-4" />, end: true },
+        { to: '/admin', label: 'Resumo', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
         { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-4 w-4" /> },
         ...(canModerateView
           ? [{ to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-4 w-4" /> }]
@@ -389,7 +414,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
     });
 
     if (canFinance) {
-      groups.push({
+      adminGroups.push({
         section: 'Financeiro',
         links: [
           { to: '/admin/pagamentos', label: 'Assinaturas', icon: <CreditCard className="h-4 w-4" /> },
@@ -397,6 +422,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
           { to: '/admin/participacao', label: 'Participação', icon: <PieChart className="h-4 w-4" /> },
           { to: '/admin/planos', label: 'Planos, pacotes e câmbios', icon: <Package className="h-4 w-4" /> },
           { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
+          { to: '/admin/risco', label: 'Risco e fraude', icon: <ShieldAlert className="h-4 w-4" /> },
           { to: '/admin/kyc', label: 'KYC', icon: <ShieldCheck className="h-4 w-4" /> },
           { to: '/admin/recebimentos', label: 'Recebimentos', icon: <Wallet className="h-4 w-4" /> },
           { to: '/admin/carteira', label: 'Carteira', icon: <Wallet className="h-4 w-4" /> },
@@ -407,7 +433,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
     }
 
     if (isAdmin) {
-      groups.push({
+      adminGroups.push({
         section: 'Conteúdo',
         links: [
           { to: '/admin/site', label: 'Site e vídeo', icon: <ImagePlus className="h-4 w-4" /> },
@@ -417,7 +443,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
       });
     }
 
-    groups.push({
+    adminGroups.push({
       section: 'Sistema',
       links: [
         { to: '/admin/seguranca', label: 'Segurança', icon: <ShieldCheck className="h-4 w-4" /> },
@@ -430,9 +456,48 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
     });
   }
 
+  const groups: NavGroup[] = isAdminArea
+    ? adminGroups
+    : [
+        accountGroup,
+        ...(storeGroup ? [storeGroup] : []),
+        ...(isStaff
+          ? [
+              {
+                section: 'Administração',
+                links: [{ to: '/admin', label: 'Painel administrativo', icon: <ShieldCheck className="h-4 w-4" /> }],
+              },
+            ]
+          : []),
+      ];
+
+  const adminServices: NavItem[] = [
+    { to: '/admin', label: 'Resumo', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+    { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-4 w-4" /> },
+    ...(canFinance ? [{ to: '/admin/pagamentos', label: 'Pagamentos', icon: <CreditCard className="h-4 w-4" /> }] : []),
+    ...(canFinance ? [{ to: '/admin/risco', label: 'Risco', icon: <ShieldAlert className="h-4 w-4" /> }] : []),
+    ...(canModerateView
+      ? [{ to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-4 w-4" /> }]
+      : []),
+    { to: '/admin/seguranca', label: 'Segurança', icon: <ShieldCheck className="h-4 w-4" /> },
+    { to: '/admin/auditoria', label: 'Auditoria', icon: <ScrollText className="h-4 w-4" /> },
+  ];
+
+  const adminMobileTabs: NavItem[] = [
+    { to: '/admin', label: 'Resumo', icon: <LayoutDashboard className="h-5 w-5" />, end: true },
+    { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-5 w-5" /> },
+    ...(canFinance
+      ? [{ to: '/admin/pagamentos', label: 'Pagamentos', icon: <CreditCard className="h-5 w-5" /> }]
+      : [{ to: '/admin/qualidade', label: 'Qualidade', icon: <Flag className="h-5 w-5" /> }]),
+    ...(canModerateView
+      ? [{ to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-5 w-5" /> }]
+      : []),
+    { to: '/admin/seguranca', label: 'Segurança', icon: <ShieldCheck className="h-5 w-5" /> },
+  ];
+
   const navLink = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-      isActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+      isActive ? 'bg-[#fe2c55]/15 text-white ring-1 ring-inset ring-[#fe2c55]/30' : 'text-slate-300 hover:bg-white/5 hover:text-white'
     }`;
 
   const renderNav = (onNavigate?: () => void) => (
@@ -453,20 +518,56 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
     </nav>
   );
 
+  const signOutButton = (onNavigate?: () => void) => (
+    <button
+      type="button"
+      onClick={() => {
+        onNavigate?.();
+        void signOut().then(() => navigate('/'));
+      }}
+      className="mt-3 flex items-center gap-2 text-sm text-slate-300 hover:text-white"
+    >
+      <LogOut className="h-4 w-4" /> Terminar sessão
+    </button>
+  );
+
   const accountFooter = (onNavigate?: () => void) => (
     <div className="mt-6 border-t border-white/10 pt-4">
       <p className="truncate text-sm font-medium text-white">{user?.full_name || user?.email}</p>
       <p className="truncate text-xs text-slate-400">{user?.email}</p>
-      <button
-        type="button"
-        onClick={() => {
-          onNavigate?.();
-          void signOut().then(() => navigate('/'));
-        }}
-        className="mt-3 flex items-center gap-2 text-sm text-slate-300 hover:text-white"
+      {signOutButton(onNavigate)}
+    </div>
+  );
+
+  const adminFooter = (onNavigate?: () => void) => (
+    <div className="mt-6 border-t border-white/10 pt-4">
+      <p className="px-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500">Serviços</p>
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
+        {adminServices.map((link) => (
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end={link.end}
+            onClick={onNavigate}
+            className="flex items-center gap-2 rounded-lg border border-white/10 px-2 py-2 text-[11px] font-medium text-slate-300 transition hover:border-[#fe2c55]/40 hover:bg-white/5 hover:text-white"
+          >
+            {link.icon}
+            <span className="truncate">{link.label}</span>
+          </NavLink>
+        ))}
+      </div>
+      <Link
+        to="/app"
+        onClick={onNavigate}
+        className="mt-3 flex items-center gap-2 rounded-lg border border-white/10 px-2 py-2 text-[11px] font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
       >
-        <LogOut className="h-4 w-4" /> Terminar sessão
-      </button>
+        <ArrowLeft className="h-4 w-4" /> Área do utilizador
+      </Link>
+      <div className="mt-4 border-t border-white/10 pt-3">
+        <p className="truncate text-sm font-medium text-white">{user?.full_name || user?.email}</p>
+        <p className="truncate text-xs text-slate-400">{user?.email}</p>
+        {signOutButton(onNavigate)}
+      </div>
     </div>
   );
 
@@ -475,7 +576,7 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
           <button
             type="button"
             aria-label="Fechar menu"
-            className="absolute inset-0 animate-fade-in bg-navy-950/60 backdrop-blur-sm"
+            className="absolute inset-0 animate-fade-in bg-black/60 backdrop-blur-sm"
             onClick={() => setMenuOpen(false)}
           />
           <aside
@@ -485,11 +586,11 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
             aria-modal="true"
             aria-label="Menu"
             tabIndex={-1}
-            className="absolute inset-y-0 left-0 flex w-[min(86vw,20rem)] animate-slide-in-left flex-col overflow-y-auto bg-navy-950 px-4 py-5 shadow-pop"
+            className="absolute inset-y-0 left-0 flex w-[min(86vw,20rem)] animate-slide-in-left flex-col overflow-y-auto bg-[#050507] px-4 py-5 shadow-pop"
           >
             <div className="flex items-center justify-between">
               <div onClick={() => setMenuOpen(false)}>
-                <Brand light to="/" />
+                <Brand light to={isAdminArea ? '/admin' : '/'} />
               </div>
               <button
                 type="button"
@@ -500,16 +601,19 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="mt-1 pl-10 text-[11px] uppercase tracking-widest text-slate-500">Plataforma</p>
+            <p className="mt-1 pl-10 text-[11px] uppercase tracking-widest text-slate-500">
+              {isAdminArea ? 'Administração' : 'Plataforma'}
+            </p>
             {renderNav(() => setMenuOpen(false))}
-            {accountFooter(() => setMenuOpen(false))}
+            {isAdminArea ? adminFooter(() => setMenuOpen(false)) : accountFooter(() => setMenuOpen(false))}
           </aside>
         </div>
   ) : null;
 
   if (immersive) {
     return (
-      <div className="min-h-[100dvh] bg-navy-950">
+      <div className="min-h-[100dvh] bg-[#050507]">
+        <VerificationPrompt />
         <a
           href="#main"
           className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -520,11 +624,6 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
         <main id="main" tabIndex={-1} className="h-[100dvh] w-full overflow-hidden">
           {children}
         </main>
-        <div className="pointer-events-none fixed inset-x-0 top-16 z-20 px-3">
-          <div className="pointer-events-auto mx-auto max-w-xl">
-            <VerificationBanner />
-          </div>
-        </div>
         <div className="fixed right-3 top-3 z-30 flex items-center gap-1.5">
           <NotificationsBell
             store={store}
@@ -539,60 +638,66 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             onClick={() => setMenuOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-950/55 text-white backdrop-blur transition hover:bg-white/10"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[#050507]/55 text-white backdrop-blur transition hover:bg-white/10"
           >
             <Menu className="h-5 w-5" />
           </button>
         </div>
-        <MobileTabBar dark alwaysVisible />
+        <MobileTabBar dark alwaysVisible tabs={isAdminArea ? adminMobileTabs : userTabs} />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-canvas">
+      <VerificationPrompt />
       <a
         href="#main"
         className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Saltar para o conteúdo
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-navy-950 px-4 py-5 lg:flex">
-        <Brand light to="/" />
-        <p className="mt-1 pl-10 text-[11px] uppercase tracking-widest text-slate-500">Plataforma</p>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-[#050507] px-4 py-5 lg:flex">
+        <Brand light to={isAdminArea ? '/admin' : '/'} />
+        <p className="mt-1 pl-10 text-[11px] uppercase tracking-widest text-slate-500">
+          {isAdminArea ? 'Administração' : 'Plataforma'}
+        </p>
         {renderNav()}
-        {accountFooter()}
+        {isAdminArea ? adminFooter() : accountFooter()}
       </aside>
 
       {drawer}
 
       <div className="lg:pl-64">
-        <header className="brand-bar sticky top-0 z-20">
+        <header className="brand-bar sticky top-0 z-20" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="relative z-10 flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="lg:hidden">
-              <Brand light to="/" />
+              <Brand light to={isAdminArea ? '/admin' : '/'} />
             </div>
             <div className="ml-auto flex items-center gap-1.5">
               <NotificationsBell
-                store={store}
-                isStaff={Boolean(user && userIsStaff(user.roles))}
-                canFinance={Boolean(user && userCanFinance(user.roles))}
-                canModerateView={Boolean(user && canViewModeration(user.roles))}
+                store={isAdminArea ? null : store}
+                isStaff={isStaff}
+                canFinance={canFinance}
+                canModerateView={canModerateView}
                 userId={user?.id ?? ''}
               />
-              <Link
-                to="/app/perfil"
-                className="hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white sm:flex"
-              >
-                <UserRound className="h-4 w-4" />
-                {user?.full_name || 'Perfil'}
-              </Link>
-              <Link
-                to="/mercado"
-                className="rounded-full px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
-              >
-                Marketplace
-              </Link>
+              {isAdminArea ? (
+                <>
+                  <Link
+                    to="/"
+                    className="hidden rounded-full px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white sm:block"
+                  >
+                    Ver site
+                  </Link>
+                  <Link
+                    to="/app"
+                    className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Área do utilizador
+                  </Link>
+                </>
+              ) : null}
               <button
                 type="button"
                 aria-label="Abrir menu"
@@ -606,12 +711,17 @@ export function Shell({ children, immersive = false }: { children: ReactNode; im
             </div>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pb-28 sm:pt-8 lg:pb-8">
-          <VerificationBanner />
+        <main
+          id="main"
+          tabIndex={-1}
+          className={`mx-auto w-full px-4 pb-28 pt-6 sm:px-6 sm:pb-28 sm:pt-8 lg:pb-8 ${
+            isAdminArea ? 'max-w-7xl' : 'max-w-6xl'
+          }`}
+        >
           <PageTransition>{children}</PageTransition>
         </main>
       </div>
-      <MobileTabBar />
+      <MobileTabBar tabs={isAdminArea ? adminMobileTabs : userTabs} />
     </div>
   );
 }

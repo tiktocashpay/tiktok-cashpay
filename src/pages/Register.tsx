@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import {
   COUNTRY_OPTIONS,
   CURRENCIES,
@@ -16,9 +16,10 @@ import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { useFormExamples } from '../lib/formExamples';
 import { countryName } from '../lib/countries';
-import { validateBankIdentifier } from '../lib/iban';
+import { ibanCountryCode, normalizeBankNumber, validateBankIdentifier } from '../lib/iban';
 import { bankErrorMessage } from '../lib/formCopy';
 import { AuthLayout } from '../components/AuthLayout';
+import { FacebookAuthButton } from '../components/FacebookAuthButton';
 import { Alert, Button, Field, Select, TextInput } from '../components/ui';
 
 export function Register() {
@@ -29,6 +30,7 @@ export function Register() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
   const [bankName, setBankName] = useState('');
@@ -44,14 +46,25 @@ export function Register() {
   const selectedCountry = countryOption(country);
   const examples = useFormExamples(country);
 
+  function onIbanChange(value: string) {
+    const next = value.toUpperCase();
+    setIban(next);
+    const code = ibanCountryCode(next);
+    const detected = code ? countryOption(code) : undefined;
+    if (detected && detected.code !== selectedCountry?.code) {
+      setCountry(detected.name);
+      setCurrency(detected.currency);
+    }
+  }
+
   useEffect(() => {
-    if (!authLoading && user) navigate(user.isStaff ? '/admin' : '/app', { replace: true });
+    if (!authLoading && user) navigate(user.isStaff ? '/admin' : '/app/visao-geral', { replace: true });
   }, [authLoading, navigate, user]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    const normalizedIban = iban.replace(/\s+/g, '').toUpperCase();
+    const normalizedIban = normalizeBankNumber(iban);
     const bank = validateBankIdentifier(normalizedIban, country);
     if (!bank.valid) {
       setError(bankErrorMessage(lang, bank.reason, country));
@@ -63,6 +76,10 @@ export function Register() {
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(`A palavra-passe deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('As palavras-passe não coincidem.');
       return;
     }
     if (!ageConfirmed || !termsAccepted) {
@@ -81,7 +98,7 @@ export function Register() {
         age_confirmed: ageConfirmed,
         terms_version: LEGAL_VERSION,
       });
-      navigate('/app', { replace: true });
+      navigate('/app/visao-geral', { replace: true });
     } catch (err) {
       const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
       if (code === 'confirm_email') {
@@ -110,25 +127,17 @@ export function Register() {
 
   return (
     <AuthLayout>
-      <div className="container-page grid gap-10 py-12 lg:grid-cols-2 lg:items-center">
-        <div className="hidden lg:block">
-          <h1 className="font-display text-4xl font-normal text-[#08080c]">{t('auth.register.title')}</h1>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-[#52525b]">
-            {t('auth.register.subtitle')}
-          </p>
-          <ul className="mt-8 space-y-3 text-sm text-[#52525b]">
-            {['Dados bancários apresentados por país e moeda.', 'Registo imediato, sem confirmação por email.', 'KYC manual antes do primeiro levantamento.'].map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#fe2c55]" />
-                {item}
-              </li>
-            ))}
-          </ul>
+      <div className="w-full max-w-md">
+        <div className="mb-5 text-center sm:text-left">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45">TikTok CashPay</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            {t('auth.register.title')}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-white/60">{t('auth.register.subtitle')}</p>
         </div>
-        <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
-          <h2 className="font-display text-2xl font-normal text-[#08080c]">{t('auth.register.submit')}</h2>
-          <p className="mt-1 text-sm text-[#52525b]">Verificação de identidade obrigatória antes do primeiro levantamento.</p>
+        <div className="card p-5 sm:p-7">
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
+            <FacebookAuthButton onError={setError} disabled={!ageConfirmed || !termsAccepted} />
             {pendingEmail && (
               <Alert tone="success">
                 Conta criada para <strong>{pendingEmail}</strong>. Confirme o email antes de entrar.
@@ -212,7 +221,7 @@ export function Register() {
                 maxLength={34}
                 autoComplete="off"
                 value={iban}
-                onChange={(event) => setIban(event.target.value.toUpperCase())}
+                onChange={(event) => onIbanChange(event.target.value)}
                 placeholder={examples.bankNumber}
               />
             </Field>
@@ -249,6 +258,19 @@ export function Register() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder={examples.password}
+              />
+            </Field>
+            <Field label={t('auth.register.confirmPassword')} htmlFor="confirm-password">
+              <TextInput
+                id="confirm-password"
+                type="password"
+                required
+                minLength={MIN_PASSWORD_LENGTH}
+                maxLength={72}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                placeholder={t('auth.register.confirmPassword')}
               />
             </Field>
             <Field label="Código de afiliado (opcional)" htmlFor="referral-code">

@@ -45,8 +45,8 @@ export function ResetPassword() {
 
   return (
     <AuthLayout>
-      <div className="container-page flex min-h-[70vh] items-center justify-center py-12">
-        <div className="card w-full max-w-md p-6 sm:p-8">
+      <div className="w-full max-w-md">
+        <div className="card p-5 sm:p-7">
           <h1 className="font-display text-2xl font-normal text-[#08080c]">Definir nova palavra-passe</h1>
           <p className="mt-1 text-sm text-[#52525b]">
             Use pelo menos {MIN_PASSWORD_LENGTH} caracteres. Não reutilize palavras-passe de outros serviços.

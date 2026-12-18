@@ -58,11 +58,13 @@ export const appPageLoaders: Record<string, PageLoader> = {
   '/admin/relatorios': () => import('../pages/admin/AdminReports'),
   '/admin/utilizadores': () => import('../pages/admin/AdminUsers'),
   '/admin/kyc': () => import('../pages/admin/AdminKyc'),
+  '/admin/risco': () => import('../pages/admin/AdminRisk'),
   '/admin/seguranca': () => import('../pages/admin/AdminSecurity'),
 };
 
 
 export const publicPageLoaders: Record<string, PageLoader> = {
+  '/': () => import('../pages/Landing'),
   '/mercado': () => import('../pages/Marketplace'),
   '/lojas': () => import('../pages/StoresPage'),
   '/loja': () => import('../pages/StorePublic'),
@@ -74,12 +76,14 @@ export const publicPageLoaders: Record<string, PageLoader> = {
   '/planos': () => import('../pages/Plans'),
   '/participacao': () => import('../pages/Participation'),
   '/aplicativo': () => import('../pages/AppPage'),
+  '/empresa': () => import('../pages/CompanyPage'),
   '/entrar': () => import('../pages/Login'),
   '/registar': () => import('../pages/Register'),
   '/recuperar-password': () => import('../pages/ForgotPassword'),
   '/redefinir-password': () => import('../pages/ResetPassword'),
   '/termos': () => import('../pages/Legal'),
   '/privacidade': () => import('../pages/Legal'),
+  '/politica-pagamentos': () => import('../pages/PaymentPolicy'),
   '/ver': () => import('../pages/Audience'),
 };
 
@@ -104,20 +108,4 @@ export function prefetchRoute(pathname: string) {
   void loader().catch(() => prefetched.delete(path));
 }
 
-export function prefetchPublicCore() {
-  for (const path of ['/mercado', '/lojas', '/planos', '/participacao', '/tabelas', '/como-funciona', '/transparencia', '/aplicativo']) {
-    prefetchRoute(path);
-  }
-}
 
-export function prefetchAppCore(isStaff: boolean) {
-  const paths = [
-    '/app',
-    '/app/visao-geral',
-    '/app/atividade',
-    '/app/carteira',
-    '/app/perfil',
-  ];
-  if (isStaff) paths.push('/admin');
-  for (const path of paths) prefetchRoute(path);
-}

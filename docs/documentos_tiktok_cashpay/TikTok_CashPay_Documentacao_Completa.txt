@@ -1,0 +1,1125 @@
+TIKTOK CASHPAY
+DOCUMENTAÇÃO OFICIAL
+
+Documentação Completa TikTok CashPay
+====================================
+
+Os oito documentos oficiais reunidos num único volume.
+
+Volume consolidado com apresentação institucional, modelo de negócio, especificação funcional, experiência, painel administrativo, arquitetura, funcionamento/cronograma/gestão e política de pagamentos.
+
+Código: DOC-00
+Edição: dezembro de 2026 · Versão 1.0
+Idioma: Português (pt-PT)
+Classificação: documento operacional
+
+Documento consolidado.
+
+
+==============================================================================
+
+
+DOC-01 — Apresentação Institucional
+-----------------------------------
+Quem é a TikTok CashPay, o que faz e como se relaciona com participantes, lojas e anunciantes.
+
+Documento de enquadramento institucional. Explica o propósito, o modelo de participação, os princípios de transparência e os limites da plataforma.
+
+
+1. Identidade
+-------------
+A TikTok CashPay é uma plataforma de publicidade e participação que liga anunciantes, lojas independentes e uma audiência que recebe por conclusões validadas. A plataforma organiza o inventário, verifica anúncios, define regras de distribuição e mantém o registo das operações.
+
+A marca TikTok CashPay é a identidade usada nesta documentação. Todos os documentos operacionais, políticas e materiais de apoio devem usar esta designação, evitando nomes antigos, referências provisórias ou marcas de projetos anteriores.
+
+
+2. Propósito
+------------
+O propósito é tornar a publicidade digital mais acessível, mensurável e transparente. Quem anuncia deve saber onde o anúncio aparece e quanto paga; quem participa deve saber como é remunerado e quando o valor fica disponível; quem opera deve conseguir provar cada decisão.
+
+[NOTA] Princípio central
+Cada pagamento deve ter um registo, cada valor deve ter uma origem identificável e cada operação deve seguir critérios claros de validação e processamento.
+
+
+3. O que a plataforma faz
+-------------------------
+Função | Descrição
+--- | ---
+Marketplace | Publica anúncios aprovados de lojas e campanhas, com preço, categoria, país e condições.
+Distribuição | Seleciona anúncios elegíveis, controla frequência, limite diário e prioridade por qualidade.
+Participação | Regista visualizações concluídas e credita recompensas na carteira, segundo regras publicadas.
+Lojas | Permite criar loja, subscrever um plano, publicar anúncios, registar vendas e acompanhar recebimentos.
+Publicidade externa | Recebe pedidos de empresas, com pagamento, comprovativo e revisão administrativa.
+Gestão | Administra planos, pacotes, câmbios, KYC, risco, levantamentos, auditoria e conteúdo.
+
+
+4. Para quem
+------------
+- Participante: cria conta, conclui anúncios aprovados e recebe recompensas na carteira, sujeitas a validação.
+- Loja: adere ao marketplace, publica anúncios, vende pacotes e recebe diretamente pelos seus produtos ou serviços.
+- Anunciante externo: submete campanhas através do portal de publicidade, com condições e comprovativo.
+- Equipa: administração, financeiro, moderação, suporte e operação, com permissões separadas e ações auditadas.
+
+
+5. Princípios operacionais
+--------------------------
+- Transparência: preços, limites, prazos e estados são apresentados antes da decisão.
+- Evidência: aprovações financeiras exigem referência, comprovativo ou confirmação verificável.
+- Segregação: quem modera conteúdo não decide finanças; quem paga não aprova a própria despesa.
+- Privacidade: documentos KYC e comprovativos ficam em armazenamento privado, com acesso restrito.
+- Qualidade: impressões, conclusões, abandonos e reclamações alimentam a distribuição e a moderação.
+- Rastreabilidade: decisões relevantes ficam em auditoria, com autor, data, motivo e estado anterior.
+
+
+6. Mercados e moedas
+--------------------
+A plataforma foi desenhada para operar em vários países e moedas. O Reino Unido e a libra esterlina são a referência inicial; Angola e o kwanza continuam disponíveis, e outros mercados podem ser configurados. Os valores de referência são publicados em USD e convertidos para a moeda da conta ou da oferta através da taxa publicada.
+
+A moeda, o país e o método de pagamento podem alterar prazos, limites e parceiros disponíveis. A política publicada em cada momento prevalece sobre exemplos ou simulações.
+
+
+7. O que a plataforma não é
+---------------------------
+- Não é um banco nem uma instituição de pagamento: não custodia o dinheiro dos acordos entre utilizadores.
+- Não garante rendimento fixo, número de visualizações ou aprovação de anúncios.
+- Não substitui obrigações fiscais, legais ou de proteção do consumidor de cada mercado.
+- Não aprova todas as operações de forma automática: verificações adicionais podem ser necessárias.
+
+
+8. Compromisso
+--------------
+A TikTok CashPay compromete-se a manter uma operação estruturada, rastreável e compreensível. A documentação oficial é revista quando mudam regras, limites, produtos ou requisitos legais. A versão publicada no site é a referência para utilizadores, lojas e equipa.
+
+
+9. Documentos relacionados
+--------------------------
+- DOC-02 — Modelo de Negócio.
+- DOC-03 — Especificação Funcional.
+- DOC-04 — Experiência e Interfaces.
+- DOC-05 — Painel Administrativo.
+- DOC-06 — Arquitetura Supabase.
+- DOC-07 — Funcionamento Completo, Cronograma e Gestão.
+- DOC-08 — Política de Validação, Pagamentos e Levantamentos.
+
+
+==============================================================================
+
+
+DOC-02 — Modelo de Negócio
+--------------------------
+Receitas, custos, circulação de valor e sustentabilidade da operação.
+
+Explica como a plataforma gera receita, como o dinheiro circula entre participantes, lojas e anunciantes, e quais são os limites e controlos do modelo.
+
+
+1. Visão geral
+--------------
+A TikTok CashPay combina um marketplace de publicidade com um produto de participação. As lojas compram visibilidade; os participantes recebem por conclusões validadas; a plataforma cobra pela assinatura, pela distribuição e pelos serviços associados. O dinheiro das vendas e dos acordos entre utilizadores circula diretamente entre as partes, fora da plataforma.
+
+
+2. Proposta de valor
+--------------------
+Para | Valor entregue
+--- | ---
+Participante | Uma forma simples de ganhar por assistir a anúncios aprovados, com regras públicas e carteira integrada.
+Loja | Acesso a audiência, ferramentas de campanha, moderação, relatórios e recebimento direto das vendas.
+Anunciante externo | Entrada controlada no marketplace, com revisão, distribuição e comprovativo de campanha.
+Plataforma | Receita recorrente de assinaturas, participação e distribuição, com custos operacionais controlados.
+
+
+3. Fontes de receita
+--------------------
+Fonte | Como funciona | Observação
+--- | --- | ---
+Assinatura de loja | Plano semestral pago pela loja para manter a loja ativa e publicar anúncios. | A loja só é ativada depois da confirmação administrativa da evidência.
+Planos de participação | O participante compra um plano e recebe retornos variáveis, sujeitos às regras publicadas. | Não é rendimento fixo nem investimento garantido.
+Pacotes de anúncios | A loja define o preço de revenda; a plataforma retém a diferença acordada e paga a recompensa ao participante. | O preço, a comissão e a recompensa são publicados antes da compra.
+Publicidade externa | Empresas pagam campanhas através do portal, com pedido, comprovativo e revisão. | A campanha só entra na distribuição depois de aprovada.
+Declaração de rendimentos | Taxa sobre rendimentos aprovados no período, quando aplicável ao produto de participação. | A taxa e o período são publicados nos termos.
+Afiliados | Comissão sobre pacotes confirmados, paga a quem indicou o comprador. | Não incide sobre levantamentos.
+
+
+4. Como o dinheiro circula
+--------------------------
+1. O participante compra um plano ou a loja subscreve um plano, conforme o produto.
+2. A loja define o preço de revenda do pacote e a plataforma calcula a recompensa por conclusão.
+3. O participante assiste ao anúncio; a conclusão é registada com sessão válida e tempo mínimo.
+4. A plataforma valida a atividade, reconcilia os registos e apura o valor elegível.
+5. O valor aprovado fica disponível na carteira e pode ser pedido para levantamento.
+6. O financeiro aprova e paga para a conta indicada; o comprovativo fica registado.
+
+[NOTA] Separação essencial
+A TikTok CashPay não recebe, não guarda e não adianta o dinheiro das vendas entre lojas e clientes. A plataforma calcula a obrigação, mostra os dados de destino, exige referência e registra a confirmação.
+
+
+5. Separação de fundos
+----------------------
+Cofre / fluxo | Finalidade | Regra
+--- | --- | ---
+platform_profit | Receita realizada da plataforma. | Só é usada para despesas e reserva depois de registada.
+payment_reserve | Reserva para pagar levantamentos aprovados. | Mantida por moeda; sem reserva não há pagamento.
+Acordos entre utilizadores | Pagamentos de loja a participante ou de comprador a loja. | Ocorrem fora da plataforma; a plataforma apenas registra.
+Obrigações de loja | Valores devidos pela loja à plataforma. | Reconciliados por lançamentos, nunca editados manualmente.
+
+
+6. Preços, câmbio e comissões
+-----------------------------
+Os valores de referência são definidos em USD e convertidos para a moeda da conta ou da oferta. A taxa de câmbio publicada é a usada no cálculo; pode mudar entre a compra e o crédito. A plataforma deve mostrar o valor final antes da confirmação.
+
+- Preço do pacote: definido pela loja, na moeda da oferta.
+- Parte da loja: preço de revenda multiplicado pela comissão da loja.
+- Parte da plataforma: preço de revenda menos a parte da loja.
+- Recompensa do participante: conclusões validadas multiplicadas pela recompensa unitária e pelo câmbio.
+- Encargo da loja por conclusão: conclusões validadas multiplicadas pela taxa por conclusão e pelo câmbio.
+
+
+7. Ciclo de validação e pagamento
+---------------------------------
+As atividades são registadas ao longo do ciclo. No 5.º dia, o mecanismo ARTM consolida os dados; entre o 5.º e o 7.º dia, a equipa valida e reconcilia; entre o 7.º e o 10.º dia, os valores aprovados são processados. O prazo é uma estimativa operacional, não uma garantia de liquidação numa data exata.
+
+Os limites de referência publicados são £2 de mínimo, £85 por operação, £85 por dia, £425 por mês e uma solicitação a cada 24 horas. Podem ser ajustados por país, método de pagamento, parceiro e requisitos de segurança.
+
+
+8. Sustentabilidade e risco
+---------------------------
+A sustentabilidade depende de receita real, reserva suficiente, controlo de custos e qualidade da distribuição. O módulo de risco acompanha rácio de entradas e saídas, pressão de levantamentos, reserva disponível, runway e contas sob vigilância.
+
+Indicador | Uso
+--- | ---
+Margem por pacote | Confirma que a receita cobre recompensa, custos e reserva.
+Rácio de reserva | Mostra se os levantamentos pendentes estão cobertos.
+Runway | Estimativa de meses de operação com a reserva atual.
+Taxa de conclusão | Qualidade da audiência e do inventário.
+Tempo de pagamento | Cumprimento do prazo publicado.
+Alertas de fraude | Contas, dispositivos e contas de destino sob vigilância.
+
+
+9. Pressupostos e limites
+-------------------------
+- O retorno de participação é variável e não garantido.
+- Comprar um pacote é comprar distribuição, não um investimento com retorno fixo.
+- A plataforma não custodia fundos de terceiros.
+- A receita só é reconhecida quando a operação é confirmada e reconciliada.
+- A falta de reserva impede o pagamento, mesmo que o saldo esteja aprovado.
+- As regras fiscais e legais de cada mercado prevalecem sobre este documento.
+
+
+==============================================================================
+
+
+DOC-03 — Especificação Funcional
+--------------------------------
+Perfis, jornadas, regras de negócio e critérios de aceitação.
+
+Descreve o comportamento esperado da plataforma, os perfis de acesso, as jornadas principais e as regras que devem ser aplicadas no servidor.
+
+
+1. Âmbito
+---------
+Esta especificação cobre o site público, a área do participante, a área da loja, o portal de publicidade externa, a administração e a audiência. Aplica-se ao browser, à PWA e à aplicação Android, que partilham a mesma conta, as mesmas regras e o mesmo histórico.
+
+
+2. Perfis e permissões
+----------------------
+Perfil | Pode | Não pode
+--- | --- | ---
+Visitante | Consultar site, marketplace, lojas, anúncios, planos e transparência. | Aceder a dados privados ou operar loja.
+Participante | Gerir conta, KYC, carteira, compras, afiliados e levantamentos. | Ver dados de outra conta ou aprovar pagamentos.
+Loja | Criar loja, subscrever, publicar anúncios, registar vendas e recebimentos. | Aceder a outra loja ou decidir moderação.
+Moderador | Rever anúncios, vídeos e conteúdo. | Aprovar finanças ou alterar câmbios.
+Financeiro | Confirmar pagamentos, analisar levantamentos, reconciliar e pagar. | Moderar conteúdo ou gerir acessos.
+Suporte | Ajudar com conta, compras, comprovativos e estados. | Aprovar dinheiro ou moderar anúncios.
+Administrador | Configurar planos, pacotes, câmbios, permissões e regras. | Executar tudo sem auditoria ou sem segregação.
+
+
+3. Jornada do participante
+--------------------------
+1. Cria conta com email e palavra-passe; a conta fica utilizável imediatamente, sem confirmação de email.
+2. Aceita os termos e confirma ter 18 anos ou mais.
+3. Conclui o KYC gratuito antes de receber recompensas e antes do primeiro levantamento.
+4. Consulta o feed de anúncios aprovados e conclui a visualização com sessão válida.
+5. Acompanha atividade, saldo pendente, saldo aprovado e histórico na carteira.
+6. Pede levantamento dentro dos limites; o pedido fica pendente até decisão financeira.
+7. Pode comprar pacotes, participar em campanhas e usar o programa de afiliados.
+
+
+4. Jornada da loja
+------------------
+1. Cria a loja com nome, descrição, país e dados exigidos.
+2. Recebe uma conta de destino por rotação e transfere o valor do plano semestral.
+3. Envia referência, data e comprovativo; a loja fica pendente até confirmação administrativa.
+4. Quando exigido, indica comunidade de WhatsApp ou Telegram e número de membros.
+5. Após ativação, cria anúncios em rascunho, submete à revisão e aguarda decisão.
+6. Ativa anúncios aprovados, respeitando o limite e a assinatura válida.
+7. Regista vendas, acompanha pagamentos, recebimentos, obrigações e relatórios.
+
+
+5. Jornada do anunciante externo
+--------------------------------
+1. Recebe um link de portal de publicidade do gestor da plataforma.
+2. Preenche dados da empresa, campanha, país, orçamento e link de vídeo.
+3. Recebe os dados de pagamento e envia o comprovativo.
+4. A equipa revê o pedido e confirma o pagamento.
+5. A campanha é aprovada, distribuída e monitorizada; o anunciante recebe o estado.
+
+
+6. Jornada administrativa
+-------------------------
+- Confirmar assinaturas e ativar lojas apenas com evidência.
+- Moderar anúncios com decisão, motivo e histórico.
+- Configurar planos, pacotes, câmbios, limites e regras de distribuição.
+- Analisar KYC, risco, levantamentos, obrigações e relatórios financeiros.
+- Gerir acessos, segurança, conteúdo do site e campanhas externas.
+- Consultar auditoria e exportar evidências para reconciliação.
+
+
+7. Regras funcionais
+--------------------
+Área | Regra
+--- | ---
+Conta | Email único, palavra-passe forte, sessão revogável e alteração de palavra-passe com confirmação da atual.
+KYC | Obrigatório para recompensas e levantamentos; documentos em bucket privado.
+Loja | Só fica ativa após confirmação da assinatura; limite de anúncios aplicado no servidor.
+Anúncio | Só entra na distribuição se estiver aprovado, ativo, elegível e com assinatura válida.
+Vídeo | Aceita YouTube, Vimeo, TikTok e ficheiros MP4/WebM/OGV; rejeita URLs inválidos ou não reproduzíveis.
+Distribuição | Controla frequência, limite diário, prioridade por qualidade e quota de inventário próprio.
+Recompensa | Só conta conclusão validada; abandono, repetição excessiva e automação não são pagos.
+Venda | Tem estados próprios; o pagamento é direto à loja e a plataforma mantém o registo.
+Levantamento | Exige saldo aprovado, KYC, conta válida, limites e ausência de operações pendentes.
+Auditoria | Ações sensíveis registam autor, data, motivo, estado anterior e estado novo.
+
+
+8. Estados principais
+---------------------
+Entidade | Estados
+--- | ---
+Adesão de loja | pending, confirmed, rejected, refunded.
+Anúncio | draft, pending_review, approved, changes_requested, rejected, active, paused, archived.
+Venda | created, awaiting_payment, payment_reported, confirmed, cancelled, disputed.
+Levantamento | pending, approved, paid, rejected, cancelled.
+KYC | not_started, pending, approved, rejected.
+Campanha externa | draft, pending_payment, paid, approved, rejected, active, completed.
+
+
+9. Requisitos não funcionais
+----------------------------
+- Segurança: RLS em todas as tabelas de negócio, RPCs security definer e service_role apenas no servidor.
+- Desempenho: p95 da distribuição abaixo de 100 ms e p99 abaixo de 250 ms, com CDN à frente.
+- Disponibilidade: monitorização de 5xx, 429, pool de base de dados e latência.
+- Acessibilidade: navegação por teclado, contraste, rótulos e alvos de toque adequados.
+- Privacidade: minimização de dados, links assinados temporários e retenção legal.
+- Observabilidade: logs, auditoria, métricas e alertas para operações críticas.
+
+
+10. Critérios de aceitação
+--------------------------
+Cenário | Critério
+--- | ---
+Registo e login | Conta criada, sessão iniciada e dados privados isolados.
+Alteração de palavra-passe | Sem palavra-passe atual correta, a alteração é recusada.
+KYC | Sem aprovação, recompensas e levantamentos ficam bloqueados.
+Assinatura de loja | Sem comprovativo confirmado, a loja não ativa.
+Moderação | Anúncio não aprovado não aparece na distribuição.
+Distribuição | Evento completo credita; abandono não credita.
+Levantamento | Pedido acima do limite ou sem saldo é recusado.
+Auditoria | Decisão sensível gera registo consultável.
+
+
+11. Fora de âmbito
+------------------
+- Integração bancária automática e iniciação de transferências pela plataforma.
+- Faturação fiscal automática e aconselhamento jurídico.
+- Garantia de rendimento, de audiência ou de aprovação.
+- Custódia de fundos de terceiros.
+
+
+==============================================================================
+
+
+DOC-04 — Experiência e Interfaces
+---------------------------------
+Princípios de design, arquitetura de informação e qualidade de interação.
+
+Define a linguagem visual, os componentes, a navegação e os estados de interface para o site, a PWA e a aplicação.
+
+
+1. Princípios de design
+-----------------------
+- Clareza antes de decoração: cada ecrã deve explicar o próximo passo.
+- Hierarquia forte: título, contexto, ação e consequência.
+- Consistência: os mesmos padrões para site, app e administração.
+- Feedback imediato: carregamento, sucesso, erro e estado vazio sempre visíveis.
+- Mobile-first: a maioria dos participantes usa o telemóvel.
+- Confiança: valores, prazos e estados nunca são escondidos.
+
+
+2. Identidade visual
+--------------------
+A identidade usa preto profundo, creme, branco, rosa TikTok e ciano como acentos. A tipografia é limpa, com títulos de forte presença e texto de leitura confortável. O contraste é alto, mas sem ruído visual.
+
+Elemento | Uso
+--- | ---
+Preto #08080c | Fundos de herói, cabeçalhos e botões principais.
+Rosa #fe2c55 | Ação principal, alerta e destaque de marca.
+Ciano #25f4ee | Confirmação, ligação e detalhe técnico.
+Creme #f3eee5 | Fundos de leitura e cartões.
+Cinza #52525b | Texto secundário e metadados.
+
+
+3. Arquitetura de informação
+----------------------------
+Área | Rotas principais | Objetivo
+--- | --- | ---
+Site público | /, /mercado, /lojas, /planos, /tabelas, /transparencia, /como-funciona, /empresa | Descobrir, comparar e perceber regras.
+Autenticação | /entrar, /registar, /recuperar-password, /redefinir-password | Entrar e recuperar acesso.
+Participante | /app, /app/atividade, /app/carteira, /app/compras, /app/afiliados, /app/seguranca, /app/verificacao | Ver, ganhar e gerir conta.
+Loja | /app/criar-loja, /app/assinatura, /app/loja/* | Criar, publicar, vender e receber.
+Administração | /admin/* | Operar, aprovar, reconciliar e auditar.
+Audiência | /ver | Consumir anúncios aprovados.
+
+
+4. Componentes e padrões
+------------------------
+- Shell: navegação lateral, barra inferior e cabeçalho sem repetir atalhos já presentes na navegação.
+- PageHeader: título, descrição, ação principal e contexto.
+- Cards e Stat: resumo de saldo, campanha, estado ou métrica.
+- Forms: rótulos visíveis, ajuda contextual, validação junto ao campo e erro global.
+- Tabelas: cabeçalho fixo, pesquisa, filtros, estados vazios e paginação quando necessário.
+- Badges de estado: cor, texto e significado consistente.
+- Alertas: informação, aviso, sucesso e erro, com ícone e ação quando aplicável.
+
+
+5. Responsividade
+-----------------
+O layout é mobile-first. A navegação principal adapta-se a barra inferior no telemóvel e barra lateral no desktop. Tabelas largas passam a cartões ou listas. Botões e campos têm alvos de toque adequados e o conteúdo crítico nunca depende de hover.
+
+
+6. Acessibilidade
+-----------------
+- Contraste suficiente para texto e ícones.
+- Navegação por teclado e foco visível.
+- Rótulos associados a campos e mensagens de erro anunciadas.
+- Texto alternativo em imagens e ícones com significado.
+- Não usar apenas cor para comunicar estado.
+- Respeitar preferência por movimento reduzido.
+
+
+7. Conteúdo e microcopy
+-----------------------
+A linguagem é direta, em português europeu, sem promessas vagas. O utilizador deve saber o que aconteceu, quanto custa, quanto recebe e quando. Termos como rendimento, garantia, investimento e retorno só podem ser usados com a qualificação adequada.
+
+Situação | Mensagem
+--- | ---
+Saldo pendente | Ainda em validação. Não disponível para levantamento.
+KYC em falta | A verificação é gratuita e necessária antes do primeiro levantamento.
+Anúncio rejeitado | Motivo registado e próximo passo indicado.
+Levantamento acima do limite | Limite aplicável e valor máximo permitido.
+Falha de rede | Tentar novamente, sem perder os dados já preenchidos.
+
+
+8. Estados e feedback
+---------------------
+- Carregamento: esqueleto ou indicador, sem bloquear toda a página.
+- Vazio: explicar porque está vazio e qual é a próxima ação.
+- Erro: mensagem específica, causa provável e recuperação.
+- Sucesso: confirmação breve e atualização do estado.
+- Operação longa: estado, prazo e possibilidade de consultar depois.
+
+
+9. Performance e PWA
+--------------------
+O site usa code splitting por rota, pré-carregamento de páginas prováveis e cache de assets. A PWA tem manifesto, service worker e modo standalone. A aplicação Android usa a mesma base e não deve duplicar regras de negócio.
+
+
+10. Checklist de QA visual
+--------------------------
+- Header não repete itens já presentes na navegação.
+- Formulários mostram erros junto ao campo e mantêm os dados.
+- Tabelas são legíveis em ecrã pequeno.
+- Estados de pagamento e levantamento são inequívocos.
+- Nenhum texto cortado ou botão inacessível.
+- Contraste e foco de teclado verificados.
+- Links legais e política de pagamentos acessíveis no rodapé.
+
+
+==============================================================================
+
+
+DOC-05 — Painel Administrativo
+------------------------------
+Módulos, permissões, rotinas e controlos de gestão.
+
+Manual do painel de administração: quem pode fazer o quê, como aprovar com evidência, como reconciliar e como auditar a operação.
+
+
+1. Objetivo
+-----------
+O painel administrativo concentra a operação da plataforma. Não é apenas um conjunto de ecrãs: é o local onde se confirmam pagamentos, se ativam lojas, se moderam anúncios, se analisam riscos e se prova que cada decisão seguiu as regras.
+
+[NOTA] Regra de ouro
+Nenhuma aprovação financeira deve ser feita sem evidência verificável. Nenhuma decisão sensível deve ficar sem registo de autor, data e motivo.
+
+
+2. Perfis e segregação
+----------------------
+Perfil | Áreas principais | Restrições
+--- | --- | ---
+Administrador | Visão geral, lojas, planos, bancos, segurança, utilizadores, auditoria. | Não deve aprovar e pagar a mesma operação sozinho.
+Financeiro | Assinaturas, carteira, levantamentos, obrigações, relatórios financeiros, risco. | Não modera conteúdo nem gere acessos.
+Moderador | Anúncios, vídeos, qualidade e conteúdo. | Não aprova dinheiro nem altera câmbios.
+Suporte | Contas, compras, comprovativos e estados. | Não aprova pagamentos nem modera anúncios.
+
+
+3. Mapa de módulos
+------------------
+Módulo | Rota | Responsabilidade
+--- | --- | ---
+Resumo | /admin | Estado geral, alertas, checklist e indicadores.
+Lojas | /admin/lojas | Adesões, limites, suspensão, reativação e dados da loja.
+Assinaturas | /admin/pagamentos | Confirmação de planos, comprovativos e estados.
+Bancos | /admin/bancos | Contas de destino por país e moeda, rotação e estado.
+Planos e pacotes | /admin/planos | Preços, limites, assistente de preços e câmbios.
+Moderação | /admin/moderacao | Revisão de anúncios e pedidos de alteração.
+Distribuição | /admin/distribuicao | Regras, prioridade, frequência e quota.
+Qualidade | /admin/qualidade | Impressões, conclusões, abandonos e reclamações.
+Participação | /admin/participacao | Planos, declarações e estados.
+Comunidade e cupões | /admin/comunidade-cupoes | Requisitos de comunidade e isenções.
+KYC | /admin/kyc | Revisão de documentos e decisão.
+Recebimentos | /admin/recebimentos | Contas de recepção das lojas.
+Carteira | /admin/carteira | Levantamentos, aprovação e pagamento.
+Obrigações | /admin/obrigacoes | Valores devidos pelas lojas.
+Relatórios financeiros | /admin/relatorios-financeiros | Receita, reserva, margem e reconciliação.
+Auditoria | /admin/auditoria | Pesquisa de decisões e evidências.
+Utilizadores | /admin/utilizadores | Acessos e papéis.
+Risco | /admin/risco | Pontuação, liquidez, runway e vigilância.
+Segurança | /admin/seguranca | MFA, reserva e configurações sensíveis.
+Conteúdo | /admin/site, /admin/videos, /admin/empresa | Textos, vídeos e dados institucionais.
+Publicidade externa | /admin/publicidade-externa | Pedidos, pagamentos e campanhas.
+
+
+4. Rotinas operacionais
+-----------------------
+Periodicidade | Rotina | Saída
+--- | --- | ---
+Diária | Ver fila de adesões, anúncios pendentes, KYC, levantamentos e alertas de risco. | Fila tratada e casos escalados.
+Diária | Confirmar pagamentos recebidos e reconciliar referências. | Registo conciliado.
+Semanal | Revisar qualidade, reclamações, contas sob vigilância e reserva por moeda. | Relatório semanal.
+Semanal | Reunião de operação: incidentes, prazos, capacidade e suporte. | Ações com responsável e data.
+Mensal | Fecho financeiro, margem, obrigações, runway e revisão de acessos. | Relatório mensal assinado.
+Semestral | Renovações de loja, revisão de planos e política de pagamentos. | Renovações tratadas.
+Trimestral | Teste de restauro, revisão de segurança e revisão de fornecedores. | Evidência arquivada.
+Anual | Auditoria externa, revisão legal e atualização da documentação. | Pacote de auditoria.
+
+
+5. Aprovações e evidências
+--------------------------
+- Assinatura de loja: confirmar valor, moeda, data, referência, conta de destino e comprovativo.
+- Publicidade externa: confirmar pedido, pagamento, criativo e condições antes da distribuição.
+- KYC: comparar documento, titular e dados da conta; rejeitar com motivo claro.
+- Levantamento: confirmar saldo aprovado, KYC, conta de destino, limites e ausência de bloqueios.
+- Moderação: registar decisão, motivo e versão do anúncio.
+- Alteração de plano, câmbio ou limite: registar antes e depois, autor e justificação.
+
+
+6. Gestão de risco
+------------------
+O módulo de risco calcula uma pontuação a partir de entradas e saídas, pressão de levantamentos, reserva, runway, contas sob vigilância e levantamentos suspeitos. A ausência de dados não deve ser apresentada como insolvência.
+
+Sinal | Ação
+--- | ---
+Reserva abaixo do mínimo | Suspender novos pagamentos até reforço ou decisão do responsável.
+Aumento anormal de levantamentos | Revisão manual e contacto com o titular.
+Conta de destino sob vigilância | Reter, pedir documentação e escalar.
+Padrão de múltiplas contas | Ativar investigação e limitar recompensas.
+Divergência de comprovativo | Não aprovar; pedir correção e registar.
+
+
+7. Auditoria e relatórios
+-------------------------
+A auditoria deve permitir reconstruir a decisão: quem fez, quando, sobre que entidade, com que motivo e qual era o estado anterior. Os relatórios financeiros devem reconciliar receita, reserva, obrigações e pagamentos.
+
+- Exportar fila de levantamentos e respetivos comprovativos.
+- Guardar evidência de fecho mensal e conciliação bancária.
+- Registar incidentes, impacto e ação corretiva.
+- Manter histórico de alterações de preços, câmbios e limites.
+- Rever acessos de colaboradores que saíram ou mudaram de função.
+
+
+8. Segurança operacional
+------------------------
+- MFA obrigatório para contas de equipa.
+- Sessões revogáveis e palavras-passe geridas com política forte.
+- Princípio do menor privilégio e revisão trimestral de papéis.
+- Nunca partilhar credenciais, chaves ou links assinados.
+- Acesso a KYC e comprovativos apenas quando necessário.
+- Registar e justificar qualquer acesso excecional.
+
+
+9. Indicadores e SLAs
+---------------------
+Indicador | Referência operacional
+--- | ---
+Adesões pendentes | Tratar em até 24 horas úteis.
+Anúncios pendentes | Rever em até 24 horas úteis.
+KYC pendente | Rever em até 24 horas úteis.
+Levantamento aprovado | Processar dentro do prazo publicado de 7 a 10 dias.
+Resposta de suporte | Primeira resposta em até 24 horas úteis.
+Incidente crítico | Resposta imediata e comunicação em até 2 horas.
+
+
+10. Escalonamento
+-----------------
+Nível | Situação | Quem decide
+--- | --- | ---
+N1 | Dúvida de conta, compra ou estado. | Suporte.
+N2 | Divergência de pagamento ou moderação. | Financeiro ou moderação.
+N3 | Suspeita de fraude, acesso indevido ou perda de dados. | Administração e segurança.
+N4 | Incidente crítico, impacto legal ou financeiro relevante. | Responsável máximo e aconselhamento jurídico.
+
+
+11. Checklist de turno
+----------------------
+- Fila de adesões e anúncios revista.
+- KYC e levantamentos pendentes tratados ou escalados.
+- Pagamentos confirmados e referências reconciliadas.
+- Alertas de risco avaliados.
+- Incidentes registados e comunicados.
+- Passagem de turno com casos abertos e próximos passos.
+
+
+==============================================================================
+
+
+DOC-06 — Arquitetura Supabase
+-----------------------------
+Dados, segurança, RPCs, storage e operação da plataforma.
+
+Descreve a arquitetura técnica, o modelo de dados, as regras de acesso e os procedimentos de operação e recuperação.
+
+
+1. Visão de arquitetura
+-----------------------
+A TikTok CashPay usa uma aplicação React/Vite no browser e uma API de dados no Supabase. O frontend recebe apenas a chave publicável; a lógica sensível vive em funções security definer e políticas RLS. O storage privado guarda comprovativos e documentos KYC.
+
+Camada | Tecnologia | Responsabilidade
+--- | --- | ---
+Frontend | React, TypeScript, Vite, Tailwind, React Router | Interface, navegação, validação de formulário e estados.
+Dados | PostgreSQL no Supabase | Tabelas, relações, índices, vistas e funções.
+Acesso | RLS + RPCs security definer | Isolamento por utilizador, loja e papel.
+Auth | Supabase Auth | Sessões, palavras-passe, MFA e recuperação.
+Storage | Buckets privados | KYC, comprovativos e documentos.
+Entrega | Vercel / GitHub Pages / PWA / Capacitor | Build estático, cache e aplicação Android.
+
+
+2. Stack e componentes
+----------------------
+- React 18 com TypeScript e Vite.
+- Tailwind para estilos e componentes reutilizáveis.
+- Supabase Postgres, Auth, Storage e RPCs.
+- Vitest para componentes e node:test para unidades.
+- Capacitor para Android, com o mesmo código web.
+- Pré-renderização das rotas públicas e sitemap.
+
+
+3. Modelo de dados
+------------------
+Domínio | Tabelas principais | Notas
+--- | --- | ---
+Identidade | profiles, user_roles, auth.users | Perfil, país, moeda, KYC e papéis.
+Lojas | stores, store_members, store_join_payments | Adesão, assinatura, membros e estados.
+Anúncios | ads, ad_reviews, distributions | Conteúdo, revisão, eventos e distribuição.
+Vendas | sales, sale_messages, sale_proofs | Estados, mensagens e comprovativos.
+Finanças | ledger_entries, obligations, finance_settings | Lançamentos imutáveis e configuração.
+Carteira | user_withdrawals, wallets | Saldo, reserva e pedidos.
+Participação | participation_plans, participations, declarations | Planos, retornos e declarações.
+Campanhas | campaigns, campaign_funding, campaign_participants | Orçamento, dono e confirmações.
+Comunidade | community_tasks, community_coupons | Tarefas e cupões.
+Risco | fraud_watch_accounts, risk views | Hash, máscara e sinais.
+Auditoria | audit_logs | Leitura via RPC e filtro financeiro.
+
+
+4. RLS e RPCs
+-------------
+Todas as tabelas de negócio acessíveis têm RLS. A escrita passa por funções transacionais que verificam o utilizador, o papel e a loja. As funções usam search_path fixo e não confiam em dados do cliente para decisões financeiras.
+
+- Leitura limitada ao titular, membros da loja ou equipa autorizada.
+- Aprovação, moderação, limites e pagamentos em RPCs.
+- Estados finais bloqueiam decisões repetidas.
+- Operações idempotentes para evitar duplicação.
+- Auditoria com autor, motivo e estado anterior.
+
+
+5. Auth, MFA e KYC
+------------------
+- Registo sem confirmação de email, por decisão de produto.
+- Palavra-passe alterada apenas após confirmação da atual.
+- MFA obrigatório para contas de equipa.
+- KYC gratuito, obrigatório para recompensas e levantamentos.
+- Documentos em bucket privado com URLs assinados temporários.
+
+
+6. Storage
+----------
+Bucket | Conteúdo | Acesso
+--- | --- | ---
+KYC | Documento de identidade e prova de residência. | Titular e equipa financeira autorizada.
+Comprovativos | Transferências de assinaturas, campanhas e vendas. | Titular, loja e financeiro.
+Materiais | Criativos e documentos de campanha. | Equipa e anunciante autorizado.
+
+
+7. Distribuição e performance
+-----------------------------
+A distribuição usa anúncios aprovados e ativos, com controlo de frequência, limite diário e prioridade por qualidade. Os contadores diários e os índices evitam varrer histórico em cada pedido. A CDN e o cache de assets reduzem latência.
+
+Métrica | Referência
+--- | ---
+p95 next_ad | Abaixo de 100 ms.
+p99 next_ad | Abaixo de 250 ms.
+Erros 5xx | Abaixo de 0,5%.
+Pool Postgres | Abaixo de 70%.
+CPU Supabase | Abaixo de 70% no pico.
+
+
+8. Migrações e ambientes
+------------------------
+- Migrações versionadas em supabase/migrations, aplicadas por ordem.
+- Nunca alterar dados de produção sem backup e transação.
+- Separar desenvolvimento, staging e produção.
+- Testar RLS e RPCs com utilizadores reais temporários.
+- Registar a versão aplicada e o resultado dos testes.
+
+
+9. Observabilidade e backup
+---------------------------
+- Monitorizar latência, erros, 429, pool e CPU.
+- Alertas para picos de levantamentos e falhas de pagamento.
+- Backup automático diário e retenção conforme política.
+- Teste de restauro trimestral com evidência.
+- Registos de auditoria protegidos contra leitura direta indevida.
+
+
+10. Segurança e limites
+-----------------------
+- service_role e segredos nunca no frontend.
+- CSP, HSTS, X-Frame-Options, Referrer-Policy e Permissions-Policy.
+- Validação de URLs de vídeo no servidor.
+- Limites e estados aplicados no servidor, não apenas na UI.
+- Revisão de acessos e rotação de chaves.
+
+
+11. Runbook de incidentes
+-------------------------
+1. Detetar e classificar o incidente.
+2. Conter o acesso ou a operação afetada.
+3. Preservar logs e evidências.
+4. Comunicar internamente e, se necessário, aos utilizadores.
+5. Corrigir, testar e repor o serviço.
+6. Registar causa, impacto e ação preventiva.
+
+
+==============================================================================
+
+
+DOC-07 — Funcionamento Completo, Cronograma e Gestão da Plataforma
+------------------------------------------------------------------
+Manual operacional para acompanhar o ciclo completo, do registo ao pagamento.
+
+Documento autónomo sobre o funcionamento da plataforma, o cronograma de validação e pagamento, a gestão diária, semanal e mensal, os controlos internos e os indicadores de operação.
+
+
+1. Sumário executivo
+--------------------
+A TikTok CashPay funciona como uma plataforma de publicidade com participação. O participante cria conta, conclui anúncios aprovados e recebe por conclusões validadas. A loja adere, publica anúncios e acompanha vendas. A equipa valida, reconcilia, paga e audita.
+
+O ciclo financeiro não termina no momento da atividade. As atividades são registadas, consolidadas e verificadas antes de o valor ficar disponível. O prazo publicado é de 7 a 10 dias, com marcos no 5.º e no 7.º dia. O pagamento efetivo depende do método e da entidade financeira.
+
+[NOTA] Regra operacional
+Nenhum valor é pago apenas porque aparece no ecrã. O pagamento exige saldo aprovado, KYC, conta de destino válida, limites e reconciliação.
+
+
+2. Modelo operacional em uma página
+-----------------------------------
+Etapa | Quem faz | Resultado
+--- | --- | ---
+Registo | Participante | Conta criada e sessão iniciada.
+KYC | Participante e equipa | Identidade verificada ou pedido de correção.
+Atividade | Participante | Visualizações e conclusões registadas.
+Publicação | Loja e moderação | Anúncio aprovado, ativo e elegível.
+Distribuição | Plataforma | Anúncio servido com frequência e limite.
+Validação | Plataforma e parceiros | Dados consolidados e reconciliados.
+Aprovação | Financeiro | Valor disponível para levantamento.
+Pagamento | Financeiro e entidade | Transferência e comprovativo.
+Auditoria | Administração | Registo, evidência e melhoria.
+
+
+3. Participantes e responsabilidades
+------------------------------------
+Participante | Responsabilidade principal | Limite de atuação
+--- | --- | ---
+Participante | Cumprir termos, concluir atividades e manter dados corretos. | Não aprova pagamentos nem altera regras.
+Loja | Pagar a assinatura, publicar conteúdo lícito e cumprir obrigações. | Não acede a outra loja nem à moderação.
+Moderação | Rever anúncios, vídeos e conteúdo. | Não decide finanças.
+Financeiro | Confirmar pagamentos, reconciliar e pagar. | Não modera conteúdo nem gere acessos.
+Suporte | Ajudar e encaminhar. | Não aprova dinheiro.
+Administração | Definir regras, supervisionar e responder pela operação. | Deve respeitar segregação e auditoria.
+Parceiros | Executar transferências e fornecer confirmações. | Respondem apenas pelo serviço que prestam.
+
+
+4. Fluxo completo do participante
+---------------------------------
+1. Registo: email, palavra-passe, país, moeda e aceitação dos termos.
+2. KYC: documento, titular e prova de residência quando solicitada; decisão registada.
+3. Descoberta: feed, marketplace e campanhas elegíveis.
+4. Visualização: sessão válida, tempo mínimo e conclusão registada.
+5. Validação: evento analisado; duplicações e automação excluídas.
+6. Carteira: saldo pendente, aprovado, reservado e pago.
+7. Levantamento: pedido dentro dos limites e com conta válida.
+8. Pagamento: aprovação financeira, transferência e comprovativo.
+9. Pós-pagamento: conciliação, suporte e histórico.
+
+
+5. Fluxo completo da loja
+-------------------------
+1. Criação da loja com identidade pública e dados exigidos.
+2. Escolha do plano semestral e obtenção da conta de destino.
+3. Transferência, referência e comprovativo.
+4. Confirmação administrativa e ativação.
+5. Criação de anúncio em rascunho e submissão.
+6. Moderação: aprovação, pedido de alteração ou rejeição.
+7. Ativação e distribuição dentro do limite.
+8. Vendas, pagamentos, recebimentos e obrigações.
+9. Renovação semestral e revisão de qualidade.
+
+
+6. Fluxo completo do anunciante externo
+---------------------------------------
+1. Pedido através do portal de publicidade.
+2. Definição de campanha, país, orçamento e criativo.
+3. Pagamento e envio de comprovativo.
+4. Revisão administrativa e confirmação.
+5. Aprovação, distribuição e acompanhamento.
+6. Relatório final e reconciliação.
+
+
+7. Distribuição e qualidade
+---------------------------
+A distribuição escolhe anúncios aprovados, ativos e elegíveis. O motor controla frequência por espectador, limite diário por loja, prioridade por qualidade e quota de inventário próprio. A qualidade é alimentada por impressões, conclusões, abandonos e reclamações.
+
+Controlo | Efeito
+--- | ---
+Estado do anúncio | Só aprovado e ativo entra na distribuição.
+Assinatura da loja | Loja inativa ou sem plano não distribui.
+Frequência | Evita repetição excessiva para o mesmo espectador.
+Limite diário | Protege a experiência e o orçamento.
+Qualidade | Ajusta prioridade e pode exigir revisão.
+Quota própria | Reserva parte do inventário para campanhas da plataforma.
+
+
+8. Validação financeira e ciclo de pagamento
+--------------------------------------------
+O ciclo começa no registo da atividade e termina na conciliação do pagamento. Os dias são operacionais e podem ser afetados por fins de semana, feriados, parceiros e verificações adicionais.
+
+Marco | O que acontece | Saída
+--- | --- | ---
+D0 | Atividade registada e organizada. | Eventos pendentes.
+D1–D4 | Acompanhamento, qualidade e sinais de fraude. | Casos sinalizados.
+D5 | ARTM inicia recolha e consolidação. | Dados consolidados.
+D5–D7 | Validação e reconciliação. | Elegíveis e exclusões.
+D7–D10 | Processamento dos valores aprovados. | Ordem de pagamento.
+D+1 | Confirmação e conciliação. | Comprovativo e registo.
+
+[NOTA] Prazo
+O prazo de 7 a 10 dias é uma estimativa operacional. Não é uma garantia de liquidação numa data exata. Operações com verificação adicional podem permanecer pendentes até resolução.
+
+
+9. Levantamentos e limites
+--------------------------
+O levantamento exige saldo aprovado e disponível, conta de destino válida, requisitos de identificação, respeito pelos limites e ausência de operações pendentes que impeçam o processamento.
+
+Limite | Referência
+--- | ---
+Mínimo | £2
+Máximo por operação | £85
+Limite diário | £85
+Limite mensal | £425
+Frequência normal | uma solicitação a cada 24 horas
+
+Os limites podem ser ajustados por país, método de pagamento, condições dos parceiros e requisitos de segurança. Operações acima do limite podem exigir análise adicional ou autorização específica.
+
+
+10. Cronograma operacional
+--------------------------
+Periodicidade | Atividades | Responsável | Evidência
+--- | --- | --- | ---
+Diário | Fila de adesões, anúncios, KYC, levantamentos e alertas. | Operação | Registo de fila e decisões.
+Diário | Confirmação de pagamentos e reconciliação de referências. | Financeiro | Extrato e comprovativos.
+Diário | Monitorização de erros, latência, 429 e pool. | Tecnologia | Dashboard e alertas.
+Semanal | Qualidade, reclamações, contas sob vigilância e reserva. | Operação e risco | Relatório semanal.
+Semanal | Reunião de operação e revisão de incidentes. | Administração | Ata e ações.
+Mensal | Fecho financeiro, margem, obrigações e runway. | Financeiro | Relatório mensal.
+Mensal | Revisão de acessos e permissões. | Administração | Lista assinada.
+Semestral | Renovação de lojas e revisão de planos. | Operação | Renovações e comprovativos.
+Trimestral | Teste de restauro e revisão de segurança. | Tecnologia | Relatório de teste.
+Anual | Auditoria externa e revisão legal. | Administração | Pacote de auditoria.
+
+
+11. Gestão da plataforma
+------------------------
+A gestão combina rotina, indicadores e decisão registada. Nenhuma área deve funcionar isolada: moderação, finanças, suporte e tecnologia partilham os mesmos estados e a mesma verdade operacional.
+
+
+Reuniões
+- Daily de 15 minutos: filas, incidentes e bloqueios.
+- Semanal de operação: qualidade, pagamentos, risco e capacidade.
+- Mensal de gestão: receita, margem, reserva, runway e metas.
+- Trimestral de segurança: acessos, vulnerabilidades, backups e fornecedores.
+- Semestral de produto: planos, preços, política e documentação.
+
+
+Decisões
+- Alterações de preço, câmbio ou limite exigem justificação e registo.
+- Suspensões exigem motivo, prazo e possibilidade de revisão.
+- Pagamentos exigem evidência e segregação de funções.
+- Incidentes críticos exigem comunicação e ação corretiva.
+
+
+12. Controlos internos e auditoria
+----------------------------------
+Controlo | Objetivo
+--- | ---
+Segregação de funções | Evitar que a mesma pessoa aprove e pague.
+Dupla confirmação | Reduzir erro em operações financeiras relevantes.
+Limites por operação | Conter exposição e fraude.
+Auditoria de decisões | Reconstruir autoria, motivo e estado.
+Reconciliação diária | Detetar divergências cedo.
+Revisão de acessos | Retirar privilégios desnecessários.
+Teste de restauro | Garantir recuperação de dados.
+
+
+13. Gestão de risco e incidentes
+--------------------------------
+Severidade | Exemplo | Resposta
+--- | --- | ---
+SEV1 | Perda de dados, acesso indevido ou pagamento em massa. | Resposta imediata, contenção e comunicação.
+SEV2 | Falha de pagamentos, distribuição ou login. | Resposta em até 1 hora.
+SEV3 | Erro localizado, atraso de fila ou conteúdo. | Resposta no mesmo dia.
+SEV4 | Dúvida operacional ou melhoria. | Tratar no ciclo normal.
+
+- Registar o incidente com hora, impacto e responsável.
+- Conter antes de corrigir.
+- Preservar logs e evidências.
+- Comunicar com linguagem clara e sem especulação.
+- Rever a causa e criar ação preventiva.
+
+
+14. Indicadores e metas
+-----------------------
+Indicador | Meta operacional
+--- | ---
+Adesões tratadas em 24h | ≥ 95%
+Anúncios moderados em 24h | ≥ 95%
+KYC decidido em 24h | ≥ 95%
+Levantamentos dentro de 7–10 dias | ≥ 95%
+Disponibilidade do site | ≥ 99,5%
+p95 da distribuição | < 100 ms
+Erros 5xx | < 0,5%
+Reclamações resolvidas em 5 dias | ≥ 90%
+
+
+15. Capacidade e escalabilidade
+-------------------------------
+A capacidade deve ser revista antes de campanhas grandes. Os testes de carga, o pool de base de dados, os índices da distribuição e a CDN devem ser verificados. Se uma loja concentrar tráfego, o contador diário pode ser separado em faixas.
+
+- Testar p95 e p99 com carga realista.
+- Monitorizar pool e CPU antes de aumentar tráfego.
+- Manter CDN à frente do frontend.
+- Definir alertas para 429, 5xx e saturação.
+- Rever limites por loja e por campanha.
+
+
+16. Comunicação e suporte
+-------------------------
+O suporte deve explicar o estado real, sem prometer datas que não controla. As respostas devem indicar o próximo passo, o prazo estimado e o canal de acompanhamento. Casos financeiros são encaminhados para o financeiro; casos de conteúdo para moderação.
+
+Canal | Uso
+--- | ---
+Centro de ajuda | Regras, prazos, limites e perguntas frequentes.
+Email oficial | Casos individuais e documentação.
+Suporte na conta | Estado de compras, KYC e levantamentos.
+Comunicação de incidente | Aviso temporário e recuperação.
+
+
+17. Continuidade e contingência
+-------------------------------
+- Backup diário e teste de restauro trimestral.
+- Plano de comunicação se o site ou a app falharem.
+- Registo manual temporário de operações críticas.
+- Reconciliação obrigatória após regresso ao normal.
+- Responsáveis alternativos para finanças, moderação e tecnologia.
+- Documentação acessível fora do ambiente principal.
+
+
+18. Checklist de arranque
+-------------------------
+- Termos, privacidade e política de pagamentos publicados.
+- Contas de equipa com MFA e papéis definidos.
+- Contas de destino e reserva configuradas.
+- Planos, pacotes, câmbios e limites revistos.
+- Fluxo de KYC, moderação e levantamentos testado.
+- Monitorização, alertas e backups ativos.
+- Suporte e escalonamento comunicados.
+- Documentação e evidências arquivadas.
+
+
+19. Glossário
+-------------
+Termo | Significado
+--- | ---
+ARTM | Mecanismo de recolha, organização e reconciliação de dados usado no ciclo de validação.
+KYC | Verificação de identidade do utilizador.
+KPI | Indicador-chave de desempenho.
+SLA | Compromisso de nível de serviço.
+Reserva | Fundos separados para pagar levantamentos aprovados.
+Runway | Tempo estimado de operação com a reserva disponível.
+Saldo aprovado | Valor validado e elegível para levantamento.
+Saldo pendente | Valor registado, ainda sem validação concluída.
+
+
+20. Anexos
+----------
+- DOC-03 — Especificação Funcional: perfis, jornadas e critérios de aceitação.
+- DOC-05 — Painel Administrativo: módulos e rotinas.
+- DOC-06 — Arquitetura Supabase: dados, RLS e operação.
+- DOC-08 — Política de Validação, Pagamentos e Levantamentos.
+
+
+==============================================================================
+
+
+DOC-08 — Política de Validação, Pagamentos e Levantamentos
+----------------------------------------------------------
+Regras publicadas para validação, processamento e disponibilização de valores.
+
+Documento oficial da política de validação, pagamentos e levantamentos da TikTok CashPay, com prazos, limites, condições e estados.
+
+
+1. O nosso compromisso com a transparência
+------------------------------------------
+Na TikTok CashPay, a confiança, a integridade das operações e a segurança dos participantes são prioridades.
+
+Por esse motivo, os pagamentos não são processados imediatamente após a realização de uma atividade. A plataforma estabelece um prazo estimado de 7 a 10 dias para validação, reconciliação e processamento dos valores elegíveis.
+
+Este procedimento permite verificar os registos de atividade, confirmar as visualizações qualificadas e conciliar as operações financeiras relacionadas com as campanhas e os serviços disponibilizados.
+
+
+2. Como funciona o ciclo de pagamento?
+--------------------------------------
+
+Primeiros dias — Registo e acompanhamento
+Durante o período inicial, o sistema regista e organiza as atividades realizadas, incluindo visualizações, conclusões de anúncios, operações elegíveis e movimentos associados às campanhas.
+
+
+5.º dia — Recolha e consolidação de dados
+Através do mecanismo ARTM, o sistema inicia a recolha e consolidação dos dados necessários à validação do ciclo.
+
+São reunidas informações sobre visualizações, atividades dos participantes e registos financeiros disponibilizados pelas entidades e pelos parceiros envolvidos nas operações.
+
+
+Após a recolha — Validação e reconciliação
+Os dados recolhidos passam por verificações destinadas a identificar duplicações, inconsistências, atividades não elegíveis e divergências entre os registos de atividade e os movimentos financeiros.
+
+Quando aplicável, são considerados os dados de confirmação disponibilizados pelas entidades participantes no processamento das transações.
+
+
+Entre o 7.º e o 10.º dia — Processamento e disponibilização
+Após a conclusão das verificações necessárias, os valores aprovados são encaminhados para processamento.
+
+O prazo de 7 a 10 dias representa uma estimativa operacional, não uma garantia de liquidação numa data exata. A disponibilização efetiva também depende dos prazos do método de pagamento e da entidade financeira responsável pela operação.
+
+Caso seja necessária uma verificação adicional, determinadas operações poderão permanecer pendentes até à sua resolução, sendo o utilizador informado sobre o respetivo estado.
+
+
+3. Participação de entidades e conformidade
+-------------------------------------------
+A TikTok CashPay utiliza uma estrutura de processamento que pode envolver diferentes entidades, prestadores de serviços e parceiros financeiros, conforme o país, o método de pagamento e a natureza da operação.
+
+O mecanismo ARTM permite organizar e consolidar os dados necessários à análise das atividades e à reconciliação dos movimentos associados às transações.
+
+Os procedimentos são definidos tendo em consideração os requisitos aplicáveis aos serviços utilizados em cada mercado, incluindo as obrigações legais e operacionais relevantes.
+
+A existência de diferentes entidades envolvidas não significa que todas aprovem individualmente cada pagamento. As verificações dependem das responsabilidades e dos serviços efetivamente prestados por cada participante.
+
+
+4. Limites de levantamento
+--------------------------
+Para assegurar uma gestão organizada dos pagamentos e permitir o acompanhamento adequado das operações, a TikTok CashPay estabelece os seguintes limites gerais de referência:
+
+Limite | Valor
+--- | ---
+Levantamento mínimo | £2
+Limite máximo por operação | £85
+Limite diário | £85
+Limite mensal | £425
+Frequência normal | uma solicitação a cada 24 horas
+
+Os limites podem estar sujeitos a ajustes de acordo com o país, o método de pagamento, as condições operacionais dos parceiros e os requisitos de segurança aplicáveis.
+
+Operações que ultrapassem os limites estabelecidos poderão exigir análise adicional ou autorização específica.
+
+
+5. Condições para solicitar um levantamento
+-------------------------------------------
+Para solicitar um levantamento, o utilizador deverá:
+
+- Possuir saldo aprovado e disponível.
+- Ter uma conta de destino válida.
+- Cumprir os requisitos de identificação aplicáveis.
+- Respeitar os limites de levantamento.
+- Não possuir operações pendentes de verificação que impeçam o processamento.
+
+Os valores ainda em validação não são considerados disponíveis para levantamento.
+
+
+6. Estados dos valores e das operações
+--------------------------------------
+A TikTok CashPay distingue os seguintes estados:
+
+Estado | Significado
+--- | ---
+Pendente | valor registado, ainda sem validação concluída.
+Em validação | atividade ou operação em análise.
+Aprovado | valor validado e autorizado para levantamento.
+Em pagamento | ordem de pagamento encaminhada para processamento.
+Pago | operação com confirmação de pagamento.
+Suspenso | operação temporariamente retida para verificação adicional.
+Rejeitado | operação não aprovada, com indicação do motivo sempre que possível.
+
+
+7. Verificações adicionais e proteção das operações
+---------------------------------------------------
+A TikTok CashPay reserva-se o direito de submeter determinadas operações a verificações adicionais quando forem identificadas divergências, padrões de atividade anormais ou requisitos de conformidade que justifiquem uma análise mais aprofundada.
+
+Estas verificações destinam-se a proteger os participantes, os anunciantes, os parceiros e a integridade financeira da plataforma.
+
+Quando uma operação não puder ser concluída dentro do prazo estimado devido a uma verificação adicional ou a uma ocorrência externa, o respetivo estado deverá ser atualizado e o utilizador deverá receber informação adequada.
+
+
+8. O nosso compromisso
+----------------------
+A TikTok CashPay procura manter um processo de pagamentos estruturado, rastreável e transparente.
+
+O período de processamento não representa uma cobrança adicional nem uma redução automática das recompensas. É uma etapa operacional destinada a confirmar os valores elegíveis antes da sua disponibilização.
+
+Na TikTok CashPay, cada pagamento deve ter um registo, cada valor deve ter uma origem identificável e cada operação deve seguir critérios claros de validação e processamento.
+
+
+Controlo do documento
+---------------------
+Campo | Valor
+--- | ---
+Código | DOC-08
+Versão | 1.0
+Edição | Dezembro de 2026
+Idioma | Português (pt-PT)
+Classificação | Documento operacional e informativo
+Revisão | Sempre que mudem prazos, limites, parceiros ou requisitos legais.

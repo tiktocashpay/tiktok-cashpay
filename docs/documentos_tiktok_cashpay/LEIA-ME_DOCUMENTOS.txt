@@ -1,0 +1,18 @@
+TikTok CashPay — Documentos oficiais
+====================================
+
+Este pacote contém os documentos em PDF e TXT:
+
+DOC-01 — Apresentação Institucional
+DOC-02 — Modelo de Negócio
+DOC-03 — Especificação Funcional
+DOC-04 — Experiência e Interfaces
+DOC-05 — Painel Administrativo
+DOC-06 — Arquitetura Supabase
+DOC-07 — Funcionamento Completo, Cronograma e Gestão da Plataforma
+DOC-08 — Política de Validação, Pagamentos e Levantamentos
+
+Inclui ainda o volume consolidado TikTok_CashPay_Documentacao_Completa.pdf.
+
+Todos os documentos usam a designação TikTok CashPay.
+SHA256SUMS_DOCUMENTOS.txt contém os hashes de todos os ficheiros.

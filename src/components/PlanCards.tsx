@@ -48,7 +48,7 @@ export function PlanCards({
                 ? 'border-transparent bg-[#08080c] text-white shadow-[0_28px_80px_-34px_rgba(5,5,7,0.9)] ring-1 ring-[#25f4ee]/25'
                 : 'border-black/10 bg-[#fffcf7] text-[#08080c] shadow-[0_20px_60px_-42px_rgba(5,5,7,0.45)]'
               : plan.is_featured
-                ? 'border-navy-900 bg-navy-950 text-white shadow-[0_24px_70px_-30px_rgba(8,17,31,0.75)]'
+                ? 'border-navy-900 bg-[#050507] text-white shadow-[0_24px_70px_-30px_rgba(8,17,31,0.75)]'
                 : 'border-navy-900/10 bg-white/80 text-navy-950'
           }`}
         >
@@ -58,14 +58,14 @@ export function PlanCards({
           {plan.is_featured && (
             <span
               className={`absolute right-4 top-4 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${
-                site ? 'bg-[#fe2c55] text-white' : 'bg-lime-300 text-navy-950'
+                'bg-[#fe2c55] text-white'
               }`}
             >
               <Sparkles className="h-3 w-3" /> Recomendado
             </span>
           )}
           <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${
-            plan.is_featured ? (site ? 'text-[#25f4ee]' : 'text-lime-300') : site ? 'text-[#fe2c55]' : 'text-slate-500'
+            plan.is_featured || !site ? 'text-[#25f4ee]' : 'text-[#fe2c55]'
           }`}>
             Plano de loja
           </p>
@@ -94,7 +94,7 @@ export function PlanCards({
               plan.features.map((feature) => (
                 <li key={feature} className="flex gap-2">
                   <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                    plan.is_featured ? (site ? 'text-[#25f4ee]' : 'text-lime-300') : site ? 'text-[#fe2c55]' : 'text-emerald-600'
+                    plan.is_featured || !site ? 'text-[#25f4ee]' : 'text-[#fe2c55]'
                   }`} />
                   <span>{feature}</span>
                 </li>
@@ -102,7 +102,7 @@ export function PlanCards({
             ) : (
               <li className="flex gap-2">
                 <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                  plan.is_featured ? (site ? 'text-[#25f4ee]' : 'text-lime-300') : site ? 'text-[#fe2c55]' : 'text-emerald-600'
+                  plan.is_featured || !site ? 'text-[#25f4ee]' : 'text-[#fe2c55]'
                 }`} />
                 <span>Assinatura semestral e acesso ao painel da loja.</span>
               </li>
@@ -116,7 +116,7 @@ export function PlanCards({
                     ? 'site-cta !bg-[#fe2c55] text-white hover:!bg-[#ff3d63]'
                     : 'site-cta-dark !bg-[#08080c] text-white hover:!bg-[#17171f]'
                   : plan.is_featured
-                    ? 'bg-lime-400 text-navy-950 hover:bg-lime-300'
+                    ? 'bg-[#fe2c55] text-white hover:bg-[#ff3d63]'
                     : ''
               }`}
             >

@@ -1,7 +1,7 @@
 {
   "name": "tiktok-cashpay",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,7 @@
     "test:component": "vitest run",
     "test": "npm run typecheck && npm run test:unit && npm run test:component",
     "test:sql": "bash supabase/tests/run.sh",
-    "icons": "capacitor-assets generate --android",
+    "audit": "npm audit --audit-level=high",
     "android:sync": "npm run build && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "android:aab": "npm run android:sync && cd android && ./gradlew bundleRelease",
@@ -22,6 +22,7 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
+    "@fontsource-variable/tiktok-sans": "5.3.1",
     "@supabase/supabase-js": "^2.45.4",
     "lucide-react": "^0.451.0",
     "react": "^18.3.1",
@@ -29,25 +30,24 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
-    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.2.0",
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.0.1",
     "@types/node": "^26.6.12",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.2",
+    "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.20",
     "jsdom": "^25.0.1",
     "postcss": "^8.4.47",
     "supabase": "^3.6.0",
     "tailwindcss": "^3.4.13",
     "typescript": "^5.6.2",
-    "vite": "^5.4.8",
+    "vite": "^6.4.6",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^2.1.2"
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
-    "esbuild@0.21.5": true
+    "esbuild@0.25.12": true
   }
 }

@@ -29,8 +29,8 @@ export default {
         line: '#e2e8f0',
       },
       fontFamily: {
-        sans: ['Manrope', 'Inter', 'system-ui', 'Segoe UI', 'sans-serif'],
-        display: ['Bodoni Moda', 'Georgia', 'Times New Roman', 'serif'],
+        sans: ['TikTok Sans Variable', 'TikTok Sans', 'Inter', 'system-ui', 'Segoe UI', 'sans-serif'],
+        display: ['TikTok Sans Variable', 'TikTok Sans', 'Inter', 'system-ui', 'Segoe UI', 'sans-serif'],
       },
       boxShadow: {
         card: '0 1px 2px rgba(7, 21, 40, 0.04), 0 12px 28px -22px rgba(7, 21, 40, 0.24)',

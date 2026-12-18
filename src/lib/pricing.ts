@@ -68,13 +68,43 @@ export function convertUsd(amountUsd: number, currency: string, rates: CurrencyR
   return Math.round(amountUsd * rate * 100) / 100;
 }
 
+export function convertCurrency(
+  amount: number,
+  fromCurrency: string,
+  toCurrency: string,
+  rates: CurrencyRates,
+): number | null {
+  const from = rates[fromCurrency.toUpperCase()];
+  const to = rates[toCurrency.toUpperCase()];
+  if (!Number.isFinite(amount) || !Number.isFinite(from) || !Number.isFinite(to) || from <= 0 || to <= 0) return null;
+  return Math.round((amount / from) * to * 100) / 100;
+}
+
+type CurrencyRateRows = Awaited<ReturnType<typeof api.publicCurrencyRates>>;
+
+let ratesRequest: Promise<CurrencyRateRows> | null = null;
+let ratesRequestedAt = 0;
+const RATES_TTL_MS = 5 * 60 * 1000;
+
+function loadCurrencyRates() {
+  const now = Date.now();
+  if (!ratesRequest || now - ratesRequestedAt > RATES_TTL_MS) {
+    ratesRequestedAt = now;
+    ratesRequest = api.publicCurrencyRates().catch((error) => {
+      ratesRequest = null;
+      ratesRequestedAt = 0;
+      throw error;
+    });
+  }
+  return ratesRequest;
+}
+
 export function useCurrencyRates(): CurrencyRates {
   const [rates, setRates] = useState<CurrencyRates>(FALLBACK_RATES);
 
   useEffect(() => {
     let active = true;
-    api
-      .publicCurrencyRates()
+    loadCurrencyRates()
       .then((rows) => {
         if (!active || rows.length === 0) return;
         setRates((current) => {

@@ -4,7 +4,7 @@ import { BrandMark } from './BrandMark';
 export function Brand({
   light = false,
   to = '/',
-  accent = 'lime',
+  accent = 'tiktok',
 }: {
   light?: boolean;
   to?: string;
@@ -19,7 +19,7 @@ export function Brand({
           className={
             accent === 'tiktok'
               ? 'bg-gradient-to-r from-[#25f4ee] via-white to-[#fe2c55] bg-clip-text text-transparent'
-              : 'bg-gradient-to-br from-lime-400 to-emerald-500 bg-clip-text text-transparent'
+              : 'bg-gradient-to-br from-[#25f4ee] via-white to-[#fe2c55] bg-clip-text text-transparent'
           }
         >
           CashPay

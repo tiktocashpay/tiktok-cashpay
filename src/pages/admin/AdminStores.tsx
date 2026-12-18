@@ -432,7 +432,7 @@ export function AdminStores() {
                       <MessageCircle className="h-4 w-4" /> Abrir conversa no WhatsApp
                     </a>
                   ) : (
-                    <p className="text-sm font-medium text-amber-700">
+                    <p className="text-sm font-medium text-[#be123c]">
                       O proprietário não tem telefone no perfil. Peça a atualização do contacto.
                     </p>
                   )}

@@ -46,6 +46,16 @@ export function AdminKyc() {
     }
   }
 
+  async function openProfilePhoto(row: AdminKycRequest) {
+    if (!row.profile_photo_path) return;
+    try {
+      const url = await api.kycProfilePhotoUrl(row.profile_photo_path);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível abrir a fotografia.');
+    }
+  }
+
   async function decide(status: 'verified' | 'rejected') {
     if (!selected) return;
     if (reason.trim().length < 3) {
@@ -95,11 +105,24 @@ export function AdminKyc() {
                   <p className="mt-1 text-xs text-[#71717a]">
                     Documento: {row.document_type || '—'} · {row.document_number || '—'} · Submetido {formatDate(row.submitted_at)}
                   </p>
+                  {row.tiktok_url && (
+                    <a
+                      className="mt-1 block text-xs font-semibold text-[#fe2c55] underline"
+                      href={row.tiktok_url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      TikTok: {row.tiktok_url}
+                    </a>
+                  )}
                   {row.review_reason && <p className="mt-1 text-xs text-rose-700">Motivo anterior: {row.review_reason}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="secondary" size="sm" onClick={() => void openDocument(row)} disabled={!row.document_path}>
                     <ExternalLink className="h-4 w-4" /> Documento
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => void openProfilePhoto(row)} disabled={!row.profile_photo_path}>
+                    <ExternalLink className="h-4 w-4" /> Fotografia
                   </Button>
                   {row.status === 'pending' && (
                     <Button
@@ -142,9 +165,19 @@ export function AdminKyc() {
             <p><strong>{selected.legal_full_name || selected.full_name}</strong> · {selected.email}</p>
             <p>Nascimento: {selected.date_of_birth || '—'} · País: {selected.country}</p>
             <p>Documento: {selected.document_type || '—'} · {selected.document_number || '—'}</p>
-            <Button type="button" variant="secondary" size="sm" onClick={() => void openDocument(selected)}>
-              <ExternalLink className="h-4 w-4" /> Abrir documento
-            </Button>
+            {selected.tiktok_url && (
+              <a className="block font-semibold text-[#fe2c55] underline" href={selected.tiktok_url} target="_blank" rel="noreferrer noopener">
+                {selected.tiktok_url}
+              </a>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={() => void openDocument(selected)}>
+                <ExternalLink className="h-4 w-4" /> Abrir documento
+              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => void openProfilePhoto(selected)} disabled={!selected.profile_photo_path}>
+                <ExternalLink className="h-4 w-4" /> Abrir fotografia
+              </Button>
+            </div>
             <label className="block text-sm font-medium text-[#3f3f46]" htmlFor="kyc-reason">
               Motivo / nota de auditoria
             </label>

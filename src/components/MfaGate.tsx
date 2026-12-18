@@ -1,25 +1,42 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ShieldAlert } from 'lucide-react';
-import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { cachedMfaStatus, loadMfaStatus } from '../lib/mfaStatus';
 import { MfaSettings } from './MfaSettings';
 import { Alert, Spinner } from './ui';
 
 export function MfaGate({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [level, setLevel] = useState<string | null>(null);
+  const [level, setLevel] = useState<string | null>(() => cachedMfaStatus(user?.id)?.currentLevel ?? null);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !cachedMfaStatus(user?.id));
 
   useEffect(() => {
     if (!user?.isStaff) {
       setLoading(false);
       return;
     }
-    api.mfaStatus()
-      .then((status) => setLevel(status.currentLevel))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível validar o MFA.'))
-      .finally(() => setLoading(false));
+    const cached = cachedMfaStatus(user.id);
+    if (cached) {
+      setLevel(cached.currentLevel);
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    loadMfaStatus(user.id)
+      .then((status) => {
+        if (active) setLevel(status.currentLevel);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Não foi possível validar o MFA.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [user?.id, user?.isStaff]);
 
   if (!user?.isStaff) return <>{children}</>;

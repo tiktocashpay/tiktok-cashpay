@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#050507" />
+    <title>Downloads · TikTok CashPay</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background:
+          radial-gradient(ellipse at 10% 0%, rgba(37, 244, 238, .16), transparent 36%),
+          radial-gradient(ellipse at 90% 100%, rgba(254, 44, 85, .18), transparent 34%),
+          #050507;
+        color: #f7f7f8;
+        font-family: 'TikTok Sans Variable', 'TikTok Sans', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      main { width: min(900px, 100%); margin: 0 auto; padding: 40px 20px 64px; }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .02em; }
+      .brand a { color: #fff; text-decoration: none; }
+      .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #fff; color: #050507; font-size: 19px; font-weight: 900; }
+      h1 { margin: 34px 0 10px; font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1; letter-spacing: -.04em; }
+      .lead { max-width: 650px; color: rgba(255,255,255,.62); line-height: 1.65; }
+      .grid { display: grid; gap: 12px; margin-top: 28px; }
+      .card {
+        display: flex; align-items: center; justify-content: space-between; gap: 18px;
+        padding: 18px 20px; border: 1px solid rgba(255,255,255,.12); border-radius: 16px;
+        background: rgba(255,255,255,.055); backdrop-filter: blur(14px);
+      }
+      .card h2 { margin: 0 0 4px; font-size: 1rem; }
+      .card p { margin: 0; color: rgba(255,255,255,.56); font-size: .86rem; line-height: 1.5; }
+      .button {
+        display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+        min-height: 44px; padding: 0 16px; border-radius: 999px;
+        background: #fe2c55; color: #fff; text-decoration: none; font-weight: 700; font-size: .86rem;
+      }
+      .button.secondary { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); }
+      code { color: #25f4ee; word-break: break-all; font-size: .76rem; }
+      .note { margin-top: 24px; padding: 15px 16px; border-left: 3px solid #25f4ee; border-radius: 10px; background: rgba(37,244,238,.08); color: rgba(255,255,255,.7); font-size: .84rem; line-height: 1.6; }
+      .section-title { margin: 38px 0 4px; font-size: 1.45rem; letter-spacing: -.02em; }
+      .section-lead { margin: 0 0 18px; color: rgba(255,255,255,.55); font-size: .88rem; line-height: 1.6; }
+      .doc-links { display: flex; flex-wrap: wrap; gap: 8px; }
+      .doc-links a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #fff; text-decoration: none; font-size: .78rem; font-weight: 700; }
+      .doc-links a.primary { background: #fe2c55; border-color: #fe2c55; }
+      footer { margin-top: 36px; color: rgba(255,255,255,.4); font-size: .78rem; line-height: 1.7; }
+      footer a { color: #25f4ee; }
+      @media (max-width: 620px) { .card { align-items: flex-start; flex-direction: column; } .button { width: 100%; } .doc-links { width: 100%; } .doc-links a { flex: 1; justify-content: center; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand"><span class="mark">♪</span><a href="../">TikTok CashPay</a></div>
+      <h1>Downloads</h1>
+      <p class="lead">
+        Aplicação web/PWA, pacote HTML-to-app e código-fonte da versão 1.1.0. Inclui o assistente
+        de preços com validação no servidor, otimizações de distribuição e testes de capacidade.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <div>
+            <h2>Pacote completo</h2>
+            <p>Os ZIPs de fonte, HTML to App, site e documentos oficiais num único ficheiro.</p>
+          </div>
+          <a class="button" href="./TikTok_CashPay_Pacote_Entrega_2026-12-18.zip" download>Descarregar ZIP</a>
+        </div>
+        <div class="card">
+          <div>
+            <h2>Documentos oficiais</h2>
+            <p>Os oito documentos em PDF e TXT, incluindo o manual de funcionamento e a política de pagamentos.</p>
+          </div>
+          <a class="button secondary" href="./TikTok_CashPay_Documentos_Oficiais_2026-12-18.zip" download>Descarregar ZIP</a>
+        </div>
+        <div class="card">
+          <div>
+            <h2>Site + PWA</h2>
+            <p>Build estático com base <code>/</code>, pronto para Vercel, com service worker e manifesto.</p>
+          </div>
+          <a class="button secondary" href="./TikTok_CashPay_3_Vercel.zip" download>Descarregar ZIP</a>
+        </div>
+        <div class="card">
+          <div>
+            <h2>HTML to App</h2>
+            <p>Pacote autónomo, num único <code>index.html</code>, para gerar a aplicação Android.</p>
+          </div>
+          <a class="button secondary" href="./TikTok_CashPay_2_HTMLTOAPP.zip" download>Descarregar ZIP</a>
+        </div>
+        <div class="card">
+          <div>
+            <h2>Fonte do site</h2>
+            <p>Código web, Supabase, testes e documentação, sem a pasta Android.</p>
+          </div>
+          <a class="button secondary" href="./TikTok_CashPay_Fonte_Site_2026-12-18.zip" download>Descarregar ZIP</a>
+        </div>
+        <div class="card">
+          <div>
+            <h2>Fonte do aplicativo</h2>
+            <p>Código completo, incluindo Android/Capacitor, Gradle e recursos nativos.</p>
+          </div>
+          <a class="button secondary" href="./TikTok_CashPay_Fonte_APK_2026-12-18.zip" download>Descarregar ZIP</a>
+        </div>
+      </div>
+
+      <h2 class="section-title">Documentos oficiais TikTok CashPay</h2>
+      <p class="section-lead">
+        Os oito documentos institucionais e operacionais, em PDF e TXT, com a designação TikTok CashPay.
+        O volume consolidado reúne todos num único PDF.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <div>
+            <h2>Documentação completa</h2>
+            <p>Todos os documentos num único volume PDF, com capa, ficha e índice.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_Documentacao_Completa.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_Documentacao_Completa.txt" download>TXT</a>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <h2>DOC-07 · Funcionamento, cronograma e gestão</h2>
+            <p>Manual completo do ciclo operacional, prazos, rotinas e indicadores.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_07_Funcionamento_Cronograma_Gestao.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_07_Funcionamento_Cronograma_Gestao.txt" download>TXT</a>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <h2>DOC-08 · Política de pagamentos</h2>
+            <p>Validação, prazos de 7 a 10 dias, limites, condições e estados.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_08_Politica_Validacao_Pagamentos_Levantamentos.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_08_Politica_Validacao_Pagamentos_Levantamentos.txt" download>TXT</a>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <h2>DOC-01 · Apresentação institucional</h2>
+            <p>Identidade, propósito, participantes e princípios.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_01_Apresentacao_Institucional.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_01_Apresentacao_Institucional.txt" download>TXT</a>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <h2>DOC-02 · Modelo de negócio</h2>
+            <p>Receitas, circulação de valor, reserva e sustentabilidade.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_02_Modelo_Negocio.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_02_Modelo_Negocio.txt" download>TXT</a>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <h2>DOC-03 · Especificação funcional</h2>
+            <p>Perfis, jornadas, regras e critérios de aceitação.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_03_Especificacao_Funcional.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_03_Especificacao_Funcional.txt" download>TXT</a>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <h2>DOC-04 · Experiência e interfaces</h2>
+            <p>Design, navegação, componentes, acessibilidade e QA visual.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_04_Experiencia_Interfaces.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_04_Experiencia_Interfaces.txt" download>TXT</a>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <h2>DOC-05 · Painel administrativo</h2>
+            <p>Módulos, permissões, rotinas, aprovações e auditoria.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_05_Painel_Administrativo.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_05_Painel_Administrativo.txt" download>TXT</a>
+          </div>
+        </div>
+        <div class="card">
+          <div>
+            <h2>DOC-06 · Arquitetura Supabase</h2>
+            <p>Dados, RLS, RPCs, storage, performance e recuperação.</p>
+          </div>
+          <div class="doc-links">
+            <a class="primary" href="./documentos/TikTok_CashPay_06_Arquitetura_Supabase.pdf" download>PDF</a>
+            <a href="./documentos/TikTok_CashPay_06_Arquitetura_Supabase.txt" download>TXT</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        O APK Android não foi compilado nesta sessão porque o ambiente não tem Java/Android SDK.
+        A fonte Android está incluída no ZIP do aplicativo e o pacote HTML-to-app funciona já.
+        Os pacotes foram gerados a partir do código atual do projeto.
+      </div>
+
+      <footer>
+        <a href="./SHA256SUMS_ENTREGA_2026-12-18.txt">SHA-256</a> ·
+        <a href="../politica-pagamentos">Política de pagamentos</a> ·
+        <a href="../">Voltar à aplicação</a>
+      </footer>
+    </main>
+  </body>
+</html>

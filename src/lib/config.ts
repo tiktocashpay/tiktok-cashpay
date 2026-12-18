@@ -5,6 +5,7 @@ const demoFlag = (import.meta.env.VITE_DEMO_MODE ?? '').trim().toLowerCase();
 export const supabaseConfig = { url, key };
 export const isDemoMode = demoFlag === 'true' || demoFlag === '1';
 export const isConfigured = Boolean(url && key) || isDemoMode;
+export const facebookAuthEnabled = (import.meta.env.VITE_FACEBOOK_AUTH_ENABLED ?? '').trim().toLowerCase() === 'true';
 const apkUrl = (import.meta.env.VITE_APK_URL ?? '').trim();
 export const appDownloadUrl = apkUrl || null;
 export const publicUrl = ((import.meta.env.VITE_PUBLIC_URL ?? '').trim() || `${window.location.origin}${import.meta.env.BASE_URL}`).replace(/\/$/, '');

@@ -6,14 +6,13 @@ import { ToastProvider } from './lib/toast';
 import { isConfigured, isDemoMode } from './lib/config';
 import { resetDemoData } from './lib/localBackend';
 import { RequireAdminRole, RequireAuth, RequireFinance, RequireModeration, RequireStaff } from './components/RequireAuth';
-import { RequireVerified } from './components/RequireVerified';
 import { RouteEffects } from './components/RouteEffects';
 import { RouteFallback } from './components/RouteFallback';
 import { RoutePrefetch } from './components/RoutePrefetch';
 import { Button } from './components/ui';
 import { appPageLoaders, lazyPage, publicPageLoaders } from './lib/lazyPages';
-import { Landing } from './pages/Landing';
 
+const Landing = lazyPage(publicPageLoaders['/'], 'Landing');
 const Marketplace = lazyPage(publicPageLoaders['/mercado'], 'Marketplace');
 const StoresPage = lazyPage(publicPageLoaders['/lojas'], 'StoresPage');
 const StorePublic = lazyPage(publicPageLoaders['/loja'], 'StorePublic');
@@ -25,12 +24,14 @@ const HowItWorks = lazyPage(publicPageLoaders['/como-funciona'], 'HowItWorks');
 const Plans = lazyPage(publicPageLoaders['/planos'], 'Plans');
 const Participation = lazyPage(publicPageLoaders['/participacao'], 'Participation');
 const AppPage = lazyPage(publicPageLoaders['/aplicativo'], 'AppPage');
+const CompanyPage = lazyPage(publicPageLoaders['/empresa'], 'CompanyPage');
 const Login = lazyPage(publicPageLoaders['/entrar'], 'Login');
 const Register = lazyPage(publicPageLoaders['/registar'], 'Register');
 const ForgotPassword = lazyPage(publicPageLoaders['/recuperar-password'], 'ForgotPassword');
 const ResetPassword = lazyPage(publicPageLoaders['/redefinir-password'], 'ResetPassword');
 const TermsPage = lazyPage(publicPageLoaders['/termos'], 'TermsPage');
 const PrivacyPage = lazyPage(publicPageLoaders['/privacidade'], 'PrivacyPage');
+const PaymentPolicyPage = lazyPage(publicPageLoaders['/politica-pagamentos'], 'PaymentPolicyPage');
 const Audience = lazyPage(publicPageLoaders['/ver'], 'Audience');
 
 const Overview = lazyPage(appPageLoaders['/app'], 'Overview');
@@ -74,6 +75,7 @@ const AdminFinanceReports = lazyPage(appPageLoaders['/admin/relatorios-financeir
 const AdminReports = lazyPage(appPageLoaders['/admin/relatorios'], 'AdminReports');
 const AdminUsers = lazyPage(appPageLoaders['/admin/utilizadores'], 'AdminUsers');
 const AdminKyc = lazyPage(appPageLoaders['/admin/kyc'], 'AdminKyc');
+const AdminRisk = lazyPage(appPageLoaders['/admin/risco'], 'AdminRisk');
 const AdminSecurity = lazyPage(appPageLoaders['/admin/seguranca'], 'AdminSecurity');
 const AdminSiteContent = lazyPage(appPageLoaders['/admin/site'], 'AdminSiteContent');
 const AdminVideos = lazyPage(appPageLoaders['/admin/videos'], 'AdminVideos');
@@ -107,11 +109,11 @@ function DemoBanner() {
     window.location.assign('/');
   }
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-[#fe2c55]/20 bg-[#161823] px-4 py-2 text-center text-xs text-white/75">
       <span>
-        Modo local de desenvolvimento: os dados ficam neste navegador e não são enviados para a plataforma.
+        <span className="font-semibold text-white">Modo local</span> — os dados ficam neste navegador e não são enviados para a plataforma.
       </span>
-      <button type="button" className="rounded border border-amber-400 px-2 py-0.5 font-semibold hover:bg-amber-200" onClick={reset}>
+      <button type="button" className="rounded-full border border-[#fe2c55]/40 bg-[#fe2c55]/10 px-3 py-1 font-semibold text-[#fe2c55] transition hover:bg-[#fe2c55]/20" onClick={reset}>
         Limpar dados locais
       </button>
     </div>
@@ -156,12 +158,14 @@ export default function App() {
           <Route path="/planos" element={<Plans />} />
           <Route path="/participacao" element={<Participation />} />
           <Route path="/aplicativo" element={<AppPage />} />
+          <Route path="/empresa" element={<CompanyPage />} />
             <Route path="/entrar" element={<Login />} />
             <Route path="/registar" element={<Register />} />
             <Route path="/recuperar-password" element={<ForgotPassword />} />
             <Route path="/redefinir-password" element={<ResetPassword />} />
             <Route path="/termos" element={<TermsPage />} />
             <Route path="/privacidade" element={<PrivacyPage />} />
+            <Route path="/politica-pagamentos" element={<PaymentPolicyPage />} />
             <Route path="/ver" element={<Audience />} />
 
             <Route
@@ -184,9 +188,7 @@ export default function App() {
               path="/app/criar-loja"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <CreateStore />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -194,9 +196,7 @@ export default function App() {
               path="/app/assinatura"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <JoinPayment />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -213,9 +213,7 @@ export default function App() {
               path="/app/compras"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <MyPurchases />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -223,9 +221,7 @@ export default function App() {
               path="/pacotes/:slug/:packageId"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <BuyPackage />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -281,9 +277,7 @@ export default function App() {
               path="/app/publicidade-externa"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <ExternalAdsManager />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -291,9 +285,7 @@ export default function App() {
               path="/app/loja"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <StoreDashboard />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -301,9 +293,7 @@ export default function App() {
               path="/app/loja/anuncios"
               element={
                 <RequireAuth>
-                  <RequireVerified advertiser>
-                    <StoreAds />
-                  </RequireVerified>
+                  <StoreAds />
                 </RequireAuth>
               }
             />
@@ -311,9 +301,7 @@ export default function App() {
               path="/app/loja/vendas"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <StoreSales />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -321,9 +309,7 @@ export default function App() {
               path="/app/loja/recebimentos"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <StorePayouts />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -331,9 +317,7 @@ export default function App() {
               path="/app/loja/pagar-utilizadores"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <StoreUserPayments />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -341,9 +325,7 @@ export default function App() {
               path="/app/loja/relatorios"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <StoreReports />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -351,9 +333,7 @@ export default function App() {
               path="/app/loja/pacotes"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <StorePackages />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -361,9 +341,7 @@ export default function App() {
               path="/app/loja/compras"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <StorePackagePurchases />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -371,9 +349,7 @@ export default function App() {
               path="/app/loja/financas"
               element={
                 <RequireAuth>
-                  <RequireVerified>
                     <StoreFinance />
-                  </RequireVerified>
                 </RequireAuth>
               }
             />
@@ -551,6 +527,14 @@ export default function App() {
               element={
                 <RequireFinance>
                   <AdminKyc />
+                </RequireFinance>
+              }
+            />
+            <Route
+              path="/admin/risco"
+              element={
+                <RequireFinance>
+                  <AdminRisk />
                 </RequireFinance>
               }
             />

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ibanExample, ibanSpec, validateBankIdentifier } from '../../src/lib/iban.ts';
+import { ibanCountryCode, ibanExample, ibanSpec, validateBankIdentifier } from '../../src/lib/iban.ts';
+import { COUNTRY_OPTIONS } from '../../src/lib/countries.ts';
 import { formExamples } from '../../src/lib/formCopy.ts';
 
 test('gera exemplos de IBAN válidos por país', () => {
@@ -14,6 +15,26 @@ test('gera exemplos de IBAN válidos por país', () => {
   assert.match(ao, /^AO\d{2} /);
   assert.equal(validateBankIdentifier(ao, 'Angola').valid, true);
   assert.equal(ibanSpec('Portugal')?.length, 25);
+});
+
+test('todos os exemplos de IBAN gerados são válidos', () => {
+  for (const country of COUNTRY_OPTIONS) {
+    const spec = ibanSpec(country.name);
+    if (!spec) continue;
+    const example = ibanExample(country.name);
+    assert.equal(example.replace(/\s/g, '').length, spec.length, `${country.code} length`);
+    assert.equal(validateBankIdentifier(example, country.name).valid, true, `${country.code} example`);
+  }
+});
+
+test('deteta o país de um IBAN colado e preenche exemplos bancários', () => {
+  assert.equal(ibanCountryCode('AO06 0000 0000 0000 0000 0000 1'), 'AO');
+  assert.equal(ibanCountryCode('AO06.0000.0000.0000.0000.0000.1'), 'AO');
+  assert.equal(ibanCountryCode('PT50 0002 0123 1234 5678 9015 4'), 'PT');
+  assert.equal(ibanCountryCode('0000 0000 0000'), undefined);
+  for (const country of COUNTRY_OPTIONS) {
+    assert.ok(formExamples('pt', country.name).bank, `${country.code} bank example`);
+  }
 });
 
 test('valida IBAN pelo prefixo, comprimento e dígitos de controlo', () => {

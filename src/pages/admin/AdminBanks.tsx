@@ -2,12 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import type { PlatformBankAccount } from '../../types';
 import { api } from '../../lib/api';
-import { COUNTRY_OPTIONS, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY } from '../../lib/config';
+import { COUNTRY_OPTIONS, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, countryOption } from '../../lib/config';
 import { compactAccountNumber, formatAccountNumber } from '../../lib/masks';
 import { hasErrors, validateBankAccountInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { useI18n } from '../../lib/i18n';
 import { useFormExamples } from '../../lib/formExamples';
+import { ibanCountryCode } from '../../lib/iban';
 import { countryName } from '../../lib/countries';
 import { Shell } from '../../components/Shell';
 import { AccountInput, PageHeader, Badge, Button, Card, EmptyState, Field, Modal, Select, Spinner, TextArea, TextInput } from '../../components/ui';
@@ -35,6 +36,19 @@ export function AdminBanks() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const examples = useFormExamples(form.country);
+
+  function onAccountChange(account_number: string) {
+    const code = ibanCountryCode(account_number);
+    const detected = code ? countryOption(code) : undefined;
+    setForm((current) => ({
+      ...current,
+      account_number,
+      country:
+        current.method !== 'multicaixa' && detected && countryOption(current.country)?.code !== detected.code
+          ? detected.name
+          : current.country,
+    }));
+  }
 
   async function reload() {
     setAccounts(await api.adminBankAccounts());
@@ -265,7 +279,7 @@ export function AdminBanks() {
             <AccountInput
               id="bank-number"
               value={form.account_number}
-              onValueChange={(account_number) => setForm({ ...form, account_number })}
+              onValueChange={onAccountChange}
               placeholder={form.method === 'multicaixa' ? '923 000 000' : examples.bankNumber}
             />
           </Field>

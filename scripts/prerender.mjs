@@ -85,6 +85,16 @@ const routes = [
     priority: '0.6',
   },
   {
+    path: '/empresa',
+    name: 'Empresa',
+    title: 'Empresa e parceiros · TikTok CashPay',
+    description:
+      'Dados da empresa TikTok CashPay, contactos e instituições parceiras que apoiam pagamentos e liquidação internacional.',
+    indexable: true,
+    changefreq: 'monthly',
+    priority: '0.6',
+  },
+  {
     path: '/participacao',
     name: 'Participação',
     title: 'Participação · TikTok CashPay',
@@ -113,6 +123,16 @@ const routes = [
     indexable: true,
     changefreq: 'yearly',
     priority: '0.3',
+  },
+  {
+    path: '/politica-pagamentos',
+    name: 'Política de pagamentos',
+    title: 'Política de pagamentos e levantamentos · TikTok CashPay',
+    description:
+      'Política de validação, pagamentos e levantamentos da TikTok CashPay: prazos, limites, estados e condições.',
+    indexable: true,
+    changefreq: 'monthly',
+    priority: '0.4',
   },
   {
     path: '/entrar',

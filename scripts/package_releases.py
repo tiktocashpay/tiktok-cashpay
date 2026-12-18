@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera os três pacotes de entrega: fonte, HTML-to-app e GitHub Pages/PWA."""
+"""Gera os pacotes de entrega: fonte, HTML-to-app, Vercel e GitHub Pages/PWA."""
 from __future__ import annotations
 
 import hashlib
@@ -35,7 +35,8 @@ PAGES_README = """TikTok CashPay — site + PWA para GitHub Pages
 ========================================
 
 Este pacote é um build estático pronto a publicar. Inclui index.html, assets, ícones,
-manifest, service worker e 404.html.
+manifest, service worker e 404.html. Os caminhos usam /tiktok-cashpay/ e funcionam
+diretamente no GitHub Pages.
 
 1. Crie um repositório público no GitHub.
 2. Ative Settings > Pages > Build and deployment > GitHub Actions.
@@ -54,6 +55,20 @@ Notas:
   Para as mudar, reconstrua a partir do ZIP fonte com as novas variáveis.
 - VITE_FORCE_APP deve ficar false em produção.
 - Configure VITE_PUBLIC_URL com o domínio final ao reconstruir.
+"""
+
+VERCEL_README = """TikTok CashPay — site + PWA para Vercel
+======================================
+
+Este pacote é um build estático com caminhos na raiz (/assets, /icons, /media).
+Inclui index.html, assets, ícones, manifest, service worker e 404.html.
+
+1. Crie um projeto estático na Vercel.
+2. Envie o conteúdo deste ZIP como raiz do projeto.
+3. Configure VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY apenas se reconstruir.
+4. O domínio de produção deve ser configurado em VITE_PUBLIC_URL antes do build.
+
+O service worker remove caches antigos e não interfere com o site principal.
 """
 
 
@@ -86,11 +101,12 @@ def main() -> None:
         'TikTok_CashPay_1_Fonte.zip',
         'TikTok_CashPay_2_HTMLTOAPP.zip',
         'TikTok_CashPay_3_GitHub_Pages.zip',
+        'TikTok_CashPay_3_Vercel.zip',
         'TikTok_CashPay_Completo.zip',
         'SHA256SUMS.txt',
     ):
         (OUT / name).unlink(missing_ok=True)
-    for name in ('_web', '_htmltoapp'):
+    for name in ('_vercel', '_pages', '_htmltoapp'):
         shutil.rmtree(OUT / name, ignore_errors=True)
 
     base_env = os.environ.copy()
@@ -98,14 +114,20 @@ def main() -> None:
     base_env['VITE_DEMO_MODE'] = 'false'
     base_env['VITE_FORCE_APP'] = 'false'
 
-    web_stage = OUT / '_web'
+    vercel_stage = OUT / '_vercel'
+    pages_stage = OUT / '_pages'
     html_stage = OUT / '_htmltoapp'
 
-    run(['npm', 'run', 'build'], env=base_env)
-    shutil.copytree(ROOT / 'dist', web_stage)
-    shutil.copy2(web_stage / 'index.html', web_stage / '404.html')
-    (web_stage / '.nojekyll').touch()
-    (web_stage / 'LEIA-ME_GITHUB_PAGES.txt').write_text(PAGES_README, encoding='utf-8')
+    run(['npm', 'run', 'build'], env=base_env | {'VITE_BASE': '/'})
+    shutil.copytree(ROOT / 'dist', vercel_stage)
+    shutil.copy2(vercel_stage / 'index.html', vercel_stage / '404.html')
+    (vercel_stage / 'LEIA-ME_VERCEL.txt').write_text(VERCEL_README, encoding='utf-8')
+
+    run(['npm', 'run', 'build'], env=base_env | {'VITE_BASE': '/tiktok-cashpay/'})
+    shutil.copytree(ROOT / 'dist', pages_stage)
+    shutil.copy2(pages_stage / 'index.html', pages_stage / '404.html')
+    (pages_stage / '.nojekyll').touch()
+    (pages_stage / 'LEIA-ME_GITHUB_PAGES.txt').write_text(PAGES_README, encoding='utf-8')
 
     html_env = base_env | {'VITE_APP_TARGET': 'htmltoapp', 'VITE_BASE': './'}
     run(
@@ -131,9 +153,11 @@ def main() -> None:
     print(f'  {source_zip.name}: {source_zip.stat().st_size / 1024 / 1024:.1f} MB')
 
     zip_dir(html_stage, OUT / 'TikTok_CashPay_2_HTMLTOAPP.zip')
-    zip_dir(web_stage, OUT / 'TikTok_CashPay_3_GitHub_Pages.zip')
+    zip_dir(vercel_stage, OUT / 'TikTok_CashPay_3_Vercel.zip')
+    zip_dir(pages_stage, OUT / 'TikTok_CashPay_3_GitHub_Pages.zip')
 
-    shutil.rmtree(web_stage)
+    shutil.rmtree(vercel_stage)
+    shutil.rmtree(pages_stage)
     shutil.rmtree(html_stage)
 
     apk = ROOT / 'android' / 'app' / 'build' / 'outputs' / 'apk' / 'debug' / 'app-debug.apk'
@@ -150,12 +174,10 @@ def main() -> None:
 
     complete = OUT / 'TikTok_CashPay_Completo.zip'
     extras = [
-        ROOT / 'docs' / 'TikTok_CashPay_6_Documentos_PDF.zip',
-        ROOT / 'docs' / '07_TikTok_CashPay_Interface_Usuario_Loja_Admin.pdf',
-        ROOT / 'docs' / 'AUDITORIA_FRONTEND_2026-12-15.md',
         ROOT / 'docs' / 'AUDITORIA_2026-12-16.md',
-        OUT / 'LEIA-ME.txt',
-        OUT / 'AUDITORIA_GO_LIVE.txt',
+        ROOT / 'docs' / 'RELATORIO_SEGURANCA_2026-12-18.md',
+        ROOT / 'docs' / 'RELATORIO_DESEMPENHO_2026-12-18.md',
+        ROOT / 'docs' / 'CHECKLIST_PRODUCAO_2026-12-18.md',
         OUT / 'SHA256SUMS.txt',
         OUT / 'TikTok_CashPay_Android.apk',
     ]

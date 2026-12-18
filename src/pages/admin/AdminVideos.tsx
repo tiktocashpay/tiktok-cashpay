@@ -231,7 +231,7 @@ export function AdminVideos() {
               {filtered.length} de {catalog.store.length} vídeos de lojas
             </p>
             {stats.invalid > 0 && (
-              <p className="text-xs font-medium text-amber-700">
+              <p className="text-xs font-medium text-[#be123c]">
                 {stats.invalid === 1 ? '1 link não reconhecido' : `${stats.invalid} links não reconhecidos`}
               </p>
             )}

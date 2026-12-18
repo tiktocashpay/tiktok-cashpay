@@ -197,7 +197,7 @@ export function AdminWallet() {
                     </td>
                     <td className="td">
                       <Badge label={status.label} tone={status.tone} />
-                      {row.suspicion && <p className="mt-1 text-[11px] font-medium text-amber-700">Sinalizado</p>}
+                      {row.suspicion && <p className="mt-1 text-[11px] font-medium text-[#be123c]">Sinalizado</p>}
                     </td>
                     <td className="td text-xs text-slate-500">{formatDateTime(row.requested_at)}</td>
                     <td className="td text-xs text-slate-500">{formatDateTime(row.due_at)}</td>
@@ -237,7 +237,7 @@ export function AdminWallet() {
                     <p className="text-slate-500">Prazo {formatDateTime(row.due_at)}</p>
                   </div>
                 </div>
-                {row.suspicion && <p className="mt-2 text-xs font-medium text-amber-700">Sinalizado</p>}
+                {row.suspicion && <p className="mt-2 text-xs font-medium text-[#be123c]">Sinalizado</p>}
                 <div className="mt-3 border-t border-slate-100 pt-3">{renderWithdrawalActions(row)}</div>
               </div>
             );
@@ -335,7 +335,7 @@ export function AdminWallet() {
               </p>
               <p className="mt-1 break-all font-mono text-xs text-slate-600">{selected.payout_details}</p>
               {selected.suspicion_notes && (
-                <p className="mt-2 text-xs text-amber-700">Sinais: {selected.suspicion_notes}</p>
+                <p className="mt-2 text-xs text-[#be123c]">Sinais: {selected.suspicion_notes}</p>
               )}
             </div>
             {error && <p className="font-medium text-rose-700">{error}</p>}

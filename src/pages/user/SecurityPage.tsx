@@ -1,18 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { KeyRound, LockKeyhole, MonitorSmartphone, ShieldCheck } from 'lucide-react';
+import { Download, KeyRound, LockKeyhole, MonitorSmartphone, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { LEGAL_VERSION, MIN_PASSWORD_LENGTH } from '../../lib/config';
 import { getViewerRef } from '../../lib/viewer';
 import { MfaSettings } from '../../components/MfaSettings';
+import { DeleteAccountDialog } from '../../components/DeleteAccountDialog';
 import { Shell } from '../../components/Shell';
 import { Alert, Button, Card, Field, PageHeader, TextInput } from '../../components/ui';
 
 export function SecurityPage() {
   const { user, refresh } = useAuth();
   const { push } = useToast();
+  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,9 +22,15 @@ export function SecurityPage() {
   const [viewerBusy, setViewerBusy] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(Boolean(user?.age_confirmed_at));
   const [termsAccepted, setTermsAccepted] = useState(Boolean(user?.terms_accepted_at));
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   async function changePassword(event: FormEvent) {
     event.preventDefault();
+    if (!currentPassword) {
+      setError('Introduza a palavra-passe atual.');
+      return;
+    }
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(`A palavra-passe deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
       return;
@@ -34,7 +42,8 @@ export function SecurityPage() {
     setBusy(true);
     setError('');
     try {
-      await api.updatePassword(password);
+      await api.changePassword(currentPassword, password);
+      setCurrentPassword('');
       setPassword('');
       setConfirm('');
       push('Palavra-passe atualizada.', 'success');
@@ -75,12 +84,54 @@ export function SecurityPage() {
 
   const legalMissing = !user?.terms_accepted_at || !user?.age_confirmed_at;
 
+  async function exportData() {
+    if (!user) return;
+    setExporting(true);
+    setError('');
+    try {
+      const [kyc, wallet, activity] = await Promise.all([
+        api.myKycStatus().catch(() => null),
+        api.myWallet().catch(() => null),
+        api.myActivity(200).catch(() => []),
+      ]);
+      const payload = {
+        exported_at: new Date().toISOString(),
+        account: {
+          id: user.id,
+          full_name: user.full_name,
+          email: user.email,
+          country: user.country,
+          currency: user.currency,
+          phone: user.phone,
+          created_at: user.created_at,
+          terms_accepted_at: user.terms_accepted_at,
+          age_confirmed_at: user.age_confirmed_at,
+          kyc_status: user.kyc_status,
+        },
+        kyc,
+        wallet,
+        activity,
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'tiktok-cashpay-dados.json';
+      link.click();
+      URL.revokeObjectURL(url);
+      push('Exportação preparada.', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível exportar os dados.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <Shell>
       <PageHeader
         eyebrow="Conta"
-        title="Segurança"
-        description="Palavra-passe, autenticação multifator, consentimento legal e dispositivo de audiência."
+        title="Segurança e privacidade"
+        description="Palavra-passe, autenticação multifator, consentimento legal, dados e dispositivo de audiência."
       />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="space-y-4 p-5">
@@ -97,6 +148,9 @@ export function SecurityPage() {
             </div>
             {error && <Alert tone="danger">{error}</Alert>}
             <form className="space-y-3" onSubmit={changePassword}>
+              <Field label="Palavra-passe atual" htmlFor="current-password">
+                <TextInput id="current-password" type="password" required maxLength={72} autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+              </Field>
               <Field label="Nova palavra-passe" htmlFor="new-password">
                 <TextInput id="new-password" type="password" required minLength={MIN_PASSWORD_LENGTH} maxLength={72} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
               </Field>
@@ -146,13 +200,35 @@ export function SecurityPage() {
 
           <Card className="space-y-2 p-5 text-sm text-[#52525b]">
             <p className="font-semibold text-[#08080c]">Verificação de identidade</p>
-            <p>O KYC é obrigatório para levantamentos. O estado atual é apresentado na página de verificação.</p>
+            <p>O KYC é obrigatório para receber recompensas e para levantamentos. O estado atual é apresentado na página de verificação.</p>
             <Link to="/app/verificacao" className="font-semibold text-[#fe2c55] underline">
               Abrir verificação de identidade
             </Link>
           </Card>
+
+          <Card className="space-y-3 p-5">
+            <div className="flex items-center gap-2 font-semibold text-[#08080c]">
+              <ShieldAlert className="h-4 w-4 text-[#fe2c55]" /> Privacidade e dados
+            </div>
+            <p className="text-sm leading-6 text-[#52525b]">
+              Consulte a política de privacidade, exporte os dados do perfil ou elimine a conta. A eliminação remove o
+              acesso e o perfil associado.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" size="sm" loading={exporting} onClick={() => void exportData()}>
+                <Download className="h-4 w-4" /> Exportar dados
+              </Button>
+              <Link to="/privacidade">
+                <Button type="button" variant="secondary" size="sm">Política de privacidade</Button>
+              </Link>
+              <Button type="button" variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="h-4 w-4" /> Eliminar conta
+              </Button>
+            </div>
+          </Card>
         </div>
       </div>
+      <DeleteAccountDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </Shell>
   );
 }

@@ -13,9 +13,11 @@ const TITLES: Record<string, string> = {
   '/lojas': 'Lojas · TikTok CashPay',
   '/como-funciona': 'Como funciona · TikTok CashPay',
   '/aplicativo': 'Aplicativo · TikTok CashPay',
+  '/empresa': 'Empresa e parceiros · TikTok CashPay',
   '/participacao': 'Participação · TikTok CashPay',
   '/termos': 'Termos de utilização · TikTok CashPay',
   '/privacidade': 'Privacidade · TikTok CashPay',
+  '/politica-pagamentos': 'Política de pagamentos e levantamentos · TikTok CashPay',
   '/entrar': 'Entrar · TikTok CashPay',
   '/registar': 'Criar conta · TikTok CashPay',
   '/ver': 'Ver anúncios · TikTok CashPay',
@@ -68,9 +70,12 @@ const DESCRIPTIONS: Record<string, string> = {
   '/transparencia': 'Quem participa, como um utilizador paga outro, como funciona o câmbio, a divisão da receita, a AIRTM e de onde vêm os anúncios.',
   '/como-funciona': 'Entenda o fluxo completo: conta, loja, anúncio, pagamento, distribuição, venda e recebimento.',
   '/aplicativo': 'Instale a aplicação TikTok CashPay e acompanhe anúncios, campanhas e recebimentos.',
+  '/empresa': 'Dados da empresa TikTok CashPay, contactos e instituições parceiras que apoiam pagamentos e liquidação internacional.',
   '/participacao': 'Planos de participação, condições, declarações e regras de pagamento da TikTok CashPay.',
   '/termos': 'Termos de utilização da TikTok CashPay: conta, lojas, anúncios, pagamentos e responsabilidades.',
   '/privacidade': 'Política de privacidade da TikTok CashPay: dados recolhidos, finalidades, conservação e direitos.',
+  '/politica-pagamentos':
+    'Política de validação, pagamentos e levantamentos da TikTok CashPay: prazos, limites, estados e condições.',
   '/entrar': 'Entre na sua conta TikTok CashPay para gerir loja, anúncios, compras e recebimentos.',
   '/registar': 'Crie a sua conta TikTok CashPay e candidate a sua loja ao marketplace de publicidade.',
 };
@@ -90,9 +95,11 @@ const STATIC_PUBLIC = new Set([
   '/transparencia',
   '/como-funciona',
   '/aplicativo',
+  '/empresa',
   '/participacao',
   '/termos',
   '/privacidade',
+  '/politica-pagamentos',
 ]);
 
 const NOINDEX = new Set([

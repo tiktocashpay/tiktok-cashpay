@@ -156,7 +156,7 @@ export function ExternalAdPortal() {
     <PublicLayout>
       <div className="container-page py-10 sm:py-14">
         <div className="mx-auto max-w-4xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime-700">Publicidade externa TikTok CashPay</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#fe2c55]">Publicidade externa TikTok CashPay</p>
           <h1 className="mt-2 text-3xl font-bold text-navy-900 sm:text-4xl">{settings.headline}</h1>
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">{settings.description}</p>
 
@@ -184,7 +184,7 @@ export function ExternalAdPortal() {
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {settings.benefits.map((benefit) => (
                   <li key={benefit} className="flex items-start gap-2 text-sm text-slate-700">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-lime-600" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#25f4ee]" />
                     {benefit}
                   </li>
                 ))}
@@ -205,7 +205,7 @@ export function ExternalAdPortal() {
                   <h2 className="text-lg font-bold text-navy-900">Pedido de publicidade</h2>
                   <p className="text-sm text-slate-600">Preencha os dados da empresa e do anúncio.</p>
                 </div>
-                <p className="rounded-lg bg-navy-950 px-3 py-1.5 text-sm font-semibold text-white">
+                <p className="rounded-lg bg-[#050507] px-3 py-1.5 text-sm font-semibold text-white">
                   {formatMoney(settings.price_amount, settings.currency)}
                 </p>
               </div>
@@ -226,7 +226,7 @@ export function ExternalAdPortal() {
                   <TextInput id="external-video" value={form.video_url} onChange={(event) => update('video_url', event.target.value)} />
                 </Field>
                 {parseVideoUrl(form.video_url) && (
-                  <div className="overflow-hidden rounded-xl border border-line bg-navy-950 sm:col-span-2">
+                  <div className="overflow-hidden rounded-xl border border-line bg-[#050507] sm:col-span-2">
                     <VideoEmbed url={form.video_url} title="Pré-visualização do anúncio" aspect="vertical" />
                   </div>
                 )}
@@ -264,7 +264,7 @@ export function ExternalAdPortal() {
                   <h2 className="text-lg font-bold text-navy-900">Pagamento</h2>
                   <p className="text-sm text-slate-600">Pedido {created.code} · {created.manager_name}</p>
                 </div>
-                <p className="rounded-lg bg-navy-950 px-3 py-1.5 text-sm font-semibold text-white">
+                <p className="rounded-lg bg-[#050507] px-3 py-1.5 text-sm font-semibold text-white">
                   {formatMoney(price, currency)}
                 </p>
               </div>
@@ -279,7 +279,7 @@ export function ExternalAdPortal() {
                   <label
                     key={method.id}
                     className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
-                      methodId === method.id ? 'border-lime-500 bg-lime-50' : 'border-line hover:border-navy-300'
+                      methodId === method.id ? 'border-[#fe2c55] bg-[#fe2c55]/5' : 'border-line hover:border-navy-300'
                     }`}
                   >
                     <input
@@ -338,7 +338,7 @@ export function ExternalAdPortal() {
 
           {step === 'done' && created && (
             <Card className="mt-6 p-6 text-center">
-              <CheckCircle2 className="mx-auto h-12 w-12 text-lime-600" />
+              <CheckCircle2 className="mx-auto h-12 w-12 text-[#25f4ee]" />
               <h2 className="mt-3 text-xl font-bold text-navy-900">Pedido enviado</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 O pedido <strong>{created.code}</strong> foi registado. O anúncio entra em revisão e o gestor vai

@@ -1,147 +1,149 @@
 # TikTok CashPay
 
-Marketplace de publicidade com origem em Inglaterra. A TikTok CashPay tem inventário próprio e lojas
-independentes anunciam, com exposição diária limitada. A venda é fechada e paga **diretamente à loja**; a
-plataforma cobra uma **assinatura semestral** por loja; o preço de referência é 25 USD e é apresentado na moeda do país da conta.
+Marketplace de publicidade com lojas independentes, inventário central e distribuição auditada. A venda é fechada e paga **diretamente à loja**; a plataforma cobra uma **assinatura semestral** por loja e coordena a distribuição dos anúncios aprovados.
 
-O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar
-conta e gerir a loja. A aplicação (APK Android ou PWA instalada) é opcional: usa a mesma conta
-e as mesmas operações.
+O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar conta e gerir a loja. A aplicação Android/PWA é opcional e usa a mesma conta, as mesmas rotas e as mesmas operações.
 
-## Áreas
+## Estado atual
 
-| Área | Rotas | Onde | Quem usa |
-| --- | --- | --- | --- |
-| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/planos`, `/participacao`, `/como-funciona`, `/aplicativo` | Browser | Qualquer visitante |
-| Área do utilizador | `/app` (feed), `/app/visao-geral`, `/app/atividade`, `/app/perfil`, `/app/participacao` | Browser ou aplicativo | Qualquer conta autenticada |
-| Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja/*`, `/app/loja/financas` | Browser ou aplicativo | Conta proprietária ou membro da loja |
-| Painel de administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/comunidade-cupoes`, `/admin/participacao`, `/admin/bancos`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/relatorios` | Browser ou aplicativo | Equipa TikTok CashPay |
-| Segurança e acessos | `/admin/utilizadores` | Browser ou aplicativo | Apenas `admin` |
-| Audiência | `/ver` | Browser ou aplicativo | Público que consome anúncios |
+- Site público, marketplace, páginas de loja, detalhe de anúncio, planos, participação e transparência.
+- Área do utilizador com feed, atividade, perfil, carteira, compras, afiliados, KYC e segurança.
+- Área da loja com anúncios, vendas, recebimentos, relatórios, pacotes, finanças e pagamentos a utilizadores.
+- Painel administrativo com lojas, assinaturas, bancos, moderação, distribuição, qualidade, participação, comunidade/cupões, KYC, recebimentos, carteira, obrigações, relatórios e auditoria.
+- **Módulo de risco e fraude** em `/admin/risco`, com pontuação, liquidez, runway, série diária e contas sob vigilância guardadas apenas por hash SHA-256.
+- Backend Supabase com RLS, funções `security definer`, auditoria e migrações versionadas.
+- Modo demo local (`VITE_DEMO_MODE=true`) para desenvolvimento sem Supabase.
 
-O catálogo público é só de leitura: não cria conta, não abre loja e não altera dados. As
-rotas operacionais funcionam no browser; o aplicativo é reconhecido por
-`Capacitor.isNativePlatform()` (APK) ou por `display-mode: standalone` /
-`navigator.standalone` (PWA instalada) e apenas ajusta a navegação.
+## Áreas e rotas
+
+| Área | Rotas principais | Quem usa |
+| --- | --- | --- |
+| Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/publicidade/:slug`, `/tabelas`, `/transparencia`, `/como-funciona`, `/planos`, `/participacao`, `/aplicativo`, `/politica-pagamentos` | Qualquer visitante |
+| Autenticação | `/entrar`, `/registar`, `/recuperar-password`, `/redefinir-password`, `/termos`, `/privacidade` | Visitantes e contas |
+| Área do utilizador | `/app`, `/app/visao-geral`, `/app/atividade`, `/app/compras`, `/app/participacao`, `/app/carteira`, `/app/afiliados`, `/app/perfil`, `/app/seguranca`, `/app/verificacao`, `/app/publicidade-externa` | Conta autenticada |
+| Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja`, `/app/loja/anuncios`, `/app/loja/vendas`, `/app/loja/recebimentos`, `/app/loja/pagar-utilizadores`, `/app/loja/relatorios`, `/app/loja/pacotes`, `/app/loja/compras`, `/app/loja/financas` | Proprietário ou membro da loja |
+| Administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/planos`, `/admin/comunidade-cupoes`, `/admin/participacao`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/carteira`, `/admin/obrigacoes`, `/admin/relatorios-financeiros`, `/admin/relatorios`, `/admin/kyc`, `/admin/risco`, `/admin/seguranca`, `/admin/site`, `/admin/videos`, `/admin/empresa`, `/admin/publicidade-externa` | `admin`, `finance`, `moderator` ou `support`, conforme a rota |
+| Gestão de acessos | `/admin/utilizadores` | Apenas `admin` |
+| Audiência | `/ver` | Público que consome anúncios |
+
+O catálogo público é só de leitura. As rotas operacionais funcionam no browser; o aplicativo é reconhecido por `Capacitor.isNativePlatform()` (APK) ou por `display-mode: standalone` / `navigator.standalone` (PWA instalada) e apenas ajusta a navegação.
 
 ## Regras de negócio
 
-1. **Assinatura semestral**: o lojista cria a loja, recebe uma conta de destino atribuída
-   automaticamente por rotação diária, transfere o equivalente do plano na moeda da conta e envia o comprovativo. A loja só fica
-   `active` depois de um administrador confirmar a evidência. A confirmação abre um período de
-   seis meses; a renovação é registada no histórico da loja. Quando a plataforma exige comunidade,
-   o pedido inclui um link de WhatsApp/Telegram e o número de membros; a loja só ativa depois da
-   verificação. Cupões de isenção emitidos em `/admin/comunidade-cupoes` substituem o pagamento,
-   ficam registados como resgate e não geram receita de assinatura.
-2. **Anúncios**: criados em `draft` pela loja, submetidos para `submitted`, revistos pelo
-   administrador (`approved` / `changes_requested` / `rejected`). Só depois da aprovação a loja
-   ativa o anúncio (`active`), respeitando o limite da loja e a assinatura válida.
-3. **Distribuição**: `next_ad` escolhe anúncios aprovados e ativos de lojas ativas, com
-   controlo de frequência por espectador, limite diário de inícios por loja e prioridade por
-   qualidade/menos exposição. A recompensa por conclusão é 0,095 USD; o encargo à loja é
-   0,02 USD. A plataforma reserva uma quota diária configurável entre 50% e 95% para o seu
-   inventário próprio; essa quota e o marcador de loja interna nunca são expostos nas vistas
-   públicas.
-4. **Qualidade**: impressões, conclusões, abandonos e reclamações alimentam o score usado na
-   distribuição e nas páginas de moderação.
-5. **Vendas**: registadas pela loja (`store_create_sale`) com estado próprio; a TikTok CashPay não
-   intermedeia o pagamento.
-6. **Finanças**: dois cofres separados (`platform_profit` e `payment_reserve`), razão de
-   lançamentos imutável e obrigações por loja. A receita de uma assinatura confirmada entra
-   automaticamente no cofre de lucro; o administrador financeiro pode transferir lucro para a
-   reserva e registar obrigações por loja. Os saldos são sempre derivados dos lançamentos, nunca
-   editados manualmente. A loja consulta as suas vendas, assinaturas e obrigações em
-   `/app/loja/financas`.
-7. **Verificação automática**: a conta fica 5 minutos em verificação interna e o perfil de
-   anunciante 5 minutos após a criação da primeira loja. Os limites são aplicados por gatilhos
-   no servidor; a UI mostra a contagem e não permite contornar o bloqueio.
-8. **País e moeda**: o país indicado no registo define a moeda sugerida e a bandeira
-   apresentada; o utilizador pode ajustar a moeda no registo. O front-end converte planos,
-   taxas e recompensas para essa moeda. Angola/AOA continua disponível, mas o default é
-   Reino Unido/GBP.
-9. **Participação e declaração de rendimentos**: produto separado da assinatura de loja. O
-   participante compra um plano, acumula retornos variáveis e, ao atingir o limite de referência
-   de 420% do valor do plano, fica obrigado a declarar os rendimentos do período. A declaração
-   semanal tem taxa de 15% sobre os rendimentos aprovados no período; depois da confirmação é
-   emitido um selo verificável e é aplicado um bónus de 18% à capacidade de anúncios da loja
-   ativa durante 30 dias. Sem loja ativa, o bónus fica pendente e é aplicado quando a loja for
-   ativada. KYC pode ser exigido antes da compra. A configuração de comunidade (obrigatória ou
-   não, e mínimo de membros) é feita em `/admin/comunidade-cupoes`; os planos e a ativação do
-   produto são geridos em `/admin/participacao`.
+1. **Assinatura semestral.** O lojista cria a loja, recebe uma conta de destino por rotação diária, transfere o equivalente do plano na moeda da conta e envia o comprovativo. A loja só fica `active` depois de um administrador confirmar a evidência. A confirmação abre um período de seis meses. Cupões de isenção substituem o pagamento e ficam registados como resgate.
+2. **Comunidade.** Quando a plataforma exige comunidade, o pedido inclui link de WhatsApp/Telegram e número de membros; a loja só ativa depois da verificação.
+3. **Anúncios.** A loja cria em `draft`, submete para revisão e o administrador decide (`approved`, `changes_requested` ou `rejected`). Só depois da aprovação a loja ativa o anúncio, respeitando o limite e a assinatura válida.
+4. **Distribuição.** O motor escolhe anúncios aprovados e ativos de lojas ativas, com controlo de frequência por espectador, limite diário por loja e prioridade por qualidade/menos exposição. A recompensa por conclusão é 0,095 USD; o encargo à loja é 0,02 USD. A quota de inventário próprio é configurável e nunca é exposta nas vistas públicas.
+5. **Qualidade.** Impressões, conclusões, abandonos e reclamações alimentam o score usado na distribuição e na moderação.
+6. **Vendas.** Registadas pela loja com estado próprio (`created`, `awaiting_payment`, `payment_reported`, `confirmed`, `cancelled`, `disputed`). O pagamento é feito diretamente à loja; a plataforma mantém o registo para auditoria.
+7. **Finanças.** Dois cofres separados (`platform_profit` e `payment_reserve`), razão de lançamentos imutável e obrigações por loja. Os saldos são derivados dos lançamentos, nunca editados manualmente. A loja consulta vendas, assinaturas e obrigações em `/app/loja/financas`.
+8. **Conta imediata e KYC.** A conta pode ser usada logo após o registo. O KYC é obrigatório antes do primeiro levantamento e pode ser exigido antes da compra de participação.
+9. **País e moeda.** O país do registo define a moeda sugerida e a bandeira; o utilizador pode ajustar a moeda. O front-end converte planos, taxas e recompensas para essa moeda. Angola/AOA continua disponível, mas o default é Reino Unido/GBP.
+10. **Participação e declaração.** Produto separado da assinatura de loja. O participante compra um plano, acumula retornos variáveis e, ao atingir o limite de referência de 420% do valor do plano, declara os rendimentos do período. A declaração semanal tem taxa de 15% sobre os rendimentos aprovados; depois da confirmação é emitido um selo verificável e é aplicado um bónus de 18% à capacidade de anúncios da loja ativa durante 30 dias.
 
+## Risco e fraude
+
+A rota `/admin/risco` exige `admin` ou `finance`.
+
+- **Pontuação 0–100** calculada a partir do rácio entradas/saídas, pressão de levantamentos nas últimas 24 horas, reserva disponível, runway, contas sob vigilância e levantamentos suspeitos.
+- **Estados**: `low`, `medium`, `high`, `critical` e `SEM_DADOS` quando ainda não há movimentos suficientes. A ausência de dados não é apresentada como insolvência.
+- **Série diária** dos últimos 7 dias com entradas, saídas, novos utilizadores e contas de destino.
+- **Contas sob vigilância**: o número completo nunca é guardado. O browser normaliza o identificador (apenas letras e números, maiúsculas), calcula SHA-256 e envia o hash. A RPC faz a mesma normalização ao comparar com levantamentos.
+- **Auditoria**: criar, editar e ativar/desativar uma conta gera registo em `audit_logs`.
+- **Migração**: `supabase/migrations/083_modulo_risco_fraude.sql`.
 
 ## Stack
 
-- React 18 + TypeScript + Vite + Tailwind, React Router.
-- Supabase (Postgres + RLS + RPC `security definer`, Auth, Storage).
-- Capacitor 9 para o APK Android. O `appId` `uk.tiktokcashpay.app` identifica a aplicação Android.
+- React 18 + TypeScript + Vite + Tailwind + React Router.
+- Supabase (Postgres + RLS + RPC `security definer`, Auth e Storage).
+- Capacitor 9 para Android. O `applicationId` e o `namespace` predefinidos são `uk.tiktokcashpay.app`.
+- Vitest para componentes e `node:test` para unidades.
 
 ## Estrutura
 
 ```
 src/
-  pages/            site informativo, área da loja, admin, audiência
-  components/       UI partilhada
-  lib/              cliente Supabase, backend tipado, config
+  pages/            site público, área do utilizador, loja, admin e audiência
+  components/       UI partilhada, Shell, formulários e tabelas
+  lib/              cliente Supabase, backend tipado, demo local, regras e utilitários
 supabase/
-  migrations/       esquema, RLS, funções RPC, seed, auto-confirmação
+  migrations/       esquema, RLS, funções RPC, seed e correções versionadas
   admin/            criação de contas de equipa
-tests/              vitest (componentes) e node:test (unidades)
+  tests/            smoke SQL e testes de migrações
+docs/
+  documentos_tiktok_cashpay/  documentos oficiais em PDF e TXT
+tests/
+  unit/             regras puras com node:test
+  component/        testes de interface com Vitest
 android/            projeto Capacitor Android
+scripts/            pré-render, empacotamento e geração de documentos
 ```
 
 ## Desenvolvimento
 
 ```bash
 npm install
-cp .env.example .env      # preencher as variáveis
+cp .env.example .env
 npm run dev
 ```
 
-Variáveis (Vite):
+Variáveis Vite:
 
-```
+```env
 VITE_SUPABASE_URL=https://<projeto>.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=<chave publicável>
+VITE_SUPABASE_PUBLISHABLE_KEY=<chave-publicavel>
 VITE_PUBLIC_URL=https://<dominio>
+VITE_DEMO_MODE=false
+VITE_FACEBOOK_AUTH_ENABLED=false
+VITE_FORCE_APP=false
 ```
 
-Sem URL e chave a aplicação mostra um aviso de configuração em falta. Para desenvolvimento
-sem Supabase, defina `VITE_DEMO_MODE=true`; o modo local guarda dados apenas no navegador.
-Para testar as operações num browser normal, defina `VITE_FORCE_APP=true` apenas no ambiente
-de desenvolvimento. Em produção deve ficar `false`.
+- Sem URL e chave, a aplicação mostra um aviso de configuração em falta.
+- Para desenvolvimento sem Supabase, use `VITE_DEMO_MODE=true`. O modo demo guarda os dados no `localStorage` do navegador.
+- `VITE_FORCE_APP=true` serve apenas para testar operações no browser em desenvolvimento. Em produção deve ficar `false`.
+- `VITE_APK_URL` define o link do APK em `/aplicativo`. Sem essa variável, o botão fica oculto.
 
-### Base de dados
+### Login com Facebook (opcional)
 
-Aplicar as migrações por ordem em `supabase/migrations/` (SQL Editor ou `supabase db push`).
-`005_seed.sql` cria apenas as regras de distribuição. `017_assinaturas_rotacao_distribuicao.sql`
-introduz o plano semestral, a rotação de contas e os limites diários;
-`018_protecao_lojas_plataforma.sql` impede remover o marcador de loja interna, eliminá-la ou
-atribuir-lhe uma assinatura; `019_resumo_financeiro_restrito.sql` retira os valores financeiros do resumo
-para perfis que não sejam administradores ou financeiros; `020_limites_fora_das_vistas_da_loja.sql`
-reforça essa remoção nas respostas já criadas por migrações anteriores; `021_relatorios_auditoria_financeiros.sql`
-retira valores de assinaturas e recebimentos dos relatórios e da auditoria para moderadores;
-`022_financas_base.sql` cria o razão financeiro, os dois cofres e as obrigações por loja;
-`023_carteira_utilizadores.sql` mantém a moeda do perfil e as estruturas financeiras históricas;
-`024_site_media_verificacao.sql` acrescenta o conteúdo editável do site, o bucket `site-media`
-e a verificação temporizada; `025_site_stats.sql` cria os números públicos editáveis
-(lojas, anúncios, downloads e assinatura); `026_site_video.sql` permite ao administrador
-adicionar um vídeo do YouTube à página inicial. `071_participacao_declaracoes.sql` cria os planos
-de participação, compras, retornos, declarações, pagamentos, selos e bónus;
-`073_participacao_config_e_beneficios.sql` fecha a configuração de comunidade, a aplicação e
-expiração do bónus e as leituras de resumo; `074_recompensa_por_view.sql` fixa a recompensa
-por visualização/conclusão em 0,095 USD na configuração global e nos pacotes. `052_verificacao_5min_moeda_local.sql` reduz a
-verificação normal para 5 minutos e expõe os câmbios públicos; `053_moeda_local_confirmacoes_ajustes.sql`
-guarda o valor e a moeda local no pedido de adesão; `054_validacao_video_limites.sql` aplica no SQL
-a mesma validação de links de vídeo do frontend e serializa a verificação de quota por loja.
-A carteira e os levantamentos estão disponíveis em `/app/carteira` e `/admin/carteira`.
-Os limites diários e a quota de inventário próprio ficam apenas nas vistas administrativas,
-nunca nas vistas da loja ou públicas. As contas bancárias da
-plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes
-de qualquer assinatura. A conta de destino de cada pedido é atribuída por rotação diária e só
-essa conta é devolvida ao lojista. `007_auto_confirm_signup.sql` e
-`075_confirmacao_email_desativada.sql` mantêm o registo sem confirmação de email; o Supabase Auth
-está com `mailer_autoconfirm=true`.
+1. Crie uma app em `developers.facebook.com` e adicione **Facebook Login**.
+2. Defina o URI de redirecionamento `https://<projeto>.supabase.co/auth/v1/callback`.
+3. No Supabase, ative o provider Facebook em **Authentication > Providers**.
+4. Confirme o **Site URL** e adicione `https://<dominio>/app` às redirect URLs.
+5. Coloque a app Meta em modo **Live** e defina `VITE_FACEBOOK_AUTH_ENABLED=true`.
+6. Reconstrua o site.
+
+As permissões usadas são `email` e `public_profile`, que não exigem App Review.
+
+## Base de dados e migrações
+
+As migrações estão em `supabase/migrations/` e devem ser aplicadas por ordem. A mais recente é `086_indices_distribuicao_escala.sql`.
+
+Com Supabase CLI ligado ao projeto:
+
+```bash
+npx supabase link --project-ref <project-ref>
+npx supabase db push
+```
+
+Ou, com uma ligação Postgres:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/086_indices_distribuicao_escala.sql
+```
+
+Pontos importantes:
+
+- `005_seed.sql` cria apenas as regras de distribuição.
+- As contas bancárias da plataforma **não** são criadas por seed: um administrador configura-as em `/admin/bancos` antes de qualquer assinatura.
+- A conta de destino de cada pedido é atribuída por rotação diária e só essa conta é devolvida ao lojista.
+- `007_auto_confirm_signup.sql` e `075_confirmacao_email_desativada.sql` mantêm o registo sem confirmação de email; o Supabase Auth deve ter `mailer_autoconfirm=true`.
+- `082_remover_verificacao_5min.sql` remove a verificação temporizada; a conta fica utilizável imediatamente.
+- `083_modulo_risco_fraude.sql` cria `fraud_watch_accounts`, as RPCs de risco e a vista de retrato usada por `/admin/risco`.
+- `084_endurecimento_auditoria.sql` revoga a leitura direta de `audit_logs`; a auditoria passa apenas pelo RPC `admin_audit_logs`, que esconde entradas financeiras de quem não tem `can_finance`.
+- `085_preco_assistido_backend.sql` acrescenta `p_price_assistant` ao RPC `admin_save_package`; com o assistente ativo, o backend rejeita pacotes abaixo do custo real de recompensas. Com o assistente desativado, o admin pode guardar qualquer preço.
+- `086_indices_distribuicao_escala.sql` acrescenta índices para o fluxo de distribuição, um contador diário por loja e otimiza `next_ad` para não varrer as distribuições do dia em cada pedido. O relatório está em `docs/RELATORIO_DESEMPENHO_2026-12-18.md`.
+- Em `/admin/planos`, o interruptor **Assistente de preços** calcula o mínimo seguro dos pacotes a partir da recompensa e da cobrança por visualização. Ativo, impede guardar um pacote abaixo do custo; desativado, o admin escolhe qualquer preço sem cálculos nem bloqueios.
+- O KYC e os comprovativos usam buckets privados. Nunca coloque a `service_role` no frontend.
 
 ### Conta de administração
 
@@ -150,15 +152,7 @@ está com `mailer_autoconfirm=true`.
 select public.create_staff('equipa@exemplo.com', 'palavra-passe-forte', 'admin');
 ```
 
-Perfis em `user_roles` (`admin`, `finance`, `moderator`, `support`) vêem `/admin`. As áreas
-financeiras (`/admin/pagamentos`, `/admin/bancos`, `/admin/recebimentos`) exigem `admin` ou
-`finance`; a moderação exige `admin` ou `moderator`. A gestão de acessos
-(`/admin/utilizadores`) exige `admin`. Todas as restrições são aplicadas no servidor, não só
-na navegação. A área `/app` só mostra lojas onde a conta é
-proprietária ou membro (`v_my_stores`), mesmo para contas de equipa.
-
-O histórico em `/app/atividade` lê `my_activity`, que devolve apenas eventos do `viewer_ref`
-associado à conta em `profiles.viewer_ref` (ligado pelo player quando há sessão iniciada).
+Perfis em `user_roles`: `admin`, `finance`, `moderator` e `support`. As áreas financeiras exigem `admin` ou `finance`; a moderação exige `admin` ou `moderator`; a gestão de acessos exige `admin`. As restrições são aplicadas no servidor, não apenas na navegação.
 
 ## Testes
 
@@ -166,35 +160,35 @@ associado à conta em `profiles.viewer_ref` (ligado pelo player quando há sess�
 npm run typecheck
 npm run test:unit
 npm run test:component
-npm run test          # typecheck + unit + componentes
-DOCKER="sudo docker" bash supabase/tests/run.sh   # migrações + smoke SQL
+npm test                  # typecheck + unit + componentes
+npm run test:sql          # smoke SQL com Docker
+npm run audit             # npm audit --audit-level=high
 ```
 
-O smoke SQL aplica todas as migrações por ordem, testa permissões, assinatura, moderação,
-distribuição e isolamento entre lojas, e termina com `TikTok CashPay SQL SMOKE: OK`.
-Estado atual: 38 testes unitários, 74 testes de componente e smoke SQL até à migração 074.
+Estado atual:
+
+- 57 testes unitários.
+- 81 testes de componente.
+- Smoke SQL aplica as migrações por ordem e testa permissões, assinatura, moderação, distribuição, isolamento entre lojas e o módulo de risco.
 
 ## Deploy do site e da PWA
 
-O site e a PWA usam a mesma SPA (BrowserRouter): o servidor tem de devolver `index.html` em
-rotas desconhecidas. O browser dá acesso completo à conta e à loja; a PWA
-(`start_url: ./app`, `display: standalone`) é opcional e acrescenta o ícone no ecrã inicial.
-`VITE_FORCE_APP` deve ficar `false` em produção.
+O site e a PWA usam a mesma SPA com `BrowserRouter`; o servidor deve devolver `index.html` em rotas desconhecidas. O browser dá acesso completo à conta e à loja; a PWA (`start_url: ./app`, `display: standalone`) é opcional.
 
 O deployment oficial é **GitHub Pages**, através de `.github/workflows/pages.yml`:
 
 - O workflow constrói com `VITE_BASE=/<nome-do-repositorio>/`.
-- `dist/index.html` é copiado para `dist/404.html` para as rotas da SPA funcionarem.
+- `dist/index.html` é copiado para `dist/404.html`.
 - `public/.nojekyll` impede o Jekyll de ignorar os assets.
 - O URL público é `https://<owner>.github.io/<repositorio>/`.
 
-Para testar localmente com o mesmo subcaminho:
+Para testar localmente com subcaminho:
 
 ```bash
 VITE_BASE=/tiktok-cashpay/ VITE_PUBLIC_URL=https://tiktocashpay.github.io/tiktok-cashpay npm run build
 ```
 
-Também funciona em Netlify (`public/_redirects`) e Nginx (`try_files $uri $uri/ /index.html;`).
+Também funciona em Vercel, Netlify (`public/_redirects`) e Nginx (`try_files $uri $uri/ /index.html;`).
 
 ## Pacotes de entrega
 
@@ -204,22 +198,14 @@ npm run package:releases
 
 Gera em `entrega/`:
 
-- `TikTok_CashPay_1_Fonte.zip` — código-fonte completo (via `git archive`, portanto o commit atual
-  tem de estar feito).
-- `TikTok_CashPay_2_HTMLTOAPP.zip` — build de ficheiro único, com `HashRouter` e modo aplicativo,
-  pronto para o HTML to App. Inclui instruções.
-- `TikTok_CashPay_3_GitHub_Pages.zip` — build estático com ícones, manifest e service worker,
-  pronto para GitHub Pages e para instalar como PWA no Windows/Android/iOS.
-- `SHA256SUMS.txt` — hashes dos três pacotes.
+- `TikTok_CashPay_1_Fonte.zip` — código-fonte completo, migrações, testes e configuração.
+- `TikTok_CashPay_2_HTMLTOAPP.zip` — build de ficheiro único, com `HashRouter` e modo aplicativo, pronto para HTML to App.
+- `TikTok_CashPay_3_Vercel.zip` — build estático com base `/`, pronto para Vercel.
+- `TikTok_CashPay_3_GitHub_Pages.zip` — build estático com base `/tiktok-cashpay/`, pronto para GitHub Pages/PWA.
+- `TikTok_CashPay_Completo.zip` — pacotes, APK quando gerado, auditoria e hashes.
+- `SHA256SUMS.txt` — hashes dos pacotes.
 
-Para gerar manualmente o pacote HTML-to-app:
-
-```bash
-VITE_APP_TARGET=htmltoapp VITE_BASE=./ npx vite build --outDir dist-htmltoapp
-```
-
-O pacote HTML-to-app usa um único `index.html` (JS/CSS inline) e rotas `#/...`, sem
-depender de reescrita de rotas no servidor.
+O pacote HTML-to-app usa um único `index.html` (JS/CSS inline) e rotas `#/...`, sem depender de reescrita de rotas no servidor.
 
 ## App Android
 
@@ -228,16 +214,25 @@ npm run android:sync     # build web + cap sync
 npm run android:apk      # gera app-debug.apk
 ```
 
-O APK de debug sai em `android/app/build/outputs/apk/debug/app-debug.apk`. Para publicar,
-criar um keystore, configurar `android/key.properties` e correr `npm run android:aab`.
-
-O ficheiro servido em `/aplicativo` vem de `appDownloadUrl`, definido pela variável `VITE_APK_URL`
-(por exemplo, `<SUPABASE_URL>/storage/v1/object/public/downloads/tiktok-cashpay.apk`). Sem essa
-variável, o botão de APK fica oculto até existir uma versão publicada.
+O APK de debug sai em `android/app/build/outputs/apk/debug/app-debug.apk`. Para publicar, criar um keystore, configurar `android/key.properties` e correr `npm run android:aab`.
 
 ## Segurança
 
-- Toda a lógica sensível está em funções `security definer` com verificação de permissões e
-  `search_path` fixo; RLS activo em todas as tabelas de negócio.
-- Decisões de assinatura, moderação, renovação e recebimentos ficam em `audit_logs` com autor, motivo e data.
+O relatório de lançamento, com evidências e riscos residuais, está em [`docs/RELATORIO_SEGURANCA_2026-12-18.md`](docs/RELATORIO_SEGURANCA_2026-12-18.md).
+
+- Toda a lógica sensível está em funções `security definer` com verificação de permissões e `search_path` fixo; RLS ativo em todas as tabelas de negócio.
+- Decisões de assinatura, moderação, renovação, recebimentos e risco ficam em `audit_logs` com autor, motivo e data. A leitura direta da tabela está revogada; o RPC `admin_audit_logs` aplica o filtro financeiro.
 - O painel nunca pede credenciais bancárias: apenas dados públicos de transferência.
+- Contas sob vigilância guardam apenas o hash SHA-256 e uma máscara; o número completo não é persistido.
+- Comprovativos e documentos KYC ficam em buckets privados, com limites de tipo/tamanho e URLs assinados de curta duração.
+- O frontend só recebe a chave publicável do Supabase. `service_role`, chaves secretas e tokens de gestão nunca entram no build.
+- CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` e `X-Content-Type-Options` estão definidos em `vercel.json` e `public/_headers`; o `index.html` inclui CSP e `Referrer-Policy` para GitHub Pages.
+- O registo sem confirmação de email é uma decisão de produto. O KYC continua obrigatório para participação e levantamentos, e o MFA é obrigatório para todas as contas de equipa.
+- Não coloque `service_role`, palavras-passe de base de dados ou segredos de Auth no frontend.
+
+## Limitações e operação
+
+- As migrações `083`, `084`, `085` e `086` têm de estar aplicadas no projeto Supabase antes de abrir `/admin/risco`, `/admin/auditoria` e o assistente de preços.
+- A confirmação de pagamentos exige evidência verificável; uma imagem de comprovativo não equivale a pagamento confirmado.
+- O APK de produção tem de ser assinado com uma chave própria. A alteração do `applicationId` implica instalação nova, não atualização incremental.
+- O modo demo não substitui o Supabase em produção: serve para desenvolvimento e QA local.

@@ -144,9 +144,6 @@ $$;
 
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
-update public.profiles
-set advertiser_verification_until = now() - interval '1 minute'
-where id = '11111111-1111-1111-1111-111111111111';
 
 -- 4. Anúncio: criar, submeter, aprovar, ativar ------------------------------
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);

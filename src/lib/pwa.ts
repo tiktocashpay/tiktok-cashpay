@@ -42,7 +42,57 @@ export function useInstallPrompt() {
 
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
-  });
+
+  const base = import.meta.env.BASE_URL;
+  const appScope = new URL(base, window.location.origin).href;
+
+  async function cleanLegacy() {
+    let changed = false;
+
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(
+      registrations.map(async (registration) => {
+        const script =
+          registration.active?.scriptURL ??
+          registration.waiting?.scriptURL ??
+          registration.installing?.scriptURL ??
+          '';
+        const legacyScript = /publyx|publix/i.test(script);
+        const outsideApp = !registration.scope.startsWith(appScope);
+        if (legacyScript || outsideApp) changed = (await registration.unregister()) || changed;
+      }),
+    );
+
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      const stale = keys.filter(
+        (key) => /publyx|publix/i.test(key) || (key.startsWith('tiktok-cashpay-') && key !== 'tiktok-cashpay-v3'),
+      );
+      await Promise.all(
+        stale.map(async (key) => {
+          changed = (await caches.delete(key)) || changed;
+        }),
+      );
+    }
+
+    return changed;
+  }
+
+  void cleanLegacy()
+    .catch(() => false)
+    .then((changed) => {
+      const flag = 'tiktok-cashpay:pwa-cleaned';
+      let shouldReload = false;
+      try {
+        shouldReload = changed && sessionStorage.getItem(flag) !== '1';
+        if (shouldReload) sessionStorage.setItem(flag, '1');
+      } catch {
+        shouldReload = false;
+      }
+      if (shouldReload) {
+        window.location.reload();
+        return;
+      }
+      navigator.serviceWorker.register(`${base}sw.js`).catch(() => undefined);
+    });
 }

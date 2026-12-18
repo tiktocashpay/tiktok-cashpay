@@ -164,6 +164,7 @@ describe('Modelo de assinatura e distribuição', () => {
       reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 1,
+      price_assistant: false,
     });
 
     await backend.signOut();
@@ -197,6 +198,7 @@ describe('Modelo de assinatura e distribuição', () => {
       reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 2,
+      price_assistant: false,
     });
 
     await backend.signOut();
@@ -372,6 +374,7 @@ describe('Consumo de visualizações de pacotes', () => {
       reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 3,
+      price_assistant: false,
     });
 
     await backend.signOut();

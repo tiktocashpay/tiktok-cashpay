@@ -185,10 +185,10 @@ export function BuyPackage() {
             </div>
           </dl>
 
-          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+          <Alert tone="warning" compact className="mt-4">
             Regra TikTok CashPay: o mesmo pacote de anúncios só pode ser utilizado uma vez a cada 30 dias, em qualquer loja.
             Se já o usou, escolha outro pacote.
-          </p>
+          </Alert>
 
           <div className="mt-6 rounded-xl border border-line bg-slate-50 p-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
@@ -202,7 +202,7 @@ export function BuyPackage() {
                 <p className="text-xs text-slate-500">Depois de transferir, preencha a referência e anexe o comprovativo.</p>
               </div>
             ) : (
-              <p className="mt-2 text-sm text-amber-800">
+              <p className="mt-2 text-sm text-[#be123c]">
                 A loja ainda não tem uma conta de recebimento verificada. A compra fica indisponível até a conta ser
                 validada.
               </p>

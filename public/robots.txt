@@ -3,5 +3,7 @@ Allow: /
 
 Disallow: /tiktok-cashpay/admin
 Disallow: /tiktok-cashpay/app
+Disallow: /admin
+Disallow: /app
 
 Sitemap: https://tiktocashpay.github.io/tiktok-cashpay/sitemap.xml

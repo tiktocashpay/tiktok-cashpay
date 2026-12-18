@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { parseVideoUrl } from '../lib/validation';
 
@@ -23,7 +23,7 @@ export function VideoThumbnail({ url, alt }: { url: string; alt: string }) {
     );
   }
   return (
-    <div className="flex h-full w-full items-center justify-center bg-navy-900 text-lime-500">
+    <div className="flex h-full w-full items-center justify-center bg-black text-[#25f4ee]">
       <Play className="h-8 w-8" aria-hidden />
       <span className="sr-only">{alt}</span>
     </div>
@@ -47,12 +47,12 @@ function Poster({
     <button
       type="button"
       onClick={onPlay}
-      className={`group relative flex w-full overflow-hidden bg-navy-950 ${aspectClass(aspect)}`}
+      className={`group relative flex w-full overflow-hidden bg-black ${aspectClass(aspect)}`}
       aria-label={`Reproduzir ${title}`}
     >
       {thumbnail && <img src={thumbnail} alt="" className="h-full w-full object-cover opacity-80" loading="lazy" />}
       <span className="absolute inset-0 flex items-center justify-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-lime-500 text-navy-950 shadow-lg transition group-hover:scale-105">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#fe2c55] text-white shadow-lg transition group-hover:scale-105">
           <Play className="ml-1 h-7 w-7" aria-hidden />
         </span>
       </span>
@@ -74,13 +74,14 @@ interface VideoEmbedProps {
   controls?: boolean;
 }
 
-function iframeSrc(url: string, muted: boolean, loop: boolean, parsedProvider: string, parsedId: string) {
+function iframeSrcFor(url: string, muted: boolean, loop: boolean, parsedProvider: string, parsedId: string) {
   const next = new URL(url);
   next.searchParams.set('autoplay', '1');
   if (parsedProvider === 'youtube') {
     next.searchParams.set('mute', muted ? '1' : '0');
     next.searchParams.set('rel', '0');
     next.searchParams.set('playsinline', '1');
+    next.searchParams.set('enablejsapi', '1');
     if (loop) {
       next.searchParams.set('loop', '1');
       next.searchParams.set('playlist', parsedId);
@@ -110,14 +111,30 @@ export function VideoEmbed({
 }: VideoEmbedProps) {
   const parsed = parseVideoUrl(url);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const startedAt = useRef(Date.now());
+  const mutedAtStart = useRef(muted);
   const [activated, setActivated] = useState(autoPlay);
   const [failed, setFailed] = useState(false);
+  const [iframeSrc, setIframeSrc] = useState(() =>
+    activated && parsed && parsed.provider !== 'file'
+      ? iframeSrcFor(parsed.embedUrl, muted, loop, parsed.provider, parsed.id)
+      : '',
+  );
+
+  useEffect(() => {
+    mutedAtStart.current = muted;
+  }, [muted]);
 
   useEffect(() => {
     if (autoPlay) setActivated(true);
     setFailed(false);
   }, [autoPlay, url]);
+
+  useEffect(() => {
+    if (!activated || !parsed || parsed.provider === 'file') return;
+    setIframeSrc(iframeSrcFor(parsed.embedUrl, mutedAtStart.current, loop, parsed.provider, parsed.id));
+  }, [activated, parsed?.provider, parsed?.id, parsed?.embedUrl, loop]);
 
   useEffect(() => {
     if (!activated || parsed?.provider === 'file') return;
@@ -127,6 +144,23 @@ export function VideoEmbed({
     }, 1000);
     return () => window.clearInterval(timer);
   }, [activated, onProgress, parsed?.provider, url]);
+
+  useEffect(() => {
+    if (!activated || !parsed || parsed.provider === 'file' || parsed.provider === 'youtube') return;
+    setIframeSrc(iframeSrcFor(parsed.embedUrl, muted, loop, parsed.provider, parsed.id));
+  }, [muted, activated, parsed?.provider, parsed?.id, parsed?.embedUrl, loop]);
+
+  const sendYouTubeCommand = useCallback((func: 'mute' | 'unMute') => {
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func, args: [] }),
+      '*',
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!activated || parsed?.provider !== 'youtube') return;
+    sendYouTubeCommand(muted ? 'mute' : 'unMute');
+  }, [activated, muted, parsed?.provider, sendYouTubeCommand]);
 
   useEffect(() => {
     const element = videoRef.current;
@@ -141,7 +175,7 @@ export function VideoEmbed({
 
   if (!parsed) {
     return (
-      <div className={`flex w-full flex-col items-center justify-center gap-2 bg-navy-950 p-6 text-center text-sm text-slate-300 ${aspectClass(aspect)} ${className}`}>
+      <div className={`flex w-full flex-col items-center justify-center gap-2 bg-black p-6 text-center text-sm text-slate-300 ${aspectClass(aspect)} ${className}`}>
         <p className="font-semibold text-white">Vídeo não reproduzível</p>
         <p>Este link não suporta incorporação. A loja deve substituir o link antes da distribuição.</p>
       </div>
@@ -151,7 +185,7 @@ export function VideoEmbed({
   if (parsed.provider === 'file') {
     if (failed) {
       return (
-        <div className={`flex w-full flex-col items-center justify-center gap-2 bg-navy-950 p-6 text-center text-sm text-slate-300 ${aspectClass(aspect)} ${className}`}>
+        <div className={`flex w-full flex-col items-center justify-center gap-2 bg-black p-6 text-center text-sm text-slate-300 ${aspectClass(aspect)} ${className}`}>
           <p className="font-semibold text-white">Vídeo indisponível</p>
           <p>O ficheiro não carregou. A visualização não conta como concluída.</p>
         </div>
@@ -184,16 +218,19 @@ export function VideoEmbed({
     );
   }
 
-  const src = iframeSrc(parsed.embedUrl, muted, loop, parsed.provider, parsed.id);
   return (
     <iframe
-      key={src}
+      ref={iframeRef}
+      key={iframeSrc}
       className={`${aspectClass(aspect)} w-full bg-black ${className}`}
-      src={src}
+      src={iframeSrc}
       title={title}
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
       allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"
+      onLoad={() => {
+        if (parsed.provider === 'youtube') sendYouTubeCommand(muted ? 'mute' : 'unMute');
+      }}
     />
   );
 }

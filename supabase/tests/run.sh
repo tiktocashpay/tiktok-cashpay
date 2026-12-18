@@ -47,6 +47,10 @@ $DOCKER cp "$ROOT/supabase/tests/076_urls_organizacao.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/077_endurecimento_rpc_anon.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/078_limite_taxa_distribuicao.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/080_politicas_negacao_explicita.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/083_modulo_risco_fraude.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/084_auditoria_acesso.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/085_preco_assistente.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/086_indices_distribuicao.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -124,3 +128,15 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/078_lim
 
 echo "→ teste políticas de negação 080"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/080_politicas_negacao_explicita.sql
+
+echo "→ teste risco e fraude 083"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/083_modulo_risco_fraude.sql
+
+echo "→ teste acesso à auditoria 084"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/084_auditoria_acesso.sql
+
+echo "→ teste preço assistido 085"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/085_preco_assistente.sql
+
+echo "→ teste índices de distribuição 086"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/086_indices_distribuicao.sql

@@ -7,9 +7,14 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="site-theme flex min-h-screen flex-col bg-[#f3eee5]">
-      <header className="site-header">
-        <div className="container-page flex h-16 items-center justify-between gap-3 sm:h-20">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-[#050507] text-white">
+      <div className="pointer-events-none absolute -left-32 -top-40 h-96 w-96 rounded-full bg-[#25f4ee]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-[#fe2c55]/20 blur-3xl" />
+      <header
+        className="relative z-10 border-b border-white/10 bg-black/20 backdrop-blur-xl"
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-6">
           <Brand light accent="tiktok" />
           <div className="flex items-center gap-2">
             <LanguageSwitcher dark />
@@ -22,7 +27,19 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:py-14">{children}</main>
+      <main
+        className="relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:py-12"
+        style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
+      >
+        {children}
+      </main>
+      <footer className="relative z-10 border-t border-white/10 px-4 py-4 text-center text-[11px] text-white/40">
+        <span>© {new Date().getFullYear()} TikTok CashPay · Sessão protegida</span>
+        <span className="mx-2 text-white/20">·</span>
+        <Link to="/termos" className="transition hover:text-white">Termos</Link>
+        <span className="mx-2 text-white/20">·</span>
+        <Link to="/privacidade" className="transition hover:text-white">Privacidade</Link>
+      </footer>
     </div>
   );
 }

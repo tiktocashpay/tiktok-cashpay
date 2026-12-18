@@ -1,23 +1,33 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, Copy, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
+import { Check, Copy, Smartphone, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { cachedMfaStatus, loadMfaStatus } from '../lib/mfaStatus';
 import type { MfaEnrollment, MfaStatus } from '../types';
 import { Alert, Button, Field, Spinner, TextInput } from './ui';
 
 export function MfaSettings({ compact = false, onStatusChange }: { compact?: boolean; onStatusChange?: (status: MfaStatus) => void }) {
-  const [status, setStatus] = useState<MfaStatus | null>(null);
+  const { user } = useAuth();
+  const [status, setStatus] = useState<MfaStatus | null>(() => cachedMfaStatus(user?.id));
   const [enrollment, setEnrollment] = useState<MfaEnrollment | null>(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !cachedMfaStatus(user?.id));
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  async function load() {
+  async function load(force = false) {
+    const cached = force ? null : cachedMfaStatus(user?.id);
+    if (cached) {
+      setStatus(cached);
+      onStatusChange?.(cached);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const next = await api.mfaStatus();
+      const next = await loadMfaStatus(user?.id, force);
       setStatus(next);
       onStatusChange?.(next);
       setError('');
@@ -30,7 +40,7 @@ export function MfaSettings({ compact = false, onStatusChange }: { compact?: boo
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [user?.id]);
 
   const verified = status?.factors.filter((factor) => factor.status === 'verified') ?? [];
 
@@ -55,7 +65,7 @@ export function MfaSettings({ compact = false, onStatusChange }: { compact?: boo
       setNotice('Sessão verificada com MFA.');
       setEnrollment(null);
       setCode('');
-      await load();
+      await load(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Código inválido.');
     } finally {
@@ -91,25 +101,17 @@ export function MfaSettings({ compact = false, onStatusChange }: { compact?: boo
       {error && <Alert tone="danger">{error}</Alert>}
 
       {status?.currentLevel === 'aal2' ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
-          <div>
-            <p className="font-semibold">Sessão protegida com MFA</p>
-            <p className="mt-1 text-emerald-700">
-              {verified.length > 0
-                ? `${verified.length} autenticador${verified.length === 1 ? '' : 'es'} verificado${verified.length === 1 ? '' : 's'}.`
-                : 'Nenhum autenticador adicional registado nesta sessão.'}
-            </p>
-          </div>
-        </div>
+        <Alert tone="success" title="Sessão protegida com MFA">
+          <p>
+            {verified.length > 0
+              ? `${verified.length} autenticador${verified.length === 1 ? '' : 'es'} verificado${verified.length === 1 ? '' : 's'}.`
+              : 'Nenhum autenticador adicional registado nesta sessão.'}
+          </p>
+        </Alert>
       ) : (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <Smartphone className="mt-0.5 h-5 w-5 shrink-0" />
-          <div>
-            <p className="font-semibold">MFA obrigatório para equipa administrativa</p>
-            <p className="mt-1">Use uma aplicação TOTP (Google Authenticator, 1Password, Authy).</p>
-          </div>
-        </div>
+        <Alert tone="warning" title="MFA obrigatório para equipa administrativa">
+          <p>Use uma aplicação TOTP (Google Authenticator, 1Password, Authy).</p>
+        </Alert>
       )}
 
       {status?.currentLevel !== 'aal2' && verified.length > 0 && (

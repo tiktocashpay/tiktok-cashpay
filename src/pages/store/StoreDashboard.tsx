@@ -234,7 +234,7 @@ export function StoreDashboard() {
             <Progress value={usage} />
           </div>
           {usage >= 100 ? (
-            <p className="mt-2 flex items-center gap-1 text-xs font-medium text-amber-700">
+            <p className="mt-2 flex items-center gap-1 text-xs font-medium text-[#be123c]">
               <AlertTriangle className="h-3.5 w-3.5" /> Limite atingido
             </p>
           ) : (

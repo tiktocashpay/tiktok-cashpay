@@ -127,6 +127,7 @@ describe('Simulador completo da plataforma', () => {
       reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 10,
+      price_assistant: false,
     });
 
     await backend.signOut();

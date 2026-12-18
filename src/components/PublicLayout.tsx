@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { CreditCard, LogOut, Menu, ShoppingBag, Store, UserRound, X } from 'lucide-react';
+import { Link, Navigate, NavLink, useLocation } from 'react-router-dom';
+import { CreditCard, Menu, ShoppingBag, Store, UserRound, X } from 'lucide-react';
 import type { CompanyProfile } from '../types';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -10,7 +10,27 @@ import { Brand } from './Brand';
 import { InstallButton } from './InstallButton';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { PageTransition } from './Motion';
+import { Shell } from './Shell';
 import { Button } from './ui';
+
+const AUTH_ENTRY_PATHS = ['/entrar', '/registar', '/recuperar-password', '/redefinir-password'];
+
+let companyProfileRequest: Promise<CompanyProfile> | null = null;
+let companyProfileRequestedAt = 0;
+const COMPANY_PROFILE_TTL_MS = 5 * 60 * 1000;
+
+function loadCompanyProfile() {
+  const now = Date.now();
+  if (!companyProfileRequest || now - companyProfileRequestedAt > COMPANY_PROFILE_TTL_MS) {
+    companyProfileRequestedAt = now;
+    companyProfileRequest = api.companyProfile().catch((error) => {
+      companyProfileRequest = null;
+      companyProfileRequestedAt = 0;
+      throw error;
+    });
+  }
+  return companyProfileRequest;
+}
 
 const NAV_SITE = [
   { to: '/mercado', key: 'nav.marketplace' },
@@ -38,9 +58,9 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
   const [open, setOpen] = useState(false);
   const [company, setCompany] = useState<CompanyProfile | null>(null);
   const headerRef = useRef<HTMLElement>(null);
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { t } = useI18n();
-  const navigate = useNavigate();
+  const location = useLocation();
 
   const nav = isAppRuntime ? NAV_APP : NAV_SITE;
   const container = wide ? 'container-wide' : 'container-page';
@@ -51,8 +71,9 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
     }`;
 
   useEffect(() => {
+    if (user) return;
     let active = true;
-    api.companyProfile()
+    loadCompanyProfile()
       .then((row) => {
         if (active) setCompany(row);
       })
@@ -60,7 +81,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
     return () => {
       active = false;
     };
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (!open) return;
@@ -77,6 +98,18 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
+
+  if (user && AUTH_ENTRY_PATHS.includes(location.pathname)) {
+    return <Navigate to={user.isStaff ? '/admin' : '/app'} replace />;
+  }
+
+  if (user) {
+    return (
+      <Shell adminArea={Boolean(user.isStaff)}>
+        <div className="site-theme">{children}</div>
+      </Shell>
+    );
+  }
 
   return (
     <div className="site-theme flex min-h-screen flex-col">
@@ -99,47 +132,17 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
           <div className="hidden shrink-0 items-center gap-2 md:flex">
             <LanguageSwitcher dark />
             {!isAppRuntime && <InstallButton dark />}
-            {user ? (
-              <>
-                {user.isStaff && (
-                  <Link
-                    to="/admin"
-                    className="rounded-full px-3.5 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
-                  >
-                    {t('nav.admin')}
-                  </Link>
-                )}
-                <Link to="/app">
-                  <Button size="sm" className="site-cta rounded-full text-white">
-                    {t('nav.myArea')}
-                  </Button>
-                </Link>
-                <button
-                  type="button"
-                  aria-label={t('nav.logout')}
-                  onClick={() => {
-                    void signOut().then(() => navigate('/'));
-                  }}
-                  className="flex h-11 w-11 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/entrar"
-                  className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white"
-                >
-                  {t('nav.login')}
-                </Link>
-                <Link to="/registar">
-                  <Button size="sm" className="site-cta rounded-full text-white">
-                    {t('nav.register')}
-                  </Button>
-                </Link>
-              </>
-            )}
+            <Link
+              to="/entrar"
+              className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white"
+            >
+              {t('nav.login')}
+            </Link>
+            <Link to="/registar">
+              <Button size="sm" className="site-cta rounded-full text-white">
+                {t('nav.register')}
+              </Button>
+            </Link>
           </div>
           <div className="flex items-center gap-1 md:hidden">
             <LanguageSwitcher dark />
@@ -165,31 +168,14 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
             </nav>
             <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
               {!isAppRuntime && <InstallButton dark className="justify-center" />}
-              {user ? (
-                <>
-                  <Link to="/app" onClick={() => setOpen(false)}>
-                    <Button className="site-cta w-full text-white">{t('nav.myArea')}</Button>
-                  </Link>
-                  {user.isStaff && (
-                    <Link to="/admin" onClick={() => setOpen(false)}>
-                      <Button variant="secondary" className="w-full">
-                        {t('nav.admin')}
-                      </Button>
-                    </Link>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Link to="/entrar" onClick={() => setOpen(false)}>
-                    <Button variant="secondary" className="w-full">
-                      {t('nav.login')}
-                    </Button>
-                  </Link>
-                  <Link to="/registar" onClick={() => setOpen(false)}>
-                    <Button className="site-cta w-full text-white">{t('nav.register')}</Button>
-                  </Link>
-                </>
-              )}
+              <Link to="/entrar" onClick={() => setOpen(false)}>
+                <Button variant="secondary" className="w-full">
+                  {t('nav.login')}
+                </Button>
+              </Link>
+              <Link to="/registar" onClick={() => setOpen(false)}>
+                <Button className="site-cta w-full text-white">{t('nav.register')}</Button>
+              </Link>
             </div>
           </div>
         )}
@@ -207,7 +193,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
               { to: '/mercado', label: 'Mercado', icon: <ShoppingBag className="h-5 w-5" /> },
               { to: '/lojas', label: 'Lojas', icon: <Store className="h-5 w-5" /> },
               { to: '/planos', label: 'Planos', icon: <CreditCard className="h-5 w-5" /> },
-              { to: user ? '/app' : '/entrar', label: user ? 'Conta' : 'Entrar', icon: <UserRound className="h-5 w-5" /> },
+              { to: '/entrar', label: 'Entrar', icon: <UserRound className="h-5 w-5" /> },
             ].map((item) => (
               <NavLink
                 key={item.to}
@@ -238,6 +224,12 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 </a>
               )}
               {company?.phone && <p className="mt-1 text-xs text-slate-500">{company.phone}</p>}
+              {company?.address && <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">{company.address}</p>}
+              {company?.website && (
+                <a href={company.website} className="mt-1 block text-xs text-slate-400 hover:text-white" target="_blank" rel="noreferrer noopener">
+                  {company.website}
+                </a>
+              )}
             </div>
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">{t('footer.platform')}</p>
@@ -249,6 +241,8 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 <li><Link className="transition hover:text-[#25f4ee]" to="/como-funciona">{t('footer.how')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/transparencia">{t('footer.transparencyPage')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/aplicativo">{t('footer.mobile')}</Link></li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/empresa">{t('footer.company')}</Link></li>
+                <li><a className="transition hover:text-[#25f4ee]" href={`${import.meta.env.BASE_URL}downloads/index.html`}>Downloads</a></li>
               </ul>
             </div>
             <div>
@@ -269,6 +263,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 <li>{t('footer.airtm')}</li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/termos">Termos</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/privacidade">Privacidade</Link></li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/politica-pagamentos">Política de pagamentos</Link></li>
               </ul>
             </div>
           </div>

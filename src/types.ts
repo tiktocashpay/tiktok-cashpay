@@ -65,7 +65,6 @@ export interface Profile {
   kyc_reviewed_at?: string | null;
   kyc_review_reason?: string | null;
   created_at: string;
-  advertiser_verification_until?: string | null;
 }
 
 export type KycStatusValue = 'unverified' | 'pending' | 'verified' | 'rejected';
@@ -77,6 +76,8 @@ export interface KycStatus {
   review_reason: string | null;
   document_type: string | null;
   document_path: string | null;
+  tiktok_url: string | null;
+  profile_photo_path: string | null;
   terms_accepted_at: string | null;
   age_confirmed_at: string | null;
   can_submit: boolean;
@@ -89,6 +90,8 @@ export interface KycSubmission {
   document_type: 'passport' | 'national_id' | 'drivers_license' | 'residence_permit';
   document_number: string;
   document_path: string;
+  tiktok_url: string;
+  profile_photo_path: string;
 }
 
 export interface AdminKycRequest {
@@ -106,6 +109,8 @@ export interface AdminKycRequest {
   document_type: string | null;
   document_number: string | null;
   document_path: string | null;
+  tiktok_url: string | null;
+  profile_photo_path: string | null;
 }
 
 export interface ReserveOverviewRow {
@@ -138,6 +143,55 @@ export interface LaunchReadiness {
   ready_for_store_adhesion: boolean;
   ready_for_withdrawals: boolean;
   ready_for_admin_operations: boolean;
+}
+
+export type FraudRiskLevel = 'low' | 'medium' | 'high' | 'critical';
+
+export interface FraudWatchAccount {
+  id: string;
+  label: string;
+  account_hash: string;
+  account_masked: string;
+  bank_name: string;
+  country: string;
+  currency: string;
+  risk_level: FraudRiskLevel;
+  status: 'active' | 'inactive';
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FraudWatchAccountPayload {
+  id?: string;
+  label: string;
+  account_hash: string;
+  account_masked: string;
+  bank_name: string;
+  country: string;
+  currency: string;
+  risk_level: FraudRiskLevel;
+  notes: string;
+}
+
+export interface FraudRiskDay {
+  day: string;
+  entries_usd: number;
+  exits_usd: number;
+  new_users: number;
+  unique_recipients: number;
+}
+
+export interface AdminRiskOverview {
+  days: FraudRiskDay[];
+  entries_24h_usd: number;
+  exits_24h_usd: number;
+  pending_withdrawals_usd: number;
+  reserve_balance_usd: number;
+  watchlist_hits: number;
+  suspicious_withdrawals: number;
+  active_watch_accounts: number;
+  generated_at: string;
 }
 
 export interface MfaFactor {
@@ -1147,6 +1201,7 @@ export interface PublicPlatformTerms {
   withdrawal_limit_usd: number;
   withdrawal_fee_pct: number;
   withdrawal_sla_hours: number;
+  kyc_verification_fee_usd?: number;
   terms_version?: string;
   privacy_version?: string;
   kyc_required_for_withdrawal?: boolean;

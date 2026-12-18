@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Package, Pencil, Plus } from 'lucide-react';
-import type { AdPackage, CurrencyRate, SubscriptionPlan } from '../../types';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Package, Pencil, Plus, ShieldCheck } from 'lucide-react';
+import type { AdPackage, CurrencyRate, RewardSettings, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
 import type { PackagePayload, PlanPayload } from '../../lib/backend';
 import { CURRENCIES, DEFAULT_CURRENCY } from '../../lib/config';
 import { formatMoney, formatUsd } from '../../lib/format';
+import { calculatePackagePricing, type PackagePricingInput, type PackagePricingResult } from '../../lib/packagePricing';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import {
@@ -63,6 +64,8 @@ export function AdminPlansPackages() {
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
   const [packages, setPackages] = useState<AdPackage[] | null>(null);
   const [rates, setRates] = useState<CurrencyRate[] | null>(null);
+  const [rewardSettings, setRewardSettings] = useState<RewardSettings | null>(null);
+  const [pricingAssistant, setPricingAssistant] = useState(true);
   const [rateDrafts, setRateDrafts] = useState<Record<string, string>>({});
   const [savingRate, setSavingRate] = useState<string | null>(null);
   const [rateError, setRateError] = useState('');
@@ -75,14 +78,16 @@ export function AdminPlansPackages() {
   const [saving, setSaving] = useState(false);
 
   async function reload() {
-    const [planRows, packageRows, rateRows] = await Promise.all([
+    const [planRows, packageRows, rateRows, rewardRow] = await Promise.all([
       api.adminPlans(),
       api.adminPackages(),
       api.publicCurrencyRates(),
+      api.rewardSettings().catch(() => null),
     ]);
     setPlans(planRows);
     setPackages(packageRows);
     setRates(rateRows);
+    setRewardSettings(rewardRow);
     setRateDrafts(Object.fromEntries(rateRows.map((row) => [row.currency, String(row.units_per_usd)])));
   }
 
@@ -91,6 +96,7 @@ export function AdminPlansPackages() {
       setPlans([]);
       setPackages([]);
       setRates([]);
+      setRewardSettings(null);
     });
   }, []);
 
@@ -112,6 +118,38 @@ export function AdminPlansPackages() {
       setSavingRate(null);
     }
   }
+
+  function pricingFor(
+    priceAmount: number,
+    currency: string,
+    totalViews: number,
+    fallbackReward: number,
+  ): PackagePricingResult {
+    const rate = rates?.find((row) => row.currency === currency)?.units_per_usd ?? null;
+    const input: PackagePricingInput = {
+      priceAmount,
+      unitsPerUsd: rate,
+      totalViews,
+      rewardPerViewUsd: rewardSettings
+        ? rewardSettings.auto_reward_enabled
+          ? rewardSettings.reward_per_complete_usd
+          : 0
+        : fallbackReward,
+      storeChargePerViewUsd: rewardSettings?.store_charge_per_complete_usd ?? 0,
+    };
+    return calculatePackagePricing(input);
+  }
+
+  const packagePricing = useMemo(
+    () =>
+      pricingFor(
+        Number(packageForm.price_text.replace(',', '.')) || 0,
+        packageForm.currency,
+        packageForm.total_views,
+        Number(packageForm.reward_text.replace(',', '.')) || 0,
+      ),
+    [packageForm.price_text, packageForm.currency, packageForm.total_views, packageForm.reward_text, rates, rewardSettings],
+  );
 
   function startPlan(plan?: SubscriptionPlan) {
     setEditingPlan(plan?.code ?? null);
@@ -164,6 +202,23 @@ export function AdminPlansPackages() {
   async function savePackage(event: FormEvent) {
     event.preventDefault();
     setError('');
+    if (pricingAssistant) {
+      if (!rewardSettings) {
+        setError('O assistente não conseguiu ler a configuração de remuneração. Desative-o para guardar sem ajuda.');
+        return;
+      }
+      if (!packagePricing.safe) {
+        setError(
+          packagePricing.breakEvenPriceLocal === null
+            ? 'Falta o câmbio desta moeda. Corrija o câmbio ou desative o assistente para guardar sem ajuda.'
+            : `Preço abaixo do mínimo seguro de ${formatMoney(
+                packagePricing.breakEvenPriceLocal,
+                packageForm.currency,
+              )}. Desative o assistente para guardar mesmo assim.`,
+        );
+        return;
+      }
+    }
     setSaving(true);
     try {
       await api.savePackage({
@@ -171,6 +226,7 @@ export function AdminPlansPackages() {
         id: editingPackage ?? undefined,
         price_amount: Number(packageForm.price_text.replace(',', '.')),
         reward_per_view_usd: Number(packageForm.reward_text.replace(',', '.')),
+        price_assistant: pricingAssistant,
       });
       push(editingPackage ? 'Pacote atualizado.' : 'Pacote criado.', 'success');
       setOpen(false);
@@ -234,6 +290,46 @@ export function AdminPlansPackages() {
           Câmbios
         </button>
       </div>
+
+      {tab === 'packages' && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              Assistente de preços
+            </p>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
+              Ativo: calcula o preço mínimo que cobre recompensas e cobranças e avisa antes de guardar um pacote
+              abaixo do custo. Desativado: o admin escolhe qualquer preço, sem cálculos nem bloqueios.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={pricingAssistant}
+            aria-label="Assistente de preços"
+            onClick={() => setPricingAssistant((value) => !value)}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition ${
+              pricingAssistant
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-slate-200 bg-slate-50 text-slate-600'
+            }`}
+          >
+            <span
+              className={`relative h-5 w-9 rounded-full transition ${
+                pricingAssistant ? 'bg-emerald-500' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${
+                  pricingAssistant ? 'translate-x-4' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+            {pricingAssistant ? 'Ativo' : 'Desativado'}
+          </button>
+        </div>
+      )}
 
       {tab === 'rates' ? (
         <Card className="mt-5 overflow-hidden">
@@ -349,43 +445,57 @@ export function AdminPlansPackages() {
         </div>
       ) : (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {packages.map((pack) => (
-            <Card key={pack.id} className="flex flex-col p-5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-navy-900">{pack.name}</p>
-                  <p className="mt-1 font-mono text-[11px] text-slate-500">{pack.code}</p>
+          {packages.map((pack) => {
+            const economics =
+              pricingAssistant && rewardSettings
+                ? pricingFor(pack.price_amount, pack.currency, pack.total_views, pack.reward_per_view_usd)
+                : null;
+            return (
+              <Card key={pack.id} className="flex flex-col p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-navy-900">{pack.name}</p>
+                    <p className="mt-1 font-mono text-[11px] text-slate-500">{pack.code}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <Badge label={pack.is_active ? 'Ativo' : 'Rascunho'} tone={pack.is_active ? 'success' : 'neutral'} />
+                    {economics && (
+                      <Badge
+                        label={economics.safe ? 'Preço seguro' : 'Abaixo do custo'}
+                        tone={economics.safe ? 'success' : 'danger'}
+                      />
+                    )}
+                  </div>
                 </div>
-                <Badge label={pack.is_active ? 'Ativo' : 'Rascunho'} tone={pack.is_active ? 'success' : 'neutral'} />
-              </div>
-              <p className="mt-3 text-2xl font-extrabold text-navy-900">{formatMoney(pack.price_amount, pack.currency)}</p>
-              <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-500">{pack.description || 'Sem descrição.'}</p>
-              <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <dt className="text-slate-500">Duração</dt>
-                  <dd className="font-semibold text-navy-900">{pack.duration_days} dias</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Visualizações</dt>
-                  <dd className="font-semibold text-navy-900">
-                    {pack.total_views || '—'}
-                    {pack.daily_views ? ` · ${pack.daily_views}/dia` : ''}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Recompensa</dt>
-                  <dd className="font-semibold text-navy-900">{formatUsd(pack.reward_per_view_usd)}</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Ordem</dt>
-                  <dd className="font-semibold text-navy-900">{pack.sort_order}</dd>
-                </div>
-              </dl>
-              <Button variant="secondary" size="sm" className="mt-auto pt-2" onClick={() => startPackage(pack)}>
-                <Pencil className="h-3.5 w-3.5" /> Editar
-              </Button>
-            </Card>
-          ))}
+                <p className="mt-3 text-2xl font-extrabold text-navy-900">{formatMoney(pack.price_amount, pack.currency)}</p>
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-500">{pack.description || 'Sem descrição.'}</p>
+                <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <dt className="text-slate-500">Duração</dt>
+                    <dd className="font-semibold text-navy-900">{pack.duration_days} dias</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Visualizações</dt>
+                    <dd className="font-semibold text-navy-900">
+                      {pack.total_views || '—'}
+                      {pack.daily_views ? ` · ${pack.daily_views}/dia` : ''}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Recompensa</dt>
+                    <dd className="font-semibold text-navy-900">{formatUsd(pack.reward_per_view_usd)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Ordem</dt>
+                    <dd className="font-semibold text-navy-900">{pack.sort_order}</dd>
+                  </div>
+                </dl>
+                <Button variant="secondary" size="sm" className="mt-auto pt-2" onClick={() => startPackage(pack)}>
+                  <Pencil className="h-3.5 w-3.5" /> Editar
+                </Button>
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -619,6 +729,122 @@ export function AdminPlansPackages() {
                 />
               </Field>
             </div>
+
+            {!pricingAssistant && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                <span>Assistente desativado: o preço é guardado sem cálculo de segurança.</span>
+                <button
+                  type="button"
+                  onClick={() => setPricingAssistant(true)}
+                  className="font-semibold text-navy-900 underline underline-offset-2"
+                >
+                  Ativar assistente
+                </button>
+              </div>
+            )}
+
+            {pricingAssistant && (
+              <div className="rounded-2xl border border-line bg-slate-50 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      Cálculo de segurança
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                      Cenário base: revenda igual ao preço do pacote e comissão da loja de 0%. A recompensa efetiva é a
+                      definida em Distribuição.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={packagePricing.recommendedPriceLocal === null}
+                      onClick={() =>
+                        setPackageForm((current) => ({
+                          ...current,
+                          price_text: String(packagePricing.recommendedPriceLocal),
+                        }))
+                      }
+                    >
+                      Usar preço recomendado
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setPricingAssistant(false)}>
+                      Desativar
+                    </Button>
+                  </div>
+                </div>
+
+                {!rewardSettings ? (
+                  <div className="mt-3">
+                    <Alert tone="warning">
+                      Não foi possível ler a recompensa e a cobrança atuais. Desative o assistente para guardar sem
+                      esta verificação.
+                    </Alert>
+                  </div>
+                ) : (
+                  <>
+                    <dl className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                      <div>
+                        <dt className="text-slate-500">Mínimo seguro</dt>
+                        <dd className="mt-0.5 font-semibold text-navy-900">
+                          {packagePricing.breakEvenPriceLocal === null
+                            ? 'Câmbio em falta'
+                            : formatMoney(packagePricing.breakEvenPriceLocal, packageForm.currency)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500">Recomendado (+10%)</dt>
+                        <dd className="mt-0.5 font-semibold text-navy-900">
+                          {packagePricing.recommendedPriceLocal === null
+                            ? '—'
+                            : formatMoney(packagePricing.recommendedPriceLocal, packageForm.currency)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500">Custo de recompensas</dt>
+                        <dd className="mt-0.5 font-semibold text-navy-900">{formatUsd(packagePricing.rewardCostUsd)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500">Resultado estimado</dt>
+                        <dd
+                          className={`mt-0.5 font-semibold ${
+                            packagePricing.safe ? 'text-emerald-700' : 'text-rose-700'
+                          }`}
+                        >
+                          {packagePricing.netUsd === null ? '—' : formatUsd(packagePricing.netUsd)}
+                        </dd>
+                      </div>
+                    </dl>
+                    {Math.abs(
+                      (Number(packageForm.reward_text.replace(',', '.')) || 0) -
+                        rewardSettings.reward_per_complete_usd,
+                    ) > 0.0001 && (
+                      <p className="mt-3 text-[11px] leading-relaxed text-[#be123c]">
+                        O campo Recompensa do pacote é de catálogo. O pagamento efetivo usa{' '}
+                        {formatUsd(rewardSettings.reward_per_complete_usd)} por conclusão, definido em Distribuição.
+                      </p>
+                    )}
+                    <div className="mt-3">
+                      {packagePricing.safe ? (
+                        <Alert tone="success">
+                          O preço cobre a recompensa e a cobrança à loja. Margem estimada:{' '}
+                          {packagePricing.marginPct === null ? '—' : `${packagePricing.marginPct}%`}.
+                        </Alert>
+                      ) : (
+                        <Alert tone="danger">
+                          Este preço fica abaixo do custo. Use o preço recomendado, aumente o preço ou desative o
+                          assistente para guardar mesmo assim.
+                        </Alert>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Ordem" htmlFor="package-order">
                 <TextInput

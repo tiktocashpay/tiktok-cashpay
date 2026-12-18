@@ -2,7 +2,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { CheckCircle2, Download, Smartphone, ShieldCheck, QrCode, MonitorDown, LogIn } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout';
 import { InstallButton } from '../components/InstallButton';
-import { Button } from '../components/ui';
+import { Alert, Button } from '../components/ui';
 import { appDownloadUrl, isDemoMode } from '../lib/config';
 import { isAppRuntime } from '../lib/runtime';
 import { useI18n } from '../lib/i18n';
@@ -106,9 +106,9 @@ export function AppPage() {
         </div>
 
         {isDemoMode && (
-          <p className="mt-6 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+          <Alert tone="warning" compact className="mt-6">
             {t('app.demo')}
-          </p>
+          </Alert>
         )}
       </div>
     </PublicLayout>

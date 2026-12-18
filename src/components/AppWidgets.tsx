@@ -8,7 +8,7 @@ export function QuickAction({ to, label, icon }: { to: string; label: string; ic
       to={to}
       className="group flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-card transition hover:-translate-y-0.5 hover:border-navy-300 active:translate-y-0"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-950 text-lime-300">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#050507] text-[#25f4ee]">
         {icon}
       </span>
       <span className="min-w-0 text-sm font-semibold text-navy-900">{label}</span>

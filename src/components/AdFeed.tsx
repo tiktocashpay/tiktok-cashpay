@@ -30,7 +30,7 @@ function StoreAvatar({ name }: { name: string }) {
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-lime-400 text-sm font-extrabold text-navy-950 shadow-lg">
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[#fe2c55] text-sm font-extrabold text-white shadow-lg">
       {initials || 'P'}
     </span>
   );
@@ -48,18 +48,18 @@ function Action({
   children: ReactNode;
 }) {
   const className =
-    'flex w-14 flex-col items-center gap-1 text-[10px] font-semibold text-white/90 transition hover:text-lime-300 active:scale-95';
+    'flex w-14 flex-col items-center gap-1 text-[10px] font-semibold text-white/90 transition hover:text-[#25f4ee] active:scale-95';
   if (href) {
     return (
       <Link to={href} className={className} aria-label={label}>
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-950/55 backdrop-blur">{children}</span>
+        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 backdrop-blur">{children}</span>
         <span>{label}</span>
       </Link>
     );
   }
   return (
     <button type="button" onClick={onClick} className={className} aria-label={label}>
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-950/55 backdrop-blur">{children}</span>
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 backdrop-blur">{children}</span>
       <span>{label}</span>
     </button>
   );
@@ -95,7 +95,7 @@ function FeedSlide({
   const unplayable = !parsed;
 
   return (
-    <article className="relative h-[100dvh] w-full snap-start overflow-hidden bg-navy-950 text-white">
+    <article className="relative h-[100dvh] w-full snap-start overflow-hidden bg-[#050507] text-white">
       <div className="absolute inset-0">
         {active && !unplayable ? (
           <VideoEmbed
@@ -111,7 +111,7 @@ function FeedSlide({
             className="h-full w-full"
           />
         ) : unplayable ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-navy-950 px-8 text-center">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#050507] px-8 text-center">
             <p className="text-lg font-bold">Vídeo indisponível</p>
             <p className="max-w-sm text-sm text-slate-300">
               Este link não pode ser reproduzido no feed. A visualização não conta como concluída.
@@ -124,23 +124,35 @@ function FeedSlide({
         )}
       </div>
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-navy-950/75 via-transparent to-navy-950/95" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/95" />
 
-      <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-navy-950/55 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 backdrop-blur">
-        <span className="h-1.5 w-1.5 rounded-full bg-lime-400" />
+      <div className="absolute left-3 flex items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 backdrop-blur" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}>
+        <span className="h-1.5 w-1.5 rounded-full bg-[#fe2c55]" />
         TikTok CashPay
         <span className="text-white/50">·</span>
         Publicidade
         <span className="text-white/50">·</span>
-        <span className="text-lime-300">{ad.category}</span>
+        <span className="text-[#25f4ee]">{ad.category}</span>
       </div>
+
+      <button
+        type="button"
+        onClick={onToggleMute}
+        aria-label={muted ? 'Ativar som do vídeo' : 'Desativar som do vídeo'}
+        aria-pressed={!muted}
+        className="absolute right-3 z-20 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/60 px-3 py-2 text-[11px] font-bold text-white backdrop-blur transition hover:bg-black/80 active:scale-95"
+        style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
+      >
+        {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        <span>{muted ? 'Mudo' : 'Com som'}</span>
+      </button>
 
       <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 px-4 pb-24 sm:px-6 lg:px-10">
         <div className="min-w-0 max-w-xl space-y-2 pb-1">
           <div className="flex items-center gap-2.5">
             <StoreAvatar name={advertiser} />
             <div className="min-w-0">
-              <Link to={`/loja/${ad.store_slug}`} className="block truncate text-sm font-bold text-white hover:text-lime-300">
+              <Link to={`/loja/${ad.store_slug}`} className="block truncate text-sm font-bold text-white hover:text-[#25f4ee]">
                 {advertiser}
               </Link>
               <p className="text-[11px] text-white/70">{ad.is_external ? 'Anunciante externo' : 'Loja TikTok CashPay'}</p>
@@ -152,7 +164,7 @@ function FeedSlide({
             <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/85">
               {ad.is_external ? 'Publicidade externa' : formatMoney(ad.price, ad.currency)}
             </span>
-            <Link to={`/anuncio/${ad.id}`} className="text-[11px] font-semibold text-lime-300 hover:underline">
+            <Link to={`/anuncio/${ad.id}`} className="text-[11px] font-semibold text-[#25f4ee] hover:underline">
               Ver detalhe
             </Link>
           </div>
@@ -166,7 +178,7 @@ function FeedSlide({
             </button>
             <Link
               to={`/loja/${ad.store_slug}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-lime-400 px-3 py-1.5 text-[11px] font-bold text-navy-950 transition hover:bg-lime-300"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#fe2c55] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#ff3d63]"
             >
               <StoreIcon className="h-3.5 w-3.5" /> Visitar loja
             </Link>
@@ -180,9 +192,6 @@ function FeedSlide({
           <Action label="Detalhe" href={`/anuncio/${ad.id}`}>
             <Info className="h-5 w-5" />
           </Action>
-          <Action label={muted ? 'Com som' : 'Sem som'} onClick={onToggleMute}>
-            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-          </Action>
           {canPause && (
             <Action label={paused ? 'Reproduzir' : 'Pausar'} onClick={onTogglePause}>
               {paused ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
@@ -194,7 +203,7 @@ function FeedSlide({
           <Link
             to={`/anuncio/${ad.id}`}
             aria-label="Abrir anúncio"
-            className="mt-1 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/80 backdrop-blur hover:text-lime-300"
+            className="mt-1 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/80 backdrop-blur hover:text-[#25f4ee]"
           >
             <ExternalLink className="h-4 w-4" />
           </Link>
@@ -332,9 +341,9 @@ export function AdFeed() {
 
   if (loading && !sessions.length) {
     return (
-      <div className="flex h-[100dvh] w-full items-center justify-center bg-navy-950 text-white">
+      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#050507] text-white">
         <div className="flex flex-col items-center gap-4">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-lime-400/40 bg-lime-400/10 text-lime-300">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#25f4ee]/40 bg-[#25f4ee]/10 text-[#25f4ee]">
             <Loader2 className="h-7 w-7 animate-spin" />
           </span>
           <p className="text-sm font-semibold tracking-wide text-white/80">A preparar o feed TikTok CashPay…</p>
@@ -345,9 +354,9 @@ export function AdFeed() {
 
   if (!sessions.length) {
     return (
-      <div className="flex h-[100dvh] w-full items-center justify-center bg-navy-950 px-5 text-white">
+      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#050507] px-5 text-white">
         <div className="max-w-md text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-lime-300">Feed TikTok CashPay</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#25f4ee]">Feed TikTok CashPay</p>
           <h1 className="mt-3 text-2xl font-extrabold">Ainda não há anúncios elegíveis</h1>
           <p className="mt-2 text-sm leading-relaxed text-white/70">
             {loadError || 'A distribuição respeita pacotes, limites diários, validade e frequência. Volte mais tarde ou explore o Marketplace.'}
@@ -357,7 +366,7 @@ export function AdFeed() {
               <RotateCcw className="h-4 w-4" /> Tentar novamente
             </Button>
             <Link to="/mercado">
-              <Button className="bg-lime-400 text-navy-950 hover:bg-lime-300">Explorar Marketplace</Button>
+              <Button className="bg-[#fe2c55] text-white hover:bg-[#ff3d63]">Explorar Marketplace</Button>
             </Link>
           </div>
         </div>
@@ -370,7 +379,7 @@ export function AdFeed() {
       ref={containerRef}
       onScroll={handleScroll}
       aria-label="Feed de anúncios"
-      className="h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-navy-950"
+      className="h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-[#050507]"
       style={{ scrollbarWidth: 'none' }}
     >
       {sessions.map((session, index) => (
@@ -389,8 +398,8 @@ export function AdFeed() {
         />
       ))}
       {end && (
-        <div className="flex h-[100dvh] w-full snap-start flex-col items-center justify-center gap-4 bg-navy-950 px-6 text-center text-white">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-lime-300">Fim do feed</p>
+        <div className="flex h-[100dvh] w-full snap-start flex-col items-center justify-center gap-4 bg-[#050507] px-6 text-center text-white">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#25f4ee]">Fim do feed</p>
           <h2 className="text-2xl font-extrabold">Já viu os anúncios elegíveis deste momento.</h2>
           <p className="max-w-sm text-sm text-white/70">
             Novos anúncios podem entrar na distribuição quando os limites forem renovados.
@@ -400,13 +409,13 @@ export function AdFeed() {
               <Button variant="secondary">Ver atividade</Button>
             </Link>
             <Link to="/mercado">
-              <Button className="bg-lime-400 text-navy-950 hover:bg-lime-300">Marketplace</Button>
+              <Button className="bg-[#fe2c55] text-white hover:bg-[#ff3d63]">Marketplace</Button>
             </Link>
           </div>
         </div>
       )}
       {!end && (loadingRef.current || loadError) && (
-        <div className="pointer-events-none fixed bottom-28 left-1/2 z-20 -translate-x-1/2 rounded-full bg-navy-950/80 px-3 py-1.5 text-[11px] text-white/80 backdrop-blur">
+        <div className="pointer-events-none fixed bottom-28 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/80 px-3 py-1.5 text-[11px] text-white/80 backdrop-blur">
           {loadError ? (
             <button type="button" className="pointer-events-auto flex items-center gap-1.5" onClick={() => void loadNext()}>
               <RotateCcw className="h-3.5 w-3.5" /> Tentar carregar mais

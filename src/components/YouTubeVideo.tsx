@@ -52,7 +52,7 @@ export function YouTubeVideo({ video }: { video: SiteVideo }) {
         >
           {thumbnail && <img src={thumbnail} alt="" className="h-full w-full object-cover opacity-80" />}
           <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition group-hover:bg-black/35">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-lime-400 text-[#08111f] shadow-xl">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#fe2c55] text-white shadow-xl">
               <Play className="ml-1 h-7 w-7 fill-current" />
             </span>
           </span>

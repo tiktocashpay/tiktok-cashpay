@@ -14,14 +14,14 @@ function useGuard() {
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading, location } = useGuard();
   if (loading) return <Spinner label="A validar sessão…" />;
-  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`} replace />;
   return <>{children}</>;
 }
 
 export function RequireStaff({ children }: { children: ReactNode }) {
   const { user, loading, location } = useGuard();
   if (loading) return <Spinner label="A validar sessão…" />;
-  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`} replace />;
   if (!isStaff(user.roles)) return <Navigate to="/app" replace />;
   return <MfaGate>{children}</MfaGate>;
 }
@@ -29,7 +29,7 @@ export function RequireStaff({ children }: { children: ReactNode }) {
 export function RequireFinance({ children }: { children: ReactNode }) {
   const { user, loading, location } = useGuard();
   if (loading) return <Spinner label="A validar sessão…" />;
-  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`} replace />;
   if (!canFinance(user.roles)) return <Navigate to="/admin" replace />;
   return <MfaGate>{children}</MfaGate>;
 }
@@ -37,7 +37,7 @@ export function RequireFinance({ children }: { children: ReactNode }) {
 export function RequireModeration({ children }: { children: ReactNode }) {
   const { user, loading, location } = useGuard();
   if (loading) return <Spinner label="A validar sessão…" />;
-  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`} replace />;
   if (!canViewModeration(user.roles)) return <Navigate to="/admin" replace />;
   return <MfaGate>{children}</MfaGate>;
 }
@@ -45,7 +45,7 @@ export function RequireModeration({ children }: { children: ReactNode }) {
 export function RequireAdminRole({ children }: { children: ReactNode }) {
   const { user, loading, location } = useGuard();
   if (loading) return <Spinner label="A validar sessão…" />;
-  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user) return <Navigate to={`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`} replace />;
   if (!isAdmin(user.roles)) return <Navigate to="/admin" replace />;
   return <MfaGate>{children}</MfaGate>;
 }

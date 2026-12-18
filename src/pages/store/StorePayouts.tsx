@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Landmark, ShieldCheck } from 'lucide-react';
 import type { PayoutAccount } from '../../types';
 import { api } from '../../lib/api';
-import { COUNTRIES, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY } from '../../lib/config';
+import { COUNTRIES, CURRENCIES, DEFAULT_COUNTRY, DEFAULT_CURRENCY, countryOption } from '../../lib/config';
 import { compactAccountNumber, formatAccountNumber } from '../../lib/masks';
 import { PAYOUT_STATUS, formatDateTime } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
@@ -11,6 +11,7 @@ import { validatePayoutInput, type FieldErrors } from '../../lib/validation';
 import { useToast } from '../../lib/toast';
 import { useI18n } from '../../lib/i18n';
 import { useFormExamples } from '../../lib/formExamples';
+import { ibanCountryCode } from '../../lib/iban';
 import { countryName } from '../../lib/countries';
 import { Shell } from '../../components/Shell';
 import { AccountInput, Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInput } from '../../components/ui';
@@ -31,6 +32,20 @@ export function StorePayouts() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const examples = useFormExamples(form.country);
+
+  function onAccountChange(account_number: string) {
+    const code = ibanCountryCode(account_number);
+    const detected = code ? countryOption(code) : undefined;
+    setForm((current) => {
+      const changed = detected && countryOption(current.country)?.code !== detected.code;
+      return {
+        ...current,
+        account_number,
+        country: changed ? detected.name : current.country,
+        currency: changed ? detected.currency : current.currency,
+      };
+    });
+  }
 
   useEffect(() => {
     if (!store) return;
@@ -184,7 +199,7 @@ export function StorePayouts() {
               <AccountInput
                 id="payout-number"
                 value={form.account_number}
-                onValueChange={(account_number) => setForm({ ...form, account_number })}
+                onValueChange={onAccountChange}
                 placeholder={examples.bankNumber}
               />
             </Field>

@@ -1,12 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { FileCheck2, ShieldCheck, Upload } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { FileCheck2, ImagePlus, ShieldCheck, Upload } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { LEGAL_VERSION } from '../../lib/config';
-import type { KycStatus, KycStatusValue } from '../../types';
+import { compressImageFile, MAX_KYC_FILE_BYTES } from '../../lib/imageCompression';
+import type { CompanyPartner, KycStatus, KycStatusValue } from '../../types';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, Field, PageHeader, Select, Spinner, TextInput } from '../../components/ui';
+import { Alert, Badge, Button, Card, Field, Notice, PageHeader, Select, Spinner, TextInput } from '../../components/ui';
 
 const STATUS_LABEL: Record<KycStatusValue, string> = {
   unverified: 'Não verificado',
@@ -29,10 +30,21 @@ const DOCUMENTS = [
   { value: 'residence_permit', label: 'Autorização de residência' },
 ] as const;
 
+function normalizeTikTok(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  return trimmed.startsWith('@') ? `https://www.tiktok.com/${trimmed}` : trimmed;
+}
+
+function validTikTok(value: string): boolean {
+  return /^https:\/\/(www\.)?tiktok\.com\/@[A-Za-z0-9._-]+\/?$/.test(normalizeTikTok(value));
+}
+
 export function KycPage() {
   const { user, refresh } = useAuth();
   const { push } = useToast();
   const [status, setStatus] = useState<KycStatus | null>(null);
+  const [partners, setPartners] = useState<CompanyPartner[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,14 +53,31 @@ export function KycPage() {
   const [country, setCountry] = useState(user?.country ?? 'Reino Unido');
   const [docType, setDocType] = useState<(typeof DOCUMENTS)[number]['value']>('passport');
   const [docNumber, setDocNumber] = useState('');
+  const [tiktok, setTiktok] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [ageConfirmed, setAgeConfirmed] = useState(Boolean(user?.age_confirmed_at));
   const [termsAccepted, setTermsAccepted] = useState(Boolean(user?.terms_accepted_at));
+
+  const airtm = useMemo(
+    () => partners.find((partner) => /airtm/i.test(`${partner.name} ${partner.partnership_type}`)),
+    [partners],
+  );
+  const otherPartners = useMemo(
+    () => partners.filter((partner) => partner.id !== airtm?.id && partner.is_active).slice(0, 6),
+    [airtm?.id, partners],
+  );
 
   async function load() {
     setLoading(true);
     try {
-      setStatus(await api.myKycStatus());
+      const [nextStatus, nextPartners] = await Promise.all([
+        api.myKycStatus(),
+        api.companyPartners().catch(() => []),
+      ]);
+      setStatus(nextStatus);
+      setPartners(nextPartners);
+      setTiktok(nextStatus.tiktok_url ?? '');
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível carregar o KYC.');
@@ -82,18 +111,36 @@ export function KycPage() {
       setError('Anexe uma fotografia ou PDF do documento.');
       return;
     }
-    if (file.size > 8 * 1024 * 1024) {
-      setError('O documento não pode exceder 8 MB.');
+    if (!profilePhoto) {
+      setError('Anexe uma fotografia de perfil.');
       return;
     }
-    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) {
-      setError('Use PDF, JPG ou PNG.');
+    if (!validTikTok(tiktok)) {
+      setError('Indique um link válido do TikTok, por exemplo https://www.tiktok.com/@o_seu_perfil.');
+      return;
+    }
+    if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Use PDF, JPG, PNG ou WebP.');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(profilePhoto.type)) {
+      setError('A fotografia de perfil tem de ser JPG, PNG ou WebP.');
       return;
     }
     setBusy(true);
     setError('');
     try {
-      const path = await api.uploadKycDocument(file);
+      const documentFile = file.type.startsWith('image/')
+        ? await compressImageFile(file, { maxBytes: MAX_KYC_FILE_BYTES })
+        : file;
+      if (documentFile.size > MAX_KYC_FILE_BYTES) {
+        throw new Error('O documento não pode exceder 5 MB.');
+      }
+      const photoFile = await compressImageFile(profilePhoto, { maxBytes: MAX_KYC_FILE_BYTES, maxDimension: 1200 });
+      const [path, photoPath] = await Promise.all([
+        api.uploadKycDocument(documentFile),
+        api.uploadKycProfilePhoto(photoFile),
+      ]);
       await api.submitKyc({
         full_name: fullName,
         date_of_birth: dob,
@@ -101,7 +148,10 @@ export function KycPage() {
         document_type: docType,
         document_number: docNumber,
         document_path: path,
+        tiktok_url: normalizeTikTok(tiktok),
+        profile_photo_path: photoPath,
       });
+      await refresh();
       await load();
       push('Documentos enviados para revisão.', 'success');
     } catch (err) {
@@ -119,7 +169,7 @@ export function KycPage() {
       <PageHeader
         eyebrow="Conta"
         title="Verificação de identidade"
-        description="O KYC é obrigatório antes do primeiro levantamento. Os documentos ficam em armazenamento privado e são vistos apenas pela equipa financeira."
+        description="O KYC é gratuito e obrigatório para receber recompensas e antes do primeiro levantamento. Os documentos ficam em armazenamento privado e são vistos apenas pela equipa financeira."
         actions={status && <Badge label={STATUS_LABEL[status.status]} tone={STATUS_TONE[status.status]} />}
       />
 
@@ -130,15 +180,12 @@ export function KycPage() {
           <Card className="space-y-5 p-5">
             {error && <Alert tone="danger">{error}</Alert>}
             {status?.status === 'verified' && (
-              <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
-                <div>
-                  <p className="font-semibold">Identidade verificada</p>
-                  <p className="mt-1 text-sm">
-                    Já pode pedir levantamentos, sujeitos a saldo disponível e aos limites da plataforma.
-                  </p>
-                </div>
-              </div>
+              <Alert tone="success" title="Identidade verificada">
+                <p>
+                  Já pode receber recompensas e pedir levantamentos, sujeitos a saldo disponível e aos limites da
+                  plataforma.
+                </p>
+              </Alert>
             )}
 
             {status?.status === 'pending' && (
@@ -154,20 +201,21 @@ export function KycPage() {
             )}
 
             {needsTerms && (
-              <form className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4" onSubmit={acceptTerms}>
-                <p className="text-sm font-semibold text-amber-900">Antes de enviar o KYC</p>
-                <label className="flex items-start gap-2 text-xs text-amber-900">
-                  <input type="checkbox" className="mt-0.5 h-4 w-4" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} />
-                  <span>Confirmo que tenho 18 anos ou mais.</span>
-                </label>
-                <label className="flex items-start gap-2 text-xs text-amber-900">
-                  <input type="checkbox" className="mt-0.5 h-4 w-4" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} />
-                  <span>Aceito os Termos e a Política de Privacidade, versão {LEGAL_VERSION}.</span>
-                </label>
-                <Button type="submit" size="sm" loading={busy} disabled={!ageConfirmed || !termsAccepted}>
-                  Registar consentimento
-                </Button>
-              </form>
+              <Notice tone="warning" title="Antes de enviar o KYC">
+                <form className="space-y-3" onSubmit={acceptTerms}>
+                  <label className="flex items-start gap-2 text-xs text-white/80">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#fe2c55]" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} />
+                    <span>Confirmo que tenho 18 anos ou mais.</span>
+                  </label>
+                  <label className="flex items-start gap-2 text-xs text-white/80">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#fe2c55]" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} />
+                    <span>Aceito os Termos e a Política de Privacidade, versão {LEGAL_VERSION}.</span>
+                  </label>
+                  <Button type="submit" size="sm" loading={busy} disabled={!ageConfirmed || !termsAccepted}>
+                    Registar consentimento
+                  </Button>
+                </form>
+              </Notice>
             )}
 
             {canSubmit && !needsTerms && (
@@ -195,15 +243,40 @@ export function KycPage() {
                 <Field label="Número do documento" htmlFor="kyc-doc-number">
                   <TextInput id="kyc-doc-number" required minLength={4} maxLength={40} value={docNumber} onChange={(event) => setDocNumber(event.target.value)} />
                 </Field>
-                <Field label="Documento (PDF, JPG ou PNG, até 8 MB)" htmlFor="kyc-file">
+                <Field
+                  label="Link da conta TikTok"
+                  htmlFor="kyc-tiktok"
+                  hint="Use o link público do perfil, por exemplo https://www.tiktok.com/@o_seu_perfil."
+                >
+                  <TextInput
+                    id="kyc-tiktok"
+                    required
+                    value={tiktok}
+                    onChange={(event) => setTiktok(event.target.value)}
+                    placeholder="https://www.tiktok.com/@o_seu_perfil"
+                  />
+                </Field>
+                <Field label="Fotografia de perfil (JPG, PNG ou WebP)" htmlFor="kyc-photo">
+                  <input
+                    id="kyc-photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    required
+                    className="block w-full rounded-xl border border-[#e4e4e7] bg-white px-3 py-2 text-sm"
+                    onChange={(event) => setProfilePhoto(event.target.files?.[0] ?? null)}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">A imagem é comprimida automaticamente. Máximo final: 5 MB.</p>
+                </Field>
+                <Field label="Documento (PDF, JPG, PNG ou WebP, até 5 MB)" htmlFor="kyc-file">
                   <input
                     id="kyc-file"
                     type="file"
-                    accept="application/pdf,image/jpeg,image/png"
+                    accept="application/pdf,image/jpeg,image/png,image/webp"
                     required
                     className="block w-full rounded-xl border border-[#e4e4e7] bg-white px-3 py-2 text-sm"
                     onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                   />
+                  <p className="mt-1 text-[11px] text-slate-500">As imagens são comprimidas antes do envio.</p>
                 </Field>
                 <Button type="submit" className="w-full" loading={busy}>
                   <Upload className="h-4 w-4" /> Enviar para revisão
@@ -212,15 +285,65 @@ export function KycPage() {
             )}
           </Card>
 
-          <Card className="space-y-4 p-5 text-sm text-[#52525b]">
-            <div className="flex items-center gap-2 font-semibold text-[#08080c]">
-              <FileCheck2 className="h-4 w-4 text-[#fe2c55]" /> O que precisa saber
-            </div>
-            <p>O documento tem de estar legível, dentro da validade e corresponder ao nome da conta.</p>
-            <p>Não aceitamos capturas de ecrã, documentos cortados ou titulares diferentes.</p>
-            <p>O KYC não é uma aprovação de crédito nem garante rendimentos. Serve para cumprir obrigações de identidade e antifraude.</p>
-            <p>Se os dados estiverem errados, pode reenviar depois de uma rejeição. O histórico fica auditado.</p>
-          </Card>
+          <div className="space-y-4">
+            <Card className="space-y-3 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 font-semibold text-[#08080c]">
+                  <ShieldCheck className="h-4 w-4 text-[#fe2c55]" /> Verificação gratuita
+                </div>
+                <span className="rounded-full bg-[#25f4ee]/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0f766e]">
+                  Sem custo
+                </span>
+              </div>
+              <p className="text-sm leading-6 text-[#52525b]">
+                Não existe taxa de verificação. O KYC é obrigatório para receber recompensas e antes do primeiro
+                levantamento.
+              </p>
+              <p className="text-[11px] leading-5 text-[#71717a]">
+                A equipa financeira revê os documentos sem qualquer cobrança.
+              </p>
+            </Card>
+
+            <Card className="space-y-4 p-5 text-sm text-[#52525b]">
+              <div className="flex items-center gap-2 font-semibold text-[#08080c]">
+                <FileCheck2 className="h-4 w-4 text-[#fe2c55]" /> O que precisa saber
+              </div>
+              <p>O documento tem de estar legível, dentro da validade e corresponder ao nome da conta.</p>
+              <p>O perfil TikTok tem de ser público e corresponder ao participante verificado.</p>
+              <p>Não aceitamos capturas de ecrã, documentos cortados ou titulares diferentes.</p>
+              <p>O KYC não é uma aprovação de crédito nem garante rendimentos.</p>
+            </Card>
+
+            <Card className="space-y-3 p-5">
+              <div className="flex items-center gap-2 font-semibold text-[#08080c]">
+                <ImagePlus className="h-4 w-4 text-[#fe2c55]" /> Pagamentos e AIRTM
+              </div>
+              <div className="flex items-center gap-3 rounded-xl border border-[#25f4ee]/30 bg-[#25f4ee]/10 p-3">
+                {airtm?.logo_url ? (
+                  <span className="flex h-11 w-20 items-center justify-center rounded-lg bg-white p-1.5">
+                    <img src={airtm.logo_url} alt={airtm.name} className="h-full w-full object-contain" />
+                  </span>
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#25f4ee] font-display text-sm font-bold text-[#08080c]">A</span>
+                )}
+                <div>
+                  <p className="text-sm font-semibold text-[#08080c]">{airtm?.name ?? 'AIRTM'}</p>
+                  <p className="text-[10px] uppercase tracking-[0.12em] text-[#52525b]">
+                    {airtm?.partnership_type ?? 'Pagamentos internacionais'}
+                  </p>
+                </div>
+              </div>
+              <p>
+                Aceitamos pagamentos e transações através da AIRTM e de instituições parceiras. A conta de recebimento
+                é confirmada antes do primeiro pagamento.
+              </p>
+              {otherPartners.length > 0 && (
+                <p className="text-[11px] leading-5 text-[#71717a]">
+                  Instituições parceiras: {otherPartners.map((partner) => partner.name).join(' · ')}.
+                </p>
+              )}
+            </Card>
+          </div>
         </div>
       )}
     </Shell>

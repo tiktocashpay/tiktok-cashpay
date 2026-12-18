@@ -8,6 +8,7 @@ export interface FormCopy {
   password: string;
   holder: string;
   bank: string;
+  bankFallback: string;
   phone: string;
   referral: string;
   ibanOrAccountLabel: string;
@@ -45,7 +46,8 @@ const pt: FormCopy = {
   password: 'A sua palavra-passe',
   holder: 'Nome do titular',
   bank: 'Nome do banco',
-  phone: 'Indicativo + número',
+  bankFallback: 'Barclays, HSBC, Lloyds…',
+  phone: '+44 7700 900 123',
   referral: 'Ex.: ABC12345',
   ibanOrAccountLabel: 'IBAN ou número de conta',
   accountLabel: 'Número de conta',
@@ -66,7 +68,7 @@ const pt: FormCopy = {
   campaignTitle: 'Campanha de lançamento…',
   campaignDescription: 'O que inclui a campanha, condições e público-alvo.',
   videoUrl: 'https://www.youtube.com/watch?v=…',
-  amount: '45 000',
+  amount: '£45,000',
   reference: 'Ex.: TRX-2026-001',
   notes: 'Condições, comprovativo recebido, observações.',
   buyer: 'Nome da empresa ou pessoa',
@@ -82,7 +84,8 @@ const en: FormCopy = {
   password: 'Your password',
   holder: 'Account holder name',
   bank: 'Bank name',
-  phone: 'Dial code + number',
+  bankFallback: 'Barclays, HSBC, Lloyds…',
+  phone: '+44 7700 900 123',
   referral: 'E.g. ABC12345',
   ibanOrAccountLabel: 'IBAN or account number',
   accountLabel: 'Account number',
@@ -103,7 +106,7 @@ const en: FormCopy = {
   campaignTitle: 'Launch campaign…',
   campaignDescription: 'What the campaign includes, terms and audience.',
   videoUrl: 'https://www.youtube.com/watch?v=…',
-  amount: '45,000',
+  amount: '£45,000',
   reference: 'E.g. TRX-2026-001',
   notes: 'Terms, proof received, notes.',
   buyer: 'Company or person name',
@@ -119,7 +122,8 @@ const fr: Partial<FormCopy> = {
   password: 'Votre mot de passe',
   holder: 'Nom du titulaire',
   bank: 'Nom de la banque',
-  phone: 'Indicatif + numéro',
+  bankFallback: 'Barclays, HSBC, Lloyds…',
+  phone: '+44 7700 900 123',
   referral: 'Ex. : ABC12345',
   ibanOrAccountLabel: 'IBAN ou numéro de compte',
   accountLabel: 'Numéro de compte',
@@ -140,7 +144,7 @@ const fr: Partial<FormCopy> = {
   campaignTitle: 'Campagne de lancement…',
   campaignDescription: 'Contenu de la campagne, conditions et audience.',
   videoUrl: 'https://www.youtube.com/watch?v=…',
-  amount: '45 000',
+  amount: '45 000 £',
   reference: 'Ex. : TRX-2026-001',
   notes: 'Conditions, preuve reçue, remarques.',
   buyer: 'Nom de l’entreprise ou de la personne',
@@ -156,7 +160,8 @@ const es: Partial<FormCopy> = {
   password: 'Tu contraseña',
   holder: 'Nombre del titular',
   bank: 'Nombre del banco',
-  phone: 'Prefijo + número',
+  bankFallback: 'Barclays, HSBC, Lloyds…',
+  phone: '+44 7700 900 123',
   referral: 'Ej.: ABC12345',
   ibanOrAccountLabel: 'IBAN o número de cuenta',
   accountLabel: 'Número de cuenta',
@@ -177,7 +182,7 @@ const es: Partial<FormCopy> = {
   campaignTitle: 'Campaña de lanzamiento…',
   campaignDescription: 'Qué incluye la campaña, condiciones y público.',
   videoUrl: 'https://www.youtube.com/watch?v=…',
-  amount: '45.000',
+  amount: '45.000 £',
   reference: 'Ej.: TRX-2026-001',
   notes: 'Condiciones, comprobante recibido, observaciones.',
   buyer: 'Nombre de la empresa o persona',
@@ -193,7 +198,8 @@ const zh: Partial<FormCopy> = {
   password: '您的密码',
   holder: '账户持有人姓名',
   bank: '银行名称',
-  phone: '区号 + 号码',
+  bankFallback: 'Barclays、HSBC、Lloyds…',
+  phone: '+44 7700 900 123',
   referral: '例如 ABC12345',
   ibanOrAccountLabel: 'IBAN 或账号',
   accountLabel: '账号',
@@ -214,7 +220,7 @@ const zh: Partial<FormCopy> = {
   campaignTitle: '发布活动…',
   campaignDescription: '活动内容、条件和目标受众。',
   videoUrl: 'https://www.youtube.com/watch?v=…',
-  amount: '45,000',
+  amount: '£45,000',
   reference: '例如 TRX-2026-001',
   notes: '条件、已收到的凭证、备注。',
   buyer: '公司或个人名称',
@@ -230,7 +236,8 @@ const de: Partial<FormCopy> = {
   password: 'Ihr Passwort',
   holder: 'Name des Kontoinhabers',
   bank: 'Name der Bank',
-  phone: 'Vorwahl + Nummer',
+  bankFallback: 'Barclays, HSBC, Lloyds…',
+  phone: '+44 7700 900 123',
   referral: 'z. B. ABC12345',
   ibanOrAccountLabel: 'IBAN oder Kontonummer',
   accountLabel: 'Kontonummer',
@@ -251,7 +258,7 @@ const de: Partial<FormCopy> = {
   campaignTitle: 'Startkampagne…',
   campaignDescription: 'Inhalt, Bedingungen und Zielgruppe der Kampagne.',
   videoUrl: 'https://www.youtube.com/watch?v=…',
-  amount: '45.000',
+  amount: '45.000 £',
   reference: 'z. B. TRX-2026-001',
   notes: 'Bedingungen, erhaltene Nachweise, Hinweise.',
   buyer: 'Name des Unternehmens oder der Person',
@@ -267,7 +274,8 @@ const ja: Partial<FormCopy> = {
   password: 'パスワード',
   holder: '口座名義',
   bank: '銀行名',
-  phone: '国番号 + 電話番号',
+  bankFallback: 'Barclays、HSBC、Lloyds…',
+  phone: '+44 7700 900 123',
   referral: '例：ABC12345',
   ibanOrAccountLabel: 'IBAN または口座番号',
   accountLabel: '口座番号',
@@ -288,7 +296,7 @@ const ja: Partial<FormCopy> = {
   campaignTitle: 'ローンチキャンペーン…',
   campaignDescription: 'キャンペーンの内容、条件、対象者。',
   videoUrl: 'https://www.youtube.com/watch?v=…',
-  amount: '45,000',
+  amount: '£45,000',
   reference: '例：TRX-2026-001',
   notes: '条件、受領した証明、メモ。',
   buyer: '会社名または氏名',
@@ -319,6 +327,10 @@ const BANK_EXAMPLES: Record<string, string> = {
   ES: 'CaixaBank, BBVA, Santander…',
   MZ: 'BCI, Millennium bim, Standard Bank…',
   CV: 'BCA, Banco Interatlântico…',
+  ST: 'BISTP, BGFI Bank…',
+  TL: 'BNCTL, BNU, Mandiri…',
+  GQ: 'BANGE, CCEI Bank…',
+  GW: 'BAO, Orabank…',
   NG: 'GTBank, Access Bank, Zenith…',
   JP: 'MUFG, SMBC, Mizuho…',
   CN: 'ICBC, CCB, Bank of China…',
@@ -360,7 +372,7 @@ const LOCAL_ACCOUNT_EXAMPLES: Record<string, string> = {
   US: '0000 0000 0000',
   CA: '00000 0000 0000',
   BR: '0000 0000 0000 0000',
-  JP: '0000000',
+  JP: '00000000',
   CN: '0000 0000 0000 0000',
   NG: '0000000000',
 };
@@ -371,9 +383,10 @@ export function formCopy(lang: Language): FormCopy {
 
 export function formExamples(lang: Language, country?: string | null) {
   const copy = formCopy(lang);
-  const code = countryOption(country ?? '')?.code;
-  const spec = ibanSpec(country);
-  const countryLabel = country ? countryName(country, lang) : '';
+  const resolvedCountry = country?.trim() || 'Reino Unido';
+  const code = countryOption(resolvedCountry)?.code ?? 'GB';
+  const spec = ibanSpec(resolvedCountry);
+  const countryLabel = countryName(resolvedCountry, lang);
   const accountExample = spec ? ibanExample(country) : LOCAL_ACCOUNT_EXAMPLES[code ?? ''] ?? '0000 0000 0000';
   return {
     ...copy,
@@ -383,8 +396,8 @@ export function formExamples(lang: Language, country?: string | null) {
     bankNumberHint: spec
       ? copy.ibanHint.replace('{example}', accountExample).replace('{country}', countryLabel).replace('{length}', String(spec.length))
       : copy.accountHint,
-    bank: BANK_EXAMPLES[code ?? ''] ?? copy.bank,
-    phone: PHONE_EXAMPLES[code ?? ''] ?? copy.phone,
+    bank: BANK_EXAMPLES[code] ?? copy.bankFallback,
+    phone: PHONE_EXAMPLES[code] ?? copy.phone,
   };
 }
 

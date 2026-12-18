@@ -193,6 +193,7 @@ describe('Requisitos da plataforma', () => {
       reward_per_view_usd: 0.095,
       is_active: true,
       sort_order: 1,
+      price_assistant: false,
     });
     await backend.signOut();
     await backend.signIn('loja.cooldown@example.com', PASSWORD);
