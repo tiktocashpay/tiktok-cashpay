@@ -38,11 +38,15 @@ function StoreAvatar({ name }: { name: string }) {
 
 function Action({
   label,
+  ariaLabel,
+  pressed,
   onClick,
   href,
   children,
 }: {
   label: string;
+  ariaLabel?: string;
+  pressed?: boolean;
   onClick?: () => void;
   href?: string;
   children: ReactNode;
@@ -51,14 +55,20 @@ function Action({
     'flex w-14 flex-col items-center gap-1 text-[10px] font-semibold text-white/90 transition hover:text-[#25f4ee] active:scale-95';
   if (href) {
     return (
-      <Link to={href} className={className} aria-label={label}>
+      <Link to={href} className={className} aria-label={ariaLabel ?? label}>
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 backdrop-blur">{children}</span>
         <span>{label}</span>
       </Link>
     );
   }
   return (
-    <button type="button" onClick={onClick} className={className} aria-label={label}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={className}
+      aria-label={ariaLabel ?? label}
+      aria-pressed={pressed}
+    >
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 backdrop-blur">{children}</span>
       <span>{label}</span>
     </button>
@@ -68,6 +78,7 @@ function Action({
 function FeedSlide({
   session,
   active,
+  preload,
   muted,
   paused,
   onProgress,
@@ -79,6 +90,7 @@ function FeedSlide({
 }: {
   session: AdSession;
   active: boolean;
+  preload: boolean;
   muted: boolean;
   paused: boolean;
   onProgress: (seconds: number) => void;
@@ -97,21 +109,23 @@ function FeedSlide({
   return (
     <article className="relative h-[100dvh] w-full snap-start overflow-hidden bg-[#050507] text-white">
       <div className="absolute inset-0">
-        {active && !unplayable ? (
+        {(active || preload) && !unplayable ? (
           <>
             <VideoEmbed
               url={ad.video_url}
               title={ad.title}
               aspect="fill"
               autoPlay
+              active={active}
+              preload={preload}
               muted={muted}
-              paused={paused && canPause}
+              paused={active && paused && canPause}
               controls={false}
               onProgress={onProgress}
               onEnded={onEnded}
               className="h-full w-full"
             />
-            {parsed?.provider === 'tiktok' && (
+            {active && parsed?.provider === 'tiktok' && (
               <button
                 type="button"
                 onClick={onTogglePause}
@@ -144,18 +158,6 @@ function FeedSlide({
         <span className="text-white/50">·</span>
         <span className="text-[#25f4ee]">{ad.category}</span>
       </div>
-
-      <button
-        type="button"
-        onClick={onToggleMute}
-        aria-label={muted ? 'Ativar som do vídeo' : 'Desativar som do vídeo'}
-        aria-pressed={!muted}
-        className="absolute right-3 z-20 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/60 px-3 py-2 text-[11px] font-bold text-white backdrop-blur transition hover:bg-black/80 active:scale-95"
-        style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
-      >
-        {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-        <span>{muted ? 'Mudo' : 'Com som'}</span>
-      </button>
 
       <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 px-4 pb-24 sm:px-6 lg:px-10">
         <div className="min-w-0 max-w-xl space-y-2 pb-1">
@@ -207,6 +209,14 @@ function FeedSlide({
               {paused ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
             </Action>
           )}
+          <Action
+            label={muted ? 'Som' : 'Mudo'}
+            ariaLabel={muted ? 'Ativar som do vídeo' : 'Desativar som do vídeo'}
+            pressed={!muted}
+            onClick={onToggleMute}
+          >
+            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          </Action>
           <Action label="Reportar" onClick={onReport}>
             <Flag className="h-5 w-5" />
           </Action>
@@ -339,7 +349,7 @@ export function AdFeed() {
       else void loadNext().then(() => {
         if (sessionsRef.current.length > nextIndex) scrollToIndex(nextIndex);
       });
-    }, 900);
+    }, 350);
   }
 
   function handleReport() {
@@ -397,6 +407,7 @@ export function AdFeed() {
           key={session.ad.id}
           session={session}
           active={index === activeIndex}
+          preload={index === activeIndex + 1}
           muted={muted}
           paused={paused}
           onProgress={(seconds) => watchedRef.current.set(session.ad.id, seconds)}

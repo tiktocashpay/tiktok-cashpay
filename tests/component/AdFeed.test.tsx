@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdFeed } from '../../src/components/AdFeed';
@@ -81,7 +81,7 @@ describe('AdFeed', () => {
 
     const disableSound = screen.getByRole('button', { name: 'Desativar som do vídeo' });
     expect(disableSound).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Com som')).toBeInTheDocument();
+    expect(screen.getByText('Mudo')).toBeInTheDocument();
   });
 
   it('regista abandono ao avançar sem concluir o vídeo', async () => {
@@ -98,6 +98,32 @@ describe('AdFeed', () => {
         'distribution-token',
       ),
     );
+  });
+
+  it('pré-carrega o próximo anúncio antes de o utilizador chegar lá', async () => {
+    const nextSession: AdSession = {
+      ...session,
+      ad: {
+        ...ad,
+        id: 'ad-feed-2',
+        title: 'Campanha seguinte',
+        video_url: 'https://www.tiktok.com/@marca/video/7312345678901234567',
+      },
+    };
+    vi.mocked(api.nextAd)
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce(nextSession)
+      .mockResolvedValue(null);
+    renderFeed();
+    await screen.findByText('Campanha vertical');
+    await screen.findByText('Campanha seguinte');
+
+    const frame = screen.getByTitle('Campanha seguinte');
+    expect(frame.tagName).toBe('IFRAME');
+    expect(frame).toHaveAttribute('src', expect.stringContaining('player/v1'));
+    const slide = screen.getByText('Campanha seguinte').closest('article');
+    expect(slide).not.toBeNull();
+    expect(within(slide as HTMLElement).queryByText('A carregar do banco de anúncios…')).toBeNull();
   });
 
   it('reproduz TikTok automaticamente sem botão de play', async () => {

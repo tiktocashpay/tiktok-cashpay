@@ -80,4 +80,22 @@ describe('VideoEmbed', () => {
     expect(frame).toHaveAttribute('tabindex', '-1');
     expect(frame).not.toHaveAttribute('allowfullscreen');
   });
+
+  it('pré-carrega o próximo TikTok sem mostrar o ecrã de carregamento', () => {
+    render(
+      <VideoEmbed
+        url="https://www.tiktok.com/@marca/video/7312345678901234567"
+        title="Próximo TikTok"
+        autoPlay
+        preload
+        active={false}
+        muted
+        controls={false}
+      />,
+    );
+    const frame = screen.getByTitle('Próximo TikTok');
+    expect(frame.tagName).toBe('IFRAME');
+    expect(frame).toHaveAttribute('src', expect.stringContaining('autoplay=1'));
+    expect(screen.queryByText('A carregar do banco de anúncios…')).toBeNull();
+  });
 });
