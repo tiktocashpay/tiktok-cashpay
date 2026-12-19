@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play } from 'lucide-react';
+import { Loader2, Play } from 'lucide-react';
 import { parseVideoUrl } from '../lib/validation';
 
 type Aspect = 'video' | 'vertical' | 'fill';
@@ -20,6 +20,15 @@ export function VideoThumbnail({ url, alt }: { url: string; alt: string }) {
         loading="lazy"
         className="h-full w-full object-cover"
       />
+    );
+  }
+  if (parsed?.provider === 'tiktok') {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_50%_25%,#1f2937_0%,#050507_70%)] px-6 text-center">
+        <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#25f4ee]">TikTok CashPay</span>
+        <span className="text-xs font-semibold text-white/65">Banco de anúncios</span>
+        <span className="sr-only">{alt}</span>
+      </div>
     );
   }
   return (
@@ -74,7 +83,14 @@ interface VideoEmbedProps {
   controls?: boolean;
 }
 
-function iframeSrcFor(url: string, muted: boolean, loop: boolean, parsedProvider: string, parsedId: string) {
+function iframeSrcFor(
+  url: string,
+  muted: boolean,
+  loop: boolean,
+  parsedProvider: string,
+  parsedId: string,
+  controls: boolean,
+) {
   const next = new URL(url);
   next.searchParams.set('autoplay', '1');
   if (parsedProvider === 'youtube') {
@@ -82,6 +98,13 @@ function iframeSrcFor(url: string, muted: boolean, loop: boolean, parsedProvider
     next.searchParams.set('rel', '0');
     next.searchParams.set('playsinline', '1');
     next.searchParams.set('enablejsapi', '1');
+    next.searchParams.set('modestbranding', '1');
+    next.searchParams.set('iv_load_policy', '3');
+    if (!controls) {
+      next.searchParams.set('controls', '0');
+      next.searchParams.set('disablekb', '1');
+      next.searchParams.set('fs', '0');
+    }
     if (loop) {
       next.searchParams.set('loop', '1');
       next.searchParams.set('playlist', parsedId);
@@ -89,9 +112,26 @@ function iframeSrcFor(url: string, muted: boolean, loop: boolean, parsedProvider
     if (typeof window !== 'undefined') next.searchParams.set('origin', window.location.origin);
   } else if (parsedProvider === 'vimeo') {
     next.searchParams.set('muted', muted ? '1' : '0');
+    next.searchParams.set('title', '0');
+    next.searchParams.set('byline', '0');
+    next.searchParams.set('portrait', '0');
+    next.searchParams.set('dnt', '1');
+    if (!controls) next.searchParams.set('controls', '0');
     if (loop) next.searchParams.set('loop', '1');
   } else if (parsedProvider === 'tiktok') {
     next.searchParams.set('muted', muted ? '1' : '0');
+    next.searchParams.set('loop', loop ? '1' : '0');
+    next.searchParams.set('controls', controls ? '1' : '0');
+    next.searchParams.set('progress_bar', controls ? '1' : '0');
+    next.searchParams.set('play_button', controls ? '1' : '0');
+    next.searchParams.set('volume_control', controls ? '1' : '0');
+    next.searchParams.set('fullscreen_button', controls ? '1' : '0');
+    next.searchParams.set('timestamp', controls ? '1' : '0');
+    next.searchParams.set('music_info', '0');
+    next.searchParams.set('description', '0');
+    next.searchParams.set('rel', '0');
+    next.searchParams.set('native_context_menu', controls ? '1' : '0');
+    next.searchParams.set('closed_caption', '0');
   }
   return next.toString();
 }
@@ -113,42 +153,14 @@ export function VideoEmbed({
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const startedAt = useRef(Date.now());
-  const mutedAtStart = useRef(muted);
   const [activated, setActivated] = useState(autoPlay);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
   const [iframeSrc, setIframeSrc] = useState(() =>
     activated && parsed && parsed.provider !== 'file'
-      ? iframeSrcFor(parsed.embedUrl, muted, loop, parsed.provider, parsed.id)
+      ? iframeSrcFor(parsed.embedUrl, muted, loop, parsed.provider, parsed.id, controls)
       : '',
   );
-
-  useEffect(() => {
-    mutedAtStart.current = muted;
-  }, [muted]);
-
-  useEffect(() => {
-    if (autoPlay) setActivated(true);
-    setFailed(false);
-  }, [autoPlay, url]);
-
-  useEffect(() => {
-    if (!activated || !parsed || parsed.provider === 'file') return;
-    setIframeSrc(iframeSrcFor(parsed.embedUrl, mutedAtStart.current, loop, parsed.provider, parsed.id));
-  }, [activated, parsed?.provider, parsed?.id, parsed?.embedUrl, loop]);
-
-  useEffect(() => {
-    if (!activated || parsed?.provider === 'file') return;
-    startedAt.current = Date.now();
-    const timer = window.setInterval(() => {
-      onProgress?.(Math.round((Date.now() - startedAt.current) / 1000));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [activated, onProgress, parsed?.provider, url]);
-
-  useEffect(() => {
-    if (!activated || !parsed || parsed.provider === 'file' || parsed.provider === 'youtube') return;
-    setIframeSrc(iframeSrcFor(parsed.embedUrl, muted, loop, parsed.provider, parsed.id));
-  }, [muted, activated, parsed?.provider, parsed?.id, parsed?.embedUrl, loop]);
 
   const sendYouTubeCommand = useCallback((func: 'mute' | 'unMute') => {
     iframeRef.current?.contentWindow?.postMessage(
@@ -157,10 +169,76 @@ export function VideoEmbed({
     );
   }, []);
 
+  const sendTikTokCommand = useCallback((type: 'play' | 'pause' | 'mute' | 'unMute') => {
+    iframeRef.current?.contentWindow?.postMessage({ 'x-tiktok-player': true, type, value: null }, '*');
+  }, []);
+
   useEffect(() => {
-    if (!activated || parsed?.provider !== 'youtube') return;
-    sendYouTubeCommand(muted ? 'mute' : 'unMute');
-  }, [activated, muted, parsed?.provider, sendYouTubeCommand]);
+    if (autoPlay) setActivated(true);
+    setFailed(false);
+    setReady(false);
+  }, [autoPlay, url]);
+
+  useEffect(() => {
+    setReady(false);
+  }, [iframeSrc]);
+
+  useEffect(() => {
+    if (!activated || !parsed || parsed.provider === 'file') return;
+    setIframeSrc(iframeSrcFor(parsed.embedUrl, muted, loop, parsed.provider, parsed.id, controls));
+  }, [activated, parsed?.provider, parsed?.id, parsed?.embedUrl, loop, controls]);
+
+  useEffect(() => {
+    if (!activated || parsed?.provider === 'file' || parsed?.provider === 'tiktok') return;
+    startedAt.current = Date.now();
+    const timer = window.setInterval(() => {
+      onProgress?.(Math.round((Date.now() - startedAt.current) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [activated, onProgress, parsed?.provider, url]);
+
+  useEffect(() => {
+    if (!activated || !parsed) return;
+    if (parsed.provider === 'youtube') {
+      sendYouTubeCommand(muted ? 'mute' : 'unMute');
+    } else if (parsed.provider === 'tiktok') {
+      sendTikTokCommand(muted ? 'mute' : 'unMute');
+    } else if (parsed.provider === 'vimeo') {
+      setIframeSrc(iframeSrcFor(parsed.embedUrl, muted, loop, parsed.provider, parsed.id, controls));
+    }
+  }, [muted, activated, parsed?.provider, parsed?.embedUrl, parsed?.id, loop, controls, sendYouTubeCommand, sendTikTokCommand]);
+
+  useEffect(() => {
+    if (!activated || parsed?.provider !== 'tiktok') return;
+    sendTikTokCommand(paused ? 'pause' : 'play');
+  }, [paused, activated, parsed?.provider, sendTikTokCommand]);
+
+  useEffect(() => {
+    if (!activated || parsed?.provider !== 'tiktok') return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      const data = event.data as { 'x-tiktok-player'?: boolean; type?: string; value?: unknown } | null;
+      if (!data || data['x-tiktok-player'] !== true) return;
+      if (data.type === 'onPlayerReady') {
+        setReady(true);
+        sendTikTokCommand(muted ? 'mute' : 'unMute');
+        if (paused) sendTikTokCommand('pause');
+      } else if (data.type === 'onCurrentTime') {
+        const value = data.value as { currentTime?: unknown } | null;
+        if (typeof value?.currentTime === 'number') onProgress?.(Math.round(value.currentTime));
+      } else if (data.type === 'onStateChange' && data.value === 0) {
+        onEnded?.();
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [activated, parsed?.provider, muted, paused, onProgress, onEnded, sendTikTokCommand]);
+
+  useEffect(() => {
+    if (!activated || parsed?.provider !== 'tiktok' || ready) return;
+    const timer = window.setTimeout(() => setReady(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [activated, parsed?.provider, iframeSrc, ready]);
 
   useEffect(() => {
     const element = videoRef.current;
@@ -219,18 +297,29 @@ export function VideoEmbed({
   }
 
   return (
-    <iframe
-      ref={iframeRef}
-      key={iframeSrc}
-      className={`${aspectClass(aspect)} w-full bg-black ${className}`}
-      src={iframeSrc}
-      title={title}
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-      allowFullScreen
-      referrerPolicy="strict-origin-when-cross-origin"
-      onLoad={() => {
-        if (parsed.provider === 'youtube') sendYouTubeCommand(muted ? 'mute' : 'unMute');
-      }}
-    />
+    <div className={`relative overflow-hidden bg-black ${className}`}>
+      <iframe
+        ref={iframeRef}
+        key={iframeSrc}
+        className={`${aspectClass(aspect)} block w-full bg-black ${controls ? '' : 'pointer-events-none select-none'}`}
+        src={iframeSrc}
+        title={title}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen={controls}
+        tabIndex={controls ? 0 : -1}
+        referrerPolicy="strict-origin-when-cross-origin"
+        onLoad={() => {
+          if (parsed.provider === 'youtube') sendYouTubeCommand(muted ? 'mute' : 'unMute');
+          if (parsed.provider !== 'tiktok') setReady(true);
+        }}
+      />
+      {!ready && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#050507] text-white">
+          <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#25f4ee]">TikTok CashPay</span>
+          <Loader2 className="h-7 w-7 animate-spin text-[#fe2c55]" />
+          <p className="text-xs font-semibold text-white/65">A carregar do banco de anúncios…</p>
+        </div>
+      )}
+    </div>
   );
 }

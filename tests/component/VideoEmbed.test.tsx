@@ -55,6 +55,29 @@ describe('VideoEmbed', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reproduzir Campanha TikTok' }));
     const frame = screen.getByTitle('Campanha TikTok');
     expect(frame.tagName).toBe('IFRAME');
-    expect(frame).toHaveAttribute('src', expect.stringContaining('tiktok.com/embed/v2/7312345678901234567'));
+    expect(frame).toHaveAttribute('src', expect.stringContaining('tiktok.com/player/v1/7312345678901234567'));
+  });
+
+  it('esconde controlos e bloqueia cliques no TikTok dentro do feed', () => {
+    render(
+      <VideoEmbed
+        url="https://www.tiktok.com/@marca/video/7312345678901234567"
+        title="Campanha TikTok"
+        autoPlay
+        muted
+        controls={false}
+      />,
+    );
+    const frame = screen.getByTitle('Campanha TikTok');
+    const src = frame.getAttribute('src') ?? '';
+    expect(src).toContain('autoplay=1');
+    expect(src).toContain('muted=1');
+    expect(src).toContain('controls=0');
+    expect(src).toContain('play_button=0');
+    expect(src).toContain('progress_bar=0');
+    expect(src).toContain('rel=0');
+    expect(frame.className).toContain('pointer-events-none');
+    expect(frame).toHaveAttribute('tabindex', '-1');
+    expect(frame).not.toHaveAttribute('allowfullscreen');
   });
 });

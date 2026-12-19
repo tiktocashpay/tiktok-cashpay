@@ -97,7 +97,7 @@ export async function resolveVideoUrl(raw: string): Promise<string | null> {
 
   for (const candidate of candidates) {
     const id = await tiktokOembedId(candidate);
-    if (id) return `https://www.tiktok.com/embed/v2/${id}`;
+    if (id) return `https://www.tiktok.com/player/v1/${id}`;
   }
   return null;
 }
@@ -127,7 +127,7 @@ export function parseVideoUrl(raw: string): ParsedVideo | null {
   if (TIKTOK_HOSTS.has(host)) {
     const id = tiktokId(url);
     if (!id) return null;
-    return { provider: 'tiktok', id, embedUrl: `https://www.tiktok.com/embed/v2/${id}` };
+    return { provider: 'tiktok', id, embedUrl: `https://www.tiktok.com/player/v1/${id}` };
   }
   if (/\.(mp4|webm|ogv)$/i.test(url.pathname)) {
     return { provider: 'file', id: url.pathname.split('/').pop() ?? 'video', embedUrl: url.toString() };

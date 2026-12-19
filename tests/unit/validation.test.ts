@@ -40,7 +40,7 @@ test('reconhece links canónicos do TikTok', () => {
   const canonical = parseVideoUrl('https://www.tiktok.com/@marca/video/7312345678901234567?is_from_webapp=1');
   assert.equal(canonical?.provider, 'tiktok');
   assert.equal(canonical?.id, '7312345678901234567');
-  assert.equal(canonical?.embedUrl, 'https://www.tiktok.com/embed/v2/7312345678901234567');
+  assert.equal(canonical?.embedUrl, 'https://www.tiktok.com/player/v1/7312345678901234567');
   assert.equal(parseVideoUrl('https://m.tiktok.com/v/7312345678901234567.html')?.provider, 'tiktok');
   assert.equal(parseVideoUrl('https://vm.tiktok.com/ZMabc123/'), null);
   assert.equal(parseVideoUrl('https://tiktok.com.evil.com/@marca/video/7312345678901234567'), null);

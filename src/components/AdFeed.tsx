@@ -91,25 +91,35 @@ function FeedSlide({
   const { ad } = session;
   const parsed = parseVideoUrl(ad.video_url);
   const advertiser = ad.external_company_name ?? ad.store_name;
-  const canPause = parsed?.provider === 'file';
+  const canPause = parsed?.provider === 'file' || parsed?.provider === 'tiktok';
   const unplayable = !parsed;
 
   return (
     <article className="relative h-[100dvh] w-full snap-start overflow-hidden bg-[#050507] text-white">
       <div className="absolute inset-0">
         {active && !unplayable ? (
-          <VideoEmbed
-            url={ad.video_url}
-            title={ad.title}
-            aspect="fill"
-            autoPlay
-            muted={muted}
-            paused={paused && canPause}
-            controls={false}
-            onProgress={onProgress}
-            onEnded={onEnded}
-            className="h-full w-full"
-          />
+          <>
+            <VideoEmbed
+              url={ad.video_url}
+              title={ad.title}
+              aspect="fill"
+              autoPlay
+              muted={muted}
+              paused={paused && canPause}
+              controls={false}
+              onProgress={onProgress}
+              onEnded={onEnded}
+              className="h-full w-full"
+            />
+            {parsed?.provider === 'tiktok' && (
+              <button
+                type="button"
+                onClick={onTogglePause}
+                aria-label={paused ? 'Reproduzir vídeo' : 'Pausar vídeo'}
+                className="absolute inset-0 z-[1] cursor-default"
+              />
+            )}
+          </>
         ) : unplayable ? (
           <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#050507] px-8 text-center">
             <p className="text-lg font-bold">Vídeo indisponível</p>
