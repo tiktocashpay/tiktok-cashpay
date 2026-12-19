@@ -167,9 +167,9 @@ export function VideoEmbed({
       : '',
   );
 
-  const sendYouTubeCommand = useCallback((func: 'mute' | 'unMute') => {
+  const sendYouTubeCommand = useCallback((func: 'mute' | 'unMute' | 'playVideo' | 'seekTo', args: unknown[] = []) => {
     iframeRef.current?.contentWindow?.postMessage(
-      JSON.stringify({ event: 'command', func, args: [] }),
+      JSON.stringify({ event: 'command', func, args }),
       '*',
     );
   }, []);
@@ -214,10 +214,15 @@ export function VideoEmbed({
   }, [muted, active, preload, activated, parsed?.provider, parsed?.embedUrl, parsed?.id, loop, controls, sendYouTubeCommand, sendTikTokCommand]);
 
   useEffect(() => {
-    if (!activated || parsed?.provider !== 'tiktok' || !active) return;
-    sendTikTokCommand('seekTo', 0);
-    sendTikTokCommand('play');
-  }, [active, activated, parsed?.provider, sendTikTokCommand]);
+    if (!activated || !active) return;
+    if (parsed?.provider === 'youtube') {
+      sendYouTubeCommand('seekTo', [0, true]);
+      sendYouTubeCommand('playVideo');
+    } else if (parsed?.provider === 'tiktok') {
+      sendTikTokCommand('seekTo', 0);
+      sendTikTokCommand('play');
+    }
+  }, [active, activated, parsed?.provider, sendYouTubeCommand, sendTikTokCommand]);
 
   useEffect(() => {
     if (!activated || parsed?.provider !== 'tiktok' || !active) return;
