@@ -265,7 +265,7 @@ export function KycPage() {
                     className="block w-full rounded-xl border border-[#e4e4e7] bg-white px-3 py-2 text-sm"
                     onChange={(event) => setProfilePhoto(event.target.files?.[0] ?? null)}
                   />
-                  <p className="mt-1 text-[11px] text-slate-500">A imagem é comprimida antes do envio para reduzir armazenamento e exposição. Máximo final: 180 KB.</p>
+                  <p className="mt-1 text-[11px] text-slate-500">A imagem é comprimida antes do envio para reduzir armazenamento e exposição. Limite máximo: 5 MB.</p>
                 </Field>
                 <Field label="Documento (PDF, JPG, PNG ou WebP, até 5 MB)" htmlFor="kyc-file">
                   <input

@@ -1,6 +1,6 @@
 export const MAX_KYC_FILE_BYTES = 5 * 1024 * 1024;
-export const MAX_PROOF_FILE_BYTES = 1_200_000;
-export const MAX_PROFILE_PHOTO_BYTES = 180_000;
+export const MAX_PROOF_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024;
 
 interface CompressOptions {
   maxBytes?: number;
