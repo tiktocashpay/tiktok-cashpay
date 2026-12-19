@@ -1440,7 +1440,7 @@ export class SupabaseBackend implements TikTokCashPayApi {
       p_reference: payload.reference,
       p_paid_on: payload.paid_on,
       p_proof_path: path,
-      p_ad_id: payload.ad_id ?? null,
+      p_ad_id: payload.ad_id,
     });
     if (error) fail(error);
     return data as PackagePurchase;

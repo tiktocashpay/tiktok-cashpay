@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LocalBackend, resetDemoData } from '../../src/lib/localBackend';
+import { createActiveBuyerAd } from './activeBuyerAd';
 import { COUNTRY_OPTIONS, currencyForCountry } from '../../src/lib/countries';
 import { LANGUAGES } from '../../src/lib/i18n';
 
@@ -219,12 +220,20 @@ describe('Requisitos da plataforma', () => {
 
     await backend.signOut();
     await backend.signUp('Comprador Cooldown', 'comprador.cooldown@example.com', PASSWORD, 'Reino Unido');
+    const buyerAd = await createActiveBuyerAd(backend, {
+      email: 'comprador.cooldown@example.com',
+      adminEmail: 'admin.loja.cooldown@example.com',
+      country: 'Reino Unido',
+      storeName: 'Loja Comprador Cooldown',
+      adTitle: 'Anúncio do comprador cooldown',
+    });
     const purchase = await backend.purchasePackage({
       store_id: store.id,
       package_id: pack.id,
       reference: 'TRX-COOLDOWN-1',
       paid_on: '2026-12-15',
       proof_name: 'comprovativo.pdf',
+      ad_id: buyerAd.ad.id,
     });
     expect(purchase.status).toBe('proof_submitted');
     const cooldowns = await backend.myPackageCooldowns();
@@ -236,6 +245,7 @@ describe('Requisitos da plataforma', () => {
         reference: 'TRX-COOLDOWN-2',
         paid_on: '2026-12-15',
         proof_name: 'comprovativo.pdf',
+        ad_id: buyerAd.ad.id,
       }),
     ).rejects.toThrow(/30 dias/);
   });

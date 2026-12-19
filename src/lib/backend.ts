@@ -309,7 +309,7 @@ export interface PackagePurchasePayload {
   paid_on: string;
   proof_name: string;
   proof_file?: File | null;
-  ad_id?: string | null;
+  ad_id: string;
 }
 
 export interface TikTokCashPayApi {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LocalBackend, resetDemoData } from '../../src/lib/localBackend';
+import { createActiveBuyerAd } from './activeBuyerAd';
 
 const PASSWORD = 'palavra-passe-forte';
 const STORAGE_KEY = 'tiktokcashpay.demo.v1';
@@ -154,12 +155,19 @@ describe('Simulador completo da plataforma', () => {
     // 8. Comprador adquire o pacote; loja confirma e recebe comissão na carteira.
     await backend.signOut();
     await backend.signUp('Comprador Simulador', BUYER_EMAIL, PASSWORD, 'Angola');
+    const buyerAd = await createActiveBuyerAd(backend, {
+      email: BUYER_EMAIL,
+      adminEmail: ADMIN_EMAIL,
+      storeName: 'Loja Comprador Simulador',
+      adTitle: 'Anúncio do comprador',
+    });
     const packagePurchase = await backend.purchasePackage({
       store_id: store.id,
       package_id: pack.id,
       reference: 'SIM-PACOTE-001',
       paid_on: '2026-12-15',
       proof_name: 'comprovativo-pacote.pdf',
+      ad_id: buyerAd.ad.id,
     });
     expect(packagePurchase.status).toBe('proof_submitted');
 

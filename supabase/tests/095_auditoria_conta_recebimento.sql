@@ -36,7 +36,17 @@ insert into public.stores
 values
   ('00000000-0000-0000-0000-0000000002a1', '00000000-0000-0000-0000-000000000201',
    'Loja Recebimentos', 'loja-recebimentos-095',
-   'Loja de teste para auditar a conta de recebimento.', 'Angola', 'active', 10, 100000, false);
+   'Loja de teste para auditar a conta de recebimento.', 'Angola', 'active', 10, 100000, false),
+  ('00000000-0000-0000-0000-0000000002a2', '00000000-0000-0000-0000-000000000204',
+   'Loja Comprador', 'loja-comprador-095',
+   'Loja do comprador usada apenas para o anúncio do pacote.', 'Angola', 'active', 10, 100000, false);
+
+insert into public.ads
+  (id, store_id, title, description, video_url, category, price, currency, status)
+values
+  ('00000000-0000-0000-0000-0000000002b1', '00000000-0000-0000-0000-0000000002a2',
+   'Anúncio do comprador', 'Descrição suficientemente longa para o teste.',
+   'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 1000, 'AOA', 'active');
 
 insert into public.ad_packages
   (code, name, description, price_amount, currency, total_views, daily_views, duration_days, is_active)
@@ -119,10 +129,11 @@ declare
   v_blocked boolean := false;
 begin
   begin
-    perform public.purchase_package(
+    perform public.purchase_package_v2(
       '00000000-0000-0000-0000-0000000002a1',
       (select id from public.ad_packages where code = 'audit-recebimentos-095'),
-      'REF-PENDENTE-1', current_date, '00000000-0000-0000-0000-000000000204/proof.pdf'
+      'REF-PENDENTE-1', current_date, '00000000-0000-0000-0000-000000000204/proof.pdf',
+      '00000000-0000-0000-0000-0000000002b1'
     );
   exception when others then
     v_blocked := true;
@@ -257,10 +268,11 @@ insert into storage.objects (bucket_id, name)
 values ('package-proofs', '00000000-0000-0000-0000-000000000204/proof.pdf');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000204', false);
-select public.purchase_package(
+select public.purchase_package_v2(
   '00000000-0000-0000-0000-0000000002a1',
   (select id from public.ad_packages where code = 'audit-recebimentos-095'),
-  'REF-FINAL-1', current_date, '00000000-0000-0000-0000-000000000204/proof.pdf'
+  'REF-FINAL-1', current_date, '00000000-0000-0000-0000-000000000204/proof.pdf',
+  '00000000-0000-0000-0000-0000000002b1'
 );
 
 do $$

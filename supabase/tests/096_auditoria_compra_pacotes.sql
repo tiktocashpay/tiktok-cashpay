@@ -36,7 +36,20 @@ insert into public.stores
 values
   ('00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-000000000301',
    'Loja Pacotes', 'loja-pacotes-096',
-   'Loja de teste para auditar a compra de pacotes.', 'Angola', 'active', 10, 100000, false);
+   'Loja de teste para auditar a compra de pacotes.', 'Angola', 'active', 10, 100000, false),
+  ('00000000-0000-0000-0000-0000000003a2', '00000000-0000-0000-0000-000000000303',
+   'Loja Comprador Pacotes', 'loja-comprador-pacotes-096',
+   'Loja do comprador usada para o anúncio do pacote.', 'Angola', 'active', 10, 100000, false);
+
+insert into public.ads
+  (id, store_id, title, description, video_url, category, price, currency, status)
+values
+  ('00000000-0000-0000-0000-0000000003b2', '00000000-0000-0000-0000-0000000003a2',
+   'Anúncio do comprador', 'Descrição suficientemente longa para o teste.',
+   'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 1000, 'AOA', 'active'),
+  ('00000000-0000-0000-0000-0000000003b3', '00000000-0000-0000-0000-0000000003a2',
+   'Anúncio em rascunho', 'Descrição suficientemente longa para o teste.',
+   'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 1000, 'AOA', 'draft');
 
 insert into public.store_payout_accounts
   (store_id, bank_name, account_holder, country, currency, account_number, status)
@@ -67,12 +80,52 @@ begin
     perform public.purchase_package_v2(
       '00000000-0000-0000-0000-0000000003a1',
       '00000000-0000-0000-0000-0000000003b1',
-      'REF-FALSA-1', current_date, 'outro-user/proof.pdf', null
+      'REF-FALSA-1', current_date, 'outro-user/proof.pdf',
+      '00000000-0000-0000-0000-0000000003b2'
     );
   exception when others then
     v_blocked := true;
   end;
   if not v_blocked then raise exception 'compra aceitou comprovativo de outro utilizador'; end if;
+end $$;
+
+-- 1.1. Compra sem anúncio é rejeitada ---------------------------------------
+
+do $$
+declare
+  v_blocked boolean := false;
+begin
+  begin
+    perform public.purchase_package_v2(
+      '00000000-0000-0000-0000-0000000003a1',
+      '00000000-0000-0000-0000-0000000003b1',
+      'REF-SEM-ANUNCIO', current_date,
+      '00000000-0000-0000-0000-000000000303/proof.pdf', null
+    );
+  exception when others then
+    v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'compra sem anúncio foi aceite'; end if;
+end $$;
+
+-- 1.2. Compra com anúncio não ativo é rejeitada ------------------------------
+
+do $$
+declare
+  v_blocked boolean := false;
+begin
+  begin
+    perform public.purchase_package_v2(
+      '00000000-0000-0000-0000-0000000003a1',
+      '00000000-0000-0000-0000-0000000003b1',
+      'REF-ANUNCIO-RASCUNHO', current_date,
+      '00000000-0000-0000-0000-000000000303/proof.pdf',
+      '00000000-0000-0000-0000-0000000003b3'
+    );
+  exception when others then
+    v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'compra com anúncio em rascunho foi aceite'; end if;
 end $$;
 
 -- 2. Membro da loja não pode comprar da própria loja -------------------------
@@ -89,7 +142,8 @@ begin
     perform public.purchase_package_v2(
       '00000000-0000-0000-0000-0000000003a1',
       '00000000-0000-0000-0000-0000000003b1',
-      'REF-MEMBRO-1', current_date, '00000000-0000-0000-0000-000000000304/proof.pdf', null
+      'REF-MEMBRO-1', current_date, '00000000-0000-0000-0000-000000000304/proof.pdf',
+      '00000000-0000-0000-0000-0000000003b2'
     );
   exception when others then
     v_blocked := true;
@@ -111,7 +165,8 @@ select public.purchase_package_v2(
   '00000000-0000-0000-0000-0000000003a1',
   '00000000-0000-0000-0000-0000000003b1',
   'REF-PACOTE-1', current_date,
-  '00000000-0000-0000-0000-000000000303/proof.pdf', null
+  '00000000-0000-0000-0000-000000000303/proof.pdf',
+  '00000000-0000-0000-0000-0000000003b2'
 );
 
 do $$

@@ -3834,10 +3834,12 @@ export class LocalBackend implements TikTokCashPayApi {
     if (!offer) throw new ApiError('Esta loja não está a revender o pacote.', 'not_found');
     const account = db.payoutAccounts.find((row) => row.store_id === payload.store_id && row.status === 'verified');
     if (!account) throw new ApiError('A loja ainda não tem conta de recebimento verificada.', 'payment_unavailable');
-    const ad = payload.ad_id ? db.ads.find((row) => row.id === payload.ad_id) : null;
-    if (payload.ad_id && (!ad || !db.stores.some((row) => row.id === ad.store_id && row.owner_id === user.id))) {
+    if (!payload.ad_id) throw new ApiError('Escolha um anúncio ativo para promover.', 'invalid_input');
+    const ad = db.ads.find((row) => row.id === payload.ad_id);
+    if (!ad || !db.stores.some((row) => row.id === ad.store_id && row.owner_id === user.id)) {
       throw new ApiError('O anúncio escolhido não pertence à sua loja.', 'invalid_input');
     }
+    if (ad.status !== 'active') throw new ApiError('O anúncio escolhido tem de estar ativo.', 'invalid_input');
     if (payload.reference.trim().length < 4) throw new ApiError('Indique a referência da transferência.', 'invalid_input');
     if (!payload.paid_on || payload.paid_on > new Date().toISOString().slice(0, 10)) {
       throw new ApiError('Indique uma data de transferência válida.', 'invalid_input');
@@ -3880,7 +3882,7 @@ export class LocalBackend implements TikTokCashPayApi {
       package_id: pack.id,
       package_name: pack.name,
       package_code: pack.code,
-      ad_id: ad?.id ?? null,
+      ad_id: ad.id,
       amount: offer.resale_amount,
       currency: offer.currency,
       status: 'proof_submitted',

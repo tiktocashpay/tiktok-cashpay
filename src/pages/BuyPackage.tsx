@@ -56,7 +56,7 @@ export function BuyPackage() {
         setCooldowns(cooldownRows);
         setTerms(termRow);
         setAds(adRows);
-        setAdId(adRows.find((item) => item.status === 'active')?.id ?? adRows[0]?.id ?? '');
+        setAdId(adRows.find((item) => item.status === 'active')?.id ?? '');
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : 'Não foi possível carregar o pacote.');
@@ -74,6 +74,11 @@ export function BuyPackage() {
     if (!store || !pack || !offer) return;
     if (cooldowns.some((row) => row.package_id === pack.id)) {
       setError('Já utilizou este pacote nos últimos 30 dias. Escolha outro pacote.');
+      return;
+    }
+    const selectedAd = ads.find((ad) => ad.id === adId && ad.status === 'active');
+    if (!selectedAd) {
+      setError('Escolha um anúncio ativo para promover.');
       return;
     }
     setError('');
@@ -103,7 +108,7 @@ export function BuyPackage() {
         paid_on: paidOn,
         proof_name: file.name,
         proof_file: file,
-        ad_id: adId || null,
+        ad_id: selectedAd.id,
       });
       push('Compra registada. A loja vai validar o comprovativo.', 'success');
       navigate('/app/compras');
@@ -139,6 +144,7 @@ export function BuyPackage() {
   }
 
   const cooldown = cooldowns.find((row) => row.package_id === pack.id);
+  const activeAds = ads.filter((ad) => ad.status === 'active');
 
   return (
     <Shell>
@@ -211,20 +217,19 @@ export function BuyPackage() {
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             {error && <Alert tone="danger">{error}</Alert>}
-            {ads.length > 0 ? (
+            {activeAds.length > 0 ? (
               <Field label="Anúncio a promover" htmlFor="purchase-ad" hint="As visualizações do pacote são descontadas quando este anúncio é exibido.">
                 <Select id="purchase-ad" value={adId} onChange={(event) => setAdId(event.target.value)}>
-                  <option value="">Sem anúncio associado</option>
-                  {ads.map((ad) => (
+                  {activeAds.map((ad) => (
                     <option key={ad.id} value={ad.id}>
-                      {ad.title} · {ad.status}
+                      {ad.title}
                     </option>
                   ))}
                 </Select>
               </Field>
             ) : (
-              <Alert tone="info">
-                Ainda não tem anúncios. A compra fica registada, mas não será possível descontar visualizações sem um anúncio associado.
+              <Alert tone="warning">
+                Não tem anúncios ativos. Crie ou ative um anúncio antes de comprar um pacote de visualizações.
               </Alert>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -256,7 +261,12 @@ export function BuyPackage() {
                 className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-navy-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
               />
             </Field>
-            <Button type="submit" loading={saving} disabled={!account || Boolean(cooldown)} className="w-full sm:w-auto">
+            <Button
+              type="submit"
+              loading={saving}
+              disabled={!account || Boolean(cooldown) || activeAds.length === 0 || !adId}
+              className="w-full sm:w-auto"
+            >
               <FileUp className="h-4 w-4" /> {cooldown ? 'Pacote já utilizado' : 'Registar compra'}
             </Button>
           </form>

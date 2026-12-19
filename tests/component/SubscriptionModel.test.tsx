@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LocalBackend, resetDemoData } from '../../src/lib/localBackend';
+import { createActiveBuyerAd } from './activeBuyerAd';
 
 const PASSWORD = 'palavra-passe-forte';
 const STORAGE_KEY = 'tiktokcashpay.demo.v1';
@@ -224,12 +225,19 @@ describe('Modelo de assinatura e distribuição', () => {
 
     await backend.signOut();
     const buyer = await backend.signUp('Comprador Pacote', 'comprador.pacote@example.com', PASSWORD, 'Angola');
+    const buyerAd = await createActiveBuyerAd(backend, {
+      email: 'comprador.pacote@example.com',
+      adminEmail: 'admin.modelo@example.com',
+      storeName: 'Loja Comprador Pacote',
+      adTitle: 'Anúncio do comprador pacote',
+    });
     const purchase = await backend.purchasePackage({
       store_id: store.id,
       package_id: pack.id,
       reference: 'TRX-PACOTE-1',
       paid_on: '2026-12-15',
       proof_name: 'comprovativo.pdf',
+      ad_id: buyerAd.ad.id,
     });
     expect(purchase.status).toBe('proof_submitted');
     expect(purchase.buyer_id).toBe(buyer.id);
