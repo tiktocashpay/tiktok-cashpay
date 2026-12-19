@@ -61,11 +61,7 @@ export function isTikTokShortUrl(raw: string): boolean {
   }
 }
 
-export async function resolveVideoUrl(raw: string): Promise<string | null> {
-  const value = extractFirstUrl(raw);
-  if (!value) return null;
-  if (!isTikTokShortUrl(value)) return value;
-
+async function tiktokOembedId(value: string): Promise<string | null> {
   try {
     const response = await fetch(
       `https://www.tiktok.com/oembed?url=${encodeURIComponent(value)}`,
@@ -74,10 +70,36 @@ export async function resolveVideoUrl(raw: string): Promise<string | null> {
     if (!response.ok) return null;
     const data = (await response.json()) as { embed_product_id?: unknown };
     const id = String(data.embed_product_id ?? '');
-    return /^\d{10,25}$/.test(id) ? `https://www.tiktok.com/embed/v2/${id}` : null;
+    return /^\d{10,25}$/.test(id) ? id : null;
   } catch {
     return null;
   }
+}
+
+export async function resolveVideoUrl(raw: string): Promise<string | null> {
+  const value = extractFirstUrl(raw);
+  if (!value) return null;
+  if (!isTikTokShortUrl(value)) return value;
+
+  const candidates = [value];
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    const alternate = host === 'vt.tiktok.com' ? 'vm.tiktok.com' : host === 'vm.tiktok.com' ? 'vt.tiktok.com' : null;
+    if (alternate) {
+      const swapped = new URL(value);
+      swapped.hostname = alternate;
+      candidates.push(swapped.toString());
+    }
+  } catch {
+    return null;
+  }
+
+  for (const candidate of candidates) {
+    const id = await tiktokOembedId(candidate);
+    if (id) return `https://www.tiktok.com/embed/v2/${id}`;
+  }
+  return null;
 }
 
 export function parseVideoUrl(raw: string): ParsedVideo | null {
