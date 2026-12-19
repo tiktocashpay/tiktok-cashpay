@@ -23,7 +23,7 @@ Data: 2026-12-19 (UTC)
 
 - `npm run typecheck` — passou.
 - `npm run test:unit` — 58/58.
-- `npm run test:component` — 104/104, em 32 ficheiros.
+- `npm run test:component` — 106/106, em 32 ficheiros.
 - `npm run test:sql` — 18/18 suites.
 - `npm run build` — passou; 20 rotas pré-renderizadas.
 - `npm audit --audit-level=high` — 0 vulnerabilidades.
