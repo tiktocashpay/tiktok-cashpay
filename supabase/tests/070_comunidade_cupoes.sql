@@ -130,6 +130,22 @@ begin
   if v_status <> 'payment_pending' then raise exception 'loja ativou antes do pagamento: %', v_status; end if;
 end $$;
 
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+do $$
+declare
+  v_payment public.store_join_payments;
+begin
+  select * into v_payment
+  from public.store_join_payments
+  where store_id = (select id from public.stores where owner_id = '00000000-0000-0000-0000-000000000001');
+  insert into storage.objects (bucket_id, name)
+  values ('join-proofs', v_payment.store_id::text || '/comprovativo.pdf');
+  perform public.submit_join_proof(
+    v_payment.store_id, 'REF-COMUNIDADE-1', current_date,
+    v_payment.store_id::text || '/comprovativo.pdf', v_payment.bank_account_id
+  );
+end $$;
+
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
 select public.admin_review_join(
   (select id from public.store_join_payments where store_id = (select id from public.stores where owner_id = '00000000-0000-0000-0000-000000000001')),

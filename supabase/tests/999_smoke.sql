@@ -68,6 +68,7 @@ declare
   v_payment jsonb;
   v_store_status public.store_status;
 begin
+  insert into storage.objects (bucket_id, name) values ('join-proofs', 'proofs/teste.pdf');
   v_payment := public.submit_join_proof(
     current_setting('test.store_id')::uuid, 'TRX-99213', current_date - 1, 'proofs/teste.pdf', null);
   assert v_payment ->> 'status' = 'proof_submitted', 'comprovativo submetido';
