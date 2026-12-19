@@ -998,6 +998,7 @@ export interface StoreFinancialObligation {
   due_date: string | null;
   description: string;
   payment_reference: string | null;
+  payment_proof_path?: string | null;
   source_type?: string | null;
   source_id?: string | null;
   created_at: string;

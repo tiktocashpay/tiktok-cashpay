@@ -520,7 +520,7 @@ export interface TikTokCashPayApi {
   ): Promise<void>;
   storeFinance(storeId: string): Promise<StoreFinance>;
   storePayoutBeneficiaries(storeId: string): Promise<StorePayoutBeneficiary[]>;
-  storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string): Promise<void>;
+  storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string, proof: File | string): Promise<void>;
   myAffiliate(): Promise<AffiliateSummary>;
 
   publicExternalManager(slug: string): Promise<ExternalManagerPublic>;

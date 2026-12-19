@@ -277,7 +277,10 @@ describe('Requisitos da plataforma', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.obligation_id).toBe('qa-user-payout');
 
-    await backend.storeMarkUserPaymentPaid(store.id, 'qa-user-payout', 'TRX-PAGO-1');
+    await expect(
+      backend.storeMarkUserPaymentPaid(store.id, 'qa-user-payout', 'TRX-PAGO-1', ''),
+    ).rejects.toThrow(/comprovativo/i);
+    await backend.storeMarkUserPaymentPaid(store.id, 'qa-user-payout', 'TRX-PAGO-1', 'comprovativo.pdf');
     const updated = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}').obligations.find(
       (row: { id: string }) => row.id === 'qa-user-payout',
     );

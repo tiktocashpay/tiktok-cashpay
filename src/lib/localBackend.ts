@@ -4686,7 +4686,12 @@ export class LocalBackend implements TikTokCashPayApi {
       }));
   }
 
-  async storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string): Promise<void> {
+  async storeMarkUserPaymentPaid(
+    storeId: string,
+    obligationId: string,
+    reference: string,
+    proof: File | string,
+  ): Promise<void> {
     const db = readDb();
     const user = requireUser(db);
     if (!isOwner(db, user, storeId)) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
@@ -4699,12 +4704,16 @@ export class LocalBackend implements TikTokCashPayApi {
       throw new ApiError('Este pagamento já não pode ser marcado como pago.', 'invalid_state');
     }
     if (reference.trim().length < 3) throw new ApiError('Indique a referência do pagamento.', 'invalid_input');
+    const proofName = (typeof proof === 'string' ? proof : proof.name).trim();
+    if (!proofName) throw new ApiError('Anexe o comprovativo do pagamento.', 'invalid_input');
     obligation.status = 'paid';
     obligation.paid_at = new Date().toISOString();
     obligation.payment_reference = reference.trim();
+    obligation.payment_proof_path = proofName;
     audit(db, user.full_name, 'finance.user_payment_paid', 'store_financial_obligations', obligation.id, reference.trim(), null, {
       status: 'paid',
       payment_reference: reference.trim(),
+      payment_proof_path: proofName,
     });
     writeDb(db);
   }

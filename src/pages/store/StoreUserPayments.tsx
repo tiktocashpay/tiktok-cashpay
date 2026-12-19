@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { DEFAULT_CURRENCY } from '../../lib/config';
 import { formatDate, formatMoney } from '../../lib/format';
 import { formatPhone } from '../../lib/masks';
+import { PROOF_ACCEPT, validateProofFile } from '../../lib/validation';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
@@ -27,6 +28,7 @@ export function StoreUserPayments() {
   const [selected, setSelected] = useState<StorePayoutBeneficiary | null>(null);
   const [query, setQuery] = useState('');
   const [reference, setReference] = useState('');
+  const [proof, setProof] = useState<File | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [receipt, setReceipt] = useState<{ row: StorePayoutBeneficiary; reference: string; paidAt: string } | null>(null);
@@ -48,17 +50,20 @@ export function StoreUserPayments() {
   const totalCurrency = pending[0]?.currency ?? DEFAULT_CURRENCY;
   const total = pending.filter((row) => row.currency === totalCurrency).reduce((sum, row) => sum + row.amount, 0);
 
-  function begin(row: StorePayoutBeneficiary) { setSelected(row); setStep(1); setReference(''); setConfirmed(false); }
-  function reset() { setSelected(null); setStep(0); setReference(''); setConfirmed(false); setReceipt(null); }
+  function begin(row: StorePayoutBeneficiary) { setSelected(row); setStep(1); setReference(''); setProof(null); setConfirmed(false); }
+  function reset() { setSelected(null); setStep(0); setReference(''); setProof(null); setConfirmed(false); setReceipt(null); }
 
   async function markPaid() {
     if (!store || !selected) return;
     if (reference.trim().length < 3) return push('Indique o ID/referência da transação mobile.', 'error');
+    if (!proof) return push('Anexe o comprovativo do pagamento.', 'error');
+    const proofError = validateProofFile(proof);
+    if (proofError) return push(proofError, 'error');
     if (!confirmed) return push('Confirme que o pagamento foi feito no telemóvel.', 'error');
     setSaving(true);
     try {
       const paidAt = new Date().toISOString();
-      await api.storeMarkUserPaymentPaid(store.id, selected.obligation_id, reference.trim());
+      await api.storeMarkUserPaymentPaid(store.id, selected.obligation_id, reference.trim(), proof);
       setReceipt({ row: selected, reference: reference.trim(), paidAt });
       setStep(3);
       await reload();
@@ -127,7 +132,8 @@ export function StoreUserPayments() {
             <PaymentMethodCard title="Mobile money" subtitle={selected.name ?? selected.email ?? 'Utilizador'} meta={mobile ? formatPhone(mobile) : 'Número no perfil do utilizador'} selected onSelect={() => undefined} />
             <div className="grid gap-2 sm:grid-cols-2"><button type="button" onClick={() => void copy(String(selected.amount))} className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-left text-xs font-semibold text-white/75 hover:bg-white/5">Copiar valor <Copy className="h-4 w-4 text-white/35" /></button><button type="button" onClick={() => void copy(mobile)} disabled={!mobile} className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-left text-xs font-semibold text-white/75 hover:bg-white/5 disabled:opacity-40">Copiar número <Copy className="h-4 w-4 text-white/35" /></button></div>
             <PaymentPanel><label className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45" htmlFor="mobile-reference">ID/referência da transação mobile</label><input id="mobile-reference" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Ex.: MP-2026-001234" className="mt-1.5 min-h-11 w-full rounded-xl border border-white/15 bg-black/20 px-3 text-sm text-white placeholder:text-white/25 focus:border-[#25f4ee]/60 focus:outline-none" /><label className="mt-3 flex items-start gap-2 text-xs leading-5 text-white/60"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#25f4ee]" />Confirmo que enviei {formatMoney(selected.amount, selected.currency)} para {selected.name ?? 'este utilizador'} e que o ID acima é o da transação.</label></PaymentPanel>
-            <div className="flex flex-wrap justify-between gap-2"><button type="button" onClick={() => setStep(1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/70 hover:bg-white/5"><ArrowLeft className="h-4 w-4" /> Voltar</button><PaymentNextButton onClick={() => void markPaid()} disabled={!reference.trim() || !confirmed} loading={saving}>Registar pagamento</PaymentNextButton></div>
+            <PaymentPanel><label className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45" htmlFor="mobile-proof">Comprovativo do pagamento</label><input id="mobile-proof" type="file" accept={PROOF_ACCEPT} onChange={(event) => setProof(event.target.files?.[0] ?? null)} className="mt-1.5 block w-full text-xs text-white/60 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white" /><p className="mt-1.5 text-[11px] leading-5 text-white/40">PDF, JPG ou PNG até 5 MB. O ficheiro fica privado e é eliminado após 3 dias.</p></PaymentPanel>
+            <div className="flex flex-wrap justify-between gap-2"><button type="button" onClick={() => setStep(1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/70 hover:bg-white/5"><ArrowLeft className="h-4 w-4" /> Voltar</button><PaymentNextButton onClick={() => void markPaid()} disabled={!reference.trim() || !proof || !confirmed} loading={saving}>Registar pagamento</PaymentNextButton></div>
           </div>
         )}
         {step === 3 && receipt && (

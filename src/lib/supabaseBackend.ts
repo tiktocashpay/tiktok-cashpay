@@ -1640,14 +1640,27 @@ export class SupabaseBackend implements TikTokCashPayApi {
     return (data ?? []) as StorePayoutBeneficiary[];
   }
 
-  async storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string): Promise<void> {
+  async storeMarkUserPaymentPaid(
+    storeId: string,
+    obligationId: string,
+    reference: string,
+    proof: File | string,
+  ): Promise<void> {
     const rows = await this.storePayoutBeneficiaries(storeId);
     if (!rows.some((row) => row.obligation_id === obligationId)) {
       throw new ApiError('Pagamento não encontrado nesta loja.', 'not_found');
     }
+    if (typeof proof === 'string') throw new ApiError('Anexe o comprovativo do pagamento.', 'proof_required');
+    const prepared = await compressProofFile(proof);
+    const path = `${storeId}/${obligationId}/${Date.now()}-${proof.name.replace(/[^\w.-]+/g, '_')}`;
+    const { error: uploadError } = await this.client.storage
+      .from('user-payment-proofs')
+      .upload(path, prepared, { upsert: false });
+    if (uploadError) fail(uploadError);
     const { error } = await this.client.rpc('store_mark_user_payment_paid', {
       p_obligation_id: obligationId,
       p_reference: reference.trim(),
+      p_proof_path: path,
     });
     if (error) fail(error);
   }
