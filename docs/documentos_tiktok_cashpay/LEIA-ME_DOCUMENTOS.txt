@@ -28,3 +28,15 @@ O README do projeto passa a refletir o modelo operacional aprovado:
 
 Os DOC-02, DOC-03, DOC-07 e DOC-08 ainda descrevem o ciclo anterior de 7–10 dias.
 Serão atualizados na próxima revisão documental.
+
+Nota de versão — modelo do armazém (2026-12-19)
+----------------------------------------------
+A branch de trabalho adiciona o modelo do armazém:
+- cliente normal compra à plataforma ou a uma oferta de revenda de uma loja;
+- lojista revende planos e configura o canal TikTok;
+- retorno-alvo 2x, variável e não garantido;
+- três cofres internos por loja: declaração 15%, clientes 60%, lucro 25%;
+- pagamentos ao cliente debitam o cofre de clientes; sem saldo, não há pagamento.
+
+A migração 105 ainda não foi aplicada em produção. Os documentos oficiais serão
+atualizados depois da revisão e do deploy.

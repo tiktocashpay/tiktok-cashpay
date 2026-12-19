@@ -63,6 +63,7 @@ $DOCKER cp "$ROOT/supabase/tests/101_auditoria_conformidade_lojas.sql" "$CONTAIN
 $DOCKER cp "$ROOT/supabase/tests/102_auditoria_fecho_ciclos.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/103_auditoria_funcoes_trigger.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/104_auditoria_pagamento_loja.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/105_auditoria_modelo_armazem.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -187,3 +188,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/103_aud
 
 echo "→ teste privilégios do pagamento a utilizadores 104"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/104_auditoria_pagamento_loja.sql
+
+echo "→ teste modelo do armazém 105"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/105_auditoria_modelo_armazem.sql

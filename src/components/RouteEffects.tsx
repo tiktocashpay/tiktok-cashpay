@@ -21,16 +21,22 @@ const TITLES: Record<string, string> = {
   '/demonstracao-pagamentos': 'Demonstração do fluxo de pagamento · TikTok CashPay',
   '/entrar': 'Entrar · TikTok CashPay',
   '/registar': 'Criar conta · TikTok CashPay',
+  '/recuperar-password': 'Recuperar palavra-passe · TikTok CashPay',
+  '/redefinir-password': 'Redefinir palavra-passe · TikTok CashPay',
   '/ver': 'Ver anúncios · TikTok CashPay',
   '/app': 'Feed · TikTok CashPay',
   '/app/visao-geral': 'Visão geral · TikTok CashPay',
   '/app/criar-loja': 'Criar loja · TikTok CashPay',
   '/app/assinatura': 'Assinatura · TikTok CashPay',
+  '/app/adesao': 'Assinatura · TikTok CashPay',
   '/app/atividade': 'Atividade · TikTok CashPay',
   '/app/compras': 'Compras · TikTok CashPay',
+  '/app/participacao': 'Participação · TikTok CashPay',
   '/app/carteira': 'Carteira · TikTok CashPay',
   '/app/afiliados': 'Afiliados · TikTok CashPay',
   '/app/perfil': 'Perfil · TikTok CashPay',
+  '/app/seguranca': 'Segurança · TikTok CashPay',
+  '/app/verificacao': 'Verificação · TikTok CashPay',
   '/app/loja': 'Painel da loja · TikTok CashPay',
   '/app/loja/anuncios': 'Anúncios · TikTok CashPay',
   '/app/loja/vendas': 'Vendas · TikTok CashPay',
@@ -45,10 +51,13 @@ const TITLES: Record<string, string> = {
   '/admin/site': 'Conteúdo do site · TikTok CashPay',
   '/admin/empresa': 'Empresa e parceiros · TikTok CashPay',
   '/admin/videos': 'Catálogo de vídeos · TikTok CashPay',
+  '/admin/banco-anuncios': 'Banco de anúncios · TikTok CashPay',
   '/admin/lojas': 'Lojas · TikTok CashPay',
   '/admin/pagamentos': 'Assinaturas · TikTok CashPay',
   '/admin/planos': 'Planos, pacotes e câmbios · TikTok CashPay',
   '/admin/bancos': 'Bancos · TikTok CashPay',
+  '/admin/comunidade-cupoes': 'Comunidade e cupões · TikTok CashPay',
+  '/admin/participacao': 'Participação · TikTok CashPay',
   '/admin/moderacao': 'Moderação · TikTok CashPay',
   '/admin/distribuicao': 'Distribuição · TikTok CashPay',
   '/admin/qualidade': 'Qualidade · TikTok CashPay',
@@ -59,6 +68,9 @@ const TITLES: Record<string, string> = {
   '/admin/relatorios-financeiros': 'Relatórios financeiros · TikTok CashPay',
   '/admin/relatorios': 'Relatórios · TikTok CashPay',
   '/admin/utilizadores': 'Utilizadores · TikTok CashPay',
+  '/admin/kyc': 'KYC · TikTok CashPay',
+  '/admin/risco': 'Risco e fraude · TikTok CashPay',
+  '/admin/seguranca': 'Segurança · TikTok CashPay',
   '/admin/publicidade-externa': 'Publicidade externa · TikTok CashPay',
 };
 
@@ -81,12 +93,29 @@ const DESCRIPTIONS: Record<string, string> = {
     'Percorra as etapas do pagamento ao participante: valor, mobile money, comprovativo, validação manual e retenção de 3 dias.',
   '/entrar': 'Entre na sua conta TikTok CashPay para gerir loja, anúncios, compras e recebimentos.',
   '/registar': 'Crie a sua conta TikTok CashPay e candidate a sua loja ao marketplace de publicidade.',
+  '/app/assinatura': 'Subscreva o plano da loja, envie o comprovativo e acompanhe a confirmação do pagamento.',
+  '/app/carteira': 'Consulte o saldo, os movimentos e os levantamentos da sua conta TikTok CashPay.',
+  '/admin/pagamentos': 'Reveja assinaturas, comprovativos e confirmações de pagamento das lojas.',
+  '/admin/recebimentos': 'Acompanhe recebimentos, levantamentos e obrigações financeiras das lojas.',
 };
+
+const DYNAMIC_PREFIXES = ['/loja/', '/anuncio/', '/publicidade/', '/pacotes/'];
+
+function isDynamicRoute(pathname: string) {
+  return DYNAMIC_PREFIXES.some((prefix) => pathname.startsWith(prefix) && pathname.length > prefix.length);
+}
+
+export function isKnownRoute(pathname: string) {
+  const normalized = normalizedPath(pathname);
+  return normalized === '/' || normalized in TITLES || isDynamicRoute(normalized);
+}
 
 function descriptionFor(pathname: string) {
   if (DESCRIPTIONS[pathname]) return DESCRIPTIONS[pathname];
   if (pathname.startsWith('/loja/')) return 'Loja independente na TikTok CashPay: anúncios, pacotes, preços e prazos.';
   if (pathname.startsWith('/anuncio/')) return 'Detalhe de um anúncio aprovado na TikTok CashPay, com preço, loja e informação de compra.';
+  if (pathname.startsWith('/pacotes/')) return 'Confirme o pacote de publicidade, o valor, a duração e as condições antes de pagar.';
+  if (!isKnownRoute(pathname)) return 'O endereço não existe ou foi movido. Volte ao início ou explore o marketplace.';
   return 'TikTok CashPay — publicidade para participantes, lojas e empresas, com pagamentos e câmbio publicados.';
 }
 
@@ -127,9 +156,10 @@ function canonicalFor(pathname: string) {
 
 function robotsFor(pathname: string) {
   const normalized = normalizedPath(pathname);
+  if (!isKnownRoute(normalized)) return 'noindex,follow';
   if (NOINDEX.has(normalized)) return 'noindex,follow';
   if (normalized.startsWith('/app') || normalized.startsWith('/admin')) return 'noindex,follow';
-  if (normalized.startsWith('/publicidade/')) return 'noindex,follow';
+  if (normalized.startsWith('/publicidade/') || normalized.startsWith('/pacotes/')) return 'noindex,follow';
   return 'index,follow';
 }
 
@@ -143,8 +173,12 @@ function setMeta(attribute: 'name' | 'property', key: string, content: string) {
   element.setAttribute('content', content);
 }
 
-function setCanonical(href: string) {
+function setCanonical(href: string | null) {
   let element = document.head.querySelector('link[rel="canonical"]');
+  if (!href) {
+    element?.remove();
+    return;
+  }
   if (!element) {
     element = document.createElement('link');
     element.setAttribute('rel', 'canonical');
@@ -158,22 +192,24 @@ function titleFor(pathname: string) {
   if (pathname.startsWith('/loja/')) return 'Loja · TikTok CashPay';
   if (pathname.startsWith('/publicidade/')) return 'Publicidade externa · TikTok CashPay';
   if (pathname.startsWith('/anuncio/')) return 'Anúncio · TikTok CashPay';
-  return 'TikTok CashPay — Publicidade para quem participa';
+  if (pathname.startsWith('/pacotes/')) return 'Comprar pacote · TikTok CashPay';
+  return 'Página não encontrada · TikTok CashPay';
 }
 
 export function RouteEffects() {
   const { pathname } = useLocation();
   useEffect(() => {
     const normalized = normalizedPath(pathname);
+    const known = isKnownRoute(normalized);
     const title = titleFor(normalized);
     const description = descriptionFor(normalized);
-    const url = canonicalFor(pathname);
+    const url = known ? canonicalFor(pathname) : null;
     document.title = title;
     setMeta('name', 'description', description);
     setMeta('name', 'robots', robotsFor(pathname));
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', description);
-    setMeta('property', 'og:url', url);
+    setMeta('property', 'og:url', url ?? `${SITE_URL}/`);
     setMeta('property', 'og:locale', 'pt_PT');
     setMeta('name', 'twitter:title', title);
     setMeta('name', 'twitter:description', description);

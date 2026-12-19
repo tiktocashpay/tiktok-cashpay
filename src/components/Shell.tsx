@@ -46,6 +46,7 @@ import { Brand } from './Brand';
 import { VerificationPrompt } from './VerificationPrompt';
 import { PageTransition } from './Motion';
 import { useFocusTrap } from '../lib/useFocusTrap';
+import { useSafeBack } from '../lib/useSafeBack';
 
 interface NavItem {
   to: string;
@@ -356,6 +357,13 @@ export function Shell({
 
   const location = useLocation();
   const isAdminArea = adminArea ?? (location.pathname === '/admin' || location.pathname.startsWith('/admin/'));
+  const backFallback = location.pathname.startsWith('/admin')
+    ? '/admin'
+    : location.pathname.startsWith('/app')
+      ? '/app'
+      : '/';
+  const goBack = useSafeBack(backFallback);
+  const showBack = location.pathname !== '/' && location.pathname !== '/app' && location.pathname !== '/admin';
   const store = pickStore(stores, searchParams.get('store'));
   const isStaff = Boolean(user && userIsStaff(user.roles));
   const canFinance = Boolean(user && userCanFinance(user.roles));
@@ -676,8 +684,20 @@ export function Shell({
       <div className="lg:pl-64">
         <header className="brand-bar sticky top-0 z-20" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="relative z-10 flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
-            <div className="lg:hidden">
-              <Brand light to={isAdminArea ? '/admin' : '/'} />
+            <div className="flex min-w-0 items-center gap-1.5">
+              {showBack && (
+                <button
+                  type="button"
+                  aria-label="Voltar à rota anterior"
+                  onClick={goBack}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+              )}
+              <div className="min-w-0 lg:hidden">
+                <Brand light to={isAdminArea ? '/admin' : '/'} />
+              </div>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
               <NotificationsBell

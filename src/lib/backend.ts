@@ -78,6 +78,9 @@ import type {
   StoreCouponRedemption,
   StoreCouponValidation,
   ParticipationPlan,
+  ParticipationStoreOffer,
+  StoreVaultSummary,
+  StoreVaultSettings,
   ParticipationSummary,
   ParticipationPurchase,
   AdminParticipationRow,
@@ -153,6 +156,23 @@ export interface ParticipationPurchasePayload {
   paid_on: string;
   proof_name: string;
   proof_file?: File | null;
+}
+
+export interface StoreParticipationPurchasePayload {
+  offer_id: string;
+  reference: string;
+  paid_on: string;
+  proof_name: string;
+  proof_file?: File | null;
+}
+
+export interface StoreParticipationOfferPayload {
+  store_id: string;
+  plan_id: string;
+  resale_amount: number;
+  currency: string;
+  commission_pct: number;
+  is_active: boolean;
 }
 
 export interface DeclarationPayload {
@@ -423,8 +443,16 @@ export interface TikTokCashPayApi {
   saveCommunitySettings(required: boolean, minMembers: number): Promise<CommunitySettings>;
 
   publicParticipationPlans(): Promise<ParticipationPlan[]>;
+  publicStoreParticipationOffers(storeId?: string): Promise<ParticipationStoreOffer[]>;
   myParticipationSummary(): Promise<ParticipationSummary>;
   purchaseParticipationPlan(payload: ParticipationPurchasePayload): Promise<ParticipationPurchase>;
+  purchaseParticipationFromStore(payload: StoreParticipationPurchasePayload): Promise<ParticipationPurchase>;
+  storeVaultSummary(storeId: string): Promise<StoreVaultSummary>;
+  storeSetTiktokChannel(storeId: string, url: string): Promise<Store>;
+  storeParticipationOffers(storeId: string): Promise<ParticipationStoreOffer[]>;
+  saveStoreParticipationOffer(payload: StoreParticipationOfferPayload): Promise<ParticipationStoreOffer>;
+  adminStoreVaultSettings(): Promise<StoreVaultSettings>;
+  updateStoreVaultSettings(settings: Omit<StoreVaultSettings, 'updated_at'>): Promise<StoreVaultSettings>;
   submitParticipationDeclaration(payload: DeclarationPayload): Promise<DeclarationRecord>;
   participationProofUrl(path: string): Promise<string | null>;
   declarationProofUrl(path: string): Promise<string | null>;

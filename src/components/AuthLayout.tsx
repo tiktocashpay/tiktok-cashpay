@@ -2,10 +2,13 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { isAppRuntime } from '../lib/runtime';
+import { useSafeBack } from '../lib/useSafeBack';
 import { Brand } from './Brand';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function AuthLayout({ children }: { children: ReactNode }) {
+  const goBack = useSafeBack(isAppRuntime ? '/app' : '/');
+
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-[#050507] text-white">
       <div className="pointer-events-none absolute -left-32 -top-40 h-96 w-96 rounded-full bg-[#25f4ee]/15 blur-3xl" />
@@ -18,12 +21,13 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <Brand light accent="tiktok" />
           <div className="flex items-center gap-2">
             <LanguageSwitcher dark />
-            <Link
-              to={isAppRuntime ? '/app' : '/'}
+            <button
+              type="button"
+              onClick={goBack}
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
             >
-              <ArrowLeft className="h-4 w-4" /> {isAppRuntime ? 'Aplicação' : 'Site'}
-            </Link>
+              <ArrowLeft className="h-4 w-4" /> Voltar
+            </button>
           </div>
         </div>
       </header>

@@ -4,6 +4,7 @@ import type {
   AdminParticipationRow,
   DeclarationSettings,
   ParticipationPlan,
+  StoreVaultSettings,
 } from '../../types';
 import type { ParticipationPlanPayload } from '../../lib/backend';
 import { api } from '../../lib/api';
@@ -57,6 +58,7 @@ export function AdminParticipation() {
   const [rows, setRows] = useState<AdminParticipationRow[] | null>(null);
   const [plans, setPlans] = useState<ParticipationPlan[] | null>(null);
   const [settings, setSettings] = useState<DeclarationSettings | null>(null);
+  const [vaultSettings, setVaultSettings] = useState<StoreVaultSettings | null>(null);
   const [error, setError] = useState('');
   const [review, setReview] = useState<ReviewTarget | null>(null);
   const [decision, setDecision] = useState<'confirmed' | 'rejected'>('confirmed');
@@ -73,17 +75,20 @@ export function AdminParticipation() {
   const [planError, setPlanError] = useState('');
   const [planSaving, setPlanSaving] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [vaultSaving, setVaultSaving] = useState(false);
   const [expiring, setExpiring] = useState(false);
 
   async function reload() {
-    const [nextRows, nextPlans, nextSettings] = await Promise.all([
+    const [nextRows, nextPlans, nextSettings, nextVaultSettings] = await Promise.all([
       api.adminParticipationOverview(),
       api.adminParticipationPlans(),
       api.adminDeclarationSettings(),
+      api.adminStoreVaultSettings(),
     ]);
     setRows(nextRows);
     setPlans(nextPlans);
     setSettings(nextSettings);
+    setVaultSettings(nextVaultSettings);
   }
 
   useEffect(() => {
@@ -229,6 +234,28 @@ export function AdminParticipation() {
     }
   }
 
+  async function saveVaultSettings(event: FormEvent) {
+    event.preventDefault();
+    if (!vaultSettings) return;
+    setVaultSaving(true);
+    setError('');
+    try {
+      const next = await api.updateStoreVaultSettings({
+        declaration_pct: Number(vaultSettings.declaration_pct),
+        clients_pct: Number(vaultSettings.clients_pct),
+        profit_pct: Number(vaultSettings.profit_pct),
+        return_multiplier: Number(vaultSettings.return_multiplier),
+        free_ad_fee_usd: Number(vaultSettings.free_ad_fee_usd),
+      });
+      setVaultSettings(next);
+      push('Cofres da loja atualizados.', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível guardar os cofres.');
+    } finally {
+      setVaultSaving(false);
+    }
+  }
+
   async function expireBenefits() {
     setExpiring(true);
     setError('');
@@ -243,7 +270,7 @@ export function AdminParticipation() {
     }
   }
 
-  if (!rows || !plans || !settings) {
+  if (!rows || !plans || !settings || !vaultSettings) {
     return (
       <Shell>
         {error ? <Alert tone="danger">{error}</Alert> : <Spinner />}
@@ -458,6 +485,36 @@ export function AdminParticipation() {
               <TextInput id="settings-period" type="number" value={settings.declaration_period_days} onChange={(event) => setSettings({ ...settings, declaration_period_days: Number(event.target.value) })} />
             </Field>
             <Button type="submit" loading={settingsSaving}>Guardar configuração</Button>
+          </form>
+        </Card>
+      )}
+
+      {tab === 'settings' && (
+        <Card className="mt-4 p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <Settings2 className="h-5 w-5 text-slate-500" />
+            <h2 className="text-lg font-semibold text-navy-900">Cofres da loja</h2>
+          </div>
+          <p className="mt-1 text-sm text-slate-600">A divisão de cada compra confirmada. Os três valores têm de somar 100%.</p>
+          <form className="mt-5 space-y-4" onSubmit={saveVaultSettings}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label="Declaração (%)" htmlFor="vault-declaration">
+                <TextInput id="vault-declaration" type="number" step="0.01" value={vaultSettings.declaration_pct} onChange={(event) => setVaultSettings({ ...vaultSettings, declaration_pct: Number(event.target.value) })} />
+              </Field>
+              <Field label="Clientes (%)" htmlFor="vault-clients">
+                <TextInput id="vault-clients" type="number" step="0.01" value={vaultSettings.clients_pct} onChange={(event) => setVaultSettings({ ...vaultSettings, clients_pct: Number(event.target.value) })} />
+              </Field>
+              <Field label="Lucro (%)" htmlFor="vault-profit">
+                <TextInput id="vault-profit" type="number" step="0.01" value={vaultSettings.profit_pct} onChange={(event) => setVaultSettings({ ...vaultSettings, profit_pct: Number(event.target.value) })} />
+              </Field>
+              <Field label="Retorno-alvo (x)" htmlFor="vault-multiplier">
+                <TextInput id="vault-multiplier" type="number" step="0.01" min="1" max="10" value={vaultSettings.return_multiplier} onChange={(event) => setVaultSettings({ ...vaultSettings, return_multiplier: Number(event.target.value) })} />
+              </Field>
+            </div>
+            <Field label="Taxa de anúncio grátis (USD)" htmlFor="vault-free-ad">
+              <TextInput id="vault-free-ad" type="number" step="0.01" min="0" value={vaultSettings.free_ad_fee_usd} onChange={(event) => setVaultSettings({ ...vaultSettings, free_ad_fee_usd: Number(event.target.value) })} />
+            </Field>
+            <Button type="submit" loading={vaultSaving}>Guardar cofres</Button>
           </form>
         </Card>
       )}

@@ -4,6 +4,7 @@ import { BadgeCheck, CircleDollarSign, FileText } from 'lucide-react';
 import type {
   DeclarationRecord,
   ParticipationPlan,
+  ParticipationStoreOffer,
   ParticipationPurchase,
   ParticipationSummary,
 } from '../../types';
@@ -38,9 +39,10 @@ export function ParticipationPage() {
   const { push } = useToast();
   const [summary, setSummary] = useState<ParticipationSummary | null>(null);
   const [plans, setPlans] = useState<ParticipationPlan[]>([]);
+  const [offers, setOffers] = useState<ParticipationStoreOffer[]>([]);
   const [error, setError] = useState('');
   const [purchaseOpen, setPurchaseOpen] = useState(false);
-  const [planId, setPlanId] = useState('');
+  const [selection, setSelection] = useState('');
   const [purchaseReference, setPurchaseReference] = useState('');
   const [purchasePaidOn, setPurchasePaidOn] = useState(new Date().toISOString().slice(0, 10));
   const [purchaseFile, setPurchaseFile] = useState<File | null>(null);
@@ -57,12 +59,14 @@ export function ParticipationPage() {
   const [declarationSaving, setDeclarationSaving] = useState(false);
 
   async function reload() {
-    const [nextSummary, nextPlans] = await Promise.all([
+    const [nextSummary, nextPlans, nextOffers] = await Promise.all([
       api.myParticipationSummary(),
       api.publicParticipationPlans(),
+      api.publicStoreParticipationOffers(),
     ]);
     setSummary(nextSummary);
     setPlans(nextPlans);
+    setOffers(nextOffers);
   }
 
   useEffect(() => {
@@ -70,7 +74,9 @@ export function ParticipationPage() {
   }, []);
 
   function openPurchase() {
-    setPlanId(plans.find((plan) => plan.is_active)?.id ?? '');
+    const firstOffer = offers[0];
+    const firstPlan = plans.find((plan) => plan.is_active);
+    setSelection(firstOffer ? `offer:${firstOffer.id}` : firstPlan ? `plan:${firstPlan.id}` : '');
     setPurchaseReference('');
     setPurchasePaidOn(new Date().toISOString().slice(0, 10));
     setPurchaseFile(null);
@@ -93,20 +99,32 @@ export function ParticipationPage() {
   async function submitPurchase(event: FormEvent) {
     event.preventDefault();
     setPurchaseError('');
-    if (!planId) return setPurchaseError('Escolha um plano.');
+    if (!selection) return setPurchaseError('Escolha um plano ou uma oferta de loja.');
     if (!purchaseFile) return setPurchaseError('Anexe o comprovativo de pagamento.');
     const fileError = validateProofFile(purchaseFile);
     if (fileError) return setPurchaseError(fileError);
     setPurchaseSaving(true);
     try {
-      await api.purchaseParticipationPlan({
-        plan_id: planId,
-        reference: purchaseReference,
-        paid_on: purchasePaidOn,
-        proof_name: purchaseFile.name,
-        proof_file: purchaseFile,
-      });
-      push('Compra de participação submetida. A equipa vai confirmar o pagamento.', 'success');
+      const [kind, id] = selection.split(':');
+      if (kind === 'offer') {
+        await api.purchaseParticipationFromStore({
+          offer_id: id,
+          reference: purchaseReference,
+          paid_on: purchasePaidOn,
+          proof_name: purchaseFile.name,
+          proof_file: purchaseFile,
+        });
+        push('Compra enviada à loja. A loja vai confirmar o pagamento.', 'success');
+      } else {
+        await api.purchaseParticipationPlan({
+          plan_id: id,
+          reference: purchaseReference,
+          paid_on: purchasePaidOn,
+          proof_name: purchaseFile.name,
+          proof_file: purchaseFile,
+        });
+        push('Compra de participação submetida. A equipa vai confirmar o pagamento.', 'success');
+      }
       setPurchaseOpen(false);
       await reload();
     } catch (err) {
@@ -207,6 +225,31 @@ export function ParticipationPage() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_0.9fr]">
         <div className="space-y-4">
+          {offers.length > 0 && (
+            <Card className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-navy-900">Ofertas de lojas</h2>
+                  <p className="mt-1 text-sm text-slate-600">Compre à loja; o pagamento é confirmado pelo lojista e o retorno-alvo é {offers[0].return_multiplier}x.</p>
+                </div>
+                <Badge label={`${offers.length} oferta(s)`} tone="info" />
+              </div>
+              <div className="mt-4 grid gap-3">
+                {offers.map((offer) => (
+                  <div key={offer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
+                    <div>
+                      <p className="text-sm font-semibold text-navy-900">{offer.plan_name} · {offer.store_name}</p>
+                      <p className="mt-1 text-xs text-slate-500">{formatMoney(offer.resale_amount, offer.currency)} · retorno-alvo {offer.return_multiplier}x · {offer.duration_days} dias</p>
+                    </div>
+                    <Button size="sm" onClick={() => { setSelection(`offer:${offer.id}`); setPurchaseOpen(true); }}>
+                      Comprar à loja
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
           <Card className="p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -221,7 +264,7 @@ export function ParticipationPage() {
                 <EmptyState
                   title="Ainda não tem participação"
                   description="Compre um plano de participação para acompanhar o retorno e as declarações."
-                  action={<Button onClick={openPurchase} disabled={plans.length === 0}>Ver planos</Button>}
+                  action={<Button onClick={openPurchase} disabled={plans.length === 0 && offers.length === 0}>Ver planos</Button>}
                 />
               </div>
             ) : (
@@ -234,14 +277,14 @@ export function ParticipationPage() {
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-semibold text-navy-900">{purchase.plan_name}</p>
-                          <p className="text-xs text-slate-500">{purchase.plan_code} · {purchase.local_currency}</p>
+                          <p className="text-xs text-slate-500">{purchase.plan_code} · {purchase.local_currency}{purchase.store_name ? ` · ${purchase.store_name}` : ''}</p>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <Badge label={purchaseStatus.label} tone={purchaseStatus.tone} />
                           <Badge label={status.label} tone={status.tone} />
                         </div>
                       </div>
-                      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                      <div className="mt-4 grid gap-3 sm:grid-cols-4">
                         <div>
                           <p className="text-[11px] uppercase tracking-wide text-slate-500">Valor do plano</p>
                           <p className="mt-1 text-sm font-semibold text-navy-900">{formatMoney(purchase.amount_local, purchase.local_currency)}</p>
@@ -249,6 +292,10 @@ export function ParticipationPage() {
                         <div>
                           <p className="text-[11px] uppercase tracking-wide text-slate-500">Retorno acumulado</p>
                           <p className="mt-1 text-sm font-semibold text-navy-900">{formatMoney(purchase.return_accrued, purchase.local_currency)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wide text-slate-500">Retorno-alvo</p>
+                          <p className="mt-1 text-sm font-semibold text-navy-900">{formatMoney(purchase.payout_target ?? purchase.amount_local * (purchase.payout_multiplier ?? 2), purchase.local_currency)}</p>
                         </div>
                         <div>
                           <p className="text-[11px] uppercase tracking-wide text-slate-500">Limite de referência</p>
@@ -399,12 +446,23 @@ export function ParticipationPage() {
       >
         <form id="purchase-participation-form" className="space-y-4" onSubmit={submitPurchase}>
           {purchaseError && <Alert tone="danger">{purchaseError}</Alert>}
-          <Field label="Plano" htmlFor="participation-plan">
-            <Select id="participation-plan" value={planId} onChange={(event) => setPlanId(event.target.value)} required>
-              <option value="">Escolha um plano</option>
-              {plans.map((plan) => (
-                <option key={plan.id} value={plan.id}>{plan.name} · {formatMoney(plan.price_usd, 'USD')}</option>
-              ))}
+          <Field label="Plano ou loja" htmlFor="participation-plan">
+            <Select id="participation-plan" value={selection} onChange={(event) => setSelection(event.target.value)} required>
+              <option value="">Escolha um plano ou loja</option>
+              {offers.length > 0 && (
+                <optgroup label="Ofertas de lojas">
+                  {offers.map((offer) => (
+                    <option key={offer.id} value={`offer:${offer.id}`}>{offer.plan_name} · {offer.store_name} · {formatMoney(offer.resale_amount, offer.currency)}</option>
+                  ))}
+                </optgroup>
+              )}
+              {plans.length > 0 && (
+                <optgroup label="Planos da plataforma">
+                  {plans.map((plan) => (
+                    <option key={plan.id} value={`plan:${plan.id}`}>{plan.name} · {formatMoney(plan.price_usd, 'USD')}</option>
+                  ))}
+                </optgroup>
+              )}
             </Select>
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">

@@ -93,6 +93,9 @@ import type {
   StoreCouponRedemption,
   StoreCouponValidation,
   ParticipationPlan,
+  ParticipationStoreOffer,
+  StoreVaultSummary,
+  StoreVaultSettings,
   ParticipationPayment,
   ParticipationPurchase,
   ParticipationReturn,
@@ -130,6 +133,8 @@ import {
   type ExternalPayoutMethodInput,
   type ParticipationPlanPayload,
   type ParticipationPurchasePayload,
+  type StoreParticipationPurchasePayload,
+  type StoreParticipationOfferPayload,
   type DeclarationPayload,
 } from './backend';
 import { youtubeId } from './youtube';
@@ -415,6 +420,7 @@ function demoParticipationPlans(): ParticipationPlan[] {
       declaration_threshold_pct: 420,
       declaration_fee_pct: 15,
       declaration_bonus_pct: 18,
+      return_multiplier: 2,
       ad_limit: 10,
       daily_start_cap: 100,
       duration_days: 365,
@@ -2465,6 +2471,10 @@ export class LocalBackend implements TikTokCashPayApi {
       .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
   }
 
+  async publicStoreParticipationOffers(_storeId?: string): Promise<ParticipationStoreOffer[]> {
+    return [];
+  }
+
   async myParticipationSummary(): Promise<ParticipationSummary> {
     const db = readDb();
     const user = requireUser(db);
@@ -2598,6 +2608,58 @@ export class LocalBackend implements TikTokCashPayApi {
     });
     writeDb(db);
     return purchase;
+  }
+
+  async purchaseParticipationFromStore(_payload: StoreParticipationPurchasePayload): Promise<ParticipationPurchase> {
+    throw new ApiError('As ofertas de participação das lojas exigem o backend Supabase.', 'not_supported');
+  }
+
+  async storeVaultSummary(storeId: string): Promise<StoreVaultSummary> {
+    return { store_id: storeId, vaults: [] };
+  }
+
+  async storeParticipationOffers(_storeId: string): Promise<ParticipationStoreOffer[]> {
+    return [];
+  }
+
+  async adminStoreVaultSettings(): Promise<StoreVaultSettings> {
+    const db = readDb();
+    requireFinance(db);
+    return {
+      declaration_pct: 15,
+      clients_pct: 60,
+      profit_pct: 25,
+      return_multiplier: 2,
+      free_ad_fee_usd: 0,
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  async updateStoreVaultSettings(settings: Omit<StoreVaultSettings, 'updated_at'>): Promise<StoreVaultSettings> {
+    const db = readDb();
+    requireFinance(db);
+    if (settings.declaration_pct + settings.clients_pct + settings.profit_pct !== 100) {
+      throw new ApiError('As três percentagens têm de somar 100.', 'invalid_input');
+    }
+    return { ...settings, updated_at: new Date().toISOString() };
+  }
+
+  async saveStoreParticipationOffer(_payload: StoreParticipationOfferPayload): Promise<ParticipationStoreOffer> {
+    throw new ApiError('As ofertas de participação das lojas exigem o backend Supabase.', 'not_supported');
+  }
+
+  async storeSetTiktokChannel(storeId: string, url: string): Promise<Store> {
+    const db = readDb();
+    const user = requireUser(db);
+    const store = db.stores.find((row) => row.id === storeId);
+    if (!store) throw new ApiError('Loja não encontrada.', 'not_found');
+    if (store.owner_id !== user.id) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    if (!/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(url.trim())) {
+      throw new ApiError('Indique um link válido do canal TikTok.', 'invalid_input');
+    }
+    store.tiktok_url = url.trim();
+    writeDb(db);
+    return store;
   }
 
   async submitParticipationDeclaration(payload: DeclarationPayload): Promise<DeclarationRecord> {
@@ -2786,6 +2848,7 @@ export class LocalBackend implements TikTokCashPayApi {
         declaration_threshold_pct: payload.declaration_threshold_pct,
         declaration_fee_pct: payload.declaration_fee_pct,
         declaration_bonus_pct: payload.declaration_bonus_pct,
+        return_multiplier: 2,
         ad_limit: payload.ad_limit,
         daily_start_cap: payload.daily_start_cap,
         duration_days: payload.duration_days,
@@ -2815,6 +2878,7 @@ export class LocalBackend implements TikTokCashPayApi {
       declaration_threshold_pct: payload.declaration_threshold_pct,
       declaration_fee_pct: payload.declaration_fee_pct,
       declaration_bonus_pct: payload.declaration_bonus_pct,
+      return_multiplier: plan.return_multiplier ?? 2,
       ad_limit: payload.ad_limit,
       daily_start_cap: payload.daily_start_cap,
       duration_days: payload.duration_days,

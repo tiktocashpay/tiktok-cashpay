@@ -51,7 +51,7 @@ export function Participation() {
           </h1>
           <p className="mt-5 max-w-2xl text-[14px] leading-7 text-white/60">
             O plano de participação é um produto separado da assinatura de loja e dos pacotes de anúncios.
-            O retorno não é garantido: depende da receita real do banco de pacotes e das condições do plano.
+            Pode comprar diretamente à plataforma ou a uma loja que revende o plano. O retorno-alvo é 2x, mas não é garantido: depende da receita real e das condições do plano.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link to={user ? '/app/participacao' : '/registar'}>
@@ -86,12 +86,12 @@ export function Participation() {
               {
                 icon: <CalendarDays className="h-5 w-5" />,
                 title: `Declaração a cada ${periodDays} dias`,
-                text: 'A declaração usa o total de rendimentos aprovados no período. A taxa é calculada e paga por transferência com comprovativo.',
+                text: 'A declaração usa o total de rendimentos aprovados no período. A taxa é calculada e paga por mobile ou transferência, com comprovativo.',
               },
               {
                 icon: <BadgeCheck className="h-5 w-5" />,
                 title: 'Selo e bónus',
-                text: `Depois da confirmação, é emitido um selo verificável. O bónus de ${bonus}% aumenta a capacidade de anúncios da loja ativa durante 30 dias.`,
+                text: `Depois da confirmação, é emitido um selo verificável. O bónus de ${bonus}% aumenta a capacidade de anúncios da loja ativa durante 10 dias.`,
               },
             ].map((item) => (
               <div key={item.title} className="border-t border-black/10 pt-5">
@@ -114,8 +114,7 @@ export function Participation() {
                   Escolha o plano e acompanhe o acumulado
                 </h2>
                 <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#52525b]">
-                  O preço de referência é em USD e é convertido para a moeda da conta. Os valores de retorno são
-                  variáveis e não constituem promessa de rendimento.
+                  O preço de referência é em USD e é convertido para a moeda da conta. O retorno-alvo é 2x, mas os valores são variáveis e não constituem promessa de rendimento. Lojas ativas podem publicar ofertas de revenda.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 text-[11px] text-[#71717a]">

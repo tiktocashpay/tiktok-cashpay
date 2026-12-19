@@ -77,6 +77,9 @@ import type {
   StoreCouponRedemption,
   StoreCouponValidation,
   ParticipationPlan,
+  ParticipationStoreOffer,
+  StoreVaultSummary,
+  StoreVaultSettings,
   ParticipationSummary,
   ParticipationPurchase,
   AdminParticipationRow,
@@ -108,6 +111,8 @@ import {
   type ExternalPayoutMethodInput,
   type ParticipationPlanPayload,
   type ParticipationPurchasePayload,
+  type StoreParticipationPurchasePayload,
+  type StoreParticipationOfferPayload,
   type DeclarationPayload,
 } from './backend';
 import { DEFAULT_CURRENCY, publicUrl, supabaseConfig } from './config';
@@ -788,6 +793,14 @@ export class SupabaseBackend implements TikTokCashPayApi {
     return (data ?? []) as ParticipationPlan[];
   }
 
+  async publicStoreParticipationOffers(storeId?: string): Promise<ParticipationStoreOffer[]> {
+    const { data, error } = await this.client.rpc('public_store_participation_offers', {
+      p_store_id: storeId ?? null,
+    });
+    if (error) fail(error);
+    return (data ?? []) as ParticipationStoreOffer[];
+  }
+
   async myParticipationSummary(): Promise<ParticipationSummary> {
     const { data, error } = await this.client.rpc('my_participation_summary');
     if (error) fail(error);
@@ -828,6 +841,98 @@ export class SupabaseBackend implements TikTokCashPayApi {
       percent_achieved: 0,
       remaining_to_threshold: Number(row.threshold_amount ?? 0),
       latest_declaration: null,
+    };
+  }
+
+  async purchaseParticipationFromStore(payload: StoreParticipationPurchasePayload): Promise<ParticipationPurchase> {
+    const proofPath = payload.proof_file
+      ? await this.uploadParticipationProof('participation-proofs', payload.proof_name, payload.proof_file)
+      : `pending/${payload.proof_name}`;
+    const { data, error } = await this.client.rpc('purchase_participation_from_store', {
+      p_offer_id: payload.offer_id,
+      p_reference: payload.reference,
+      p_paid_on: payload.paid_on,
+      p_proof_path: proofPath,
+      p_accept_terms: true,
+    });
+    if (error) fail(error);
+    const row = data as Row;
+    return {
+      ...(row as unknown as ParticipationPurchase),
+      declaration_status: 'not_eligible',
+      percent_achieved: 0,
+      remaining_to_threshold: Number(row.threshold_amount ?? 0),
+      latest_declaration: null,
+    };
+  }
+
+  async storeVaultSummary(storeId: string): Promise<StoreVaultSummary> {
+    const { data, error } = await this.client.rpc('store_vault_summary', {
+      p_store_id: storeId,
+    });
+    if (error) fail(error);
+    return data as StoreVaultSummary;
+  }
+
+  async storeSetTiktokChannel(storeId: string, url: string): Promise<Store> {
+    const { data, error } = await this.client.rpc('store_set_tiktok_channel', {
+      p_store_id: storeId,
+      p_url: url,
+    });
+    if (error) fail(error);
+    return data as Store;
+  }
+
+  async storeParticipationOffers(storeId: string): Promise<ParticipationStoreOffer[]> {
+    return this.publicStoreParticipationOffers(storeId);
+  }
+
+  async adminStoreVaultSettings(): Promise<StoreVaultSettings> {
+    const { data, error } = await this.client.rpc('admin_store_vault_settings');
+    if (error) fail(error);
+    return data as StoreVaultSettings;
+  }
+
+  async updateStoreVaultSettings(settings: Omit<StoreVaultSettings, 'updated_at'>): Promise<StoreVaultSettings> {
+    const { data, error } = await this.client.rpc('admin_update_store_vault_settings', {
+      p_declaration_pct: settings.declaration_pct,
+      p_clients_pct: settings.clients_pct,
+      p_profit_pct: settings.profit_pct,
+      p_return_multiplier: settings.return_multiplier,
+      p_free_ad_fee_usd: settings.free_ad_fee_usd,
+    });
+    if (error) fail(error);
+    return data as StoreVaultSettings;
+  }
+
+  async saveStoreParticipationOffer(payload: StoreParticipationOfferPayload): Promise<ParticipationStoreOffer> {
+    const { data, error } = await this.client.rpc('store_save_participation_offer', {
+      p_store_id: payload.store_id,
+      p_plan_id: payload.plan_id,
+      p_resale_amount: payload.resale_amount,
+      p_currency: payload.currency,
+      p_commission_pct: payload.commission_pct,
+      p_is_active: payload.is_active,
+    });
+    if (error) fail(error);
+    const offer = data as Row;
+    return {
+      id: String(offer.id),
+      store_id: String(offer.store_id),
+      store_name: '',
+      store_slug: '',
+      plan_id: String(offer.plan_id),
+      plan_code: '',
+      plan_name: '',
+      plan_description: '',
+      resale_amount: Number(offer.resale_amount ?? 0),
+      currency: String(offer.currency ?? ''),
+      commission_pct: Number(offer.commission_pct ?? 0),
+      return_multiplier: 2,
+      duration_days: 0,
+      threshold_pct: 420,
+      fee_pct: 15,
+      bonus_pct: 18,
     };
   }
 

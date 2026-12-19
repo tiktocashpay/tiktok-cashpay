@@ -9,6 +9,7 @@ import { PROOF_ACCEPT, validateProofFile } from '../lib/validation';
 import { useToast } from '../lib/toast';
 import { useFormExamples } from '../lib/formExamples';
 import { Shell } from '../components/Shell';
+import { BackButton } from '../components/BackButton';
 import { Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInput } from '../components/ui';
 
 export function BuyPackage() {
@@ -134,9 +135,10 @@ export function BuyPackage() {
           title="Pacote indisponível"
           description="Esta oferta já não está disponível. Volte à loja para escolher outro pacote."
           action={
-            <Link to={store ? `/loja/${store.slug}` : '/lojas'}>
-              <Button variant="secondary">Voltar</Button>
-            </Link>
+            <BackButton
+              fallback={store ? `/loja/${store.slug}` : '/lojas'}
+              variant="secondary"
+            />
           }
         />
       </Shell>

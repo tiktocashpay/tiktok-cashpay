@@ -42,7 +42,7 @@ const pt = {
     kicker: 'O centro da plataforma',
     title: 'O utilizador sem loja não é um detalhe. É o participante principal.',
     lead:
-      'Não precisa de abrir uma loja para participar. Crie a conta, assista a anúncios aprovados e receba por conclusões validadas na carteira, na moeda da conta. Se quiser anunciar, também pode comprar um pacote de uma loja e acompanhar a campanha.',
+      'Não precisa de abrir uma loja para participar. Crie a conta, assista a anúncios aprovados e receba por conclusões validadas na carteira, na moeda da conta. Se quiser participar, também pode comprar uma oferta de revenda de uma loja e acompanhar o acumulado.',
     cards: [
       { title: 'Assista e receba', text: 'Cada conclusão validada gera uma recompensa na carteira. O valor por conclusão é definido pela plataforma e convertido para a moeda da conta.' },
       { title: 'Compre com regras', text: 'Pacotes têm preço, visualizações, duração e limite diário. O pagamento é feito diretamente à loja, com referência e comprovativo.' },
@@ -167,7 +167,7 @@ const pt = {
   faq: [
     { q: 'Preciso de loja para ganhar?', a: 'Não. Pode criar conta, assistir a anúncios aprovados e receber por conclusões validadas. A loja é necessária para vender pacotes e adicionar anúncios de empresas.' },
     { q: 'A TikTok CashPay guarda o dinheiro do acordo?', a: 'Não. O acordo e a transferência entre utilizadores acontecem fora da plataforma. A plataforma calcula, mostra os dados, exige referência e registra a confirmação.' },
-    { q: 'O retorno é garantido?', a: 'Não. A recompensa depende das conclusões validadas, do pacote, da comissão e do câmbio. Não há promessa de duplicar valores.' },
+    { q: 'O retorno é garantido?', a: 'Não. O retorno-alvo é 2x, mas depende das conclusões validadas, da receita real, do pacote, da comissão e do câmbio. Não há promessa de duplicar valores.' },
     { q: 'Quando recebo por uma visualização?', a: 'A conclusão é registada pelo player. O crédito aparece na carteira depois do processamento; se o vídeo não concluir, não conta.' },
     { q: 'Como funciona o câmbio?', a: 'Os valores de referência são em USD. A plataforma publica a taxa usada para converter para a moeda da conta ou da oferta. A taxa pode mudar ao longo do tempo.' },
     { q: 'O que é a AIRTM?', a: 'É o parceiro operacional de liquidação internacional, com carteiras locais e contactos autorizados. A AIRTM executa a transferência; a plataforma não custodia os fundos.' },

@@ -292,6 +292,7 @@ export interface Store {
   members_declared?: number | null;
   members_confirmed?: number | null;
   community_review_reason?: string | null;
+  tiktok_url?: string;
 }
 
 export interface StoreCommunity {
@@ -1405,7 +1406,47 @@ export interface ParticipationPlan {
   terms_version: string;
   is_active: boolean;
   sort_order: number;
+  return_multiplier: number;
   created_at: string;
+  updated_at: string;
+}
+
+export interface ParticipationStoreOffer {
+  id: string;
+  store_id: string;
+  store_name: string;
+  store_slug: string;
+  plan_id: string;
+  plan_code: string;
+  plan_name: string;
+  plan_description: string;
+  resale_amount: number;
+  currency: string;
+  commission_pct: number;
+  return_multiplier: number;
+  duration_days: number;
+  threshold_pct: number;
+  fee_pct: number;
+  bonus_pct: number;
+}
+
+export interface StoreVaultBalance {
+  kind: 'declaration' | 'clients' | 'profit';
+  currency: string;
+  balance: number;
+}
+
+export interface StoreVaultSummary {
+  store_id: string;
+  vaults: StoreVaultBalance[];
+}
+
+export interface StoreVaultSettings {
+  declaration_pct: number;
+  clients_pct: number;
+  profit_pct: number;
+  return_multiplier: number;
+  free_ad_fee_usd: number;
   updated_at: string;
 }
 
@@ -1457,6 +1498,11 @@ export interface ParticipationPurchase {
   percent_achieved: number;
   remaining_to_threshold: number;
   latest_declaration: DeclarationRecord | null;
+  store_id?: string | null;
+  store_name?: string;
+  resale_amount?: number | null;
+  payout_multiplier?: number;
+  payout_target?: number | null;
 }
 
 export interface ParticipationReturn {

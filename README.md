@@ -6,7 +6,7 @@ O **site no browser** apresenta a plataforma, o catálogo público e permite ent
 
 > **Nota de alinhamento documental (2026-12-19).** Os DOC-02, DOC-03, DOC-07 e DOC-08 ainda descrevem o ciclo anterior de 7–10 dias. O modelo aprovado é o deste README: relatório de 5 dias, declaração de 15% em ciclo de 10 dias e Certificado de Manutenção. Os documentos oficiais serão atualizados na próxima revisão documental.
 >
-> **Estado de implementação.** O modelo abaixo está aplicado na migração `091_pagamentos_mobile_e_ciclos.sql` e na UI de pagamento (wizard de 4 etapas, verificação de país/KYC, recibo e revisão administrativa). Os documentos oficiais ainda precisam de ser alinhados.
+> **Estado de implementação.** O ciclo de pagamentos está na migração `091_pagamentos_mobile_e_ciclos.sql`. O armazém, a revenda de participações, o retorno-alvo 2x e os três cofres por loja estão na migração `105_modelo_armazem_cofres.sql`, com UI em `/app/participacao` e `/app/loja/pacotes`. Os documentos oficiais ainda precisam de ser alinhados.
 
 ## Estado atual
 
@@ -41,7 +41,7 @@ O catálogo público é só de leitura. As rotas operacionais funcionam no brows
 4. **Distribuição e feed pago.** O motor só serve inventário pago: pacotes com compra confirmada, campanhas externas com pagamento/comprovativo confirmado e anúncios da casa (`is_house`). Anúncios legados de loja sem pacote não entram no feed. Há controlo de frequência por espectador, limite diário por loja e prioridade por qualidade/menos exposição. A recompensa por conclusão é 0,095 USD; o encargo à loja é 0,02 USD. A quota de inventário próprio é configurável e nunca é exposta nas vistas públicas.
 5. **Qualidade.** Impressões, conclusões, abandonos e reclamações alimentam o score usado na distribuição e na moderação.
 6. **Vendas.** Registadas pela loja com estado próprio (`created`, `awaiting_payment`, `payment_reported`, `confirmed`, `cancelled`, `disputed`). O pagamento é feito diretamente à loja; a plataforma mantém o registo para auditoria.
-7. **Finanças.** Dois cofres separados (`platform_profit` e `payment_reserve`), razão de lançamentos imutável e obrigações por loja. Os saldos são derivados dos lançamentos, nunca editados manualmente. A loja consulta vendas, assinaturas e obrigações em `/app/loja/financas`.
+7. **Finanças.** Dois cofres globais (`platform_profit` e `payment_reserve`) e três cofres internos por loja (`declaration`, `clients`, `profit`), razão de lançamentos imutável e obrigações por loja. Os saldos são derivados dos lançamentos, nunca editados manualmente. A loja consulta vendas, assinaturas, obrigações e cofres em `/app/loja/financas` e `/app/loja/pacotes`.
 8. **Conta imediata e KYC.** A conta pode ser usada logo após o registo. O KYC é obrigatório antes do primeiro levantamento e pode ser exigido antes da compra de participação.
 9. **País e moeda.** O país do registo define a moeda sugerida e a bandeira; o utilizador pode ajustar a moeda. O front-end converte planos, taxas e recompensas para essa moeda. Angola/AOA continua disponível, mas o default é Reino Unido/GBP.
 10. **Participação, declaração e ciclos.** Produto separado da assinatura de loja. O participante compra um plano e acumula retorno variável. O limite de **420%** continua a ser um gatilho de acompanhamento e de obrigação, não um teto; o retorno não é bloqueado ao chegar aos 420%. A declaração é uma **taxa de referência de 15%** sobre o total de rendimentos aprovados no **ciclo de 10 dias**, configurável pelo admin. Depois da confirmação é emitido o **Certificado de Manutenção**, obrigatório para comprar e manter anúncios ativos, e é aplicado um bónus de **+18% de capacidade de anúncios** durante **10 dias**. O relatório de pagamentos aos utilizadores corre a cada **5 dias**: o lojista paga por mobile e entrega o relatório; o admin aprova. O utilizador pode ter no máximo **2 pacotes ativos** e só pode repetir o mesmo pacote **30 dias após a conclusão**; abandonos contam para o bloqueio.
@@ -58,6 +58,18 @@ Este é o modelo operacional aprovado em 2026-12-19. Complementa as regras de ne
 - O **lojista** paga diretamente aos **utilizadores do seu próprio país** pelas visualizações concluídas, por **mobile**.
 - A **plataforma** cobra ao lojista a **taxa de manutenção/declaração** e os pacotes de loja.
 - A plataforma **não paga aos utilizadores nesta fase** e não retém o dinheiro dos anúncios externos.
+
+### Armazém, revenda e cofres da loja
+
+O **armazém central** é o catálogo de planos e anúncios gerido pelo admin. O cliente normal pode comprar diretamente à plataforma ou comprar uma **oferta de revenda** publicada por uma loja ativa.
+
+- O lojista define o preço de revenda e a comissão em `/app/loja/pacotes`; a loja tem de ter o **canal TikTok** configurado.
+- O cliente paga à loja por **mobile** e envia o comprovativo; a loja confirma o pagamento antes de a participação ficar ativa.
+- O retorno-alvo é **2x** o valor pago, configurável em `participation_return_multiplier` e por plano. O retorno continua a ser variável e depende de receita real.
+- Cada compra confirmada é repartida em três cofres internos: **declaração** (15%), **clientes** (60%) e **lucro** (25%). As percentagens somam sempre 100 e são configuráveis pelo admin.
+- O cofre de clientes financia os pagamentos ao cliente. Se não tiver saldo, o pagamento é bloqueado e o lojista tem de o reforçar com novas vendas ou receita de anúncios.
+- A loja paga ao cliente com `store_credit_participation_return`; o lançamento fica no razão e não cria dinheiro nem saldo negativo.
+- O dinheiro dos anúncios de empresas continua a pertencer à loja.
 
 ### Pacotes do utilizador
 

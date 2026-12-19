@@ -7,3 +7,4 @@ Disallow: /admin
 Disallow: /app
 
 Sitemap: https://tiktocashpay.github.io/tiktok-cashpay/sitemap.xml
+Sitemap: https://tiktok-cashpay.vercel.app/sitemap.xml

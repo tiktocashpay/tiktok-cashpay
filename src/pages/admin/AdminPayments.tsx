@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLink, FileText } from 'lucide-react';
 import type { JoinPayment as Payment } from '../../types';
 import { api } from '../../lib/api';
@@ -24,6 +25,8 @@ function baseAmount(payment: Payment) {
 
 export function AdminPayments() {
   const { push } = useToast();
+  const [searchParams] = useSearchParams();
+  const storeFilter = searchParams.get('loja');
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [selected, setSelected] = useState<Payment | null>(null);
   const [decision, setDecision] = useState<'confirmed' | 'rejected'>('confirmed');
@@ -90,7 +93,11 @@ export function AdminPayments() {
     );
   }
 
-  const pending = payments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status));
+  const visiblePayments = storeFilter
+    ? payments.filter((payment) => payment.store_id === storeFilter)
+    : payments;
+  const filteredStoreName = storeFilter ? visiblePayments[0]?.store_name : null;
+  const pending = visiblePayments.filter((p) => ['proof_submitted', 'under_review'].includes(p.status));
   const overdue = pending.filter(
     (payment) => payment.review_due_at && new Date(payment.review_due_at).getTime() < Date.now(),
   );
@@ -120,6 +127,17 @@ export function AdminPayments() {
         description="Verificação de pagamentos. Confirme apenas com evidência verificável — o comprovativo enviado não equivale a pagamento confirmado."
       />
 
+      {storeFilter && (
+        <div className="mt-4">
+          <Alert tone="info">
+            A mostrar pagamentos de <strong>{filteredStoreName ?? 'uma loja'}</strong>.{' '}
+            <Link to="/admin/pagamentos" className="font-semibold underline">
+              Ver todos
+            </Link>
+          </Alert>
+        </div>
+      )}
+
       {pending.length > 0 && (
         <div className="mt-4">
           <Alert tone="warning">{pending.length} pedido(s) à espera de verificação.</Alert>
@@ -133,11 +151,15 @@ export function AdminPayments() {
         </div>
       )}
 
-      {payments.length === 0 ? (
+      {visiblePayments.length === 0 ? (
         <div className="mt-6">
           <EmptyState
-            title="Sem assinaturas registadas"
-            description="Quando uma loja submeter o comprovativo, o pedido aparece aqui para verificação."
+            title={storeFilter ? 'Sem assinaturas para esta loja' : 'Sem assinaturas registadas'}
+            description={
+              storeFilter
+                ? 'Não existem pagamentos de assinatura associados a esta loja.'
+                : 'Quando uma loja submeter o comprovativo, o pedido aparece aqui para verificação.'
+            }
           />
         </div>
       ) : (
@@ -159,7 +181,7 @@ export function AdminPayments() {
               </tr>
             </thead>
             <tbody>
-              {payments.map((payment) => (
+              {visiblePayments.map((payment) => (
                 <tr key={payment.id}>
                   <td className="td font-medium">{payment.store_name}</td>
                   <td className="td text-xs text-slate-600">{payment.plan_code || '—'}</td>
@@ -217,7 +239,7 @@ export function AdminPayments() {
           </table>
         </div>
         <div className="divide-y divide-slate-100 md:hidden">
-          {payments.map((payment) => (
+          {visiblePayments.map((payment) => (
             <div key={payment.id} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
