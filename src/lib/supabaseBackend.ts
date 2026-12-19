@@ -50,6 +50,8 @@ import type {
   AdminStorePaymentReport,
   StoreCompliance,
   AdminStoreCompliance,
+  PaymentCycleClosure,
+  PaymentCycleOverview,
   StoreComplianceStatus,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
@@ -1724,6 +1726,21 @@ export class SupabaseBackend implements TikTokCashPayApi {
       p_reason: reason.trim(),
     });
     if (error) fail(error);
+  }
+
+  async reconcileStorePaymentReport(id: string, reason: string): Promise<PaymentCycleClosure> {
+    const { data, error } = await this.client.rpc('admin_reconcile_store_payment_report', {
+      p_id: id,
+      p_reason: reason.trim(),
+    });
+    if (error) fail(error);
+    return data as PaymentCycleClosure;
+  }
+
+  async paymentCycleOverview(): Promise<PaymentCycleOverview> {
+    const { data, error } = await this.client.rpc('admin_payment_cycle_overview');
+    if (error) fail(error);
+    return data as PaymentCycleOverview;
   }
 
   async storeCompliance(storeId: string): Promise<StoreCompliance> {

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { AdminStoreCompliance, AdminStorePaymentReport, StoreComplianceStatus } from '../types';
+import type { AdminStoreCompliance, AdminStorePaymentReport, PaymentCycleOverview, StoreComplianceStatus } from '../types';
 import { api } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useToast } from '../lib/toast';
-import { Alert, Badge, Button, Card, EmptyState, Field, Modal, SectionTitle, TableSkeleton, TextArea } from './ui';
+import { Alert, Badge, Button, Card, EmptyState, Field, Modal, SectionTitle, Stat, TableSkeleton, TextArea } from './ui';
 
 const STATUS: Record<AdminStorePaymentReport['status'], { label: string; tone: 'info' | 'success' | 'danger' }> = {
   submitted: { label: 'Submetido', tone: 'info' },
@@ -23,6 +23,7 @@ export function AdminStorePaymentReports() {
   const { push } = useToast();
   const [reports, setReports] = useState<AdminStorePaymentReport[] | null>(null);
   const [compliances, setCompliances] = useState<AdminStoreCompliance[] | null>(null);
+  const [overview, setOverview] = useState<PaymentCycleOverview | null>(null);
   const [selected, setSelected] = useState<AdminStorePaymentReport | null>(null);
   const [decision, setDecision] = useState<'approved' | 'rejected'>('approved');
   const [reason, setReason] = useState('');
@@ -38,20 +39,27 @@ export function AdminStorePaymentReports() {
   const [complianceError, setComplianceError] = useState('');
   const [complianceSaving, setComplianceSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [cycleTarget, setCycleTarget] = useState<AdminStorePaymentReport | null>(null);
+  const [cycleReason, setCycleReason] = useState('');
+  const [cycleError, setCycleError] = useState('');
+  const [cycleSaving, setCycleSaving] = useState(false);
 
   async function reload() {
-    const [nextReports, nextCompliances] = await Promise.all([
+    const [nextReports, nextCompliances, nextOverview] = await Promise.all([
       api.adminStorePaymentReports(),
       api.adminStoreCompliances(),
+      api.paymentCycleOverview(),
     ]);
     setReports(nextReports);
     setCompliances(nextCompliances);
+    setOverview(nextOverview);
   }
 
   useEffect(() => {
     reload().catch(() => {
       setReports([]);
       setCompliances([]);
+      setOverview(null);
     });
   }, []);
 
@@ -107,6 +115,30 @@ export function AdminStorePaymentReports() {
     }
   }
 
+  function openCycle(report: AdminStorePaymentReport) {
+    setSelected(null);
+    setComplianceTarget(null);
+    setCycleTarget(report);
+    setCycleReason('');
+    setCycleError('');
+  }
+
+  async function confirmCycle() {
+    if (!cycleTarget) return;
+    setCycleSaving(true);
+    setCycleError('');
+    try {
+      await api.reconcileStorePaymentReport(cycleTarget.id, cycleReason);
+      push('Ciclo de pagamentos fechado e reconciliado.', 'success');
+      setCycleTarget(null);
+      await reload();
+    } catch (err) {
+      setCycleError(err instanceof Error ? err.message : 'Não foi possível fechar o ciclo.');
+    } finally {
+      setCycleSaving(false);
+    }
+  }
+
   async function confirm() {
     if (!selected) return;
     setSaving(true);
@@ -123,10 +155,18 @@ export function AdminStorePaymentReports() {
     }
   }
 
-  if (reports === null || compliances === null) return <TableSkeleton columns={8} rows={3} />;
+  if (reports === null || compliances === null || overview === null) return <TableSkeleton columns={8} rows={3} />;
 
   return (
     <>
+    {overview && (
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Reserva USD" value={formatMoney(overview.reserve_usd, 'USD')} hint="Saldo do cofre de pagamentos" />
+        <Stat label="Ciclos abertos" value={overview.open_cycles} hint={`${overview.closed_cycles} fechado(s)`} />
+        <Stat label="Pagamentos pendentes" value={overview.pending_user_payouts} hint="A utilizadores" />
+        <Stat label="Pagamentos vencidos" value={overview.overdue_user_payouts} hint="Requerem regularização" />
+      </div>
+    )}
     <Card className="mt-6 overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
         <SectionTitle
@@ -212,7 +252,7 @@ export function AdminStorePaymentReports() {
         </div>
       ) : (
         <div className="table-wrap">
-          <table className="w-full min-w-[980px]">
+          <table className="w-full min-w-[1100px]">
             <thead className="bg-slate-50">
               <tr>
                 <th className="th">Loja</th>
@@ -222,6 +262,7 @@ export function AdminStorePaymentReports() {
                 <th className="th">Falta</th>
                 <th className="th">Conformidade</th>
                 <th className="th">Relatório</th>
+                <th className="th">Ciclo</th>
                 <th className="th">Ações</th>
               </tr>
             </thead>
@@ -269,6 +310,20 @@ export function AdminStorePaymentReports() {
                         <p className="mt-1 max-w-[220px] whitespace-normal text-[11px] text-slate-500">
                           {report.review_reason}
                         </p>
+                      )}
+                    </td>
+                    <td className="td">
+                      {report.reconciled_at ? (
+                        <div>
+                          <Badge label="Fechado" tone="success" />
+                          <p className="mt-1 text-[11px] text-slate-500">{formatDate(report.reconciled_at)}</p>
+                        </div>
+                      ) : report.status === 'approved' ? (
+                        <Button size="sm" variant="secondary" onClick={() => openCycle(report)}>
+                          Fechar ciclo
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-slate-500">—</span>
                       )}
                     </td>
                     <td className="td">
@@ -322,6 +377,49 @@ export function AdminStorePaymentReports() {
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 placeholder={decision === 'approved' ? 'Ex.: comprovativos conferidos.' : 'Explique o que falta corrigir.'}
+              />
+            </Field>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={cycleTarget !== null}
+        onClose={() => setCycleTarget(null)}
+        title="Fechar e reconciliar ciclo"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCycleTarget(null)}>Cancelar</Button>
+            <Button onClick={confirmCycle} loading={cycleSaving}>
+              Fechar ciclo
+            </Button>
+          </>
+        }
+      >
+        {cycleTarget && (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-lg bg-slate-50 p-3">
+              <p className="font-semibold text-navy-900">{cycleTarget.store_name}</p>
+              <p className="mt-1 text-xs text-slate-600">
+                {formatDate(cycleTarget.period_start)} — {formatDate(cycleTarget.period_end)} ·{' '}
+                {cycleTarget.items_count} item(ns)
+              </p>
+              <p className="mt-1 font-semibold text-navy-900">
+                Devido {formatMoney(cycleTarget.total_due, cycleTarget.currency)} · Pago{' '}
+                {formatMoney(cycleTarget.total_paid, cycleTarget.currency)}
+              </p>
+              <p className="mt-2 text-xs text-slate-600">
+                O fecho exige totais conferidos, todas as obrigações pagas e valor em falta igual a zero. Guarda um
+                retrato do ciclo e da reserva.
+              </p>
+            </div>
+            {cycleError && <Alert tone="danger">{cycleError}</Alert>}
+            <Field label="Nota de fecho" htmlFor="cycle-reason">
+              <TextArea
+                id="cycle-reason"
+                value={cycleReason}
+                onChange={(event) => setCycleReason(event.target.value)}
+                placeholder="Ex.: comprovativos conferidos e ciclo encerrado."
               />
             </Field>
           </div>

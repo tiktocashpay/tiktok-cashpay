@@ -48,6 +48,8 @@ import type {
   AdminStorePaymentReport,
   StoreCompliance,
   AdminStoreCompliance,
+  PaymentCycleClosure,
+  PaymentCycleOverview,
   StoreComplianceStatus,
   CurrencyRate,
   PublicPlatformTerms,
@@ -532,6 +534,8 @@ export interface TikTokCashPayApi {
   submitStorePaymentReport(storeId: string, periodStart: string, periodEnd: string, notes: string): Promise<StorePaymentReport>;
   adminStorePaymentReports(): Promise<AdminStorePaymentReport[]>;
   reviewStorePaymentReport(id: string, decision: 'approved' | 'rejected', reason: string): Promise<void>;
+  reconcileStorePaymentReport(id: string, reason: string): Promise<PaymentCycleClosure>;
+  paymentCycleOverview(): Promise<PaymentCycleOverview>;
   storeCompliance(storeId: string): Promise<StoreCompliance>;
   adminStoreCompliances(): Promise<AdminStoreCompliance[]>;
   adminSetStoreCompliance(storeId: string, status: StoreComplianceStatus, reason: string): Promise<StoreCompliance>;

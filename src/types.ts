@@ -1146,7 +1146,35 @@ export interface StorePaymentReport {
   submitted_at: string;
   reviewed_at: string | null;
   review_reason: string | null;
+  reconciled_at?: string | null;
+  reconciled_by_name?: string | null;
   items?: StorePaymentReportItem[];
+}
+
+export interface PaymentCycleClosure {
+  id: string;
+  report_id: string;
+  store_id: string;
+  period_start: string;
+  period_end: string;
+  currency: string;
+  total_due: number;
+  total_paid: number;
+  items_count: number;
+  reserve_balance_usd: number;
+  notes: string;
+  reconciled_by_name: string | null;
+  reconciled_at: string;
+}
+
+export interface PaymentCycleOverview {
+  reserve_usd: number;
+  approved_reports: number;
+  closed_cycles: number;
+  open_cycles: number;
+  pending_user_payouts: number;
+  overdue_user_payouts: number;
+  pending_platform_fees: number;
 }
 
 export interface StorePaymentReportPreview {

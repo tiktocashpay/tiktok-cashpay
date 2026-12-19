@@ -64,6 +64,8 @@ import type {
   AdminStorePaymentReport,
   StoreCompliance,
   AdminStoreCompliance,
+  PaymentCycleClosure,
+  PaymentCycleOverview,
   StoreComplianceStatus,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
@@ -236,6 +238,7 @@ interface DemoDb {
   fraudWatchAccounts: FraudWatchAccount[];
   paymentReports: StorePaymentReport[];
   compliance: StoreCompliance[];
+  paymentClosures: PaymentCycleClosure[];
 }
 
 function uid() {
@@ -486,6 +489,7 @@ function buildSeed(): DemoDb {
     fraudWatchAccounts: [],
     paymentReports: [],
     compliance: [],
+    paymentClosures: [],
   };
 }
 
@@ -685,6 +689,7 @@ function readDb(): DemoDb {
       db.fraudWatchAccounts ??= [];
       db.paymentReports ??= [];
       db.compliance ??= [];
+      db.paymentClosures ??= [];
       db.financeSettings = {
         ...defaultFinanceSettings(),
         ...db.financeSettings,
@@ -4979,6 +4984,89 @@ export class LocalBackend implements TikTokCashPayApi {
       total_paid: report.total_paid,
     });
     writeDb(db);
+  }
+
+  async reconcileStorePaymentReport(id: string, reason: string): Promise<PaymentCycleClosure> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (reason.trim().length < 3) throw new ApiError('Indique o motivo do fecho.', 'invalid_input');
+    const report = db.paymentReports.find((row) => row.id === id);
+    if (!report) throw new ApiError('Relatório não encontrado.', 'not_found');
+    if (report.status !== 'approved') throw new ApiError('Só um relatório aprovado pode fechar o ciclo.', 'invalid_state');
+    if (report.reconciled_at) throw new ApiError('Este ciclo já foi fechado.', 'duplicate');
+    if (report.total_paid < report.total_due - 0.005) {
+      throw new ApiError('Ainda existe valor em falta neste ciclo.', 'invalid_input');
+    }
+    const items = report.items ?? [];
+    const itemsDue = items.reduce((sum, item) => sum + item.amount_due, 0);
+    const itemsPaid = items.reduce((sum, item) => sum + item.amount_paid, 0);
+    if (items.length !== report.items_count || Math.abs(itemsDue - report.total_due) > 0.01 || Math.abs(itemsPaid - report.total_paid) > 0.01) {
+      throw new ApiError('Os totais do relatório não batem com os itens.', 'invalid_state');
+    }
+    for (const item of items) {
+      const obligation = db.obligations.find((row) => row.id === item.obligation_id);
+      if (!obligation || obligation.status !== 'paid' || Math.abs(obligation.amount - item.amount_due) > 0.01) {
+        throw new ApiError('Existem obrigações por pagar ou com valor divergente.', 'invalid_state');
+      }
+    }
+    const reserve = db.financialAccounts.find(
+      (row) => row.code === 'payment_reserve' && row.currency === 'USD' && row.is_active,
+    );
+    const closure: PaymentCycleClosure = {
+      id: uid(),
+      report_id: report.id,
+      store_id: report.store_id,
+      period_start: report.period_start,
+      period_end: report.period_end,
+      currency: report.currency,
+      total_due: report.total_due,
+      total_paid: report.total_paid,
+      items_count: items.length,
+      reserve_balance_usd: reserve ? accountBalance(db, reserve.id) : 0,
+      notes: reason.trim(),
+      reconciled_by_name: admin.full_name,
+      reconciled_at: new Date().toISOString(),
+    };
+    db.paymentClosures.unshift(closure);
+    report.reconciled_at = closure.reconciled_at;
+    report.reconciled_by_name = admin.full_name;
+    audit(db, admin.full_name, 'store.payment_cycle_closed', 'store_payment_cycle_closures', closure.id, closure.notes, null, {
+      report_id: report.id,
+      store_id: report.store_id,
+      total_due: report.total_due,
+      total_paid: report.total_paid,
+      items_count: items.length,
+      reserve_balance_usd: closure.reserve_balance_usd,
+    });
+    writeDb(db);
+    return closure;
+  }
+
+  async paymentCycleOverview(): Promise<PaymentCycleOverview> {
+    const db = readDb();
+    requireFinance(db);
+    const reserve = db.financialAccounts.find(
+      (row) => row.code === 'payment_reserve' && row.currency === 'USD' && row.is_active,
+    );
+    const today = new Date().toISOString().slice(0, 10);
+    return {
+      reserve_usd: reserve ? accountBalance(db, reserve.id) : 0,
+      approved_reports: db.paymentReports.filter((row) => row.status === 'approved').length,
+      closed_cycles: db.paymentClosures.length,
+      open_cycles: db.paymentReports.filter((row) => row.status === 'approved' && !row.reconciled_at).length,
+      pending_user_payouts: db.obligations.filter(
+        (row) => row.kind === 'user_payout' && (row.status === 'pending' || row.status === 'approved'),
+      ).length,
+      overdue_user_payouts: db.obligations.filter(
+        (row) => row.kind === 'user_payout'
+          && (row.status === 'pending' || row.status === 'approved')
+          && row.due_date !== null
+          && row.due_date < today,
+      ).length,
+      pending_platform_fees: db.obligations.filter(
+        (row) => row.kind === 'platform_fee' && (row.status === 'pending' || row.status === 'approved'),
+      ).length,
+    };
   }
 
   async storeCompliance(storeId: string): Promise<StoreCompliance> {

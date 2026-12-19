@@ -154,6 +154,15 @@ A loja agrega os pagamentos a utilizadores do período, confirma os comprovativo
 - A migração `100_relatorios_pagamentos_loja.sql` cria `store_payment_reports`, `store_payment_report_items` e as RPCs de pré-visualização, submissão, listagem e revisão.
 - O histórico está disponível em `/app/loja/relatorios` e a revisão em `/admin/obrigacoes`.
 
+## Fecho e reconciliação dos ciclos
+
+Um relatório aprovado com pagamento completo pode ser fechado pela administração. O fecho valida que os totais do relatório batem com os itens, que todas as obrigações estão pagas e que não existe valor em falta. Guarda um retrato do ciclo e do saldo da reserva em USD.
+
+- A migração `102_fecho_reconciliacao_ciclos.sql` cria `store_payment_cycle_closures` e as RPCs de fecho e resumo.
+- O painel `/admin/obrigacoes` mostra ciclos abertos, pagamentos pendentes/vencidos, reserva e o botão “Fechar ciclo”.
+- A loja vê “Fechado” ou “Fecho pendente” no histórico de relatórios.
+- Um ciclo fechado não pode ser fechado novamente; divergências de totais ou obrigações por pagar bloqueiam o fecho.
+
 ## Sistema de participação no banco de pacotes
 
 Produto separado da assinatura de loja e dos pacotes de anúncios. Reutiliza a carteira, o razão financeiro imutável, o KYC e a auditoria já existentes. A implementação está em `supabase/migrations/071_participacao_declaracoes.sql` e `073_participacao_config_e_beneficios.sql`; a UI do participante está em `/app/participacao` e a administração em `/admin/participacao`.

@@ -201,7 +201,7 @@ export function StoreReports() {
             <SectionTitle title="Desempenho por anúncio" description="Dados acumulados desde a criação." />
           </div>
           <div className="table-wrap">
-            <table className="w-full min-w-[760px]">
+            <table className="w-full min-w-[840px]">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="th">Anúncio</th>
@@ -338,7 +338,7 @@ export function StoreReports() {
           <p className="px-5 py-6 text-sm text-slate-500">Ainda não há relatórios submetidos.</p>
         ) : (
           <div className="table-wrap">
-            <table className="w-full min-w-[760px]">
+            <table className="w-full min-w-[840px]">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="th">Período</th>
@@ -361,6 +361,15 @@ export function StoreReports() {
                       <td className="td">{formatMoney(report.shortfall, report.currency)}</td>
                       <td className="td"><Badge label={status.label} tone={status.tone} /></td>
                       <td className="td text-xs">{formatDate(report.submitted_at)}</td>
+                      <td className="td">
+                        {report.reconciled_at ? (
+                          <Badge label="Fechado" tone="success" />
+                        ) : report.status === 'approved' ? (
+                          <Badge label="Fecho pendente" tone="warning" />
+                        ) : (
+                          <span className="text-xs text-slate-500">—</span>
+                        )}
+                      </td>
                       <td className="td text-xs">{report.review_reason ?? '—'}</td>
                     </tr>
                   );
