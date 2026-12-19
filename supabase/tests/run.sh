@@ -57,6 +57,7 @@ $DOCKER cp "$ROOT/supabase/tests/094_auditoria_assinatura.sql" "$CONTAINER":/tmp
 $DOCKER cp "$ROOT/supabase/tests/095_auditoria_conta_recebimento.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/096_auditoria_compra_pacotes.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/098_auditoria_pagamento_utilizador.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/099_auditoria_levantamentos.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -163,3 +164,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/096_aud
 
 echo "→ teste auditoria do pagamento a utilizador 098"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/098_auditoria_pagamento_utilizador.sql
+
+echo "→ teste auditoria dos levantamentos 099"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/099_auditoria_levantamentos.sql

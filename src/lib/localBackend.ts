@@ -5575,9 +5575,10 @@ export class LocalBackend implements TikTokCashPayApi {
     if (user.isStaff) {
       throw new ApiError('Contas de administração e financeiro não podem pedir levantamento.', 'forbidden');
     }
+    amount = Math.round(amount * 100) / 100;
     if (!Number.isFinite(amount) || amount <= 0) throw new ApiError('Indique um valor positivo.', 'invalid_input');
-    if (method.trim().length < 3) throw new ApiError('Indique o método de pagamento.', 'invalid_input');
-    if (details.trim().length < 5) throw new ApiError('Indique os dados de pagamento.', 'invalid_input');
+    if (method.trim().length < 3 || method.trim().length > 80) throw new ApiError('Indique um método de pagamento válido.', 'invalid_input');
+    if (details.trim().length < 5 || details.trim().length > 240) throw new ApiError('Indique dados de pagamento válidos.', 'invalid_input');
     if (db.withdrawals.some((row) => row.user_id === profile.id && ['requested', 'under_review', 'approved'].includes(row.status))) {
       throw new ApiError('Já existe um levantamento em processamento.', 'invalid_state');
     }
@@ -5681,6 +5682,15 @@ export class LocalBackend implements TikTokCashPayApi {
     if (withdrawal.status !== 'approved') throw new ApiError('O levantamento tem de ser aprovado antes do pagamento.', 'invalid_state');
     if (reference.trim().length < 3) throw new ApiError('Indique a referência do pagamento.', 'invalid_input');
     if (reason.trim().length < 3) throw new ApiError('Indique o motivo/observação.', 'invalid_input');
+    const profile = db.profiles.find((row) => row.id === withdrawal.user_id);
+    if (!profile) throw new ApiError('Utilizador não encontrado.', 'not_found');
+    if (profile.currency !== withdrawal.currency) {
+      throw new ApiError('A moeda do utilizador mudou desde o pedido. Reveja o levantamento.', 'invalid_state');
+    }
+    const balance = walletBalance(db, profile);
+    if (balance.approved - balance.paid < withdrawal.amount) {
+      throw new ApiError('O saldo aprovado do utilizador não cobre este levantamento.', 'insufficient_funds');
+    }
     const reserve = db.financialAccounts.find(
       (row) => row.code === 'payment_reserve' && row.currency === withdrawal.currency && row.is_active,
     );
