@@ -266,6 +266,9 @@ export function Landing() {
                 <span className="inline-flex items-center gap-2">
                   <Globe2 className="h-3.5 w-3.5 text-white/40" /> Multi-país
                 </span>
+                <span className="inline-flex items-center gap-2">
+                  <Video className="h-3.5 w-3.5 text-white/40" /> Vídeos: TikTok e YouTube
+                </span>
               </div>
             </div>
 

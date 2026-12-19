@@ -81,7 +81,7 @@ Conta | Email único, palavra-passe forte, sessão revogável e alteração de p
 KYC | Obrigatório para recompensas e levantamentos; documentos em bucket privado.
 Loja | Só fica ativa após confirmação da assinatura; limite de anúncios aplicado no servidor.
 Anúncio | Só entra na distribuição se estiver aprovado, ativo, elegível e com assinatura válida.
-Vídeo | Aceita YouTube, Vimeo, TikTok e ficheiros MP4/WebM/OGV; rejeita URLs inválidos ou não reproduzíveis.
+Vídeo | Aceita TikTok, YouTube e ficheiros MP4/WebM/OGV; rejeita URLs inválidos ou não reproduzíveis.
 Distribuição | Controla frequência, limite diário, prioridade por qualidade e quota de inventário próprio.
 Recompensa | Só conta conclusão validada; abandono, repetição excessiva e automação não são pagos.
 Venda | Tem estados próprios; o pagamento é direto à loja e a plataforma mantém o registo.

@@ -112,14 +112,6 @@ function iframeSrcFor(
       next.searchParams.set('playlist', parsedId);
     }
     if (typeof window !== 'undefined') next.searchParams.set('origin', window.location.origin);
-  } else if (parsedProvider === 'vimeo') {
-    next.searchParams.set('muted', muted ? '1' : '0');
-    next.searchParams.set('title', '0');
-    next.searchParams.set('byline', '0');
-    next.searchParams.set('portrait', '0');
-    next.searchParams.set('dnt', '1');
-    if (!controls) next.searchParams.set('controls', '0');
-    if (loop) next.searchParams.set('loop', '1');
   } else if (parsedProvider === 'tiktok') {
     next.searchParams.set('muted', muted ? '1' : '0');
     next.searchParams.set('loop', loop ? '1' : '0');
@@ -208,10 +200,8 @@ export function VideoEmbed({
       sendYouTubeCommand(effectiveMuted ? 'mute' : 'unMute');
     } else if (parsed.provider === 'tiktok') {
       sendTikTokCommand(effectiveMuted ? 'mute' : 'unMute');
-    } else if (parsed.provider === 'vimeo') {
-      setIframeSrc(iframeSrcFor(parsed.embedUrl, effectiveMuted, loop, parsed.provider, parsed.id, controls));
     }
-  }, [muted, active, preload, activated, parsed?.provider, parsed?.embedUrl, parsed?.id, loop, controls, sendYouTubeCommand, sendTikTokCommand]);
+  }, [muted, active, preload, activated, parsed?.provider, sendYouTubeCommand, sendTikTokCommand]);
 
   useEffect(() => {
     if (!activated || !active) return;

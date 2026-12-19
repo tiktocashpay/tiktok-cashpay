@@ -117,6 +117,8 @@ begin
   assert v_ad_id is not null, 'anúncio externo criado';
 
   perform set_config('request.jwt.claim.sub', '', false);
+  -- Isola o teste: pacotes de testes anteriores não devem competir com o externo.
+  update public.package_purchases set views_remaining = 0 where views_remaining > 0;
   v_next := public.next_ad('viewer-ext-043');
   assert (v_next -> 'ad' ->> 'id')::uuid = v_ad_id, 'distribuição prioriza anúncio externo';
   assert (v_next -> 'ad' ->> 'is_external')::boolean, 'anúncio marcado como externo';

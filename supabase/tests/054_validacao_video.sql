@@ -6,7 +6,7 @@ do $$
 begin
   assert public.is_supported_video_url('https://www.youtube.com/watch?v=aqz-KE-bpKQ');
   assert public.is_supported_video_url('https://youtu.be/aqz-KE-bpKQ');
-  assert public.is_supported_video_url('https://vimeo.com/123456789');
+  assert not public.is_supported_video_url('https://vimeo.com/123456789');
   assert public.is_supported_video_url('https://cdn.example.com/video.mp4?token=abc');
   assert not public.is_supported_video_url('https://exemplo.com/pagina');
   assert not public.is_supported_video_url('javascript:alert(1)');

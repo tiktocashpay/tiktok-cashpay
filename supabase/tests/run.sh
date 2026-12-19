@@ -52,6 +52,7 @@ $DOCKER cp "$ROOT/supabase/tests/084_auditoria_acesso.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/085_preco_assistente.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/086_indices_distribuicao.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/089_banco_anuncios.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/090_video_tiktok_youtube_e_feed_pago.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -144,3 +145,5 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/086_ind
 
 echo "→ teste banco de anúncios 089"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/089_banco_anuncios.sql
+echo "→ teste 090 vídeo/feed pago"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/090_video_tiktok_youtube_e_feed_pago.sql

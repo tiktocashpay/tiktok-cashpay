@@ -59,6 +59,13 @@ describe('AdFeed', () => {
     vi.mocked(api.recordAdEvent).mockClear();
   });
 
+  it('sem anúncios pagos elegíveis encaminha para o Marketplace', async () => {
+    vi.mocked(api.nextAd).mockResolvedValue(null);
+    renderFeed();
+    expect(await screen.findByText('Ainda não há anúncios pagos elegíveis')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explorar Marketplace' })).toHaveAttribute('href', '/mercado');
+  });
+
   it('apresenta o anúncio devolvido pela distribuição existente', async () => {
     vi.mocked(api.nextAd).mockResolvedValueOnce(session).mockResolvedValue(null);
     renderFeed();

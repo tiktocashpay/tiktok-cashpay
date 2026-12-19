@@ -80,7 +80,7 @@ export function ExternalAdPortal() {
       return setError(
         isTikTokShortUrl(form.video_url)
           ? 'Não foi possível resolver o link curto do TikTok. Abra o link e copie o endereço completo com /video/.'
-          : 'Use um link YouTube, Vimeo, TikTok (link completo) ou um ficheiro MP4/WebM válido.',
+          : 'Use um link TikTok, YouTube ou um ficheiro MP4/WebM válido.',
       );
     }
     if (form.company_description.trim().length < 10) return setError('Descreva a empresa.');
@@ -227,7 +227,7 @@ export function ExternalAdPortal() {
                 <Field label="Telefone / WhatsApp" htmlFor="external-phone">
                   <TextInput id="external-phone" value={form.contact_phone} onChange={(event) => update('contact_phone', event.target.value)} />
                 </Field>
-                <Field label="Link do vídeo ou anúncio" htmlFor="external-video" hint="YouTube, Vimeo, TikTok (link completo ou curto) ou ficheiro MP4/WebM.">
+                <Field label="Link do vídeo ou anúncio" htmlFor="external-video" hint="TikTok (link completo ou curto), YouTube ou ficheiro MP4/WebM.">
                   <TextInput
                     id="external-video"
                     value={form.video_url}

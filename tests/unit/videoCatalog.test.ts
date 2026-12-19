@@ -55,9 +55,10 @@ function makeSiteVideo(overrides: Partial<SiteVideo> = {}): SiteVideo {
 }
 
 describe('catálogo de vídeos', () => {
-  it('classifica YouTube, Vimeo, ficheiro direto e links inválidos', () => {
+  it('classifica YouTube, TikTok, ficheiro direto e links inválidos', () => {
     assert.equal(catalogProvider('https://youtu.be/aqz-KE-bpKQ'), 'youtube');
-    assert.equal(catalogProvider('https://vimeo.com/123456789'), 'vimeo');
+    assert.equal(catalogProvider('https://www.tiktok.com/@marca/video/7312345678901234567'), 'tiktok');
+    assert.equal(catalogProvider('https://vimeo.com/123456789'), 'invalid');
     assert.equal(catalogProvider('https://cdn.exemplo.ao/campanha.mp4'), 'file');
     assert.equal(catalogProvider('https://exemplo.com/pagina'), 'invalid');
     assert.equal(providerLabel('youtube'), 'YouTube');
@@ -67,7 +68,7 @@ describe('catálogo de vídeos', () => {
   it('filtra por pesquisa, estado e formato', () => {
     const ads = [
       makeAd(),
-      makeAd({ id: 'ad-2', title: 'Campanha Vimeo', store_name: 'Loja Dois', video_url: 'https://vimeo.com/123456789', status: 'submitted' }),
+      makeAd({ id: 'ad-2', title: 'Campanha TikTok', store_name: 'Loja Dois', video_url: 'https://www.tiktok.com/@marca/video/7312345678901234567', status: 'submitted' }),
       makeAd({ id: 'ad-3', title: 'Campanha inválida', video_url: 'https://exemplo.com/pagina', status: 'rejected' }),
     ];
 

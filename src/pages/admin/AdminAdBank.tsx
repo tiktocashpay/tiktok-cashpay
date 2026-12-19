@@ -434,7 +434,7 @@ export function AdminAdBank() {
           <Field label="Descrição" error={errors.description} htmlFor="bank-description">
             <TextArea id="bank-description" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
           </Field>
-          <Field label="Link do vídeo" error={errors.video_url} htmlFor="bank-video" hint="Aceita links completos ou curtos do TikTok; o link curto é convertido automaticamente.">
+          <Field label="Link do vídeo" error={errors.video_url} htmlFor="bank-video" hint="Aceita TikTok (link completo ou curto) e YouTube. O link curto do TikTok é convertido automaticamente.">
             <TextInput id="bank-video" value={form.video_url} onChange={(event) => setForm({ ...form, video_url: event.target.value })} placeholder="https://www.tiktok.com/@conta/video/..." />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">

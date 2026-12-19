@@ -2,65 +2,101 @@
 
 Data: 2026-12-19 (UTC)
 
+## Âmbito
+
+Auditoria de todos os pedidos feitos ao longo da produção: feed, pré-carregamento,
+som, reprodução TikTok/YouTube, restrição de fornecedores de vídeo, feed apenas com
+anúncios pagos, fallback para o Marketplace e preparação para pagamentos/monetização.
+
 ## Estado do código
 
 - Projeto: `/workspace/project`
 - Branch: `main`
-- Commit base: `0ccf7a7` — “Audita Blocos A/B e endurece banco de anúncios”.
-- Pacote gerado a partir de `HEAD`, depois da limpeza dos artefactos antigos.
 - Versão da aplicação: `1.1.0`.
+- Alterações desta auditoria ainda no working tree (não commitadas).
+- Migração nova: `supabase/migrations/090_video_tiktok_youtube_e_feed_pago.sql`.
+
+## Alterações verificadas
+
+### 1. Feed e reprodução
+
+- O feed pré-carrega o anúncio seguinte antes de o utilizador chegar lá.
+- O botão de som está na barra inferior de ações.
+- TikTok: `seekTo(0)` + `play()` ao ativar; YouTube: `seekTo(0)` + `playVideo()`.
+- O YouTube pré-carregado é reiniciado no início quando passa a ativo.
+- O atraso de autoplay foi encurtado.
+- O TikTok reproduz automaticamente, sem botão de play e sem controlos.
+- A CSP permite `https://www.youtube.com`, `https://www.youtube-nocookie.com` e
+  `https://www.tiktok.com` em `frame-src`; o Vimeo foi removido.
+
+### 2. Apenas TikTok e YouTube
+
+- `VideoProvider` passou a `'youtube' | 'tiktok' | 'file'`.
+- `parseVideoUrl`, `tiktokId`, `VideoEmbed`, `VideoThumbnail`, catálogo de vídeos e
+  formulários rejeitam o Vimeo.
+- Textos do portal externo, banco de anúncios, transparência, README e documentos
+  oficiais dizem explicitamente **TikTok e YouTube** (mais ficheiros MP4/WebM/OGV).
+- A landing page mostra o selo “Vídeos: TikTok e YouTube”.
+- O Vimeo continua apenas em relatórios históricos e em testes negativos.
+
+### 3. Feed só com anúncios pagos
+
+A função `next_ad` foi endurecida em `090`:
+
+```sql
+and (pkg.id is not null or a.is_external or s.is_house)
+```
+
+Consequências:
+
+- Um anúncio de loja comum só entra no feed se tiver uma compra de pacote
+  confirmada, dentro da validade e com visualizações restantes.
+- Campanhas externas entram se o pedido estiver aprovado e o pagamento confirmado
+  (o próprio fluxo externo só cria o anúncio nesse estado).
+- Anúncios da loja da plataforma (`is_house`) continuam elegíveis como inventário
+  próprio.
+- Anúncios legados de loja sem pacote deixam de ser distribuídos.
+- O estado vazio do feed diz “Ainda não há anúncios pagos elegíveis” e oferece
+  **Explorar Marketplace** (`/mercado`); o fim do feed também oferece o Marketplace.
+
+### 4. Preparação para pagamentos e monetização
+
+- O feed já separa inventário pago de inventário legado.
+- A cobrança da loja (`0,02 USD` por conclusão) e a recompensa do utilizador
+  (`0,095 USD`) continuam no razão financeiro.
+- Não foi adicionada nenhuma nova forma de pagamento nesta alteração; o caminho
+  fica pronto para a fase seguinte.
 
 ## Produção
 
-- Supabase: projeto `ojlnkhtclzqmgdhlrmhq` (`eu-west-2`), estado `ACTIVE_HEALTHY`.
+- Supabase: projeto `ojlnkhtclzqmgdhlrmhq` (`eu-west-2`), `ACTIVE_HEALTHY`.
 - Migração `089_banco_anuncios.sql` aplicada.
-- Auditoria read-only passou: trigger `enforce_store_ad_bank_source` ativo em `INSERT`/`UPDATE`,
-  bypass de papel de serviço, RLS ativa em `ads`, zero políticas de escrita, views
-  `v_ads_full` e `v_public_ads` com `security_invoker=true`.
-- Sem dados de teste: 1 loja `is_house`, 0 anúncios e 0 pedidos externos.
+- **Migração `090` não foi aplicada em produção**: o ambiente não tem
+  `SUPABASE_ACCESS_TOKEN` nem password de base de dados. O ficheiro está pronto
+  para `supabase db push` ou para o SQL Editor.
+- Sem dados de teste nesta auditoria.
 
 ## Validação
 
 - `npm run typecheck` — passou.
 - `npm run test:unit` — 58/58.
-- `npm run test:component` — 106/106, em 32 ficheiros.
-- `npm run test:sql` — 18/18 suites.
+- `npm run test:component` — 107/107, em 32 ficheiros.
+- `npm run test:sql` — 19/19 suites, incluindo `090 VIDEO/FEED`.
 - `npm run build` — passou; 20 rotas pré-renderizadas.
-- `npm audit --audit-level=high` — 0 vulnerabilidades.
-- Site atual: `https://tiktocashpay.github.io/tiktok-cashpay/` responde HTTP 200.
-- Preview local de produção validado nas portas 12000 e 12001.
+- `npm audit --omit=dev` — 0 vulnerabilidades.
+- Teste novo: feed sem anúncios pagos mostra o estado vazio e o link para `/mercado`.
+- Teste SQL novo: `090` confirma rejeição de Vimeo, aceitação de TikTok/YouTube e
+  a condição de inventário pago em `next_ad`.
 
-## Limpeza
+## Riscos e notas
 
-- ZIPs e metadados de 2026-12-18 retirados de `public/downloads/` e guardados em
-  `/tmp/tiktok-old-delivery-2026-12-18/`.
-- `entrega/`, `entrega_final/` e `dist-htmltoapp/` antigos retirados do caminho de entrega.
-- Os ZIPs fonte excluem `public/downloads/`, `entrega/`, `entrega_final/`, `.openhands/`,
-  `node_modules/`, `dist/`, `.env` e builds Android.
-
-## Conteúdo
-
-- `TikTok_CashPay_Fonte_Site_2026-12-19.zip` — web, Supabase, testes e documentação; sem Android.
-- `TikTok_CashPay_Fonte_APK_2026-12-19.zip` — código completo, incluindo Android/Capacitor.
-- `TikTok_CashPay_2_HTMLTOAPP.zip` — build para HTML to App.
-- `TikTok_CashPay_3_Vercel.zip` — build estático com base `/`.
-- `TikTok_CashPay_3_GitHub_Pages.zip` — build estático com base `/tiktok-cashpay/`.
-- `TikTok_CashPay_Documentos_Oficiais_2026-12-19.zip` — documentos oficiais em PDF e TXT.
-- `TikTok_CashPay_Pacote_Entrega_2026-12-19.zip` — pacote completo.
-- `SHA256SUMS.txt` e `SHA256SUMS_ENTREGA_2026-12-19.txt` — hashes.
-
-## Funcionalidades auditadas
-
-- Banco de anúncios da plataforma em `/admin/banco-anuncios`.
-- Área de anúncios de empresas em `/app/loja/anuncios`.
-- Lojas `is_house` encaminhadas para o banco da plataforma.
-- Lojas comuns impedidas de criar ou editar conteúdo de anúncios legados; arquivo permitido.
-- Anúncios externos com estado, pedido e comprovativo geridos pelo fluxo existente.
-- Links curtos do TikTok (`vm.tiktok.com`/`vt.tiktok.com`) são resolvidos pelo oEmbed do TikTok e convertidos para o URL de incorporação antes de gravar.
-- A CSP permite `connect-src https://www.tiktok.com` para a resolução do oEmbed; sem essa permissão o browser bloqueia o pedido e mostra o erro de link curto.
-- O feed usa o player TikTok v1 com autoplay silencioso, sem controlos, sem botão de play, sem menus e sem cliques para o TikTok; o carregamento mostra a marca TikTok CashPay.
-- Moeda do anúncio da plataforma atualizada ao trocar de loja.
-- Textos públicos alinhados com o modelo “a loja adiciona anúncios de empresas”.
+- A migração `090` tem de ser aplicada antes de o comportamento de feed pago
+  chegar a produção. Até lá, o front-end novo mostra a mensagem, mas a função
+  `next_ad` antiga ainda pode devolver anúncios legados.
+- A prioridade de distribuição mantém pacotes pagos e campanhas externas à frente
+  do inventário próprio; a quota de inventário próprio continua a rodar.
+- O APK Android não foi compilado neste ambiente por falta de Java/Android SDK; a
+  fonte Android foi mantida e validada estruturalmente.
 
 ## Como reconstruir
 
@@ -71,6 +107,3 @@ npm test
 npm run build
 npm run package:releases
 ```
-
-O APK Android não foi compilado neste ambiente por falta de Java/Android SDK; a fonte Android
-foi incluída e validada estruturalmente.

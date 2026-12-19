@@ -106,7 +106,7 @@ const pt = {
     requirements: [
       'Conta ativa. Para anúncios de loja, loja ativa e conta de recebimento verificada.',
       'Título (até 80 caracteres), descrição, categoria e preço na moeda da oferta.',
-      'Link de vídeo reproduzível: YouTube, Vimeo, TikTok (link completo) ou ficheiro MP4/WebM.',
+      'Link de vídeo reproduzível: TikTok (link completo), YouTube ou ficheiro MP4/WebM.',
       'Submissão para revisão. O anúncio só entra na distribuição depois de aprovado e ativo.',
       'Respeito pelas regras de conteúdo, frequência, limite diário e qualidade.',
     ],
@@ -267,7 +267,7 @@ const en = {
     requirements: [
       'Active account. For store ads, an active store and verified receiving account.',
       'Title (up to 80 characters), description, category and price in the offer currency.',
-      'Playable video link: YouTube, Vimeo, TikTok (full link) or MP4/WebM file.',
+      'Playable video link: TikTok (full link), YouTube or MP4/WebM file.',
       'Submission for review. The ad only enters distribution after approval and activation.',
       'Compliance with content, frequency, daily limit and quality rules.',
     ],

@@ -46,7 +46,6 @@ const STATUS_OPTIONS: { value: AdStatus | 'all'; label: string }[] = [
 const PROVIDER_OPTIONS: { value: CatalogProvider | 'all'; label: string }[] = [
   { value: 'all', label: 'Todos os formatos' },
   { value: 'youtube', label: 'YouTube' },
-  { value: 'vimeo', label: 'Vimeo' },
   { value: 'tiktok', label: 'TikTok' },
   { value: 'file', label: 'Ficheiro direto' },
   { value: 'invalid', label: 'Link inválido' },

@@ -377,9 +377,9 @@ export function AdFeed() {
       <div className="flex h-[100dvh] w-full items-center justify-center bg-[#050507] px-5 text-white">
         <div className="max-w-md text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#25f4ee]">Feed TikTok CashPay</p>
-          <h1 className="mt-3 text-2xl font-extrabold">Ainda não há anúncios elegíveis</h1>
+          <h1 className="mt-3 text-2xl font-extrabold">Ainda não há anúncios pagos elegíveis</h1>
           <p className="mt-2 text-sm leading-relaxed text-white/70">
-            {loadError || 'A distribuição respeita pacotes, limites diários, validade e frequência. Volte mais tarde ou explore o Marketplace.'}
+            {loadError || 'O feed só distribui anúncios pagos: pacotes confirmados e campanhas externas com pagamento confirmado. Volte mais tarde ou explore o Marketplace.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button variant="secondary" onClick={() => void loadNext()}>

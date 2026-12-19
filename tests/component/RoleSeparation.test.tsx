@@ -109,7 +109,7 @@ describe('separação de papéis', () => {
     await backend.createAd(store.id, {
       title: 'Anúncio do catálogo',
       description: 'Anúncio com link de vídeo para o catálogo administrativo.',
-      video_url: 'https://vimeo.com/123456789',
+      video_url: 'https://youtu.be/aqz-KE-bpKQ',
       category: 'Comércio',
       price: 1000,
       currency: 'AOA',
@@ -119,7 +119,7 @@ describe('separação de papéis', () => {
     expect(catalog.platform).toHaveLength(1);
     expect(catalog.store).toHaveLength(1);
     expect(catalog.store[0].store_name).toBe('Loja Catálogo');
-    expect(catalog.store[0].video_url).toContain('vimeo.com');
+    expect(catalog.store[0].video_url).toContain('youtu.be');
   });
 
   it('só administração consulta e altera acessos', async () => {

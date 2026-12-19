@@ -3,7 +3,7 @@ import type { Language } from './i18n';
 import { bankErrorMessage } from './formCopy.ts';
 import { validateBankIdentifier } from './iban.ts';
 
-export type VideoProvider = 'youtube' | 'vimeo' | 'tiktok' | 'file';
+export type VideoProvider = 'youtube' | 'tiktok' | 'file';
 
 export interface ParsedVideo {
   provider: VideoProvider;
@@ -35,11 +35,6 @@ function youtubeId(url: URL): string | null {
   if (v) return v;
   const match = url.pathname.match(/\/(embed|shorts|live)\/([A-Za-z0-9_-]{6,})/);
   return match ? match[2] : null;
-}
-
-function vimeoId(url: URL): string | null {
-  const match = url.pathname.match(/\/(\d{6,})/);
-  return match ? match[1] : null;
 }
 
 function tiktokId(url: URL): string | null {
@@ -118,11 +113,6 @@ export function parseVideoUrl(raw: string): ParsedVideo | null {
     const id = youtubeId(url);
     if (!id || !/^[A-Za-z0-9_-]{6,}$/.test(id)) return null;
     return { provider: 'youtube', id, embedUrl: `https://www.youtube-nocookie.com/embed/${id}` };
-  }
-  if (host === 'vimeo.com' || host === 'www.vimeo.com' || host === 'player.vimeo.com') {
-    const id = vimeoId(url);
-    if (!id) return null;
-    return { provider: 'vimeo', id, embedUrl: `https://player.vimeo.com/video/${id}` };
   }
   if (TIKTOK_HOSTS.has(host)) {
     const id = tiktokId(url);
@@ -248,7 +238,7 @@ export function validateAdInput(input: AdInput): FieldErrors {
   } else if (!isEmbeddable(input.video_url)) {
     errors.video_url = isTikTokShortUrl(input.video_url)
       ? 'Os links curtos do TikTok não revelam o vídeo. Abra o link e copie o endereço completo com /video/.'
-      : 'Link não suportado. Use YouTube, Vimeo, TikTok (link completo) ou um ficheiro MP4/WebM direto.';
+      : 'Link não suportado. Use TikTok, YouTube ou um ficheiro MP4/WebM direto.';
   }
   if (!input.category) errors.category = 'Selecione uma categoria.';
   if (!Number.isFinite(input.price) || input.price < 0)

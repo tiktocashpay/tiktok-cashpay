@@ -43,6 +43,22 @@ values ('a0270270-2000-0000-0000-000000000001', 'a0270270-1000-0000-0000-0000000
 on conflict (id) do nothing;
 update public.ads set status = 'active' where id = 'a0270270-2000-0000-0000-000000000001';
 
+-- 090: o feed só serve inventário pago; este teste cria a compra confirmada.
+insert into public.package_purchases
+  (buyer_id, store_id, package_id, ad_id, buyer_name, store_name, store_slug,
+   package_name, package_code, amount, currency, status,
+   views_total, views_remaining, duration_days, starts_at, expires_at)
+select
+  'a0270270-0000-0000-0000-000000000002',
+  'a0270270-1000-0000-0000-000000000001',
+  p.id,
+  'a0270270-2000-0000-0000-000000000001',
+  'Owner 027', 'Loja 027', 'loja-027',
+  p.name, p.code, 1000, 'AOA', 'confirmed',
+  100, 100, 7, now() - interval '1 hour', now() + interval '7 days'
+from public.ad_packages p
+where p.code = 'basic';
+
 do $$
 declare
   v_next jsonb;

@@ -27,10 +27,9 @@ test('reconhece links do YouTube', () => {
   assert.equal(parseVideoUrl('https://m.youtube.com/watch?v=aqz-KE-bpKQ')?.provider, 'youtube');
 });
 
-test('reconhece Vimeo e ficheiros diretos', () => {
-  const vimeo = parseVideoUrl('https://vimeo.com/76979871');
-  assert.equal(vimeo?.provider, 'vimeo');
-  assert.equal(vimeo?.embedUrl, 'https://player.vimeo.com/video/76979871');
+test('reconhece ficheiros diretos e rejeita Vimeo', () => {
+  assert.equal(parseVideoUrl('https://vimeo.com/76979871'), null);
+  assert.equal(parseVideoUrl('https://player.vimeo.com/video/76979871'), null);
 
   const file = parseVideoUrl('https://cdn.exemplo.ao/video/campanha.mp4');
   assert.equal(file?.provider, 'file');

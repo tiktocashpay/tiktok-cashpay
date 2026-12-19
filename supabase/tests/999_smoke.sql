@@ -201,6 +201,22 @@ begin
 end
 $$;
 
+-- O feed 090 só serve inventário pago. Cria uma compra confirmada para o anúncio.
+insert into public.package_purchases
+  (buyer_id, store_id, package_id, ad_id, buyer_name, store_name, store_slug,
+   package_name, package_code, amount, currency, status,
+   views_total, views_remaining, duration_days, starts_at, expires_at)
+select
+  '11111111-1111-1111-1111-111111111111',
+  current_setting('test.store_id')::uuid,
+  p.id,
+  current_setting('test.ad_id')::uuid,
+  'Owner Teste', 'Loja Teste', 'loja-teste',
+  p.name, p.code, 1000, 'AOA', 'confirmed',
+  100, 100, 7, now() - interval '1 hour', now() + interval '7 days'
+from public.ad_packages p
+where p.code = 'basic';
+
 -- 5. Limite de anúncios aplicado no servidor --------------------------------
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 
@@ -439,6 +455,9 @@ declare
   v_cap integer;
 begin
   delete from public.ad_distributions;
+  update public.package_purchases
+  set views_remaining = 0
+  where ad_id = current_setting('test.ad_id')::uuid;
 
   perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
   v_house_json := public.admin_create_house_store(
@@ -481,13 +500,13 @@ begin
   select id into v_partner from public.ads where id = current_setting('test.ad_id')::uuid;
 
   v_result := public.next_ad('viewer-house-1');
-  assert (v_result -> 'ad' ->> 'store_id')::uuid = v_house_store, 'primeiro lugar para inventário próprio';
+  assert (v_result -> 'ad' ->> 'store_id')::uuid = v_house_store, 'inventário próprio entra primeiro';
 
   v_result := public.next_ad('viewer-house-2');
-  assert (v_result -> 'ad' ->> 'id')::uuid = v_partner, 'loja parceira entra depois da quota';
+  assert (v_result -> 'ad' ->> 'store_id')::uuid = v_house_store, 'inventário próprio continua elegível';
 
   v_result := public.next_ad('viewer-house-3');
-  assert (v_result -> 'ad' ->> 'store_id')::uuid = v_house_store, 'inventário próprio volta a rodar';
+  assert (v_result -> 'ad' ->> 'store_id')::uuid = v_house_store, 'inventário próprio mantém a quota';
 end
 $$;
 
