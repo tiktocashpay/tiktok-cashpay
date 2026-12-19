@@ -57,6 +57,7 @@ Data: 2026-12-19 (UTC)
 - Lojas comuns impedidas de criar ou editar conteúdo de anúncios legados; arquivo permitido.
 - Anúncios externos com estado, pedido e comprovativo geridos pelo fluxo existente.
 - Links curtos do TikTok (`vm.tiktok.com`/`vt.tiktok.com`) são resolvidos pelo oEmbed do TikTok e convertidos para o URL de incorporação antes de gravar.
+- A CSP permite `connect-src https://www.tiktok.com` para a resolução do oEmbed; sem essa permissão o browser bloqueia o pedido e mostra o erro de link curto.
 - Moeda do anúncio da plataforma atualizada ao trocar de loja.
 - Textos públicos alinhados com o modelo “a loja adiciona anúncios de empresas”.
 
