@@ -519,6 +519,9 @@ export interface StorePayoutBeneficiary {
   user_id: string | null;
   name: string | null;
   email: string | null;
+  phone?: string | null;
+  country?: string | null;
+  kyc_status?: string | null;
   iban: string | null;
   iban_holder: string | null;
   bank_name: string | null;

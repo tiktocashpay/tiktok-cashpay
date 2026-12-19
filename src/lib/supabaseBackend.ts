@@ -861,7 +861,7 @@ export class SupabaseBackend implements TikTokCashPayApi {
       declaration_fee_pct: Number(row.declaration_fee_pct ?? 15),
       declaration_bonus_pct: Number(row.declaration_bonus_pct ?? 18),
       declaration_near_limit_pct: Number(row.declaration_near_limit_pct ?? 80),
-      declaration_period_days: Number(row.declaration_period_days ?? 7),
+      declaration_period_days: Number(row.declaration_period_days ?? 10),
       updated_at: (row.updated_at as string | undefined) ?? undefined,
     };
   }

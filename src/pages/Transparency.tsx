@@ -46,7 +46,7 @@ const pt = {
     cards: [
       { title: 'Assista e receba', text: 'Cada conclusão validada gera uma recompensa na carteira. O valor por conclusão é definido pela plataforma e convertido para a moeda da conta.' },
       { title: 'Compre com regras', text: 'Pacotes têm preço, visualizações, duração e limite diário. O pagamento é feito diretamente à loja, com referência e comprovativo.' },
-      { title: 'Receba fora da plataforma', text: 'O levantamento é pago para o IBAN ou carteira indicada no perfil. A TikTok CashPay registra o pedido e a decisão; não custodia o dinheiro.' },
+      { title: 'Receba fora da plataforma', text: 'O levantamento é pago para o método indicado no perfil. A TikTok CashPay registra o pedido e a decisão; não custodia o dinheiro.' },
     ],
     note:
       'O modelo paga à audiência por cada conclusão validada. Isso não é um rendimento fixo nem garantido: depende das conclusões, do pacote, da comissão e do câmbio. Comprar um pacote é comprar distribuição, não um investimento com retorno; a recompensa vai para quem assiste. Se o mesmo utilizador também assistir, recebe como participante — são fluxos separados.',
@@ -58,7 +58,7 @@ const pt = {
       'Quando um utilizador paga outro — uma loja a um participante, ou um comprador a uma loja — a TikTok CashPay não recebe, não guarda e não adianta esse dinheiro. A plataforma calcula a obrigação, mostra os dados de destino, exige uma referência e registra a confirmação.',
     steps: [
       { title: '1. A obrigação é calculada', text: 'O sistema apura o valor devido a partir das visualizações concluídas, da comissão da loja ou do preço do pacote. O valor aparece no painel de quem paga e no extrato de quem recebe.' },
-      { title: '2. Os dados são mostrados', text: 'O beneficiário indica IBAN, titular e banco no perfil. A loja vê o valor e os dados; o comprador vê a conta de recebimento verificada da loja.' },
+      { title: '2. Os dados são mostrados', text: 'O beneficiário indica o contacto mobile no perfil. A loja vê o valor, o país e o número; o comprador vê a conta de recebimento verificada da loja.' },
       { title: '3. O pagamento é feito fora', text: 'A transferência é feita pelo banco, carteira local ou AIRTM, conforme o caso. A TikTok CashPay não intermedeia nem garante a transferência.' },
       { title: '4. A confirmação é registada', text: 'Quem pagou introduz a referência e marca como pago. O registo fica auditado com data, valor, referência e responsável. Se não houver pagamento, a obrigação continua pendente.' },
     ],
@@ -204,7 +204,7 @@ const en = {
     cards: [
       { title: 'Watch and earn', text: 'Each validated completion creates a wallet reward. The amount per completion is set by the platform and converted to your account currency.' },
       { title: 'Buy with rules', text: 'Packages have a price, views, duration and daily limit. Payment goes directly to the store, with a reference and proof.' },
-      { title: 'Get paid outside', text: 'Withdrawals are paid to the IBAN or wallet in your profile. TikTok CashPay records the request and decision; it does not hold the money.' },
+      { title: 'Get paid outside', text: 'Withdrawals are paid to the method in your profile. TikTok CashPay records the request and decision; it does not hold the money.' },
     ],
     note:
       'The model pays the audience for each validated completion. This is not fixed or guaranteed income: it depends on completions, the package, commission and the exchange rate. Buying a package buys distribution, not an investment with a return; the reward goes to the viewer. If the same user also watches, they earn as a participant — these are separate flows.',
@@ -217,7 +217,7 @@ const en = {
       'When one user pays another — a store paying a participant, or a buyer paying a store — TikTok CashPay does not receive, hold or advance that money. The platform calculates the obligation, shows the destination details, requires a reference and records confirmation.',
     steps: [
       { title: '1. The obligation is calculated', text: 'The system works out the amount from completed views, store commission or package price. It appears in the payer’s panel and the recipient’s statement.' },
-      { title: '2. Destination details are shown', text: 'The recipient enters IBAN, holder and bank in the profile. The store sees the amount and details; the buyer sees the store’s verified receiving account.' },
+      { title: '2. Destination details are shown', text: 'The recipient enters a mobile contact in the profile. The store sees the amount, country and number; the buyer sees the store’s verified receiving account.' },
       { title: '3. Payment is made outside', text: 'The transfer is made by bank, local wallet or AIRTM, as applicable. TikTok CashPay does not intermediate or guarantee the transfer.' },
       { title: '4. Confirmation is recorded', text: 'The payer enters the reference and marks it paid. The record is audited with date, amount, reference and user. If no payment is made, the obligation remains pending.' },
     ],

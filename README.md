@@ -6,7 +6,7 @@ O **site no browser** apresenta a plataforma, o catálogo público e permite ent
 
 > **Nota de alinhamento documental (2026-12-19).** Os DOC-02, DOC-03, DOC-07 e DOC-08 ainda descrevem o ciclo anterior de 7–10 dias. O modelo aprovado é o deste README: relatório de 5 dias, declaração de 15% em ciclo de 10 dias e Certificado de Manutenção. Os documentos oficiais serão atualizados na próxima revisão documental.
 >
-> **Estado de implementação.** O modelo abaixo é o aprovado para implementação. O código atual ainda usa período de 7 dias e benefício de 30 dias; não considerar estas regras ativas em produção até a migração e os ajustes de UI serem aplicados.
+> **Estado de implementação.** O modelo abaixo está aplicado na migração `091_pagamentos_mobile_e_ciclos.sql` e na UI de pagamento (wizard de 4 etapas, verificação de país/KYC, recibo e revisão administrativa). Os documentos oficiais ainda precisam de ser alinhados.
 
 ## Estado atual
 
@@ -452,6 +452,6 @@ O relatório de lançamento, com evidências e riscos residuais, está em [`docs
 - A confirmação de pagamentos exige evidência verificável; uma imagem de comprovativo não equivale a pagamento confirmado.
 - O APK de produção tem de ser assinado com uma chave própria. A alteração do `applicationId` implica instalação nova, não atualização incremental.
 - O modo demo não substitui o Supabase em produção: serve para desenvolvimento e QA local.
-- O modelo de ciclos de 5/10/30 dias está aprovado, mas ainda não está todo implementado: o código atual usa 7 dias de declaração e 30 dias de benefício. A migração e os ajustes de UI são a próxima fase.
+- O modelo de ciclos de 5/10/30 dias está aplicado na migração `091` e na UI. A validação dos comprovativos mobile é manual e o admin continua a aprovar o relatório de 5 dias.
 - A API da Airtm ainda não está integrada. As 20 contas e os pagamentos por mobile funcionam com comprovativo e confirmação manual; a automação só avança depois do contrato e do sandbox.
 - A tolerância de 0 Kz é a regra predefinida; exceções exigem justificação e aprovação do admin.

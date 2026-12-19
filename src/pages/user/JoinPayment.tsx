@@ -11,6 +11,7 @@ import { useToast } from '../../lib/toast';
 import { useFormExamples } from '../../lib/formExamples';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Spinner, TextInput } from '../../components/ui';
+import { PaymentFlowShell, PaymentSecurityNote, VerificationList } from '../../components/PaymentFlow';
 
 const TIMELINE: Payment['status'][] = ['initiated', 'proof_submitted', 'under_review', 'confirmed'];
 
@@ -146,15 +147,56 @@ export function JoinPayment() {
       ? formatMoney(payment.amount_local, displayCurrency)
       : formatLocalPrice(payment.amount_usd || plan?.price_usd || 0);
 
+  const step = payment.status === 'confirmed' ? 4 : payment.status === 'rejected' ? 2 : ['initiated', 'proof_submitted', 'under_review'].indexOf(payment.status) === 0 ? 1 : 3;
+
   return (
     <Shell>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">Assinatura da loja</h1>
-          <p className="mt-1 text-sm text-slate-600">{payment.store_name}</p>
+      <PaymentFlowShell
+        eyebrow="Checkout da loja"
+        title="Assinatura da loja"
+        description={`${payment.store_name} · pagamento por transferência, comprovativo privado e verificação administrativa.`}
+        steps={[
+          { key: 'summary', label: 'Resumo', description: 'Plano e valor' },
+          { key: 'details', label: 'Dados', description: 'Conta de destino' },
+          { key: 'proof', label: 'Comprovativo', description: 'Ficheiro e referência' },
+          { key: 'review', label: 'Ativação', description: 'Verificação' },
+        ]}
+        current={step}
+        aside={
+          <div className="space-y-3">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Valor da assinatura</p>
+              <p className="mt-1 text-3xl font-extrabold tracking-tight text-white">{displayAmount}</p>
+              <p className="mt-1 text-xs text-white/45">{waived ? 'Isento por cupão' : `${payment.period_months ?? 6} meses`}</p>
+            </div>
+            <VerificationList
+              items={[
+                { label: 'Conta de destino', detail: bank ? `${bank.bank_name} · ${bank.currency}` : 'Ainda não atribuída', status: bank ? 'done' : 'warning' },
+                { label: 'Comprovativo', detail: payment.proof_path ? 'Recebido' : 'Por enviar', status: payment.proof_path ? 'done' : 'pending' },
+                { label: 'Revisão administrativa', detail: payment.status === 'confirmed' ? 'Confirmada' : 'Em fila', status: payment.status === 'confirmed' ? 'done' : 'active' },
+              ]}
+            />
+            <PaymentSecurityNote>
+              Nunca envie palavras-passe de homebanking. O comprovativo é privado e a ativação só acontece depois da confirmação da equipa.
+            </PaymentSecurityNote>
+          </div>
+        }
+      >
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">Estado</p>
+            <p className="mt-1 text-sm font-semibold text-white">{status.label}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">Plano</p>
+            <p className="mt-1 text-sm font-semibold text-white">{plan?.name ?? payment.plan_code ?? '—'}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">Referência</p>
+            <p className="mt-1 truncate font-mono text-sm font-semibold text-white">{payment.reference || '—'}</p>
+          </div>
         </div>
-        <Badge label={status.label} tone={status.tone} />
-      </div>
+      </PaymentFlowShell>
 
       {payment.status === 'rejected' && (
         <div className="mt-4">

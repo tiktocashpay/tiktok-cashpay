@@ -201,7 +201,7 @@ export function ParticipationPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Valor acumulado do plano" value={formatMoney(totalValue, summary.currency)} />
         <Stat label="Retorno acumulado" value={formatMoney(totalReturn, summary.currency)} hint={`${percent.toFixed(2)}% do valor do plano`} />
-        <Stat label="Total da semana" value={formatMoney(summary.weekly_total, summary.currency)} hint={`Taxa estimada: ${formatMoney(summary.estimated_fee, summary.currency)}`} />
+        <Stat label="Total do ciclo" value={formatMoney(summary.weekly_total, summary.currency)} hint={`Taxa estimada: ${formatMoney(summary.estimated_fee, summary.currency)}`} />
         <Stat label="Selo ativo" value={activeSeal ? activeSeal.code : 'Sem selo'} hint={activeSeal ? `Válido até ${formatDate(activeSeal.valid_until)}` : 'Conclua uma declaração para receber'} />
       </div>
 
@@ -299,7 +299,7 @@ export function ParticipationPage() {
               <li><strong className="text-navy-900">1.</strong> Compra um plano e paga por transferência com comprovativo.</li>
               <li><strong className="text-navy-900">2.</strong> O retorno é creditado no acumulado do plano e fica visível aqui.</li>
               <li><strong className="text-navy-900">3.</strong> Ao atingir {summary.settings.threshold_pct}%, a declaração passa a ser obrigatória.</li>
-              <li><strong className="text-navy-900">4.</strong> Paga a taxa de {summary.settings.fee_pct}% sobre o total semanal e recebe o selo.</li>
+              <li><strong className="text-navy-900">4.</strong> Paga a taxa de {summary.settings.fee_pct}% sobre o total do ciclo de {summary.settings.period_days} dias e recebe o Certificado de Manutenção.</li>
             </ol>
             <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
               O retorno é variável e depende da receita real. Não há garantia de rendimento.
@@ -307,9 +307,9 @@ export function ParticipationPage() {
           </Card>
 
           <Card className="p-5">
-            <h2 className="text-base font-semibold text-navy-900">Selos</h2>
+            <h2 className="text-base font-semibold text-navy-900">Certificados</h2>
             {summary.seals.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-600">Ainda não tem selos emitidos.</p>
+              <p className="mt-3 text-sm text-slate-600">Ainda não tem certificados emitidos.</p>
             ) : (
               <ul className="mt-3 space-y-2">
                 {summary.seals.map((seal) => (
@@ -419,7 +419,7 @@ export function ParticipationPage() {
             <TextInput id="participation-proof" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => setPurchaseFile(event.target.files?.[0] ?? null)} required />
           </Field>
           <p className="text-xs leading-5 text-slate-500">
-            Ao submeter aceita as regras do plano, incluindo o limite de {summary.settings.threshold_pct}% e a taxa de {summary.settings.fee_pct}% sobre os rendimentos semanais.
+            Ao submeter aceita as regras do plano, incluindo o limite de {summary.settings.threshold_pct}% e a taxa de {summary.settings.fee_pct}% sobre os rendimentos do ciclo de {summary.settings.period_days} dias.
           </p>
         </form>
       </Modal>
@@ -466,7 +466,7 @@ export function ParticipationPage() {
             <TextInput id="declaration-proof" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => setDeclarationFile(event.target.files?.[0] ?? null)} required />
           </Field>
           <div className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-            O total semanal é calculado a partir dos rendimentos aprovados entre as datas indicadas. A taxa de {summary.settings.fee_pct}% é calculada sobre esse total.
+            O total do ciclo é calculado a partir dos rendimentos aprovados entre as datas indicadas, num período de {summary.settings.period_days} dias. A taxa de {summary.settings.fee_pct}% é calculada sobre esse total.
           </div>
         </form>
       </Modal>

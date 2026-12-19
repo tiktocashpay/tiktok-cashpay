@@ -109,7 +109,7 @@ export function Plans() {
               </h2>
               <p className="mt-3 text-[13px] leading-6 text-white/60">
                 Planos de participação têm limite de referência de 420% do valor, taxa de declaração de 15%
-                sobre o total semanal e bónus de 18% em capacidade de anúncios após a declaração confirmada.
+                sobre o total do ciclo de 10 dias e bónus de 18% em capacidade de anúncios após o Certificado de Manutenção.
                 O retorno é variável e não é garantido.
               </p>
             </div>

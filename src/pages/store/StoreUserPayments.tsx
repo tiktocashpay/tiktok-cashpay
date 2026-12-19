@@ -1,263 +1,142 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Copy, Landmark, MessageCircle, Send } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, BadgeCheck, Copy, Search, Smartphone, Users } from 'lucide-react';
 import type { StorePayoutBeneficiary } from '../../types';
 import { api } from '../../lib/api';
 import { DEFAULT_CURRENCY } from '../../lib/config';
 import { formatDate, formatMoney } from '../../lib/format';
+import { formatPhone } from '../../lib/masks';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, EmptyState, Field, Modal, Spinner, TextInput } from '../../components/ui';
+import { EmptyState, Spinner } from '../../components/ui';
+import { PaymentFlowShell, PaymentMethodCard, PaymentNextButton, PaymentPanel, PaymentReceipt, PaymentSecurityNote, VerificationList } from '../../components/PaymentFlow';
 
-const STATUS_LABEL: Record<StorePayoutBeneficiary['status'], string> = {
-  pending: 'Pendente',
-  approved: 'Aprovado',
-  paid: 'Pago',
-  cancelled: 'Cancelado',
-};
-
-const STATUS_TONE: Record<StorePayoutBeneficiary['status'], 'warning' | 'info' | 'success' | 'neutral'> = {
-  pending: 'warning',
-  approved: 'info',
-  paid: 'success',
-  cancelled: 'neutral',
-};
+const STEPS = [
+  { key: 'select', label: 'Selecionar', description: 'Quem recebe' },
+  { key: 'confirm', label: 'Confirmar', description: 'Dados e país' },
+  { key: 'pay', label: 'Pagar', description: 'Mobile + referência' },
+  { key: 'receipt', label: 'Recibo', description: 'Comprovativo' },
+];
+const STATUS_LABEL: Record<StorePayoutBeneficiary['status'], string> = { pending: 'Pendente', approved: 'Aprovado', paid: 'Pago', cancelled: 'Cancelado' };
 
 export function StoreUserPayments() {
   const { store, loading } = useMyStore();
   const { push } = useToast();
   const [rows, setRows] = useState<StorePayoutBeneficiary[] | null>(null);
-  const [paying, setPaying] = useState<StorePayoutBeneficiary | null>(null);
+  const [step, setStep] = useState(0);
+  const [selected, setSelected] = useState<StorePayoutBeneficiary | null>(null);
+  const [query, setQuery] = useState('');
   const [reference, setReference] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [receipt, setReceipt] = useState<{ row: StorePayoutBeneficiary; reference: string; paidAt: string } | null>(null);
 
+  async function reload() { if (store) setRows(await api.storePayoutBeneficiaries(store.id)); }
   useEffect(() => {
     if (!store) return;
     let active = true;
-    api
-      .storePayoutBeneficiaries(store.id)
-      .then((data) => {
-        if (active) setRows(data);
-      })
-      .catch(() => {
-        if (active) setRows([]);
-      });
-    return () => {
-      active = false;
-    };
+    api.storePayoutBeneficiaries(store.id).then((data) => active && setRows(data)).catch(() => active && setRows([]));
+    return () => { active = false; };
   }, [store]);
 
-  const pending = useMemo(
-    () => (rows ?? []).filter((row) => row.status === 'pending' || row.status === 'approved'),
-    [rows],
-  );
+  const pending = useMemo(() => (rows ?? []).filter((row) => row.status === 'pending' || row.status === 'approved'), [rows]);
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return pending;
+    return pending.filter((row) => [row.name, row.email, row.phone, row.description].filter(Boolean).some((value) => String(value).toLowerCase().includes(term)));
+  }, [pending, query]);
+  const totalCurrency = pending[0]?.currency ?? DEFAULT_CURRENCY;
+  const total = pending.filter((row) => row.currency === totalCurrency).reduce((sum, row) => sum + row.amount, 0);
+
+  function begin(row: StorePayoutBeneficiary) { setSelected(row); setStep(1); setReference(''); setConfirmed(false); }
+  function reset() { setSelected(null); setStep(0); setReference(''); setConfirmed(false); setReceipt(null); }
 
   async function markPaid() {
-    if (!store || !paying) return;
-    if (reference.trim().length < 3) {
-      push('Indique a referência do pagamento.', 'error');
-      return;
-    }
+    if (!store || !selected) return;
+    if (reference.trim().length < 3) return push('Indique o ID/referência da transação mobile.', 'error');
+    if (!confirmed) return push('Confirme que o pagamento foi feito no telemóvel.', 'error');
     setSaving(true);
     try {
-      await api.storeMarkUserPaymentPaid(store.id, paying.obligation_id, reference);
-      setRows(await api.storePayoutBeneficiaries(store.id));
-      setPaying(null);
-      setReference('');
-      push('Pagamento marcado como pago.', 'success');
-    } catch (err) {
-      push(err instanceof Error ? err.message : 'Não foi possível marcar o pagamento.', 'error');
-    } finally {
-      setSaving(false);
-    }
+      const paidAt = new Date().toISOString();
+      await api.storeMarkUserPaymentPaid(store.id, selected.obligation_id, reference.trim());
+      setReceipt({ row: selected, reference: reference.trim(), paidAt });
+      setStep(3);
+      await reload();
+      push('Pagamento registado no histórico.', 'success');
+    } catch (err) { push(err instanceof Error ? err.message : 'Não foi possível registar o pagamento.', 'error');
+    } finally { setSaving(false); }
   }
 
   async function copy(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      push('Copiado.', 'success');
-    } catch {
-      push('Não foi possível copiar. Selecione o texto.', 'error');
-    }
+    try { await navigator.clipboard.writeText(value); push('Copiado.', 'success'); }
+    catch { push('Não foi possível copiar. Selecione o texto.', 'error'); }
   }
 
-  function paymentLink(row: StorePayoutBeneficiary) {
-    const message = [
-      `Olá ${row.name ?? 'utilizador'},`,
-      `tem ${formatMoney(row.amount, row.currency)} a receber da loja ${store?.name ?? ''}.`,
-      row.iban ? `IBAN: ${row.iban}` : 'IBAN não indicado no perfil.',
-      row.iban_holder ? `Titular: ${row.iban_holder}` : '',
-      row.bank_name ? `Banco: ${row.bank_name}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-    return `https://wa.me/?text=${encodeURIComponent(message)}`;
-  }
+  if (loading || rows === null) return <Shell><Spinner /></Shell>;
+  if (!store) return <Shell><EmptyState title="Sem loja ativa" description="Precisa de uma loja ativa para pagar utilizadores." /></Shell>;
+  if (pending.length === 0 && !receipt) return (<Shell><PaymentFlowShell eyebrow="Pagamento da loja" title="Pagar utilizadores" description="Pagamentos por mobile, apenas a utilizadores do mesmo país da loja." steps={STEPS} current={0}><EmptyState title="Nada a pagar" description="Quando os seus anúncios gerarem visualizações pagas, os utilizadores aparecem aqui com o contacto mobile e o valor." /></PaymentFlowShell></Shell>);
 
-  function copyList() {
-    const text = pending
-      .map(
-        (row) =>
-          `${row.name ?? row.email ?? 'Utilizador'} | ${formatMoney(row.amount, row.currency)} | ${
-            row.iban ?? 'sem IBAN'
-          } | ${row.iban_holder ?? ''}`,
-      )
-      .join('\n');
-    void copy(text);
-  }
-
-  if (loading || rows === null) {
-    return (
-      <Shell>
-        <Spinner />
-      </Shell>
-    );
-  }
-
-  if (!store) {
-    return (
-      <Shell>
-        <EmptyState title="Sem loja ativa" description="Precisa de uma loja ativa para pagar utilizadores." />
-      </Shell>
-    );
-  }
-
-  const totalCurrency = pending[0]?.currency ?? DEFAULT_CURRENCY;
-  const total = pending
-    .filter((row) => row.currency === totalCurrency)
-    .reduce((sum, row) => sum + row.amount, 0);
+  const selectedCountry = selected?.country ?? null;
+  const sameCountry = !selectedCountry || selectedCountry === store.country;
+  const kycOk = !selected?.kyc_status || selected.kyc_status === 'verified';
+  const mobile = selected?.phone ?? '';
+  const canConfirm = Boolean(selected) && sameCountry && kycOk;
 
   return (
     <Shell>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">Pagar utilizadores</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {store.name} · valores gerados pelas visualizações dos anúncios da loja.
-          </p>
+      <PaymentFlowShell eyebrow="Pagamento da loja" title="Pagar utilizadores" description="Fluxo em etapas: escolha o utilizador, confirme o país, pague por mobile e guarde o comprovativo." steps={STEPS} current={step} aside={
+        <div className="space-y-3">
+          <PaymentPanel><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Total pendente</p><p className="mt-1 text-3xl font-extrabold tracking-tight text-white">{formatMoney(total, totalCurrency)}</p><p className="mt-1 text-xs text-white/45">{pending.length} utilizador(es) · {store.country}</p></PaymentPanel>
+          <PaymentPanel><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Regra desta fase</p><p className="mt-1.5 text-xs leading-5 text-white/60">O lojista paga diretamente, por mobile, a utilizadores do <strong className="text-white">mesmo país</strong>. A TikTok CashPay registra o histórico e o admin valida o relatório.</p></PaymentPanel>
+          <PaymentSecurityNote />
         </div>
-        <Button variant="secondary" onClick={copyList} disabled={pending.length === 0}>
-          <Copy className="h-4 w-4" /> Copiar lista
-        </Button>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Utilizadores a pagar</p>
-          <p className="mt-1 text-2xl font-extrabold text-navy-900">{pending.length}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Total em {totalCurrency}</p>
-          <p className="mt-1 text-2xl font-extrabold text-navy-900">{formatMoney(total, totalCurrency)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Regra</p>
-          <p className="mt-1 text-sm font-semibold text-navy-900">Pague pelo IBAN do perfil.</p>
-          <p className="mt-1 text-xs text-slate-500">Cada utilizador recebe no IBAN que indicou no registo.</p>
-        </Card>
-      </div>
-
-      <Alert tone="info">
-        <p className="font-semibold">Pagamento direto ao utilizador</p>
-        <p className="mt-1">
-          A lista abaixo mostra apenas utilizadores com valores gerados pela sua loja. Use o link para enviar os
-          dados por WhatsApp ou copie a lista completa. A TikTok CashPay não intermedeia este pagamento.
-        </p>
-      </Alert>
-
-      {pending.length === 0 ? (
-        <div className="mt-6">
-          <EmptyState
-            title="Nada a pagar"
-            description="Quando os seus anúncios gerarem visualizações pagas, os utilizadores aparecem aqui com o IBAN e o valor."
-          />
-        </div>
-      ) : (
-        <div className="mt-6 space-y-3">
-          {pending.map((row) => (
-            <Card key={row.obligation_id} className="p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold text-navy-900">{row.name ?? row.email ?? 'Utilizador'}</p>
-                  <p className="mt-1 text-xs text-slate-500">{row.description}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {row.iban ? `IBAN ${row.iban}` : 'IBAN não indicado'}
-                    {row.bank_name ? ` · ${row.bank_name}` : ''}
-                  </p>
-                  {row.iban_holder && <p className="mt-1 text-xs text-slate-500">Titular: {row.iban_holder}</p>}
-                  {row.due_date && <p className="mt-1 text-xs text-slate-500">Prazo: {formatDate(row.due_date)}</p>}
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <p className="text-lg font-extrabold text-navy-900">{formatMoney(row.amount, row.currency)}</p>
-                  <Badge label={STATUS_LABEL[row.status]} tone={STATUS_TONE[row.status]} />
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" onClick={() => void copy(row.iban ?? '')} disabled={!row.iban}>
-                  <Copy className="h-3.5 w-3.5" /> Copiar IBAN
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setPaying(row);
-                    setReference('');
-                  }}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Marcar pago
-                </Button>
-                <a href={paymentLink(row)} target="_blank" rel="noreferrer">
-                  <Button size="sm" variant="secondary">
-                    <MessageCircle className="h-3.5 w-3.5" /> Enviar link
-                  </Button>
-                </a>
-                {row.email && (
-                  <a href={`mailto:${row.email}?subject=${encodeURIComponent('Pagamento TikTok CashPay')}`}>
-                    <Button size="sm" variant="ghost">
-                      <Send className="h-3.5 w-3.5" /> Email
-                    </Button>
-                  </a>
-                )}
-                <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                  <Landmark className="h-3.5 w-3.5" /> Pagamento direto
-                </span>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      <Modal
-        open={paying !== null}
-        onClose={() => setPaying(null)}
-        title="Marcar pagamento como pago"
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setPaying(null)}>
-              Cancelar
-            </Button>
-            <Button onClick={markPaid} loading={saving}>
-              Confirmar pagamento
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-slate-600">
-            Confirme que pagou {paying ? formatMoney(paying.amount, paying.currency) : ''} a{' '}
-            {paying?.name ?? paying?.email ?? 'este utilizador'} pelo IBAN indicado. A TikTok CashPay não intermedeia este
-            pagamento.
-          </p>
-          <Field label="Referência do pagamento" htmlFor="payment-reference" hint="Mínimo 3 caracteres.">
-            <TextInput
-              id="payment-reference"
-              value={reference}
-              onChange={(event) => setReference(event.target.value)}
-              placeholder="Ex.: TRX-2026-001"
-              maxLength={80}
-            />
-          </Field>
-        </div>
-      </Modal>
+      }>
+        {step === 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3"><Search className="h-4 w-4 text-white/35" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquisar utilizador, email ou número" className="min-h-11 w-full bg-transparent text-sm text-white placeholder:text-white/30 focus:outline-none" /></div>
+            {filtered.length === 0 ? <PaymentPanel><p className="text-sm text-white/60">Nenhum utilizador encontrado com esse filtro.</p></PaymentPanel> : (
+              <div className="space-y-2.5">{filtered.map((row) => (
+                <PaymentPanel key={row.obligation_id}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{row.name ?? row.email ?? 'Utilizador'}</p><p className="mt-0.5 text-[11px] text-white/45">{row.description}</p><div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-white/55"><span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5"><Smartphone className="h-3 w-3 text-[#25f4ee]" />{row.phone ? formatPhone(row.phone) : 'Contacto no perfil'}</span><span className="rounded-full bg-white/10 px-2 py-0.5">{row.country ?? store.country}</span>{row.due_date && <span className="rounded-full bg-white/10 px-2 py-0.5">Prazo {formatDate(row.due_date)}</span>}</div></div>
+                    <div className="text-right"><p className="text-lg font-extrabold text-white">{formatMoney(row.amount, row.currency)}</p><p className="text-[10px] uppercase tracking-wide text-white/35">{STATUS_LABEL[row.status]}</p></div>
+                  </div>
+                  <div className="mt-3 flex justify-end"><PaymentNextButton onClick={() => begin(row)}>Escolher</PaymentNextButton></div>
+                </PaymentPanel>
+              ))}</div>
+            )}
+          </div>
+        )}
+        {step === 1 && selected && (
+          <div className="space-y-4">
+            <PaymentPanel><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Vai pagar a</p><p className="mt-1 text-lg font-bold text-white">{selected.name ?? selected.email ?? 'Utilizador'}</p><p className="mt-0.5 text-xs text-white/45">{selected.description}</p></div><div className="text-right"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Valor</p><p className="mt-1 text-3xl font-extrabold text-white">{formatMoney(selected.amount, selected.currency)}</p></div></div></PaymentPanel>
+            <PaymentPanel><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Verificações antes de pagar</p><div className="mt-3"><VerificationList items={[
+              { label: 'País do utilizador', detail: `${selectedCountry ?? store.country} · loja em ${store.country}`, status: sameCountry ? 'done' : 'warning' },
+              { label: 'KYC do utilizador', detail: kycOk ? 'Identidade verificada ou sem bloqueio.' : 'KYC pendente. Confirme com o utilizador antes de pagar.', status: kycOk ? 'done' : 'warning' },
+              { label: 'Contacto mobile', detail: mobile ? formatPhone(mobile) : 'Número não disponível no perfil; confirme antes de enviar.', status: mobile ? 'done' : 'warning' },
+              { label: 'Valor e moeda', detail: `${formatMoney(selected.amount, selected.currency)} · sem conversão nesta fase`, status: 'done' },
+            ]} /></div></PaymentPanel>
+            {!canConfirm && <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3.5 text-xs leading-5 text-amber-100"><p className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" /> Pagamento bloqueado</p><p className="mt-1 text-amber-100/70">Só é possível pagar a utilizadores do mesmo país e com KYC válido. Corrija os dados no perfil ou contacte o suporte.</p></div>}
+            <div className="flex flex-wrap justify-between gap-2"><button type="button" onClick={() => setStep(0)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/70 hover:bg-white/5"><ArrowLeft className="h-4 w-4" /> Voltar</button><PaymentNextButton onClick={() => setStep(2)} disabled={!canConfirm}>Continuar para pagamento</PaymentNextButton></div>
+          </div>
+        )}
+        {step === 2 && selected && (
+          <div className="space-y-4">
+            <PaymentPanel><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Passo 2 de 3</p><p className="mt-1 text-lg font-bold text-white">Pague pelo telemóvel</p><p className="mt-1 max-w-md text-xs leading-5 text-white/50">Abra a aplicação do operador mobile, envie o valor para o número abaixo e copie o ID da transação.</p></div><div className="text-right"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Enviar</p><p className="mt-1 text-3xl font-extrabold text-white">{formatMoney(selected.amount, selected.currency)}</p></div></div></PaymentPanel>
+            <PaymentMethodCard title="Mobile money" subtitle={selected.name ?? selected.email ?? 'Utilizador'} meta={mobile ? formatPhone(mobile) : 'Número no perfil do utilizador'} selected onSelect={() => undefined} />
+            <div className="grid gap-2 sm:grid-cols-2"><button type="button" onClick={() => void copy(String(selected.amount))} className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-left text-xs font-semibold text-white/75 hover:bg-white/5">Copiar valor <Copy className="h-4 w-4 text-white/35" /></button><button type="button" onClick={() => void copy(mobile)} disabled={!mobile} className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-left text-xs font-semibold text-white/75 hover:bg-white/5 disabled:opacity-40">Copiar número <Copy className="h-4 w-4 text-white/35" /></button></div>
+            <PaymentPanel><label className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45" htmlFor="mobile-reference">ID/referência da transação mobile</label><input id="mobile-reference" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Ex.: MP-2026-001234" className="mt-1.5 min-h-11 w-full rounded-xl border border-white/15 bg-black/20 px-3 text-sm text-white placeholder:text-white/25 focus:border-[#25f4ee]/60 focus:outline-none" /><label className="mt-3 flex items-start gap-2 text-xs leading-5 text-white/60"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#25f4ee]" />Confirmo que enviei {formatMoney(selected.amount, selected.currency)} para {selected.name ?? 'este utilizador'} e que o ID acima é o da transação.</label></PaymentPanel>
+            <div className="flex flex-wrap justify-between gap-2"><button type="button" onClick={() => setStep(1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/70 hover:bg-white/5"><ArrowLeft className="h-4 w-4" /> Voltar</button><PaymentNextButton onClick={() => void markPaid()} disabled={!reference.trim() || !confirmed} loading={saving}>Registar pagamento</PaymentNextButton></div>
+          </div>
+        )}
+        {step === 3 && receipt && (
+          <div className="space-y-4">
+            <PaymentReceipt amount={receipt.row.amount} currency={receipt.row.currency} reference={receipt.reference} paidAt={receipt.paidAt} recipient={receipt.row.name ?? receipt.row.email ?? 'Utilizador'} method="Mobile money" status="Pagamento registado" />
+            <PaymentPanel><p className="flex items-center gap-2 text-sm font-semibold text-white/85"><BadgeCheck className="h-4 w-4 text-emerald-400" /> O que acontece agora</p><p className="mt-1.5 text-xs leading-5 text-white/50">O pagamento entra no histórico da loja. O admin valida o relatório de 5 dias. Se o comprovativo não corresponder, a loja é notificada e pode corrigir.</p></PaymentPanel>
+            <div className="flex flex-wrap gap-2"><PaymentNextButton onClick={reset}>Pagar outro utilizador</PaymentNextButton><button type="button" onClick={() => setStep(0)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/70 hover:bg-white/5"><Users className="h-4 w-4" /> Ver lista</button></div>
+          </div>
+        )}
+      </PaymentFlowShell>
     </Shell>
   );
 }

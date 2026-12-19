@@ -363,7 +363,7 @@ function defaultFinanceSettings(): WalletSettings {
     auto_reward_enabled: true,
     reward_per_complete_usd: 0.095,
     store_charge_per_complete_usd: 0.02,
-    store_obligation_due_days: 7,
+    store_obligation_due_days: 5,
   };
 }
 
@@ -385,7 +385,7 @@ function defaultParticipationSettings(): DeclarationSettings {
     declaration_fee_pct: 15,
     declaration_bonus_pct: 18,
     declaration_near_limit_pct: 80,
-    declaration_period_days: 7,
+    declaration_period_days: 10,
   };
 }
 
@@ -678,7 +678,7 @@ function readDb(): DemoDb {
         auto_reward_enabled: db.financeSettings?.auto_reward_enabled ?? true,
         reward_per_complete_usd: db.financeSettings?.reward_per_complete_usd ?? 0.095,
         store_charge_per_complete_usd: db.financeSettings?.store_charge_per_complete_usd ?? 0.02,
-        store_obligation_due_days: db.financeSettings?.store_obligation_due_days ?? 7,
+        store_obligation_due_days: db.financeSettings?.store_obligation_due_days ?? 5,
       };
       db.earnings ??= [];
       db.withdrawals ??= [];
@@ -2484,7 +2484,7 @@ export class LocalBackend implements TikTokCashPayApi {
       throw new ApiError('Já existe uma declaração para este período.', 'duplicate');
     }
     if (!payload.period_start || !payload.period_end || payload.period_start > payload.period_end) {
-      throw new ApiError('Indique um período semanal válido.', 'invalid_input');
+      throw new ApiError('Indique um período de apuramento válido.', 'invalid_input');
     }
     const days = Math.round(
       (new Date(`${payload.period_end}T00:00:00`).getTime() -
@@ -2860,7 +2860,7 @@ export class LocalBackend implements TikTokCashPayApi {
         purchase_id: declaration.purchase_id,
         code: `SELO-${uid().replace(/-/g, '').slice(0, 12).toUpperCase()}`,
         issued_at: now,
-        valid_until: new Date(Date.now() + 365 * 86400000).toISOString(),
+        valid_until: new Date(Date.now() + 10 * 86400000).toISOString(),
         status: 'active',
       };
       db.declarationSeals.unshift(seal);
@@ -2878,7 +2878,7 @@ export class LocalBackend implements TikTokCashPayApi {
         applied_daily_start_cap: 0,
         status: 'pending',
         applied_at: null,
-        expires_at: new Date(Date.now() + 30 * 86400000).toISOString(),
+        expires_at: new Date(Date.now() + 10 * 86400000).toISOString(),
         reversed_at: null,
         created_at: now,
       };
@@ -3632,7 +3632,7 @@ export class LocalBackend implements TikTokCashPayApi {
       declaration_fee_pct: 15,
       declaration_bonus_pct: 18,
       declaration_near_limit_pct: 80,
-      declaration_period_days: 7,
+      declaration_period_days: 10,
     };
   }
 
@@ -4049,7 +4049,7 @@ export class LocalBackend implements TikTokCashPayApi {
           amount: platformShare,
           actorId: user.id,
         });
-        const dueDays = db.financeSettings.store_obligation_due_days ?? 7;
+        const dueDays = db.financeSettings.store_obligation_due_days ?? 5;
         db.obligations.unshift({
           id: uid(),
           store_id: store.id,
@@ -4668,6 +4668,9 @@ export class LocalBackend implements TikTokCashPayApi {
         user_id: null,
         name: null,
         email: null,
+        phone: null,
+        country: null,
+        kyc_status: null,
         iban: null,
         iban_holder: null,
         bank_name: null,

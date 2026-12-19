@@ -29,6 +29,7 @@ export function AdminPayments() {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [checks, setChecks] = useState({ reference: false, amount: false, destination: false, proof: false });
 
   async function reload() {
     setPayments(await api.adminJoinPayments());
@@ -57,6 +58,7 @@ export function AdminPayments() {
     setDecision(next);
     setReason('');
     setError('');
+    setChecks({ reference: false, amount: false, destination: false, proof: false });
   }
 
   async function confirm() {
@@ -289,7 +291,12 @@ export function AdminPayments() {
             <Button variant="ghost" onClick={() => setSelected(null)}>
               Cancelar
             </Button>
-            <Button onClick={confirm} loading={saving} variant={decision === 'rejected' ? 'danger' : 'primary'}>
+            <Button
+              onClick={confirm}
+              loading={saving}
+              variant={decision === 'rejected' ? 'danger' : 'primary'}
+              disabled={decision === 'confirmed' && !Object.values(checks).every(Boolean)}
+            >
               {decision === 'confirmed' ? 'Confirmar e ativar loja' : 'Rejeitar pedido'}
             </Button>
           </>
@@ -345,6 +352,29 @@ export function AdminPayments() {
                   comunidade na área de comunidade e cupões.
                 </Alert>
               )}
+            {decision === 'confirmed' && (
+              <div className="rounded-xl border border-line bg-slate-50/80 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Verificações obrigatórias</p>
+                <div className="mt-2 space-y-2 text-sm text-slate-700">
+                  {[
+                    ['reference', 'A referência e a data coincidem com o comprovativo.'],
+                    ['amount', 'O montante e a moeda coincidem com o pedido.'],
+                    ['destination', 'A conta de destino é a conta PUBLYX/TikTok CashPay atribuída.'],
+                    ['proof', 'O comprovativo está legível e não é duplicado.'],
+                  ].map(([key, label]) => (
+                    <label key={key} className="flex items-start gap-2">
+                      <input
+                        type="checkbox"
+                        checked={checks[key as keyof typeof checks]}
+                        onChange={(event) => setChecks((current) => ({ ...current, [key]: event.target.checked }))}
+                        className="mt-0.5 h-4 w-4 accent-navy-900"
+                      />
+                      <span className="text-xs leading-5">{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
             {error && <p className="font-medium text-rose-700">{error}</p>}
             <Field label="Motivo da decisão (obrigatório)" htmlFor="review-reason">
               <TextArea
