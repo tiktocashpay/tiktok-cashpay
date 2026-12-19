@@ -48,6 +48,9 @@ import type {
   StorePaymentReport,
   StorePaymentReportPreview,
   AdminStorePaymentReport,
+  StoreCompliance,
+  AdminStoreCompliance,
+  StoreComplianceStatus,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
   ExternalManagerData,
@@ -1721,6 +1724,38 @@ export class SupabaseBackend implements TikTokCashPayApi {
       p_reason: reason.trim(),
     });
     if (error) fail(error);
+  }
+
+  async storeCompliance(storeId: string): Promise<StoreCompliance> {
+    const { data, error } = await this.client.rpc('store_compliance', { p_store_id: storeId });
+    if (error) fail(error);
+    return data as StoreCompliance;
+  }
+
+  async adminStoreCompliances(): Promise<AdminStoreCompliance[]> {
+    const { data, error } = await this.client.rpc('admin_store_compliances');
+    if (error) fail(error);
+    return (data ?? []) as AdminStoreCompliance[];
+  }
+
+  async adminSetStoreCompliance(
+    storeId: string,
+    status: StoreComplianceStatus,
+    reason: string,
+  ): Promise<StoreCompliance> {
+    const { data, error } = await this.client.rpc('admin_set_store_compliance', {
+      p_store_id: storeId,
+      p_status: status,
+      p_reason: reason.trim(),
+    });
+    if (error) fail(error);
+    return data as StoreCompliance;
+  }
+
+  async adminRefreshStoreCompliance(): Promise<{ checked: number; marked_overdue: number; cleared: number }> {
+    const { data, error } = await this.client.rpc('admin_refresh_store_compliance');
+    if (error) fail(error);
+    return data as { checked: number; marked_overdue: number; cleared: number };
   }
 
   async myAffiliate(): Promise<AffiliateSummary> {

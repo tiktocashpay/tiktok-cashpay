@@ -46,6 +46,9 @@ import type {
   StorePaymentReport,
   StorePaymentReportPreview,
   AdminStorePaymentReport,
+  StoreCompliance,
+  AdminStoreCompliance,
+  StoreComplianceStatus,
   CurrencyRate,
   PublicPlatformTerms,
   ExternalManagerPublic,
@@ -529,6 +532,10 @@ export interface TikTokCashPayApi {
   submitStorePaymentReport(storeId: string, periodStart: string, periodEnd: string, notes: string): Promise<StorePaymentReport>;
   adminStorePaymentReports(): Promise<AdminStorePaymentReport[]>;
   reviewStorePaymentReport(id: string, decision: 'approved' | 'rejected', reason: string): Promise<void>;
+  storeCompliance(storeId: string): Promise<StoreCompliance>;
+  adminStoreCompliances(): Promise<AdminStoreCompliance[]>;
+  adminSetStoreCompliance(storeId: string, status: StoreComplianceStatus, reason: string): Promise<StoreCompliance>;
+  adminRefreshStoreCompliance(): Promise<{ checked: number; marked_overdue: number; cleared: number }>;
   myAffiliate(): Promise<AffiliateSummary>;
 
   publicExternalManager(slug: string): Promise<ExternalManagerPublic>;

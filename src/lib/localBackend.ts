@@ -62,6 +62,9 @@ import type {
   StorePaymentReportItem,
   StorePaymentReportPreview,
   AdminStorePaymentReport,
+  StoreCompliance,
+  AdminStoreCompliance,
+  StoreComplianceStatus,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
   ExternalAdRequest,
@@ -232,6 +235,7 @@ interface DemoDb {
   validation: ValidationSettings;
   fraudWatchAccounts: FraudWatchAccount[];
   paymentReports: StorePaymentReport[];
+  compliance: StoreCompliance[];
 }
 
 function uid() {
@@ -481,6 +485,7 @@ function buildSeed(): DemoDb {
     validation: defaultValidationSettings(),
     fraudWatchAccounts: [],
     paymentReports: [],
+    compliance: [],
   };
 }
 
@@ -679,6 +684,7 @@ function readDb(): DemoDb {
       db.validation ??= defaultValidationSettings();
       db.fraudWatchAccounts ??= [];
       db.paymentReports ??= [];
+      db.compliance ??= [];
       db.financeSettings = {
         ...defaultFinanceSettings(),
         ...db.financeSettings,
@@ -1392,6 +1398,44 @@ function paymentReportPreview(db: DemoDb, store: Store, periodStart: string, per
     existing_report: null,
     items,
   };
+}
+
+function storeComplianceFor(db: DemoDb, storeId: string): StoreCompliance {
+  return db.compliance.find((row) => row.store_id === storeId) ?? {
+    store_id: storeId,
+    status: 'compliant',
+    reason: '',
+    source_report_id: null,
+    updated_at: null,
+  };
+}
+
+function assertStoreCompliant(db: DemoDb, storeId: string) {
+  if (storeComplianceFor(db, storeId).status === 'suspended') {
+    throw new ApiError('A loja está suspensa por incumprimento. Regularize antes de continuar.', 'invalid_state');
+  }
+}
+
+function setStoreCompliance(
+  db: DemoDb,
+  storeId: string,
+  status: StoreComplianceStatus,
+  reason: string,
+  sourceReportId: string | null,
+  actorName: string,
+) {
+  const before = storeComplianceFor(db, storeId);
+  const next: StoreCompliance = {
+    store_id: storeId,
+    status,
+    reason,
+    source_report_id: sourceReportId,
+    updated_at: new Date().toISOString(),
+  };
+  const index = db.compliance.findIndex((row) => row.store_id === storeId);
+  if (index >= 0) db.compliance[index] = next;
+  else db.compliance.push(next);
+  audit(db, actorName, `store.compliance_${status}`, 'store_compliance', storeId, reason, { ...before }, { ...next });
 }
 
 function activityCounts(db: DemoDb, profile: Profile) {
@@ -3920,6 +3964,7 @@ export class LocalBackend implements TikTokCashPayApi {
     const user = requireUser(db);
     const store = db.stores.find((row) => row.id === payload.store_id && row.status === 'active');
     if (!store) throw new ApiError('Loja indisponível.', 'not_found');
+    assertStoreCompliant(db, store.id);
     if (store.owner_id === user.id) throw new ApiError('Não pode comprar pacotes da sua própria loja.', 'invalid_input');
     const pack = db.packages.find((row) => row.id === payload.package_id && row.is_active);
     if (!pack) throw new ApiError('Pacote indisponível.', 'not_found');
@@ -4885,11 +4930,14 @@ export class LocalBackend implements TikTokCashPayApi {
       .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at))
       .map((row) => {
         const store = db.stores.find((item) => item.id === row.store_id);
+        const compliance = storeComplianceFor(db, row.store_id);
         return {
           ...row,
           items: row.items ?? [],
           store_country: store?.country ?? row.country,
           submitted_by_name: row.submitted_by ? db.profiles.find((item) => item.id === row.submitted_by)?.full_name ?? null : null,
+          compliance_status: compliance.status,
+          compliance_reason: compliance.reason,
         };
       });
   }
@@ -4908,12 +4956,100 @@ export class LocalBackend implements TikTokCashPayApi {
     report.status = decision;
     report.reviewed_at = new Date().toISOString();
     report.review_reason = reason.trim();
+    const compliance = storeComplianceFor(db, report.store_id);
+    if (decision === 'approved') {
+      if (report.total_paid >= report.total_due) {
+        setStoreCompliance(
+          db,
+          report.store_id,
+          compliance.status === 'suspended' ? 'reinstated' : 'compliant',
+          compliance.status === 'suspended' ? 'Relatório aprovado após suspensão.' : 'Relatório de pagamentos aprovado.',
+          report.id,
+          admin.full_name,
+        );
+      } else {
+        setStoreCompliance(db, report.store_id, 'warning', 'Relatório aprovado com pagamento em falta.', report.id, admin.full_name);
+      }
+    } else if (compliance.status !== 'suspended') {
+      setStoreCompliance(db, report.store_id, 'warning', 'Relatório de pagamentos rejeitado.', report.id, admin.full_name);
+    }
     audit(db, admin.full_name, `store.payment_report_${decision}`, 'store_payment_reports', id, reason.trim(), null, {
       status: decision,
       total_due: report.total_due,
       total_paid: report.total_paid,
     });
     writeDb(db);
+  }
+
+  async storeCompliance(storeId: string): Promise<StoreCompliance> {
+    const db = readDb();
+    const user = requireUser(db);
+    const staff = user.roles.some((role) => role === 'admin' || role === 'finance');
+    if (!isOwner(db, user, storeId) && !staff) throw new ApiError('Sem permissão para esta loja.', 'forbidden');
+    return storeComplianceFor(db, storeId);
+  }
+
+  async adminStoreCompliances(): Promise<AdminStoreCompliance[]> {
+    const db = readDb();
+    requireFinance(db);
+    return db.stores
+      .filter((store) => store.status === 'active')
+      .map((store) => {
+        const compliance = storeComplianceFor(db, store.id);
+        return {
+          store_id: store.id,
+          store_name: store.name,
+          store_country: store.country,
+          status: compliance.status,
+          reason: compliance.reason,
+          updated_at: compliance.updated_at,
+        };
+      })
+      .sort((a, b) => a.store_name.localeCompare(b.store_name));
+  }
+
+  async adminSetStoreCompliance(
+    storeId: string,
+    status: StoreComplianceStatus,
+    reason: string,
+  ): Promise<StoreCompliance> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (!db.stores.some((row) => row.id === storeId)) throw new ApiError('Loja não encontrada.', 'not_found');
+    if (reason.trim().length < 3) throw new ApiError('Indique o motivo da conformidade.', 'invalid_input');
+    setStoreCompliance(db, storeId, status, reason.trim(), null, admin.full_name);
+    writeDb(db);
+    return storeComplianceFor(db, storeId);
+  }
+
+  async adminRefreshStoreCompliance(): Promise<{ checked: number; marked_overdue: number; cleared: number }> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    let checked = 0;
+    let markedOverdue = 0;
+    let cleared = 0;
+    const today = new Date().toISOString().slice(0, 10);
+    for (const store of db.stores.filter((row) => row.status === 'active' && !row.is_house)) {
+      checked += 1;
+      const current = storeComplianceFor(db, store.id);
+      if (current.status === 'suspended') continue;
+      const overdue = db.obligations.some(
+        (row) => row.store_id === store.id
+          && row.kind === 'user_payout'
+          && (row.status === 'pending' || row.status === 'approved')
+          && row.due_date !== null
+          && row.due_date < today,
+      );
+      if (overdue && current.status !== 'overdue') {
+        setStoreCompliance(db, store.id, 'overdue', 'Existem pagamentos a utilizadores vencidos.', null, admin.full_name);
+        markedOverdue += 1;
+      } else if (!overdue && current.status === 'overdue') {
+        setStoreCompliance(db, store.id, 'compliant', 'Sem pagamentos vencidos após regularização.', null, admin.full_name);
+        cleared += 1;
+      }
+    }
+    writeDb(db);
+    return { checked, marked_overdue: markedOverdue, cleared };
   }
 
   async myAffiliate(): Promise<AffiliateSummary> {
@@ -4982,6 +5118,7 @@ export class LocalBackend implements TikTokCashPayApi {
     const db = readDb();
     const store = db.stores.find((row) => row.slug === slug && row.status === 'active');
     if (!store) throw new ApiError('Link de publicidade inválido.', 'not_found');
+    assertStoreCompliant(db, store.id);
     if (!externalEligible(db, store)) throw new ApiError('O gestor não tem um plano elegível.', 'forbidden');
     if (activeSuspension(db, store.owner_id)) {
       throw new ApiError('O gestor está temporariamente suspenso.', 'forbidden');

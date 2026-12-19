@@ -1091,6 +1091,25 @@ export interface StoreFinance {
 }
 
 
+export type StoreComplianceStatus = 'compliant' | 'warning' | 'overdue' | 'suspended' | 'reinstated';
+
+export interface AdminStoreCompliance {
+  store_id: string;
+  store_name: string;
+  store_country: string;
+  status: StoreComplianceStatus;
+  reason: string;
+  updated_at: string | null;
+}
+
+export interface StoreCompliance {
+  store_id: string;
+  status: StoreComplianceStatus;
+  reason: string;
+  source_report_id: string | null;
+  updated_at: string | null;
+}
+
 export type StorePaymentReportStatus = 'submitted' | 'approved' | 'rejected';
 
 export interface StorePaymentReportItem {
@@ -1147,6 +1166,8 @@ export interface StorePaymentReportPreview {
 export interface AdminStorePaymentReport extends StorePaymentReport {
   store_country: string;
   submitted_by_name: string | null;
+  compliance_status: StoreComplianceStatus;
+  compliance_reason: string;
   items: StorePaymentReportItem[];
 }
 

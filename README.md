@@ -132,6 +132,18 @@ A loja é suspensa quando não entrega o relatório, paga menos do que deve, apr
 - A migração `089_banco_anuncios.sql` impede que lojas comuns criem ou editem conteúdo de anúncios legados (o estado continua a poder ser arquivado); anúncios de empresas entram com `is_external = true` e anúncios da plataforma são criados pelo admin. Inserções do papel de serviço continuam permitidas para migrações.
 - A loja selecionada fica guardada na sessão do browser, para que a navegação entre páginas da loja mantenha o contexto.
 
+## Conformidade e suspensão das lojas
+
+Cada loja tem um estado operacional independente do estado da assinatura:
+
+- `compliant`: sem pagamentos vencidos;
+- `warning`: relatório rejeitado ou aprovado com valor em falta;
+- `overdue`: existem pagamentos a utilizadores vencidos;
+- `suspended`: bloqueio de novas compras de pacotes e novos pedidos de publicidade externa;
+- `reinstated`: loja regularizada, com histórico preservado.
+
+A administração pode atualizar atrasos, suspender e regularizar em `/admin/obrigacoes`. A aprovação de um relatório pago regulariza a loja; um relatório com falta passa para `warning`. A migração `101_conformidade_suspensao_lojas.sql` cria `store_compliance`, as RPCs de consulta/gestão e os triggers de bloqueio.
+
 ## Relatórios de pagamentos da loja (ciclo de 5 dias)
 
 A loja agrega os pagamentos a utilizadores do período, confirma os comprovativos e submete um relatório para aprovação financeira. O relatório é imutável e cada obrigação `user_payout` só pode entrar num relatório.

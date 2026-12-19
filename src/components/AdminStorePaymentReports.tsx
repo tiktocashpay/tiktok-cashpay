@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AdminStorePaymentReport } from '../types';
+import type { AdminStoreCompliance, AdminStorePaymentReport, StoreComplianceStatus } from '../types';
 import { api } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useToast } from '../lib/toast';
@@ -11,28 +11,100 @@ const STATUS: Record<AdminStorePaymentReport['status'], { label: string; tone: '
   rejected: { label: 'Rejeitado', tone: 'danger' },
 };
 
+const COMPLIANCE: Record<StoreComplianceStatus, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }> = {
+  compliant: { label: 'Em conformidade', tone: 'success' },
+  warning: { label: 'Aviso', tone: 'warning' },
+  overdue: { label: 'Em atraso', tone: 'warning' },
+  suspended: { label: 'Suspensa', tone: 'danger' },
+  reinstated: { label: 'Regularizada', tone: 'info' },
+};
+
 export function AdminStorePaymentReports() {
   const { push } = useToast();
   const [reports, setReports] = useState<AdminStorePaymentReport[] | null>(null);
+  const [compliances, setCompliances] = useState<AdminStoreCompliance[] | null>(null);
   const [selected, setSelected] = useState<AdminStorePaymentReport | null>(null);
   const [decision, setDecision] = useState<'approved' | 'rejected'>('approved');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [complianceTarget, setComplianceTarget] = useState<{
+    store_id: string;
+    store_name: string;
+    status: StoreComplianceStatus;
+  } | null>(null);
+  const [complianceStatus, setComplianceStatus] = useState<StoreComplianceStatus>('suspended');
+  const [complianceReason, setComplianceReason] = useState('');
+  const [complianceError, setComplianceError] = useState('');
+  const [complianceSaving, setComplianceSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   async function reload() {
-    setReports(await api.adminStorePaymentReports());
+    const [nextReports, nextCompliances] = await Promise.all([
+      api.adminStorePaymentReports(),
+      api.adminStoreCompliances(),
+    ]);
+    setReports(nextReports);
+    setCompliances(nextCompliances);
   }
 
   useEffect(() => {
-    reload().catch(() => setReports([]));
+    reload().catch(() => {
+      setReports([]);
+      setCompliances([]);
+    });
   }, []);
 
   function open(report: AdminStorePaymentReport, next: 'approved' | 'rejected') {
+    setComplianceTarget(null);
     setSelected(report);
     setDecision(next);
     setReason('');
     setError('');
+  }
+
+  function openCompliance(report: AdminStorePaymentReport, next: StoreComplianceStatus) {
+    setSelected(null);
+    setComplianceTarget({
+      store_id: report.store_id,
+      store_name: report.store_name ?? report.store_id,
+      status: report.compliance_status,
+    });
+    setComplianceStatus(next);
+    setComplianceReason('');
+    setComplianceError('');
+  }
+
+  async function confirmCompliance() {
+    if (!complianceTarget) return;
+    setComplianceSaving(true);
+    setComplianceError('');
+    try {
+      await api.adminSetStoreCompliance(complianceTarget.store_id, complianceStatus, complianceReason);
+      push(`Conformidade atualizada para ${COMPLIANCE[complianceStatus].label.toLowerCase()}.`, 'success');
+      setComplianceTarget(null);
+      await reload();
+    } catch (err) {
+      setComplianceError(err instanceof Error ? err.message : 'Não foi possível atualizar a conformidade.');
+    } finally {
+      setComplianceSaving(false);
+    }
+  }
+
+  async function refreshCompliance() {
+    setRefreshing(true);
+    try {
+      const result = await api.adminRefreshStoreCompliance();
+      push(
+        `Conformidade atualizada: ${result.marked_overdue} em atraso, ${result.cleared} regularizada(s).`,
+        'success',
+      );
+      await reload();
+    } catch (err) {
+      push(err instanceof Error ? err.message : 'Não foi possível atualizar os atrasos.', 'error');
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   async function confirm() {
@@ -51,9 +123,82 @@ export function AdminStorePaymentReports() {
     }
   }
 
-  if (reports === null) return <TableSkeleton columns={7} rows={3} />;
+  if (reports === null || compliances === null) return <TableSkeleton columns={8} rows={3} />;
 
   return (
+    <>
+    <Card className="mt-6 overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+        <SectionTitle
+          title="Conformidade das lojas"
+          description="Estado operacional, atrasos e suspensões. A suspensão bloqueia novas compras de pacotes e publicidade externa."
+        />
+        <Button size="sm" variant="secondary" loading={refreshing} onClick={refreshCompliance}>
+          Atualizar atrasos
+        </Button>
+      </div>
+      {compliances.length === 0 ? (
+        <p className="px-5 py-6 text-sm text-slate-500">Não há lojas ativas.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="w-full min-w-[720px]">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="th">Loja</th>
+                <th className="th">Conformidade</th>
+                <th className="th">Motivo</th>
+                <th className="th">Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {compliances.map((store) => (
+                <tr key={store.store_id}>
+                  <td className="td font-medium text-navy-900">
+                    {store.store_name}
+                    <p className="text-[11px] font-normal text-slate-500">{store.store_country}</p>
+                  </td>
+                  <td className="td">
+                    <Badge label={COMPLIANCE[store.status].label} tone={COMPLIANCE[store.status].tone} />
+                  </td>
+                  <td className="td max-w-[320px] text-xs text-slate-600">{store.reason || '—'}</td>
+                  <td className="td">
+                    {store.status === 'suspended' ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setSelected(null);
+                          setComplianceTarget({ store_id: store.store_id, store_name: store.store_name, status: store.status });
+                          setComplianceStatus('reinstated');
+                          setComplianceReason('');
+                          setComplianceError('');
+                        }}
+                      >
+                        Regularizar
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setSelected(null);
+                          setComplianceTarget({ store_id: store.store_id, store_name: store.store_name, status: store.status });
+                          setComplianceStatus('suspended');
+                          setComplianceReason('');
+                          setComplianceError('');
+                        }}
+                      >
+                        Suspender
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
     <Card className="mt-6 overflow-hidden">
       <div className="px-5 pt-5">
         <SectionTitle
@@ -75,7 +220,8 @@ export function AdminStorePaymentReports() {
                 <th className="th">Devido</th>
                 <th className="th">Pago</th>
                 <th className="th">Falta</th>
-                <th className="th">Estado</th>
+                <th className="th">Conformidade</th>
+                <th className="th">Relatório</th>
                 <th className="th">Ações</th>
               </tr>
             </thead>
@@ -95,6 +241,28 @@ export function AdminStorePaymentReports() {
                     <td className="td">{formatMoney(report.total_due, report.currency)}</td>
                     <td className="td">{formatMoney(report.total_paid, report.currency)}</td>
                     <td className="td">{formatMoney(report.shortfall, report.currency)}</td>
+                    <td className="td">
+                      <Badge
+                        label={COMPLIANCE[report.compliance_status].label}
+                        tone={COMPLIANCE[report.compliance_status].tone}
+                      />
+                      {report.compliance_reason && (
+                        <p className="mt-1 max-w-[180px] whitespace-normal text-[11px] text-slate-500">
+                          {report.compliance_reason}
+                        </p>
+                      )}
+                      <div className="mt-2">
+                        {report.compliance_status === 'suspended' ? (
+                          <Button size="sm" variant="secondary" onClick={() => openCompliance(report, 'reinstated')}>
+                            Regularizar
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="ghost" onClick={() => openCompliance(report, 'suspended')}>
+                            Suspender
+                          </Button>
+                        )}
+                      </div>
+                    </td>
                     <td className="td">
                       <Badge label={status.label} tone={status.tone} />
                       {report.review_reason && (
@@ -159,6 +327,55 @@ export function AdminStorePaymentReports() {
           </div>
         )}
       </Modal>
+
+      <Modal
+        open={complianceTarget !== null}
+        onClose={() => setComplianceTarget(null)}
+        title={complianceStatus === 'suspended' ? 'Suspender loja' : 'Regularizar loja'}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setComplianceTarget(null)}>Cancelar</Button>
+            <Button
+              onClick={confirmCompliance}
+              loading={complianceSaving}
+              variant={complianceStatus === 'suspended' ? 'danger' : 'primary'}
+            >
+              Confirmar
+            </Button>
+          </>
+        }
+      >
+        {complianceTarget && (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-lg bg-slate-50 p-3">
+              <p className="font-semibold text-navy-900">{complianceTarget.store_name}</p>
+              <p className="mt-1 text-xs text-slate-600">
+                Estado atual: {COMPLIANCE[complianceTarget.status].label}
+              </p>
+              {complianceStatus === 'suspended' && (
+                <p className="mt-2 text-xs text-slate-600">
+                  A suspensão bloqueia novas compras de pacotes e novos pedidos de publicidade externa. O histórico
+                  mantém-se e a loja pode ser regularizada.
+                </p>
+              )}
+            </div>
+            {complianceError && <Alert tone="danger">{complianceError}</Alert>}
+            <Field label="Motivo" htmlFor="compliance-reason">
+              <TextArea
+                id="compliance-reason"
+                value={complianceReason}
+                onChange={(event) => setComplianceReason(event.target.value)}
+                placeholder={
+                  complianceStatus === 'suspended'
+                    ? 'Ex.: relatório de pagamentos rejeitado e pagamentos vencidos.'
+                    : 'Ex.: pagamentos regularizados e relatório aprovado.'
+                }
+              />
+            </Field>
+          </div>
+        )}
+      </Modal>
     </Card>
+    </>
   );
 }

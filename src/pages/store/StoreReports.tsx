@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { StoreMetrics, StorePaymentReport, StorePaymentReportPreview } from '../../types';
+import type { StoreCompliance, StoreMetrics, StorePaymentReport, StorePaymentReportPreview } from '../../types';
 import { api } from '../../lib/api';
 import { AD_STATUS, formatDate, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { Shell } from '../../components/Shell';
 import { useToast } from '../../lib/toast';
 import { Alert, Badge, Button, Card, EmptyState, Field, SectionTitle, Spinner, Stat, TextArea } from '../../components/ui';
+
+const COMPLIANCE_STATE: Record<StoreCompliance['status'], { label: string; tone: 'info' | 'success' | 'warning' | 'danger' }> = {
+  compliant: { label: 'Em conformidade', tone: 'success' },
+  warning: { label: 'Aviso', tone: 'warning' },
+  overdue: { label: 'Pagamentos em atraso', tone: 'warning' },
+  suspended: { label: 'Loja suspensa', tone: 'danger' },
+  reinstated: { label: 'Regularizada', tone: 'info' },
+};
 
 const PAYMENT_REPORT_STATUS: Record<StorePaymentReport['status'], { label: string; tone: 'info' | 'success' | 'danger' }> = {
   submitted: { label: 'Submetido', tone: 'info' },
@@ -32,12 +40,26 @@ export function StoreReports() {
   const [reportError, setReportError] = useState('');
   const [reportSaving, setReportSaving] = useState(false);
   const [reportReload, setReportReload] = useState(0);
+  const [compliance, setCompliance] = useState<StoreCompliance | null>(null);
 
   useEffect(() => {
     if (!store) return;
     let active = true;
     api.storeMetrics(store.id).then((data) => {
       if (active) setRows(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [store]);
+
+  useEffect(() => {
+    if (!store) return;
+    let active = true;
+    api.storeCompliance(store.id).then((data) => {
+      if (active) setCompliance(data);
+    }).catch(() => {
+      if (active) setCompliance(null);
     });
     return () => {
       active = false;
@@ -133,6 +155,26 @@ export function StoreReports() {
       <p className="mt-1 text-sm text-slate-600">
         Métricas observáveis por anúncio. Não exibimos estimativas nem métricas fictícias.
       </p>
+
+      {compliance && (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge label={COMPLIANCE_STATE[compliance.status].label} tone={COMPLIANCE_STATE[compliance.status].tone} />
+            {compliance.reason && <span className="text-xs text-slate-600">{compliance.reason}</span>}
+          </div>
+          {['warning', 'overdue', 'suspended'].includes(compliance.status) && (
+            <div className="mt-2">
+              <Alert tone={compliance.status === 'suspended' ? 'danger' : 'warning'}>
+                {compliance.status === 'suspended'
+                  ? 'A loja está suspensa para novas compras de pacotes e publicidade externa. Submeta o relatório de pagamentos e regularize com a administração.'
+                  : compliance.status === 'overdue'
+                    ? 'Existem pagamentos a utilizadores vencidos. Regularize e submeta o relatório para evitar a suspensão.'
+                    : 'Existe uma situação por regularizar. Consulte o motivo e contacte a administração.'}
+              </Alert>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Inícios" value={totals.starts} hint="Eventos de reprodução registados" />
