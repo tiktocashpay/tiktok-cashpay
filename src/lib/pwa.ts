@@ -66,7 +66,7 @@ export function registerServiceWorker() {
     if ('caches' in window) {
       const keys = await caches.keys();
       const stale = keys.filter(
-        (key) => /publyx|publix/i.test(key) || (key.startsWith('tiktok-cashpay-') && key !== 'tiktok-cashpay-v3'),
+        (key) => /publyx|publix/i.test(key) || (key.startsWith('tiktok-cashpay-') && key !== 'tiktok-cashpay-v4'),
       );
       await Promise.all(
         stale.map(async (key) => {

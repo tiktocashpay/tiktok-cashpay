@@ -1,4 +1,4 @@
-const CACHE = 'tiktok-cashpay-v3';
+const CACHE = 'tiktok-cashpay-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
