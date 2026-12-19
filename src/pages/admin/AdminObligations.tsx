@@ -5,6 +5,7 @@ import { formatDate, formatMoney } from '../../lib/format';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, Field, Modal, PageHeader, TableSkeleton, TextArea } from '../../components/ui';
+import { AdminStorePaymentReports } from '../../components/AdminStorePaymentReports';
 
 const KIND: Record<string, string> = {
   user_payout: 'Pagamento a utilizador',
@@ -112,8 +113,8 @@ export function AdminObligations() {
     <Shell>
       <PageHeader
         eyebrow="Financeiro"
-        title="Obrigações das lojas"
-        description="Aprovação e baixa das taxas da plataforma e outros valores devidos pelas lojas. Ao marcar como paga, o valor entra na reserva."
+        title="Obrigações e relatórios"
+        description="Aprovação e baixa das taxas da plataforma, valores devidos pelas lojas e relatórios de pagamentos aos utilizadores."
       />
 
       <div className="mt-4">
@@ -236,6 +237,7 @@ export function AdminObligations() {
           </div>
         )}
       </Modal>
+      <AdminStorePaymentReports />
     </Shell>
   );
 }

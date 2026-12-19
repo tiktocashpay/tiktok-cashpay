@@ -58,6 +58,10 @@ import type {
   CompanyProfile,
   PackageCooldown,
   StorePayoutBeneficiary,
+  StorePaymentReport,
+  StorePaymentReportItem,
+  StorePaymentReportPreview,
+  AdminStorePaymentReport,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
   ExternalAdRequest,
@@ -227,6 +231,7 @@ interface DemoDb {
   suspensions: UserSuspension[];
   validation: ValidationSettings;
   fraudWatchAccounts: FraudWatchAccount[];
+  paymentReports: StorePaymentReport[];
 }
 
 function uid() {
@@ -475,6 +480,7 @@ function buildSeed(): DemoDb {
     suspensions: [],
     validation: defaultValidationSettings(),
     fraudWatchAccounts: [],
+    paymentReports: [],
   };
 }
 
@@ -672,6 +678,7 @@ function readDb(): DemoDb {
       db.suspensions ??= [];
       db.validation ??= defaultValidationSettings();
       db.fraudWatchAccounts ??= [];
+      db.paymentReports ??= [];
       db.financeSettings = {
         ...defaultFinanceSettings(),
         ...db.financeSettings,
@@ -1297,6 +1304,94 @@ function walletBalance(db: DemoDb, profile: Profile): WalletBalance {
     .filter((row) => row.user_id === profile.id && row.currency === currency && row.status === 'paid')
     .reduce((sum, row) => sum + row.amount, 0);
   return { currency, pending, approved, reserved, paid, available: Math.max(0, approved - reserved - paid) };
+}
+
+function paymentReportItem(db: DemoDb, row: StoreFinancialObligation): StorePaymentReportItem {
+  const distribution = row.source_type === 'ad_distribution'
+    ? db.distributions.find((item) => item.id === row.source_id)
+    : undefined;
+  const profile = distribution
+    ? db.profiles.find((item) => item.viewer_ref === distribution.viewer_ref)
+    : undefined;
+  return {
+    obligation_id: row.id,
+    user_id: profile?.id ?? null,
+    user_name: profile?.full_name ?? null,
+    user_phone: profile?.phone ?? null,
+    amount_due: row.amount,
+    amount_paid: row.status === 'paid' ? row.amount : 0,
+    currency: row.currency,
+    obligation_status: row.status,
+    paid_at: row.paid_at,
+    payment_reference: row.payment_reference,
+    payment_proof_path: row.payment_proof_path ?? null,
+    due_date: row.due_date,
+    description: row.description,
+  };
+}
+
+function paymentReportPreview(db: DemoDb, store: Store, periodStart: string, periodEnd: string): StorePaymentReportPreview {
+  const start = Date.parse(`${periodStart}T00:00:00Z`);
+  const end = Date.parse(`${periodEnd}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || (end - start) / 86400000 > 4) {
+    throw new ApiError('O relatório deve cobrir no máximo 5 dias.', 'invalid_input');
+  }
+  const payout = db.payoutAccounts.find((row) => row.store_id === store.id);
+  const currency = payout?.currency
+    ?? db.obligations.find((row) => row.store_id === store.id && row.kind === 'user_payout')?.currency
+    ?? null;
+  const existing = db.paymentReports.find(
+    (row) => row.store_id === store.id
+      && row.period_start === periodStart
+      && row.period_end === periodEnd
+      && row.currency === currency
+      && row.status !== 'rejected',
+  );
+  if (existing) {
+    return {
+      store_id: store.id,
+      period_start: periodStart,
+      period_end: periodEnd,
+      currency,
+      total_due: existing.total_due,
+      total_paid: existing.total_paid,
+      shortfall: existing.shortfall,
+      items_count: existing.items_count,
+      can_submit: false,
+      existing_report: existing,
+      items: [],
+    };
+  }
+  const reported = new Set(db.paymentReports
+    .filter((report) => report.status !== 'rejected')
+    .flatMap((report) => (report.items ?? []).map((item) => item.obligation_id)));
+  const items = currency
+    ? db.obligations
+      .filter((row) => row.store_id === store.id
+        && row.kind === 'user_payout'
+        && row.currency === currency
+        && ['pending', 'approved', 'paid'].includes(row.status)
+        && row.created_at.slice(0, 10) >= periodStart
+        && row.created_at.slice(0, 10) <= periodEnd
+        && !reported.has(row.id))
+      .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''))
+      .map((row) => paymentReportItem(db, row))
+    : [];
+  const totalDue = items.reduce((sum, row) => sum + row.amount_due, 0);
+  const totalPaid = items.reduce((sum, row) => sum + row.amount_paid, 0);
+  return {
+    store_id: store.id,
+    period_start: periodStart,
+    period_end: periodEnd,
+    currency,
+    total_due: totalDue,
+    total_paid: totalPaid,
+    shortfall: Math.max(0, totalDue - totalPaid),
+    items_count: items.length,
+    can_submit: items.length > 0,
+    existing_report: null,
+    items,
+  };
 }
 
 function activityCounts(db: DemoDb, profile: Profile) {
@@ -4714,6 +4809,109 @@ export class LocalBackend implements TikTokCashPayApi {
       status: 'paid',
       payment_reference: reference.trim(),
       payment_proof_path: proofName,
+    });
+    writeDb(db);
+  }
+
+  async storePaymentReports(storeId: string): Promise<StorePaymentReport[]> {
+    const db = readDb();
+    requireOwner(db, storeId);
+    return db.paymentReports
+      .filter((row) => row.store_id === storeId)
+      .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at));
+  }
+
+  async previewStorePaymentReport(
+    storeId: string,
+    periodStart: string,
+    periodEnd: string,
+  ): Promise<StorePaymentReportPreview> {
+    const db = readDb();
+    const { store } = requireOwner(db, storeId);
+    return paymentReportPreview(db, store, periodStart, periodEnd);
+  }
+
+  async submitStorePaymentReport(
+    storeId: string,
+    periodStart: string,
+    periodEnd: string,
+    notes: string,
+  ): Promise<StorePaymentReport> {
+    if (notes.trim().length > 1000) throw new ApiError('A observação é demasiado longa.', 'invalid_input');
+    const db = readDb();
+    const { user, store } = requireOwner(db, storeId);
+    const preview = paymentReportPreview(db, store, periodStart, periodEnd);
+    if (preview.existing_report) throw new ApiError('Já existe um relatório para este período.', 'duplicate');
+    if (!preview.can_submit || !preview.currency) {
+      throw new ApiError('Não há pagamentos a utilizadores neste período.', 'invalid_input');
+    }
+    const report: StorePaymentReport = {
+      id: uid(),
+      store_id: store.id,
+      store_name: store.name,
+      country: store.country,
+      period_start: periodStart,
+      period_end: periodEnd,
+      currency: preview.currency,
+      total_due: preview.total_due,
+      total_paid: preview.total_paid,
+      shortfall: preview.shortfall,
+      items_count: preview.items_count,
+      status: 'submitted',
+      notes: notes.trim(),
+      submitted_at: new Date().toISOString(),
+      reviewed_at: null,
+      review_reason: null,
+      items: preview.items,
+    };
+    db.paymentReports.unshift(report);
+    audit(db, user.full_name, 'store.payment_report_submitted', 'store_payment_reports', report.id, report.notes, null, {
+      store_id: store.id,
+      period_start: periodStart,
+      period_end: periodEnd,
+      currency: report.currency,
+      total_due: report.total_due,
+      total_paid: report.total_paid,
+    });
+    writeDb(db);
+    return report;
+  }
+
+  async adminStorePaymentReports(): Promise<AdminStorePaymentReport[]> {
+    const db = readDb();
+    requireFinance(db);
+    return db.paymentReports
+      .slice()
+      .sort((a, b) => b.submitted_at.localeCompare(a.submitted_at))
+      .map((row) => {
+        const store = db.stores.find((item) => item.id === row.store_id);
+        return {
+          ...row,
+          items: row.items ?? [],
+          store_country: store?.country ?? row.country,
+          submitted_by_name: row.submitted_by ? db.profiles.find((item) => item.id === row.submitted_by)?.full_name ?? null : null,
+        };
+      });
+  }
+
+  async reviewStorePaymentReport(
+    id: string,
+    decision: 'approved' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const report = db.paymentReports.find((row) => row.id === id);
+    if (!report) throw new ApiError('Relatório não encontrado.', 'not_found');
+    if (report.status !== 'submitted') throw new ApiError('Este relatório já foi revisto.', 'invalid_state');
+    if (reason.trim().length < 3) throw new ApiError('Indique o motivo da decisão.', 'invalid_input');
+    report.status = decision;
+    report.reviewed_at = new Date().toISOString();
+    report.review_reason = reason.trim();
+    audit(db, admin.full_name, `store.payment_report_${decision}`, 'store_payment_reports', id, reason.trim(), null, {
+      status: decision,
+      total_due: report.total_due,
+      total_paid: report.total_paid,
     });
     writeDb(db);
   }

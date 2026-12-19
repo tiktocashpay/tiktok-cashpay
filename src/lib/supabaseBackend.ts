@@ -45,6 +45,9 @@ import type {
   CurrencyRate,
   PublicPlatformTerms,
   StorePayoutBeneficiary,
+  StorePaymentReport,
+  StorePaymentReportPreview,
+  AdminStorePaymentReport,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
   ExternalManagerData,
@@ -1661,6 +1664,61 @@ export class SupabaseBackend implements TikTokCashPayApi {
       p_obligation_id: obligationId,
       p_reference: reference.trim(),
       p_proof_path: path,
+    });
+    if (error) fail(error);
+  }
+
+  async storePaymentReports(storeId: string): Promise<StorePaymentReport[]> {
+    const { data, error } = await this.client.rpc('store_payment_reports', { p_store_id: storeId });
+    if (error) fail(error);
+    return (data ?? []) as StorePaymentReport[];
+  }
+
+  async previewStorePaymentReport(
+    storeId: string,
+    periodStart: string,
+    periodEnd: string,
+  ): Promise<StorePaymentReportPreview> {
+    const { data, error } = await this.client.rpc('preview_store_payment_report', {
+      p_store_id: storeId,
+      p_period_start: periodStart,
+      p_period_end: periodEnd,
+    });
+    if (error) fail(error);
+    return data as StorePaymentReportPreview;
+  }
+
+  async submitStorePaymentReport(
+    storeId: string,
+    periodStart: string,
+    periodEnd: string,
+    notes: string,
+  ): Promise<StorePaymentReport> {
+    const { data, error } = await this.client.rpc('submit_store_payment_report', {
+      p_store_id: storeId,
+      p_period_start: periodStart,
+      p_period_end: periodEnd,
+      p_notes: notes.trim(),
+    });
+    if (error) fail(error);
+    return data as StorePaymentReport;
+  }
+
+  async adminStorePaymentReports(): Promise<AdminStorePaymentReport[]> {
+    const { data, error } = await this.client.rpc('admin_store_payment_reports');
+    if (error) fail(error);
+    return (data ?? []) as AdminStorePaymentReport[];
+  }
+
+  async reviewStorePaymentReport(
+    id: string,
+    decision: 'approved' | 'rejected',
+    reason: string,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_store_payment_report', {
+      p_id: id,
+      p_decision: decision,
+      p_reason: reason.trim(),
     });
     if (error) fail(error);
   }

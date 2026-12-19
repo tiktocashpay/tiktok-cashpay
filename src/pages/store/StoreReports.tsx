@@ -1,15 +1,37 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { StoreMetrics } from '../../types';
+import type { StoreMetrics, StorePaymentReport, StorePaymentReportPreview } from '../../types';
 import { api } from '../../lib/api';
-import { AD_STATUS } from '../../lib/format';
+import { AD_STATUS, formatDate, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { Shell } from '../../components/Shell';
-import { Badge, Button, Card, EmptyState, SectionTitle, Spinner, Stat } from '../../components/ui';
+import { useToast } from '../../lib/toast';
+import { Alert, Badge, Button, Card, EmptyState, Field, SectionTitle, Spinner, Stat, TextArea } from '../../components/ui';
+
+const PAYMENT_REPORT_STATUS: Record<StorePaymentReport['status'], { label: string; tone: 'info' | 'success' | 'danger' }> = {
+  submitted: { label: 'Submetido', tone: 'info' },
+  approved: { label: 'Aprovado', tone: 'success' },
+  rejected: { label: 'Rejeitado', tone: 'danger' },
+};
+
+function isoDaysAgo(days: number) {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
 
 export function StoreReports() {
   const { store, loading } = useMyStore();
+  const { push } = useToast();
   const [rows, setRows] = useState<StoreMetrics[]>([]);
+  const [periodStart, setPeriodStart] = useState(() => isoDaysAgo(4));
+  const [periodEnd, setPeriodEnd] = useState(() => isoDaysAgo(0));
+  const [preview, setPreview] = useState<StorePaymentReportPreview | null>(null);
+  const [paymentReports, setPaymentReports] = useState<StorePaymentReport[]>([]);
+  const [reportNotes, setReportNotes] = useState('');
+  const [reportError, setReportError] = useState('');
+  const [reportSaving, setReportSaving] = useState(false);
+  const [reportReload, setReportReload] = useState(0);
 
   useEffect(() => {
     if (!store) return;
@@ -21,6 +43,51 @@ export function StoreReports() {
       active = false;
     };
   }, [store]);
+
+  useEffect(() => {
+    if (!store) return;
+    let active = true;
+    api.storePaymentReports(store.id).then((data) => {
+      if (active) setPaymentReports(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [store, reportReload]);
+
+  useEffect(() => {
+    if (!store) return;
+    let active = true;
+    setReportError('');
+    api.previewStorePaymentReport(store.id, periodStart, periodEnd)
+      .then((data) => {
+        if (active) setPreview(data);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setPreview(null);
+        setReportError(err instanceof Error ? err.message : 'Não foi possível calcular o relatório.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [store, periodStart, periodEnd, reportReload]);
+
+  async function submitPaymentReport() {
+    if (!store || !preview?.can_submit) return;
+    setReportSaving(true);
+    setReportError('');
+    try {
+      await api.submitStorePaymentReport(store.id, periodStart, periodEnd, reportNotes);
+      push('Relatório de pagamentos submetido.', 'success');
+      setReportNotes('');
+      setReportReload((value) => value + 1);
+    } catch (err) {
+      setReportError(err instanceof Error ? err.message : 'Não foi possível submeter o relatório.');
+    } finally {
+      setReportSaving(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -132,6 +199,135 @@ export function StoreReports() {
           </p>
         </Card>
       )}
+
+      <Card className="mt-6 p-5">
+        <SectionTitle
+          title="Relatório de pagamentos (5 dias)"
+          description="Agrupe os pagamentos a utilizadores do período e submeta para aprovação financeira. O histórico é imutável."
+        />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Início do período" htmlFor="payment-report-start">
+            <input
+              id="payment-report-start"
+              type="date"
+              className="input"
+              value={periodStart}
+              onChange={(event) => setPeriodStart(event.target.value)}
+            />
+          </Field>
+          <Field label="Fim do período" htmlFor="payment-report-end">
+            <input
+              id="payment-report-end"
+              type="date"
+              className="input"
+              value={periodEnd}
+              onChange={(event) => setPeriodEnd(event.target.value)}
+            />
+          </Field>
+          <Stat label="Devido" value={preview ? formatMoney(preview.total_due, preview.currency ?? 'USD') : '—'} />
+          <Stat
+            label="Por pagar"
+            value={preview ? formatMoney(preview.shortfall, preview.currency ?? 'USD') : '—'}
+            hint={preview ? `${preview.items_count} item(ns)` : undefined}
+          />
+        </div>
+        {reportError && <div className="mt-3"><Alert tone={preview ? 'warning' : 'danger'}>{reportError}</Alert></div>}
+        {preview?.existing_report && (
+          <div className="mt-3">
+            <Alert tone="info">
+              Este período já foi submetido ({PAYMENT_REPORT_STATUS[preview.existing_report.status].label.toLowerCase()}).
+            </Alert>
+          </div>
+        )}
+        {preview && preview.items.length > 0 && (
+          <div className="mt-4 table-wrap">
+            <table className="w-full min-w-[680px]">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="th">Utilizador</th>
+                  <th className="th">Vencimento</th>
+                  <th className="th">Devido</th>
+                  <th className="th">Pago</th>
+                  <th className="th">Estado</th>
+                  <th className="th">Referência</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.items.map((item) => (
+                  <tr key={item.obligation_id}>
+                    <td className="td font-medium">{item.user_name ?? 'Utilizador'}</td>
+                    <td className="td text-xs">{item.due_date ? formatDate(item.due_date) : '—'}</td>
+                    <td className="td">{formatMoney(item.amount_due, item.currency)}</td>
+                    <td className="td">{formatMoney(item.amount_paid, item.currency)}</td>
+                    <td className="td text-xs">{item.obligation_status}</td>
+                    <td className="td text-xs">{item.payment_reference ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="mt-4">
+          <Field label="Observação (opcional)" htmlFor="payment-report-notes">
+            <TextArea
+              id="payment-report-notes"
+              value={reportNotes}
+              onChange={(event) => setReportNotes(event.target.value)}
+              placeholder="Ex.: pagamentos por mobile money confirmados."
+            />
+          </Field>
+        </div>
+        <div className="mt-3 flex justify-end">
+          <Button
+            onClick={submitPaymentReport}
+            loading={reportSaving}
+            disabled={!preview?.can_submit}
+          >
+            Submeter relatório
+          </Button>
+        </div>
+      </Card>
+
+      <Card className="mt-6 overflow-hidden">
+        <div className="px-5 pt-5">
+          <SectionTitle title="Histórico de relatórios" description="Submissões e decisões financeiras." />
+        </div>
+        {paymentReports.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-slate-500">Ainda não há relatórios submetidos.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="w-full min-w-[760px]">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="th">Período</th>
+                  <th className="th">Devido</th>
+                  <th className="th">Pago</th>
+                  <th className="th">Falta</th>
+                  <th className="th">Estado</th>
+                  <th className="th">Submetido</th>
+                  <th className="th">Decisão</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paymentReports.map((report) => {
+                  const status = PAYMENT_REPORT_STATUS[report.status];
+                  return (
+                    <tr key={report.id}>
+                      <td className="td text-xs">{formatDate(report.period_start)} — {formatDate(report.period_end)}</td>
+                      <td className="td">{formatMoney(report.total_due, report.currency)}</td>
+                      <td className="td">{formatMoney(report.total_paid, report.currency)}</td>
+                      <td className="td">{formatMoney(report.shortfall, report.currency)}</td>
+                      <td className="td"><Badge label={status.label} tone={status.tone} /></td>
+                      <td className="td text-xs">{formatDate(report.submitted_at)}</td>
+                      <td className="td text-xs">{report.review_reason ?? '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </Shell>
   );
 }

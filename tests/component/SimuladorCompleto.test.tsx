@@ -99,6 +99,50 @@ describe('Simulador completo da plataforma', () => {
     expect(metrics.starts).toBe(1);
     expect(metrics.completions).toBe(1);
 
+    const demoDb = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+    if (!demoDb.obligations.some((row: { store_id: string; kind: string }) => row.store_id === store.id && row.kind === 'user_payout')) {
+      demoDb.obligations.unshift({
+        id: 'sim-payout-001',
+        store_id: store.id,
+        store_name: store.name,
+        kind: 'user_payout',
+        amount: 100,
+        currency: 'AOA',
+        status: 'pending',
+        due_date: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10),
+        description: 'Pagamento ao utilizador da simulação.',
+        payment_reference: null,
+        source_type: null,
+        source_id: null,
+        created_at: new Date().toISOString(),
+        paid_at: null,
+      });
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(demoDb));
+    }
+    const payoutObligation = (await backend.storeFinance(store.id)).obligations.find(
+      (row) => row.kind === 'user_payout',
+    );
+    expect(payoutObligation).toBeTruthy();
+    await backend.storeMarkUserPaymentPaid(
+      store.id,
+      payoutObligation!.id,
+      'SIM-MP-001',
+      'comprovativo-mobile.pdf',
+    );
+    const reportEnd = new Date().toISOString().slice(0, 10);
+    const reportStart = new Date(Date.now() - 4 * 86_400_000).toISOString().slice(0, 10);
+    const reportPreview = await backend.previewStorePaymentReport(store.id, reportStart, reportEnd);
+    expect(reportPreview.items_count).toBeGreaterThanOrEqual(1);
+    expect(reportPreview.shortfall).toBe(0);
+    const paymentReport = await backend.submitStorePaymentReport(
+      store.id,
+      reportStart,
+      reportEnd,
+      'Relatório do ciclo de 5 dias.',
+    );
+    expect(paymentReport.status).toBe('submitted');
+    expect(paymentReport.items_count).toBeGreaterThanOrEqual(1);
+
     // 6. Venda direta da loja percorre todos os estados.
     const sale = await backend.createSale(store.id, {
       ad_id: ad.id,
@@ -200,6 +244,10 @@ describe('Simulador completo da plataforma', () => {
     await backend.setStoreObligationStatus(obligation!.id, 'paid', 'SIM-TAXA-001');
     await backend.payWithdrawal(withdrawal.id, 'SIM-LEV-001', 'Levantamento pago.');
 
+    const paymentReports = await backend.adminStorePaymentReports();
+    expect(paymentReports.some((row) => row.id === paymentReport.id)).toBe(true);
+    await backend.reviewStorePaymentReport(paymentReport.id, 'approved', 'Relatório de pagamentos validado.');
+
     await backend.signOut();
     await backend.signIn(STORE_EMAIL, PASSWORD);
     wallet = await backend.myWallet();
@@ -278,5 +326,6 @@ describe('Simulador completo da plataforma', () => {
     expect(audit.some((row) => row.entity === 'store_join_payments')).toBe(true);
     expect(audit.some((row) => row.entity === 'declaration_records')).toBe(true);
     expect(audit.some((row) => row.entity === 'user_withdrawals')).toBe(true);
+    expect(audit.some((row) => row.entity === 'store_payment_reports')).toBe(true);
   });
 });

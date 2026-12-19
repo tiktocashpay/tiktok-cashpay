@@ -304,6 +304,7 @@ export interface StoreCommunity {
   status: CommunityStatus;
   authorized: boolean;
   min_members_at_creation: number;
+  submitted_by?: string | null;
   submitted_at: string;
   reviewed_at: string | null;
   reviewed_by: string | null;
@@ -326,6 +327,7 @@ export interface StoreCommunityAdminRow {
   status: CommunityStatus;
   authorized: boolean;
   min_members_at_creation: number;
+  submitted_by?: string | null;
   submitted_at: string;
   reviewed_at: string | null;
   reviewed_by: string | null;
@@ -1088,6 +1090,65 @@ export interface StoreFinance {
   obligations: StoreFinancialObligation[];
 }
 
+
+export type StorePaymentReportStatus = 'submitted' | 'approved' | 'rejected';
+
+export interface StorePaymentReportItem {
+  obligation_id: string;
+  user_id: string | null;
+  user_name: string | null;
+  user_phone: string | null;
+  amount_due: number;
+  amount_paid: number;
+  currency: string;
+  obligation_status: StoreFinancialObligation['status'];
+  paid_at: string | null;
+  payment_reference: string | null;
+  payment_proof_path: string | null;
+  due_date: string | null;
+  description: string;
+}
+
+export interface StorePaymentReport {
+  id: string;
+  store_id: string;
+  store_name?: string;
+  country: string;
+  period_start: string;
+  period_end: string;
+  currency: string;
+  total_due: number;
+  total_paid: number;
+  shortfall: number;
+  items_count: number;
+  status: StorePaymentReportStatus;
+  notes: string;
+  submitted_by?: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
+  review_reason: string | null;
+  items?: StorePaymentReportItem[];
+}
+
+export interface StorePaymentReportPreview {
+  store_id: string;
+  period_start: string;
+  period_end: string;
+  currency: string | null;
+  total_due: number;
+  total_paid: number;
+  shortfall: number;
+  items_count: number;
+  can_submit: boolean;
+  existing_report: StorePaymentReport | null;
+  items: StorePaymentReportItem[];
+}
+
+export interface AdminStorePaymentReport extends StorePaymentReport {
+  store_country: string;
+  submitted_by_name: string | null;
+  items: StorePaymentReportItem[];
+}
 
 export type WithdrawalStatus = 'requested' | 'under_review' | 'approved' | 'paid' | 'rejected' | 'cancelled';
 

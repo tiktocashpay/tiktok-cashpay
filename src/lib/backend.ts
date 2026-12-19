@@ -43,6 +43,9 @@ import type {
   CompanyProfile,
   PackageCooldown,
   StorePayoutBeneficiary,
+  StorePaymentReport,
+  StorePaymentReportPreview,
+  AdminStorePaymentReport,
   CurrencyRate,
   PublicPlatformTerms,
   ExternalManagerPublic,
@@ -521,6 +524,11 @@ export interface TikTokCashPayApi {
   storeFinance(storeId: string): Promise<StoreFinance>;
   storePayoutBeneficiaries(storeId: string): Promise<StorePayoutBeneficiary[]>;
   storeMarkUserPaymentPaid(storeId: string, obligationId: string, reference: string, proof: File | string): Promise<void>;
+  storePaymentReports(storeId: string): Promise<StorePaymentReport[]>;
+  previewStorePaymentReport(storeId: string, periodStart: string, periodEnd: string): Promise<StorePaymentReportPreview>;
+  submitStorePaymentReport(storeId: string, periodStart: string, periodEnd: string, notes: string): Promise<StorePaymentReport>;
+  adminStorePaymentReports(): Promise<AdminStorePaymentReport[]>;
+  reviewStorePaymentReport(id: string, decision: 'approved' | 'rejected', reason: string): Promise<void>;
   myAffiliate(): Promise<AffiliateSummary>;
 
   publicExternalManager(slug: string): Promise<ExternalManagerPublic>;

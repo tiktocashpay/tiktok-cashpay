@@ -132,6 +132,16 @@ A loja é suspensa quando não entrega o relatório, paga menos do que deve, apr
 - A migração `089_banco_anuncios.sql` impede que lojas comuns criem ou editem conteúdo de anúncios legados (o estado continua a poder ser arquivado); anúncios de empresas entram com `is_external = true` e anúncios da plataforma são criados pelo admin. Inserções do papel de serviço continuam permitidas para migrações.
 - A loja selecionada fica guardada na sessão do browser, para que a navegação entre páginas da loja mantenha o contexto.
 
+## Relatórios de pagamentos da loja (ciclo de 5 dias)
+
+A loja agrega os pagamentos a utilizadores do período, confirma os comprovativos e submete um relatório para aprovação financeira. O relatório é imutável e cada obrigação `user_payout` só pode entrar num relatório.
+
+- A loja escolhe um período de até 5 dias e vê o total devido, o total pago e o valor em falta.
+- Cada item guarda utilizador, valor devido, valor pago, data, referência e comprovativo.
+- A administração aprova ou rejeita com motivo; a decisão fica auditada.
+- A migração `100_relatorios_pagamentos_loja.sql` cria `store_payment_reports`, `store_payment_report_items` e as RPCs de pré-visualização, submissão, listagem e revisão.
+- O histórico está disponível em `/app/loja/relatorios` e a revisão em `/admin/obrigacoes`.
+
 ## Sistema de participação no banco de pacotes
 
 Produto separado da assinatura de loja e dos pacotes de anúncios. Reutiliza a carteira, o razão financeiro imutável, o KYC e a auditoria já existentes. A implementação está em `supabase/migrations/071_participacao_declaracoes.sql` e `073_participacao_config_e_beneficios.sql`; a UI do participante está em `/app/participacao` e a administração em `/admin/participacao`.
