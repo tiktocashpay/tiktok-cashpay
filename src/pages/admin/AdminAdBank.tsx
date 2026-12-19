@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/auth';
 import { CATEGORIES, CURRENCIES, DEFAULT_CURRENCY, currencyForCountry } from '../../lib/config';
 import { AD_STATUS, formatDate, formatMoney } from '../../lib/format';
 import { useToast } from '../../lib/toast';
-import { validateAdInput, type FieldErrors } from '../../lib/validation';
+import { resolveVideoUrl, validateAdInput, type FieldErrors } from '../../lib/validation';
 import { Shell } from '../../components/Shell';
 import { VideoEmbed } from '../../components/VideoEmbed';
 import {
@@ -175,10 +175,11 @@ export function AdminAdBank() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError('');
+    const videoUrl = await resolveVideoUrl(form.video_url);
     const payload = {
       title: form.title,
       description: form.description,
-      video_url: form.video_url,
+      video_url: videoUrl ?? form.video_url,
       category: form.category,
       price: Number(form.price.replace(',', '.')) || 0,
       currency: form.currency,
@@ -186,6 +187,7 @@ export function AdminAdBank() {
     const found = validateAdInput(payload);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
+    setForm((current) => ({ ...current, video_url: payload.video_url }));
 
     setSaving(true);
     try {
@@ -432,7 +434,7 @@ export function AdminAdBank() {
           <Field label="Descrição" error={errors.description} htmlFor="bank-description">
             <TextArea id="bank-description" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
           </Field>
-          <Field label="Link do vídeo" error={errors.video_url} htmlFor="bank-video">
+          <Field label="Link do vídeo" error={errors.video_url} htmlFor="bank-video" hint="Aceita links completos ou curtos do TikTok; o link curto é convertido automaticamente.">
             <TextInput id="bank-video" value={form.video_url} onChange={(event) => setForm({ ...form, video_url: event.target.value })} placeholder="https://www.tiktok.com/@conta/video/..." />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">

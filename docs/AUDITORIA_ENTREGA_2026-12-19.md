@@ -22,7 +22,7 @@ Data: 2026-12-19 (UTC)
 ## Validação
 
 - `npm run typecheck` — passou.
-- `npm run test:unit` — 57/57.
+- `npm run test:unit` — 58/58.
 - `npm run test:component` — 102/102, em 32 ficheiros.
 - `npm run test:sql` — 18/18 suites.
 - `npm run build` — passou; 20 rotas pré-renderizadas.
@@ -56,6 +56,7 @@ Data: 2026-12-19 (UTC)
 - Lojas `is_house` encaminhadas para o banco da plataforma.
 - Lojas comuns impedidas de criar ou editar conteúdo de anúncios legados; arquivo permitido.
 - Anúncios externos com estado, pedido e comprovativo geridos pelo fluxo existente.
+- Links curtos do TikTok (`vm.tiktok.com`/`vt.tiktok.com`) são resolvidos pelo oEmbed do TikTok e convertidos para o URL de incorporação antes de gravar.
 - Moeda do anúncio da plataforma atualizada ao trocar de loja.
 - Textos públicos alinhados com o modelo “a loja adiciona anúncios de empresas”.
 

@@ -22,6 +22,11 @@ const YOUTUBE_HOSTS = new Set([
 const TIKTOK_HOSTS = new Set(['tiktok.com', 'www.tiktok.com', 'm.tiktok.com']);
 const TIKTOK_SHORT_HOSTS = new Set(['vm.tiktok.com', 'vt.tiktok.com']);
 
+export function extractFirstUrl(raw: string): string | null {
+  const match = raw.match(/https?:\/\/[^\s<>"']+/i);
+  return match ? match[0].replace(/[),.;!?]+$/, '') : null;
+}
+
 function youtubeId(url: URL): string | null {
   if (url.hostname === 'youtu.be' || url.hostname === 'www.youtu.be') {
     return url.pathname.split('/').filter(Boolean)[0] ?? null;
@@ -47,15 +52,36 @@ function tiktokId(url: URL): string | null {
 }
 
 export function isTikTokShortUrl(raw: string): boolean {
+  const value = extractFirstUrl(raw);
+  if (!value) return false;
   try {
-    return TIKTOK_SHORT_HOSTS.has(new URL(raw.trim()).hostname.toLowerCase());
+    return TIKTOK_SHORT_HOSTS.has(new URL(value).hostname.toLowerCase());
   } catch {
     return false;
   }
 }
 
+export async function resolveVideoUrl(raw: string): Promise<string | null> {
+  const value = extractFirstUrl(raw);
+  if (!value) return null;
+  if (!isTikTokShortUrl(value)) return value;
+
+  try {
+    const response = await fetch(
+      `https://www.tiktok.com/oembed?url=${encodeURIComponent(value)}`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as { embed_product_id?: unknown };
+    const id = String(data.embed_product_id ?? '');
+    return /^\d{10,25}$/.test(id) ? `https://www.tiktok.com/embed/v2/${id}` : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parseVideoUrl(raw: string): ParsedVideo | null {
-  const value = raw.trim();
+  const value = extractFirstUrl(raw);
   if (!value) return null;
   let url: URL;
   try {

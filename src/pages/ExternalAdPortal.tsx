@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, FileText, Megaphone, ShieldCheck } from 'lucid
 import type { ExternalAdRequestCreated, ExternalManagerPublic } from '../types';
 import { api } from '../lib/api';
 import { formatMoney } from '../lib/format';
-import { PROOF_ACCEPT, parseVideoUrl, validateProofFile } from '../lib/validation';
+import { PROOF_ACCEPT, isTikTokShortUrl, parseVideoUrl, resolveVideoUrl, validateProofFile } from '../lib/validation';
 import { PublicLayout } from '../components/PublicLayout';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { Alert, Button, Card, EmptyState, Field, Spinner, TextArea, TextInput } from '../components/ui';
@@ -75,8 +75,13 @@ export function ExternalAdPortal() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.contact_email.trim())) {
       return setError('Indique um email de contacto válido.');
     }
-    if (!parseVideoUrl(form.video_url.trim())) {
-      return setError('Use um link YouTube, Vimeo, TikTok (link completo) ou um ficheiro MP4/WebM válido.');
+    const videoUrl = await resolveVideoUrl(form.video_url);
+    if (!videoUrl || !parseVideoUrl(videoUrl)) {
+      return setError(
+        isTikTokShortUrl(form.video_url)
+          ? 'Não foi possível resolver o link curto do TikTok. Abra o link e copie o endereço completo com /video/.'
+          : 'Use um link YouTube, Vimeo, TikTok (link completo) ou um ficheiro MP4/WebM válido.',
+      );
     }
     if (form.company_description.trim().length < 10) return setError('Descreva a empresa.');
     if (form.products_description.trim().length < 10) return setError('Descreva os produtos ou serviços.');
@@ -85,7 +90,7 @@ export function ExternalAdPortal() {
 
     setSaving(true);
     try {
-      const row = await api.createExternalAdRequest(slug, form);
+      const row = await api.createExternalAdRequest(slug, { ...form, video_url: videoUrl });
       setCreated(row);
       setStep('payment');
     } catch (err) {
@@ -222,8 +227,17 @@ export function ExternalAdPortal() {
                 <Field label="Telefone / WhatsApp" htmlFor="external-phone">
                   <TextInput id="external-phone" value={form.contact_phone} onChange={(event) => update('contact_phone', event.target.value)} />
                 </Field>
-                <Field label="Link do vídeo ou anúncio" htmlFor="external-video" hint="YouTube, Vimeo, TikTok (link completo) ou ficheiro MP4/WebM.">
-                  <TextInput id="external-video" value={form.video_url} onChange={(event) => update('video_url', event.target.value)} />
+                <Field label="Link do vídeo ou anúncio" htmlFor="external-video" hint="YouTube, Vimeo, TikTok (link completo ou curto) ou ficheiro MP4/WebM.">
+                  <TextInput
+                    id="external-video"
+                    value={form.video_url}
+                    onChange={(event) => update('video_url', event.target.value)}
+                    onBlur={() => {
+                      void resolveVideoUrl(form.video_url).then((resolved) => {
+                        if (resolved && resolved !== form.video_url) update('video_url', resolved);
+                      });
+                    }}
+                  />
                 </Field>
                 {parseVideoUrl(form.video_url) && (
                   <div className="overflow-hidden rounded-xl border border-line bg-[#050507] sm:col-span-2">

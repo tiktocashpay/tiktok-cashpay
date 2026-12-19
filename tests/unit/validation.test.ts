@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   communityUrlError,
+  extractFirstUrl,
   isEmbeddable,
+  isTikTokShortUrl,
   parseVideoUrl,
   validateAdInput,
   validateBankAccountInput,
@@ -42,6 +44,17 @@ test('reconhece links canónicos do TikTok', () => {
   assert.equal(parseVideoUrl('https://m.tiktok.com/v/7312345678901234567.html')?.provider, 'tiktok');
   assert.equal(parseVideoUrl('https://vm.tiktok.com/ZMabc123/'), null);
   assert.equal(parseVideoUrl('https://tiktok.com.evil.com/@marca/video/7312345678901234567'), null);
+});
+
+test('extrai o primeiro URL de texto partilhado', () => {
+  const shared =
+    'https://vm.tiktok.com/ZSGVCkfbd/ Esta publicação é compartilhada via TikTok Lite. Baixe o TikTok Lite: https://www.tiktok.com/tiktoklite';
+  assert.equal(extractFirstUrl(shared), 'https://vm.tiktok.com/ZSGVCkfbd/');
+  assert.equal(isTikTokShortUrl(shared), true);
+  assert.equal(
+    parseVideoUrl('Veja: https://www.tiktok.com/@marca/video/7312345678901234567.')?.id,
+    '7312345678901234567',
+  );
 });
 
 test('rejeita links não suportados ou perigosos', () => {
@@ -132,8 +145,22 @@ test('valida o anúncio e o link de vídeo', () => {
   assert.deepEqual(validateAdInput(valid), {});
   assert.ok(validateAdInput({ ...valid, video_url: 'https://exemplo.com/x' }).video_url);
   assert.deepEqual(validateAdInput({ ...valid, video_url: 'https://www.tiktok.com/@marca/video/7312345678901234567' }), {});
+  assert.deepEqual(
+    validateAdInput({
+      ...valid,
+      video_url: 'Veja https://www.tiktok.com/@marca/video/7312345678901234567. Esta publicação foi partilhada.',
+    }),
+    {},
+  );
   assert.match(
     validateAdInput({ ...valid, video_url: 'https://vm.tiktok.com/ZMabc123/' }).video_url ?? '',
+    /links curtos/i,
+  );
+  assert.match(
+    validateAdInput({
+      ...valid,
+      video_url: 'https://vm.tiktok.com/ZSGVCkfbd/ Esta publicação é compartilhada via TikTok Lite.',
+    }).video_url ?? '',
     /links curtos/i,
   );
   assert.ok(validateAdInput({ ...valid, title: 'ab' }).title);
