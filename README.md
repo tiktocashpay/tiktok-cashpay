@@ -1,14 +1,19 @@
 # TikTok CashPay
 
-Marketplace de publicidade com lojas independentes, inventário central e distribuição auditada. A venda é fechada e paga **diretamente à loja**; a plataforma cobra uma **assinatura semestral** por loja e coordena a distribuição dos anúncios aprovados.
+Marketplace de publicidade com lojas independentes, inventário central e distribuição auditada. A venda é fechada e paga **diretamente à loja**; o lojista paga **diretamente aos utilizadores do seu país** pelas visualizações concluídas, por mobile. A plataforma cobra a **taxa de manutenção/declaração de 15% por ciclo de 10 dias** e a assinatura de loja prevista no plano, e coordena a distribuição dos anúncios aprovados.
 
 O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar conta e gerir a loja. A aplicação Android/PWA é opcional e usa a mesma conta, as mesmas rotas e as mesmas operações.
+
+> **Nota de alinhamento documental (2026-12-19).** Os DOC-02, DOC-03, DOC-07 e DOC-08 ainda descrevem o ciclo anterior de 7–10 dias. O modelo aprovado é o deste README: relatório de 5 dias, declaração de 15% em ciclo de 10 dias e Certificado de Manutenção. Os documentos oficiais serão atualizados na próxima revisão documental.
+>
+> **Estado de implementação.** O modelo abaixo é o aprovado para implementação. O código atual ainda usa período de 7 dias e benefício de 30 dias; não considerar estas regras ativas em produção até a migração e os ajustes de UI serem aplicados.
 
 ## Estado atual
 
 - Site público, marketplace, páginas de loja, detalhe de anúncio, planos, participação e transparência.
 - Área do utilizador com feed, atividade, perfil, carteira, compras, afiliados, KYC e segurança.
 - Área da loja com anúncios de empresas, vendas, recebimentos, relatórios, pacotes, finanças e pagamentos a utilizadores.
+- Ciclo do utilizador com no máximo 2 pacotes ativos, bloqueio de 30 dias para repetir o mesmo pacote e relatório de pagamentos da loja a cada 5 dias.
 - Painel administrativo com lojas, banco de anúncios, assinaturas, bancos, moderação, distribuição, qualidade, participação, comunidade/cupões, KYC, recebimentos, carteira, obrigações, relatórios e auditoria.
 - **Módulo de risco e fraude** em `/admin/risco`, com pontuação, liquidez, runway, série diária e contas sob vigilância guardadas apenas por hash SHA-256.
 - Backend Supabase com RLS, funções `security definer`, auditoria e migrações versionadas.
@@ -39,9 +44,83 @@ O catálogo público é só de leitura. As rotas operacionais funcionam no brows
 7. **Finanças.** Dois cofres separados (`platform_profit` e `payment_reserve`), razão de lançamentos imutável e obrigações por loja. Os saldos são derivados dos lançamentos, nunca editados manualmente. A loja consulta vendas, assinaturas e obrigações em `/app/loja/financas`.
 8. **Conta imediata e KYC.** A conta pode ser usada logo após o registo. O KYC é obrigatório antes do primeiro levantamento e pode ser exigido antes da compra de participação.
 9. **País e moeda.** O país do registo define a moeda sugerida e a bandeira; o utilizador pode ajustar a moeda. O front-end converte planos, taxas e recompensas para essa moeda. Angola/AOA continua disponível, mas o default é Reino Unido/GBP.
-10. **Participação e declaração — 420% é gatilho, não teto.** Produto separado da assinatura de loja. O participante compra um plano, acumula retornos variáveis e, ao atingir **420% do valor do plano**, a declaração dos rendimentos passa a ser **obrigatória**. O retorno **não é bloqueado** nem convertido automaticamente em `completed` ao chegar aos 420%; pode continuar a acumular. A declaração semanal tem taxa de **15% sobre o total semanal de rendimentos aprovados**. Depois da confirmação é emitido um selo verificável e é aplicado um bónus de **18%** à capacidade de anúncios da loja ativa durante 30 dias.
+10. **Participação, declaração e ciclos.** Produto separado da assinatura de loja. O participante compra um plano e acumula retorno variável. O limite de **420%** continua a ser um gatilho de acompanhamento e de obrigação, não um teto; o retorno não é bloqueado ao chegar aos 420%. A declaração é uma **taxa de referência de 15%** sobre o total de rendimentos aprovados no **ciclo de 10 dias**, configurável pelo admin. Depois da confirmação é emitido o **Certificado de Manutenção**, obrigatório para comprar e manter anúncios ativos, e é aplicado um bónus de **+18% de capacidade de anúncios** durante **10 dias**. O relatório de pagamentos aos utilizadores corre a cada **5 dias**: o lojista paga por mobile e entrega o relatório; o admin aprova. O utilizador pode ter no máximo **2 pacotes ativos** e só pode repetir o mesmo pacote **30 dias após a conclusão**; abandonos contam para o bloqueio.
 11. **Publicidade externa — o dinheiro é da loja.** O valor pago pela empresa/anunciante pertence à loja que geriu o pedido. A plataforma não retém esse valor; o gestor da loja confirma o recebimento no portal e a plataforma apenas aprova o criativo e a campanha. A receita da plataforma vem da assinatura/plano e dos pacotes, não de uma comissão sobre o valor da empresa.
 12. **Banco de anúncios.** O admin cria os primeiros anúncios na loja da plataforma (`is_house`). As lojas adicionam anúncios de empresas pelo portal de publicidade externa; esses anúncios entram no mesmo banco (`ads`) e no site. O admin cria o catálogo de pacotes; a loja apenas define a oferta de revenda e não cria pacotes.
+
+## Ciclo do utilizador, pagamento pelo lojista e ciclos de controlo
+
+Este é o modelo operacional aprovado em 2026-12-19. Complementa as regras de negócio acima e deve ser lido antes de alterar o feed, os pacotes ou os pagamentos.
+
+### Quem paga a quem
+
+- A **empresa/anunciante** paga ao **lojista** pelo anúncio externo. Esse dinheiro pertence ao lojista.
+- O **lojista** paga diretamente aos **utilizadores do seu próprio país** pelas visualizações concluídas, por **mobile**.
+- A **plataforma** cobra ao lojista a **taxa de manutenção/declaração** e os pacotes de loja.
+- A plataforma **não paga aos utilizadores nesta fase** e não retém o dinheiro dos anúncios externos.
+
+### Pacotes do utilizador
+
+- O utilizador pode ter no máximo **2 pacotes ativos** ao mesmo tempo.
+- O mesmo pacote só pode ser pedido novamente **30 dias depois da conclusão**.
+- O bloqueio começa na **conclusão**, não no pedido.
+- **Abandono conta para o bloqueio**, tal como uma conclusão.
+- Enquanto o pacote está bloqueado, o utilizador deve ver outros pacotes; quando termina o último, o primeiro já pode ter reiniciado.
+- Se todos os pacotes estiverem bloqueados, o utilizador vê o Marketplace ou aguarda a data de disponibilidade.
+- O sistema deve mostrar sempre: “Disponível em X dias” e o motivo do bloqueio.
+
+Estados recomendados do pacote do utilizador:
+
+```text
+requested → active → completed → cooldown → available
+                    └→ abandoned → cooldown
+```
+
+### Pagamento aos utilizadores
+
+- O lojista paga **apenas utilizadores do mesmo país**; o país do KYC, o país da loja e o país da conta de pagamento têm de coincidir.
+- O pagamento é por **mobile**: operador, número, titular, referência e comprovativo.
+- O ciclo de relatório é de **5 dias**.
+- No 5.º dia, o lojista paga aos utilizadores e entrega o relatório de pagamentos.
+- O **admin aprova** o relatório. A tolerância predefinida é **0 Kz**; exceções exigem justificação e aprovação do admin.
+- O relatório deve conter: loja, país, período, utilizador, pacote, visualizações concluídas, valor devido, valor pago, data, método, referência/comprovativo e estado.
+- O histórico é imutável e serve para provar o cumprimento.
+
+Estados de conformidade da loja:
+
+```text
+compliant → warning → overdue → suspended → reinstated
+```
+
+A loja é suspensa quando não entrega o relatório, paga menos do que deve, apresenta comprovativos falsos/duplicados, paga fora do país correto ou mantém reclamações graves sem resolução. A suspensão bloqueia novos pacotes e anúncios, mas preserva o histórico e permite regularização.
+
+### Ciclos de controlo
+
+| Ciclo | Duração | O que acontece |
+| --- | --- | --- |
+| Bloqueio do utilizador | 30 dias | O mesmo pacote não pode ser repetido antes da conclusão + 30 dias |
+| Relatório de pagamentos | 5 dias | Lojista paga por mobile e entrega o relatório; admin aprova |
+| Taxa de manutenção/declaração | 10 dias | Lojista paga 15% e recebe o Certificado de Manutenção |
+| Bónus de capacidade | 10 dias | +18% de capacidade de anúncios enquanto o certificado está ativo |
+
+### Contas de receção por país (até 20)
+
+- O admin mantém até **20 contas ativas**, uma por país/moeda ou por capacidade operacional.
+- Cada conta tem país, moeda, titular, identificador, prioridade, capacidade diária e estado.
+- O identificador completo fica cifrado e é mostrado mascarado; o lojista vê os dados apenas no passo de pagamento.
+- A conta é escolhida por país + moeda + capacidade + prioridade; se falhar, passa para a seguinte.
+- Alterações criam uma nova versão; o histórico nunca é apagado.
+- Estas contas servem para o lojista pagar à plataforma (declaração e pacotes). O pagamento aos utilizadores é feito pelo lojista, por mobile, na conta local do utilizador.
+
+### Glossário operacional
+
+- **Pacote de Loja** — capacidade que o lojista compra à plataforma.
+- **Pacote de Visualização** — conteúdo que o utilizador pede para assistir.
+- **Campanha Externa** — anúncio pago por uma empresa diretamente ao lojista.
+- **Taxa de Manutenção** — taxa de referência de 15%, configurável pelo admin.
+- **Certificado de Manutenção** — prova de que a taxa do ciclo está paga; obrigatório para comprar e manter anúncios.
+- **Relatório de Pagamentos** — relatório de 5 dias com os pagamentos feitos aos utilizadores.
+- **Bloqueio de 30 dias** — período em que o mesmo pacote não pode voltar a ser pedido.
 
 ## Banco de anúncios e área da loja (Blocos A e B)
 
@@ -66,29 +145,31 @@ Produto separado da assinatura de loja e dos pacotes de anúncios. Reutiliza a c
 - O **participante** compra um plano, acumula retorno variável e acompanha o estado da participação e da declaração.
 - O dinheiro pago por empresas/anunciantes pertence à **loja** que geriu o pedido; a plataforma não retém esse valor.
 
-### Limite de 420% — obrigação de declaração
+### Limite de 420% — gatilho de obrigação
 
 O limite de **420%** é calculado sobre o valor do plano:
 
 - Plano de 100 Kz → limite de referência de 420 Kz.
 - Quando `return_accrued >= 420% do valor do plano`, a declaração passa a **obrigatória**.
+- O **Certificado de Manutenção** é exigido em cada ciclo de 10 dias, independentemente do 420%, para comprar e manter anúncios ativos.
 - O retorno **não é bloqueado** nem convertido automaticamente em `completed` ao chegar aos 420%; pode continuar a acumular.
 - O sistema identifica a conta automaticamente e apresenta o estado **“Declaração obrigatória”**.
 - O estado **“Próximo da obrigação”** usa `declaration_near_limit_pct` (80% do limite por defeito, ou seja, 336% do valor do plano).
-- O limite de 420% **não** é a taxa de declaração. São regras diferentes.
+- O limite de 420% **não** é a taxa de declaração nem substitui o ciclo de 10 dias. São controlos diferentes.
 
 ### Taxa de declaração — 15%
 
-A taxa é calculada no servidor sobre o **total das transações aprovadas da semana**:
+A taxa é calculada no servidor sobre o **total das transações aprovadas do ciclo de 10 dias**:
 
 ```text
-Taxa de declaração = total semanal aprovado × 15%
+Taxa de declaração = total aprovado no ciclo × 15%
 ```
 
-Exemplo: 450 Kz de transações na semana → 67,50 Kz de taxa.
+Exemplo: 450 Kz de transações no ciclo → 67,50 Kz de taxa.
 
-- A taxa de **15%** é a regra definitiva e substitui a referência anterior a 17%.
-- O utilizador vê a composição do total semanal, a taxa estimada e o estado do pagamento.
+- A taxa de referência é **15%**; o admin pode alterá-la. A base é o total aprovado no ciclo de 10 dias.
+- O utilizador vê a composição do total do ciclo, a taxa estimada e o estado do pagamento.
+- O relatório de pagamentos aos utilizadores é um ciclo separado, de 5 dias.
 - A declaração fica em `payment_pending` até confirmação financeira.
 - Só depois da confirmação é emitido o selo e aplicado o benefício.
 - O sistema impede declarações duplicadas para a mesma compra e o mesmo período.
@@ -101,21 +182,23 @@ Depois da declaração confirmada:
 - O bónus é calculado sobre `ad_limit` e `daily_start_cap` do plano.
 - É aplicado automaticamente à primeira loja ativa do utilizador; se ainda não houver loja, fica `pending` e é aplicado quando a loja for ativada.
 - Fica registado em `declaration_benefits` e visível no painel do utilizador.
-- Tem validade de 30 dias; depois é revertido por `admin_expire_declaration_benefits()`.
+- Tem validade de **10 dias**, alinhada com o ciclo de declaração; depois é revertido por `admin_expire_declaration_benefits()`.
+- O certificado é obrigatório para **comprar e manter** anúncios ativos.
 - **Não é dinheiro disponível para levantamento.** É apenas capacidade adicional de anúncios, limitada a 100 anúncios ativos e 100 000 inícios/dia.
 
 ### Estados
 
 - Participação: `pending_payment`, `active`, `completed`, `cancelled`, `suspended`.
 - Declaração: `not_eligible`, `near_limit`, `required`, `payment_pending`, `completed`, `rejected`, `cancelled`.
-- Selo: `active`, `expired`, `revoked`; validade predefinida de 365 dias.
+- Selo/Certificado: `active`, `expired`, `revoked`; validade alinhada com o ciclo de 10 dias.
 - Benefício: `pending`, `applied`, `expired`.
 
 ### Administração
 
 Em `/admin/participacao`, o admin/finance pode:
 
-- Configurar limite de prestação de contas (420%), taxa (15%), bónus (18%), limiar de proximidade (80%) e período de apuramento (7 dias).
+- Configurar limite de prestação de contas (420%), taxa (15%), bónus (18%), limiar de proximidade (80%) e período de apuramento (10 dias).
+- Emitir, renovar e revogar o Certificado de Manutenção; o certificado é necessário para comprar e manter anúncios.
 - Ativar/desativar a participação e a declaração, respeitando obrigações já constituídas.
 - Criar e editar planos de participação.
 - Consultar contas próximas do limite, contas com declaração obrigatória, pagamentos pendentes, declarações concluídas, selos e benefícios.
@@ -131,10 +214,11 @@ Em `/admin/participacao`, o admin/finance pode:
 - Como o retorno é calculado e que é variável, sem garantia.
 - O que representam os 420%.
 - Quando surge a obrigação de declaração.
-- Como são calculados os 15% semanais.
-- Como funciona o bónus de 18% e que não é dinheiro levantável.
+- Como são calculados os 15% por ciclo de 10 dias.
+- Como funciona o bónus de 18% durante 10 dias e que não é dinheiro levantável.
+- Como funciona o relatório de pagamentos de 5 dias e a suspensão por incumprimento.
 
-No painel do utilizador são apresentados o valor do plano, retorno acumulado, percentagem atingida, valor que falta para os 420%, total semanal, taxa estimada, estado da declaração, selo e benefício.
+No painel do utilizador são apresentados o valor do plano, retorno acumulado, percentagem atingida, valor que falta para os 420%, total do ciclo, taxa estimada, estado da declaração, certificado e benefício.
 
 ### Integridade e segurança
 
@@ -143,7 +227,7 @@ No painel do utilizador são apresentados o valor do plano, retorno acumulado, p
 - Identificador único por declaração e prevenção de cobranças duplicadas.
 - Separação entre valores pendentes, pagos e receita da plataforma.
 - O selo e o benefício só são atribuídos após confirmação financeira.
-- Alterações retroativas ao total semanal exigem registo e justificação.
+- Alterações retroativas ao total do ciclo exigem registo e justificação.
 - Todas as alterações administrativas ficam auditadas com autor e data.
 
 ### Testes obrigatórios
@@ -151,15 +235,21 @@ No painel do utilizador são apresentados o valor do plano, retorno acumulado, p
 1. Aquisição de planos.
 2. Cálculo do retorno acumulado.
 3. Identificação do limite de 420%.
-4. Apuramento semanal das transações.
+4. Apuramento do ciclo de 10 dias.
 5. Cálculo dos 15%.
-6. Pagamento da declaração.
-7. Atribuição do selo.
-8. Aplicação dos 18% adicionais.
+6. Pagamento da declaração e emissão do Certificado de Manutenção.
+7. Bloqueio de compra e de manutenção de anúncios sem certificado.
+8. Aplicação dos 18% adicionais durante 10 dias.
 9. Prevenção de cobranças duplicadas.
 10. Histórico financeiro.
 11. Configurações administrativas.
 12. Exibição das informações no painel do utilizador.
+13. Máximo de 2 pacotes ativos por utilizador.
+14. Bloqueio de 30 dias do mesmo pacote, contado da conclusão.
+15. Abandono a contar para o bloqueio.
+16. Pagamento apenas a utilizadores do mesmo país, por mobile.
+17. Relatório de pagamentos de 5 dias e aprovação pelo admin.
+18. Suspensão por relatório em falta, pagamento inferior ou comprovativo inválido.
 
 Não considerar os testes concluídos sem os executar.
 
@@ -362,3 +452,6 @@ O relatório de lançamento, com evidências e riscos residuais, está em [`docs
 - A confirmação de pagamentos exige evidência verificável; uma imagem de comprovativo não equivale a pagamento confirmado.
 - O APK de produção tem de ser assinado com uma chave própria. A alteração do `applicationId` implica instalação nova, não atualização incremental.
 - O modo demo não substitui o Supabase em produção: serve para desenvolvimento e QA local.
+- O modelo de ciclos de 5/10/30 dias está aprovado, mas ainda não está todo implementado: o código atual usa 7 dias de declaração e 30 dias de benefício. A migração e os ajustes de UI são a próxima fase.
+- A API da Airtm ainda não está integrada. As 20 contas e os pagamentos por mobile funcionam com comprovativo e confirmação manual; a automação só avança depois do contrato e do sandbox.
+- A tolerância de 0 Kz é a regra predefinida; exceções exigem justificação e aprovação do admin.

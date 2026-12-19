@@ -16,3 +16,15 @@ Inclui ainda o volume consolidado TikTok_CashPay_Documentacao_Completa.pdf.
 
 Todos os documentos usam a designação TikTok CashPay.
 SHA256SUMS_DOCUMENTOS.txt contém os hashes de todos os ficheiros.
+
+Nota de versão — 2026-12-19
+----------------------------
+O README do projeto passa a refletir o modelo operacional aprovado:
+- relatório de pagamentos aos utilizadores a cada 5 dias;
+- taxa de manutenção/declaração de 15% por ciclo de 10 dias;
+- Certificado de Manutenção obrigatório para comprar e manter anúncios;
+- bónus de +18% de capacidade de anúncios durante 10 dias;
+- máximo de 2 pacotes ativos por utilizador e bloqueio de 30 dias do mesmo pacote.
+
+Os DOC-02, DOC-03, DOC-07 e DOC-08 ainda descrevem o ciclo anterior de 7–10 dias.
+Serão atualizados na próxima revisão documental.
