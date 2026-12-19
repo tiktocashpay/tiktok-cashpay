@@ -37,3 +37,5 @@ entrega_final/
 
 __pycache__/
 *.pyc
+
+.backups/

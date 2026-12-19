@@ -159,6 +159,7 @@ A loja agrega os pagamentos a utilizadores do período, confirma os comprovativo
 Um relatório aprovado com pagamento completo pode ser fechado pela administração. O fecho valida que os totais do relatório batem com os itens, que todas as obrigações estão pagas e que não existe valor em falta. Guarda um retrato do ciclo e do saldo da reserva em USD.
 
 - A migração `102_fecho_reconciliacao_ciclos.sql` cria `store_payment_cycle_closures` e as RPCs de fecho e resumo.
+- As migrações `103_endurecimento_funcoes_trigger.sql` e `104_endurecimento_pagamento_loja.sql` retiram a execução anónima das funções de trigger e do pagamento a utilizadores.
 - O painel `/admin/obrigacoes` mostra ciclos abertos, pagamentos pendentes/vencidos, reserva e o botão “Fechar ciclo”.
 - A loja vê “Fechado” ou “Fecho pendente” no histórico de relatórios.
 - Um ciclo fechado não pode ser fechado novamente; divergências de totais ou obrigações por pagar bloqueiam o fecho.
@@ -410,9 +411,9 @@ npm run audit             # npm audit --audit-level=high
 
 Estado atual:
 
-- 57 testes unitários.
-- 102 testes de componente.
-- Smoke SQL aplica as migrações por ordem e testa permissões, assinatura, moderação, distribuição, isolamento entre lojas, o módulo de risco e o banco de anúncios.
+- 60 testes unitários.
+- 110 testes de componente.
+- Smoke SQL aplica as migrações por ordem e testa permissões, assinatura, moderação, distribuição, isolamento entre lojas, o módulo de risco, o banco de anúncios e os privilégios das funções internas.
 
 ## Deploy do site e da PWA
 

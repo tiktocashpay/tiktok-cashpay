@@ -61,6 +61,8 @@ $DOCKER cp "$ROOT/supabase/tests/099_auditoria_levantamentos.sql" "$CONTAINER":/
 $DOCKER cp "$ROOT/supabase/tests/100_auditoria_relatorios_pagamentos.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/101_auditoria_conformidade_lojas.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/102_auditoria_fecho_ciclos.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/103_auditoria_funcoes_trigger.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/104_auditoria_pagamento_loja.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 
@@ -179,3 +181,9 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/101_aud
 
 echo "→ teste auditoria do fecho dos ciclos 102"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/102_auditoria_fecho_ciclos.sql
+
+echo "→ teste privilégios das funções de trigger 103"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/103_auditoria_funcoes_trigger.sql
+
+echo "→ teste privilégios do pagamento a utilizadores 104"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/104_auditoria_pagamento_loja.sql
