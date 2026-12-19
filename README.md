@@ -318,14 +318,18 @@ Também funciona em Vercel, Netlify (`public/_redirects`) e Nginx (`try_files $u
 npm run package:releases
 ```
 
-Gera em `entrega/`:
+Gera em `entrega/` (com `RELEASE_DATE`, por omissão `2026-12-19`):
 
 - `TikTok_CashPay_1_Fonte.zip` — código-fonte completo, migrações, testes e configuração.
+- `TikTok_CashPay_Fonte_Site_2026-12-19.zip` — fonte sem Android, para entrega web.
+- `TikTok_CashPay_Fonte_APK_2026-12-19.zip` — fonte completa, incluindo Android/Capacitor.
 - `TikTok_CashPay_2_HTMLTOAPP.zip` — build de ficheiro único, com `HashRouter` e modo aplicativo, pronto para HTML to App.
 - `TikTok_CashPay_3_Vercel.zip` — build estático com base `/`, pronto para Vercel.
 - `TikTok_CashPay_3_GitHub_Pages.zip` — build estático com base `/tiktok-cashpay/`, pronto para GitHub Pages/PWA.
-- `TikTok_CashPay_Completo.zip` — pacotes, APK quando gerado, auditoria e hashes.
-- `SHA256SUMS.txt` — hashes dos pacotes.
+- `TikTok_CashPay_Documentos_Oficiais_2026-12-19.zip` — documentos oficiais em PDF e TXT.
+- `TikTok_CashPay_Completo.zip` — pacotes, documentos, auditoria e hashes.
+- `SHA256SUMS.txt` — hashes dos pacotes individuais.
+- `SHA256SUMS_ENTREGA_2026-12-19.txt` — hashes de todos os pacotes, incluindo o completo.
 
 O pacote HTML-to-app usa um único `index.html` (JS/CSS inline) e rotas `#/...`, sem depender de reescrita de rotas no servidor.
 

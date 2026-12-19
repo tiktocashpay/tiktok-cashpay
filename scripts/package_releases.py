@@ -11,6 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'entrega'
+RELEASE_DATE = os.environ.get('RELEASE_DATE', '2026-12-19')
+SOURCE_PREFIX = 'TikTok_CashPay/'
 
 HTML_README = """TikTok CashPay — pacote para HTML to App
 =================================
@@ -77,13 +79,19 @@ def run(cmd: list[str], *, env: dict[str, str] | None = None) -> None:
     subprocess.run(cmd, cwd=ROOT, env=env, check=True)
 
 
-def strip_zip(path: Path, prefixes: tuple[str, ...]) -> None:
-    temporary = path.with_suffix('.tmp')
-    with zipfile.ZipFile(path) as source, zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED) as target:
-        for item in source.infolist():
-            if not item.filename.startswith(prefixes):
-                target.writestr(item, source.read(item.filename))
-    temporary.replace(path)
+def filter_zip(source: Path, destination: Path, prefix: str, drop: tuple[str, ...]) -> None:
+    with zipfile.ZipFile(source) as src, zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as target:
+        for item in src.infolist():
+            if item.is_dir() or not item.filename.startswith(SOURCE_PREFIX):
+                continue
+            relative = item.filename[len(SOURCE_PREFIX):]
+            if relative.startswith(drop):
+                continue
+            info = zipfile.ZipInfo(prefix + relative, item.date_time)
+            info.external_attr = item.external_attr
+            info.compress_type = zipfile.ZIP_DEFLATED
+            target.writestr(info, src.read(item.filename))
+    print(f'  {destination.name}: {destination.stat().st_size / 1024 / 1024:.1f} MB')
 
 
 def zip_dir(source: Path, destination: Path, prefix: str | None = None) -> None:
@@ -97,16 +105,11 @@ def zip_dir(source: Path, destination: Path, prefix: str | None = None) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in (
-        'TikTok_CashPay_1_Fonte.zip',
-        'TikTok_CashPay_2_HTMLTOAPP.zip',
-        'TikTok_CashPay_3_GitHub_Pages.zip',
-        'TikTok_CashPay_3_Vercel.zip',
-        'TikTok_CashPay_Completo.zip',
-        'SHA256SUMS.txt',
-    ):
+    for path in OUT.glob('TikTok_CashPay_*.zip'):
+        path.unlink(missing_ok=True)
+    for name in ('SHA256SUMS.txt', f'SHA256SUMS_ENTREGA_{RELEASE_DATE}.txt', 'LEIA-ME_ENTREGA.txt'):
         (OUT / name).unlink(missing_ok=True)
-    for name in ('_vercel', '_pages', '_htmltoapp'):
+    for name in ('_vercel', '_pages', '_htmltoapp', '_source_full.zip'):
         shutil.rmtree(OUT / name, ignore_errors=True)
 
     base_env = os.environ.copy()
@@ -137,7 +140,7 @@ def main() -> None:
     shutil.copytree(ROOT / 'dist-htmltoapp', html_stage)
     (html_stage / 'LEIA-ME_HTMLTOAPP.txt').write_text(HTML_README, encoding='utf-8')
 
-    source_zip = OUT / 'TikTok_CashPay_1_Fonte.zip'
+    full_source = OUT / '_source_full.zip'
     run(
         [
             'git',
@@ -145,16 +148,33 @@ def main() -> None:
             '--format=zip',
             '--prefix=TikTok_CashPay/',
             '-o',
-            str(source_zip),
+            str(full_source),
             'HEAD',
         ]
     )
-    strip_zip(source_zip, ('TikTok_CashPay/.openhands/',))
-    print(f'  {source_zip.name}: {source_zip.stat().st_size / 1024 / 1024:.1f} MB')
+    excluded = ('public/downloads/', '.openhands/', 'entrega/', 'entrega_final/')
+    filter_zip(full_source, OUT / 'TikTok_CashPay_1_Fonte.zip', 'TikTok_CashPay/', excluded)
+    filter_zip(
+        full_source,
+        OUT / f'TikTok_CashPay_Fonte_Site_{RELEASE_DATE}.zip',
+        'TikTok_CashPay_Fonte_Site/',
+        excluded + ('android/',),
+    )
+    filter_zip(
+        full_source,
+        OUT / f'TikTok_CashPay_Fonte_APK_{RELEASE_DATE}.zip',
+        'TikTok_CashPay_Fonte_APK/',
+        excluded,
+    )
+    full_source.unlink()
 
     zip_dir(html_stage, OUT / 'TikTok_CashPay_2_HTMLTOAPP.zip')
     zip_dir(vercel_stage, OUT / 'TikTok_CashPay_3_Vercel.zip')
     zip_dir(pages_stage, OUT / 'TikTok_CashPay_3_GitHub_Pages.zip')
+    zip_dir(
+        ROOT / 'docs' / 'documentos_tiktok_cashpay',
+        OUT / f'TikTok_CashPay_Documentos_Oficiais_{RELEASE_DATE}.zip',
+    )
 
     shutil.rmtree(vercel_stage)
     shutil.rmtree(pages_stage)
@@ -165,16 +185,13 @@ def main() -> None:
         shutil.copy2(apk, OUT / 'TikTok_CashPay_Android.apk')
         print(f'  TikTok_CashPay_Android.apk: {apk.stat().st_size / 1024 / 1024:.1f} MB')
 
-    lines = []
-    for path in sorted(OUT.glob('TikTok_CashPay_*')):
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        lines.append(f'{digest}  {path.name}')
+    package_paths = [path for path in sorted(OUT.glob('TikTok_CashPay_*.zip')) if path.name != 'TikTok_CashPay_Completo.zip']
+    lines = [f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}' for path in package_paths]
     (OUT / 'SHA256SUMS.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    print('\n'.join(lines))
 
     complete = OUT / 'TikTok_CashPay_Completo.zip'
     extras = [
-        ROOT / 'docs' / 'AUDITORIA_2026-12-16.md',
+        ROOT / 'docs' / 'AUDITORIA_ENTREGA_2026-12-19.md',
         ROOT / 'docs' / 'RELATORIO_SEGURANCA_2026-12-18.md',
         ROOT / 'docs' / 'RELATORIO_DESEMPENHO_2026-12-18.md',
         ROOT / 'docs' / 'CHECKLIST_PRODUCAO_2026-12-18.md',
@@ -182,12 +199,36 @@ def main() -> None:
         OUT / 'TikTok_CashPay_Android.apk',
     ]
     with zipfile.ZipFile(complete, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for path in sorted(OUT.glob('TikTok_CashPay_[123]_*.zip')):
+        for path in package_paths:
             archive.write(path, path.name)
         for path in extras:
             if path.exists():
                 archive.write(path, path.name)
     print(f'  {complete.name}: {complete.stat().st_size / 1024 / 1024:.1f} MB')
+
+    all_lines = [f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}' for path in sorted(OUT.glob('TikTok_CashPay_*.zip'))]
+    (OUT / f'SHA256SUMS_ENTREGA_{RELEASE_DATE}.txt').write_text('\n'.join(all_lines) + '\n', encoding='utf-8')
+
+    readme = f"""TikTok CashPay — pacote de entrega
+=================================
+
+Data: {RELEASE_DATE}
+Conteúdo:
+- TikTok_CashPay_1_Fonte.zip — código-fonte completo de compatibilidade.
+- TikTok_CashPay_Fonte_Site_{RELEASE_DATE}.zip — código-fonte web, Supabase, testes e documentação, sem Android.
+- TikTok_CashPay_Fonte_APK_{RELEASE_DATE}.zip — código-fonte completo, incluindo Android/Capacitor.
+- TikTok_CashPay_2_HTMLTOAPP.zip — build de ficheiro único para HTML to App.
+- TikTok_CashPay_3_Vercel.zip — build estático do site/PWA para Vercel.
+- TikTok_CashPay_3_GitHub_Pages.zip — build estático com base /tiktok-cashpay/ para GitHub Pages.
+- TikTok_CashPay_Documentos_Oficiais_{RELEASE_DATE}.zip — oito documentos em PDF e TXT.
+- TikTok_CashPay_Completo.zip — todos os pacotes, documentos e hashes.
+
+A pasta documentos/ contém os mesmos PDFs e TXT para consulta direta.
+SHA256SUMS.txt contém os hashes dos pacotes individuais.
+SHA256SUMS_ENTREGA_{RELEASE_DATE}.txt contém os hashes de todos os pacotes.
+"""
+    (OUT / 'LEIA-ME_ENTREGA.txt').write_text(readme, encoding='utf-8')
+    print('\n'.join(all_lines))
 
 
 if __name__ == '__main__':
