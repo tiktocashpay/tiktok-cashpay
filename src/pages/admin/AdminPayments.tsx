@@ -4,6 +4,7 @@ import type { JoinPayment as Payment } from '../../types';
 import { api } from '../../lib/api';
 import { COMMUNITY_STATUS, JOIN_STATUS, formatDate, formatDateTime, formatMoney, formatUsd } from '../../lib/format';
 import { formatAccountNumber } from '../../lib/masks';
+import { isProofPurged, proofFileName, proofStatusLabel } from '../../lib/proofs';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Modal, PageHeader, TableSkeleton, TextArea } from '../../components/ui';
@@ -37,6 +38,10 @@ export function AdminPayments() {
 
   async function openProof(payment: Payment) {
     if (!payment.proof_path) return;
+    if (isProofPurged(payment.proof_path)) {
+      push('Comprovativo eliminado após 3 dias por política de retenção. O histórico permanece disponível.', 'error');
+      return;
+    }
     try {
       const url = await api.proofUrl(payment.proof_path);
       if (!url) {
@@ -167,17 +172,17 @@ export function AdminPayments() {
                     <p className="text-xs text-slate-500">{formatDate(payment.paid_on)}</p>
                   </td>
                   <td className="td">
-                    {payment.proof_path ? (
+                    {payment.proof_path && !isProofPurged(payment.proof_path) ? (
                       <button
                         type="button"
                         onClick={() => void openProof(payment)}
                         className="flex max-w-[160px] items-center gap-1 text-xs text-navy-800 hover:underline"
                       >
                         <FileText className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{payment.proof_path.split('/').pop()}</span>
+                        <span className="truncate">{proofFileName(payment.proof_path)}</span>
                       </button>
                     ) : (
-                      '—'
+                      <span className="text-xs text-slate-500">{payment.proof_path ? proofStatusLabel(payment.proof_path) : '—'}</span>
                     )}
                   </td>
                   <td className="td">
@@ -248,17 +253,17 @@ export function AdminPayments() {
                 </div>
                 <div>
                   <p className="text-slate-500">Comprovativo</p>
-                  {payment.proof_path ? (
+                  {payment.proof_path && !isProofPurged(payment.proof_path) ? (
                     <button
                       type="button"
                       onClick={() => void openProof(payment)}
                       className="mt-1 flex max-w-full items-center gap-1 font-medium text-navy-800 hover:underline"
                     >
                       <FileText className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{payment.proof_path.split('/').pop()}</span>
+                      <span className="truncate">{proofFileName(payment.proof_path)}</span>
                     </button>
                   ) : (
-                    <p className="mt-1 text-slate-500">Não enviado</p>
+                    <p className="mt-1 text-slate-500">{proofStatusLabel(payment.proof_path)}</p>
                   )}
                 </div>
                 <div>
@@ -321,7 +326,7 @@ export function AdminPayments() {
                 <p className="mt-1 text-xs text-slate-500">Titular de destino: {selected.bank_holder}</p>
               )}
               <p className="mt-1 text-xs text-slate-500">
-                Comprovativo: {selected.proof_path ? selected.proof_path.split('/').pop() : 'não enviado'}
+                Comprovativo: {proofStatusLabel(selected.proof_path, { missing: 'não enviado', received: proofFileName(selected.proof_path), purged: 'eliminado após 3 dias' })}
               </p>
               {selected.payment_method === 'coupon' && (
                 <p className="mt-1 text-xs font-semibold text-emerald-700">
@@ -334,7 +339,7 @@ export function AdminPayments() {
                   ? `${COMMUNITY_STATUS[selected.community_status].label} (${selected.members_declared ?? 0} declarados, ${selected.members_confirmed ?? '—'} confirmados)`
                   : 'não indicada'}
               </p>
-              {selected.proof_path && (
+              {selected.proof_path && !isProofPurged(selected.proof_path) && (
                 <button
                   type="button"
                   onClick={() => void openProof(selected)}

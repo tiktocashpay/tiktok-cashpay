@@ -59,11 +59,11 @@ const pt = {
     steps: [
       { title: '1. A obrigação é calculada', text: 'O sistema apura o valor devido a partir das visualizações concluídas, da comissão da loja ou do preço do pacote. O valor aparece no painel de quem paga e no extrato de quem recebe.' },
       { title: '2. Os dados são mostrados', text: 'O beneficiário indica o contacto mobile no perfil. A loja vê o valor, o país e o número; o comprador vê a conta de recebimento verificada da loja.' },
-      { title: '3. O pagamento é feito fora', text: 'A transferência é feita pelo banco, carteira local ou AIRTM, conforme o caso. A TikTok CashPay não intermedeia nem garante a transferência.' },
+      { title: '3. O pagamento é feito fora', text: 'A transferência é feita por mobile money, carteira local ou AIRTM, conforme o caso. A TikTok CashPay não intermedeia nem garante a transferência.' },
       { title: '4. A confirmação é registada', text: 'Quem pagou introduz a referência e marca como pago. O registo fica auditado com data, valor, referência e responsável. Se não houver pagamento, a obrigação continua pendente.' },
     ],
     warning:
-      'Regra importante: marcar “pago” não cria dinheiro. O registo só deve ser usado depois da transferência real. Divergências podem ser contestadas e ficam no histórico.',
+      'Os comprovativos circulam exclusivamente dentro da plataforma. Por prevenção de fraude, são comprimidos, validados manualmente pelos lojistas e eliminados após 3 dias; permanece apenas o histórico. Regra importante: marcar “pago” não cria dinheiro e o registo só deve ser usado depois da transferência real. Divergências podem ser contestadas e ficam no histórico.',
     withdrawalsTitle: 'Levantamentos da carteira',
     withdrawalsText:
       'O participante pede o levantamento no site ou na app. O financeiro analisa, aprova e paga para os dados indicados. O prazo e o limite são públicos e aparecem abaixo.',
@@ -218,11 +218,11 @@ const en = {
     steps: [
       { title: '1. The obligation is calculated', text: 'The system works out the amount from completed views, store commission or package price. It appears in the payer’s panel and the recipient’s statement.' },
       { title: '2. Destination details are shown', text: 'The recipient enters a mobile contact in the profile. The store sees the amount, country and number; the buyer sees the store’s verified receiving account.' },
-      { title: '3. Payment is made outside', text: 'The transfer is made by bank, local wallet or AIRTM, as applicable. TikTok CashPay does not intermediate or guarantee the transfer.' },
+      { title: '3. Payment is made outside', text: 'The transfer is made by mobile money, local wallet or AIRTM, as applicable. TikTok CashPay does not intermediate or guarantee the transfer.' },
       { title: '4. Confirmation is recorded', text: 'The payer enters the reference and marks it paid. The record is audited with date, amount, reference and user. If no payment is made, the obligation remains pending.' },
     ],
     warning:
-      'Important: marking “paid” does not create money. Only use it after the real transfer. Disputes can be raised and remain in the history.',
+      'Proofs circulate only inside the platform. For fraud prevention, they are compressed, manually validated by stores and deleted after 3 days; only the history remains. Important: marking “paid” does not create money and must only be used after the real transfer. Disputes can be raised and remain in the history.',
     withdrawalsTitle: 'Wallet withdrawals',
     withdrawalsText:
       'The participant requests a withdrawal on the site or app. Finance reviews, approves and pays to the details provided. The deadline and limit are public and shown below.',

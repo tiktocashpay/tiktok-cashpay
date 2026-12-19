@@ -1,4 +1,6 @@
 export const MAX_KYC_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_PROOF_FILE_BYTES = 1_200_000;
+export const MAX_PROFILE_PHOTO_BYTES = 180_000;
 
 interface CompressOptions {
   maxBytes?: number;
@@ -54,8 +56,9 @@ export async function compressImageFile(file: File, options: CompressOptions = {
     quality = Math.max(0.35, quality - 0.1);
     blob = await canvasToBlob(canvas, quality);
   }
-  if (blob.size > maxBytes) {
-    const nextScale = Math.max(0.2, Math.sqrt(maxBytes / blob.size) * 0.95);
+  let attempts = 0;
+  while (blob.size > maxBytes && Math.max(canvas.width, canvas.height) > 320 && attempts < 6) {
+    const nextScale = Math.max(0.55, Math.sqrt(maxBytes / blob.size) * 0.92);
     canvas.width = Math.max(1, Math.round(canvas.width * nextScale));
     canvas.height = Math.max(1, Math.round(canvas.height * nextScale));
     const resized = canvas.getContext('2d');
@@ -63,12 +66,29 @@ export async function compressImageFile(file: File, options: CompressOptions = {
     resized.fillStyle = '#ffffff';
     resized.fillRect(0, 0, canvas.width, canvas.height);
     resized.drawImage(image, 0, 0, canvas.width, canvas.height);
-    blob = await canvasToBlob(canvas, 0.7);
+    blob = await canvasToBlob(canvas, 0.62);
+    attempts += 1;
   }
   if (blob.size > maxBytes) {
-    throw new Error('A imagem continua acima de 5 MB depois da compressão.');
+    throw new Error('A imagem continua acima do limite depois da compressão.');
   }
 
   const baseName = file.name.replace(/\.[^.]+$/, '') || 'foto';
   return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+}
+
+export function compressProofFile(file: File): Promise<File> {
+  return compressImageFile(file, {
+    maxBytes: MAX_PROOF_FILE_BYTES,
+    maxDimension: 1600,
+    quality: 0.6,
+  });
+}
+
+export function compressProfilePhoto(file: File): Promise<File> {
+  return compressImageFile(file, {
+    maxBytes: MAX_PROFILE_PHOTO_BYTES,
+    maxDimension: 720,
+    quality: 0.58,
+  });
 }

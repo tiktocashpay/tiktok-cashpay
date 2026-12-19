@@ -40,7 +40,7 @@ export function PaymentPolicyPage() {
           <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
             <Clock3 className="h-5 w-5 text-[#fe2c55]" />
             <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#71717a]">Prazo estimado</p>
-            <p className="mt-1 text-lg font-semibold text-[#08080c]">7 a 10 dias</p>
+            <p className="mt-1 text-lg font-semibold text-[#08080c]">5 a 10 dias</p>
           </div>
           <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
             <Wallet className="h-5 w-5 text-[#fe2c55]" />
@@ -63,7 +63,7 @@ export function PaymentPolicyPage() {
             </p>
             <p className="mt-2">
               Por esse motivo, os pagamentos não são processados imediatamente após a realização de uma atividade. A
-              plataforma estabelece um prazo estimado de 7 a 10 dias para validação, reconciliação e processamento dos
+              plataforma estabelece um prazo estimado de 5 a 10 dias para validação, reconciliação e processamento dos
               valores elegíveis.
             </p>
             <p className="mt-2">
@@ -104,13 +104,13 @@ export function PaymentPolicyPage() {
             </p>
 
             <h3 className="mt-5 text-base font-semibold text-[#08080c]">
-              Entre o 7.º e o 10.º dia — Processamento e disponibilização
+              Entre o 5.º e o 10.º dia — Processamento e disponibilização
             </h3>
             <p className="mt-2">
               Após a conclusão das verificações necessárias, os valores aprovados são encaminhados para processamento.
             </p>
             <p className="mt-2">
-              O prazo de 7 a 10 dias representa uma estimativa operacional, não uma garantia de liquidação numa data
+              O prazo de 5 a 10 dias representa uma estimativa operacional, não uma garantia de liquidação numa data
               exata. A disponibilização efetiva também depende dos prazos do método de pagamento e da entidade
               financeira responsável pela operação.
             </p>
@@ -226,7 +226,32 @@ export function PaymentPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-[#08080c]">8. O nosso compromisso</h2>
+            <h2 className="text-xl font-semibold text-[#08080c]">8. Comprovativos, validação e retenção</h2>
+            <p className="mt-2">
+              Por razões de prevenção de fraude, os comprovativos circulam exclusivamente dentro da plataforma e são
+              validados manualmente pelos lojistas ou pela equipa administrativa, conforme a natureza da operação. A validação manual pode incluir a conferência da referência, do
+              valor, da data, do país de destino e da titularidade do contacto mobile.
+            </p>
+            <p className="mt-2">
+              Antes do carregamento, as imagens de comprovativos e as fotografias de perfil são comprimidas de forma
+              significativa. Esta compressão reduz o consumo de armazenamento, melhora o desempenho e limita a
+              circulação de ficheiros desnecessariamente pesados, sem dispensar a conferência dos dados essenciais.
+            </p>
+            <p className="mt-2">
+              Os comprovativos são conservados por um período operacional de 3 dias. Após esse prazo, o ficheiro é
+              eliminado do armazenamento e permanece apenas o registo histórico da operação, incluindo referência,
+              data, valor, estado e decisão. A eliminação do ficheiro não afeta o histórico financeiro nem os registos
+              que a plataforma tenha de conservar por obrigação legal ou regulatória.
+            </p>
+            <p className="mt-2">
+              A validação manual não dispensa verificações adicionais quando existam indícios de fraude, duplicação,
+              inconsistência ou apropriação indevida de comprovativos. A plataforma pode solicitar esclarecimentos ou
+              suspender a operação até que os factos sejam confirmados.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[#08080c]">9. O nosso compromisso</h2>
             <p className="mt-2">
               A TikTok CashPay procura manter um processo de pagamentos estruturado, rastreável e transparente.
             </p>

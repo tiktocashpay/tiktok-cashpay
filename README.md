@@ -452,6 +452,6 @@ O relatório de lançamento, com evidências e riscos residuais, está em [`docs
 - A confirmação de pagamentos exige evidência verificável; uma imagem de comprovativo não equivale a pagamento confirmado.
 - O APK de produção tem de ser assinado com uma chave própria. A alteração do `applicationId` implica instalação nova, não atualização incremental.
 - O modo demo não substitui o Supabase em produção: serve para desenvolvimento e QA local.
-- O modelo de ciclos de 5/10/30 dias está aplicado na migração `091` e na UI. A validação dos comprovativos mobile é manual e o admin continua a aprovar o relatório de 5 dias.
+- O modelo de ciclos de 5/10/30 dias está aplicado na migração `091` e na UI. A validação dos comprovativos mobile é manual, feita pelo lojista; imagens de comprovativos e fotografias de perfil são comprimidas antes do upload e os comprovativos são eliminados após 3 dias (migrações `092`/`093`), mantendo-se o histórico. O admin continua a aprovar o relatório de 5 dias.
 - A API da Airtm ainda não está integrada. As 20 contas e os pagamentos por mobile funcionam com comprovativo e confirmação manual; a automação só avança depois do contrato e do sandbox.
 - A tolerância de 0 Kz é a regra predefinida; exceções exigem justificação e aprovação do admin.

@@ -88,6 +88,7 @@ export function StoreUserPayments() {
         <div className="space-y-3">
           <PaymentPanel><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Total pendente</p><p className="mt-1 text-3xl font-extrabold tracking-tight text-white">{formatMoney(total, totalCurrency)}</p><p className="mt-1 text-xs text-white/45">{pending.length} utilizador(es) · {store.country}</p></PaymentPanel>
           <PaymentPanel><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Regra desta fase</p><p className="mt-1.5 text-xs leading-5 text-white/60">O lojista paga diretamente, por mobile, a utilizadores do <strong className="text-white">mesmo país</strong>. A TikTok CashPay registra o histórico e o admin valida o relatório.</p></PaymentPanel>
+          <PaymentPanel><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Privacidade e retenção</p><p className="mt-1.5 text-xs leading-5 text-white/60">Os comprovativos circulam exclusivamente dentro da plataforma. Por prevenção de fraude, são comprimidos antes do carregamento, validados manualmente pelo lojista e eliminados após <strong className="text-white">3 dias</strong>; permanece apenas o histórico da operação.</p></PaymentPanel>
           <PaymentSecurityNote />
         </div>
       }>
@@ -132,7 +133,7 @@ export function StoreUserPayments() {
         {step === 3 && receipt && (
           <div className="space-y-4">
             <PaymentReceipt amount={receipt.row.amount} currency={receipt.row.currency} reference={receipt.reference} paidAt={receipt.paidAt} recipient={receipt.row.name ?? receipt.row.email ?? 'Utilizador'} method="Mobile money" status="Pagamento registado" />
-            <PaymentPanel><p className="flex items-center gap-2 text-sm font-semibold text-white/85"><BadgeCheck className="h-4 w-4 text-emerald-400" /> O que acontece agora</p><p className="mt-1.5 text-xs leading-5 text-white/50">O pagamento entra no histórico da loja. O admin valida o relatório de 5 dias. Se o comprovativo não corresponder, a loja é notificada e pode corrigir.</p></PaymentPanel>
+            <PaymentPanel><p className="flex items-center gap-2 text-sm font-semibold text-white/85"><BadgeCheck className="h-4 w-4 text-emerald-400" /> O que acontece agora</p><p className="mt-1.5 text-xs leading-5 text-white/50">O pagamento entra no histórico da loja e a validação é manual. O comprovativo é comprimido, fica disponível por 3 dias para verificação e é depois eliminado; o registo histórico mantém-se. O admin valida o relatório de 5 dias.</p></PaymentPanel>
             <div className="flex flex-wrap gap-2"><PaymentNextButton onClick={reset}>Pagar outro utilizador</PaymentNextButton><button type="button" onClick={() => setStep(0)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/70 hover:bg-white/5"><Users className="h-4 w-4" /> Ver lista</button></div>
           </div>
         )}

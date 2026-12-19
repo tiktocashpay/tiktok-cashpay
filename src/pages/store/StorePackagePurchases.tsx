@@ -5,6 +5,7 @@ import type { PackagePurchase, PackagePurchaseStatus } from '../../types';
 import { api } from '../../lib/api';
 import { formatDateTime, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
+import { isProofPurged, proofStatusLabel } from '../../lib/proofs';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import {
@@ -85,6 +86,10 @@ export function StorePackagePurchases() {
 
   async function openProof(row: PackagePurchase) {
     if (!row.proof_path) return;
+    if (isProofPurged(row.proof_path)) {
+      push('Comprovativo eliminado após 3 dias por política de retenção. O histórico permanece disponível.', 'error');
+      return;
+    }
     try {
       const url = await api.packageProofUrl(row.proof_path);
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
@@ -176,11 +181,13 @@ export function StorePackagePurchases() {
                   </div>
                 </dl>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {row.proof_path && (
+                  {row.proof_path && !isProofPurged(row.proof_path) ? (
                     <Button variant="secondary" size="sm" onClick={() => void openProof(row)}>
                       <FileText className="h-3.5 w-3.5" /> Comprovativo
                     </Button>
-                  )}
+                  ) : row.proof_path ? (
+                    <span className="text-xs font-medium text-slate-500">{proofStatusLabel(row.proof_path)}</span>
+                  ) : null}
                   {pending && (
                     <>
                       <Button size="sm" onClick={() => start(row, 'confirmed')}>

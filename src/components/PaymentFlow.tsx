@@ -276,7 +276,7 @@ export function PaymentSecurityNote({ children }: { children?: ReactNode }) {
         <Sparkles className="h-3.5 w-3.5 text-[#fe2c55]" /> Verificação em etapas
       </p>
       <p className="mt-1.5 text-[11px] leading-5 text-white/45">
-        {children ?? 'Confirme o destinatário, o valor e a referência antes de pagar. A TikTok CashPay não pede palavras-passe, PIN ou códigos de acesso.'}
+        {children ?? 'Confirme o destinatário, o valor e a referência antes de pagar. Os comprovativos são comprimidos, validados manualmente e eliminados após 3 dias; permanece o histórico. A TikTok CashPay não pede palavras-passe, PIN ou códigos de acesso.'}
       </p>
     </div>
   );

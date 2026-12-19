@@ -10,6 +10,7 @@ import { api } from '../../lib/api';
 import { DEFAULT_CURRENCY, publicUrl as siteUrl } from '../../lib/config';
 import { formatDate, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
+import { isProofPurged, proofStatusLabel } from '../../lib/proofs';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import {
@@ -231,6 +232,10 @@ export function ExternalAdsManager() {
 
   async function openProof(row: ExternalAdRequest) {
     if (!row.proof_path) return;
+    if (isProofPurged(row.proof_path)) {
+      push('Comprovativo eliminado após 3 dias por política de retenção. O histórico permanece disponível.', 'error');
+      return;
+    }
     try {
       const url = await api.externalAdProofUrl(row.proof_path);
       if (!url) {
@@ -530,7 +535,7 @@ export function ExternalAdsManager() {
                     >
                       <ExternalLink className="h-3.5 w-3.5" /> Ver anúncio
                     </a>
-                    {row.proof_path && (
+                    {row.proof_path && !isProofPurged(row.proof_path) ? (
                       <button
                         type="button"
                         onClick={() => openProof(row)}
@@ -538,7 +543,9 @@ export function ExternalAdsManager() {
                       >
                         <FileText className="h-3.5 w-3.5" /> Comprovativo
                       </button>
-                    )}
+                    ) : row.proof_path ? (
+                      <span className="text-xs text-slate-500">{proofStatusLabel(row.proof_path)}</span>
+                    ) : null}
                     {row.ad_id && (
                       <a
                         href={`/anuncio/${row.ad_id}`}

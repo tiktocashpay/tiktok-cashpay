@@ -103,6 +103,7 @@ import {
   type DeclarationPayload,
 } from './backend';
 import { DEFAULT_CURRENCY, publicUrl, supabaseConfig } from './config';
+import { compressImageFile, compressProofFile, compressProfilePhoto, MAX_KYC_FILE_BYTES } from './imageCompression';
 import { youtubeId } from './youtube';
 
 const EMPTY_METRICS: AdMetrics = {
@@ -794,7 +795,8 @@ export class SupabaseBackend implements TikTokCashPayApi {
     const userId = authData.user?.id;
     if (!userId) throw new ApiError('Sessão necessária.', 'unauthorized');
     const path = `${userId}/${Date.now()}-${name.replace(/[^\w.-]+/g, '_')}`;
-    const { error } = await this.client.storage.from(bucket).upload(path, file, { upsert: false });
+    const prepared = await compressProofFile(file);
+    const { error } = await this.client.storage.from(bucket).upload(path, prepared, { upsert: false });
     if (error) fail(error);
     return path;
   }
@@ -1009,9 +1011,10 @@ export class SupabaseBackend implements TikTokCashPayApi {
     let proofPath = `pending/${storeId}/${payload.proof_name}`;
     if (payload.proof_file) {
       const path = `${storeId}/${Date.now()}-${payload.proof_name.replace(/[^\w.-]+/g, '_')}`;
+      const prepared = await compressProofFile(payload.proof_file);
       const { error: uploadError } = await this.client.storage
         .from('join-proofs')
-        .upload(path, payload.proof_file, { upsert: false });
+        .upload(path, prepared, { upsert: false });
       if (uploadError) fail(uploadError);
       proofPath = path;
     }
@@ -1426,9 +1429,10 @@ export class SupabaseBackend implements TikTokCashPayApi {
     const { data: userData, error: userError } = await this.client.auth.getUser();
     if (userError || !userData.user) throw new ApiError('Sessão necessária.', 'auth_required');
     const path = `${userData.user.id}/${Date.now()}-${payload.proof_name.replace(/[^\w.-]+/g, '_')}`;
+    const prepared = await compressProofFile(payload.proof_file);
     const { error: uploadError } = await this.client.storage
       .from('package-proofs')
-      .upload(path, payload.proof_file, { upsert: false });
+      .upload(path, prepared, { upsert: false });
     if (uploadError) fail(uploadError);
     const { data, error } = await this.client.rpc('purchase_package_v2', {
       p_store_id: payload.store_id,
@@ -1688,9 +1692,10 @@ export class SupabaseBackend implements TikTokCashPayApi {
   ): Promise<void> {
     const safeName = payload.proof_name.replace(/[^\w.-]+/g, '_');
     const path = `${requestId}/${publicToken}/${Date.now()}-${safeName}`;
+    const prepared = await compressProofFile(payload.proof_file);
     const { error: uploadError } = await this.client.storage
       .from('external-ad-proofs')
-      .upload(path, payload.proof_file, { upsert: false });
+      .upload(path, prepared, { upsert: false });
     if (uploadError) fail(uploadError);
     const { error } = await this.client.rpc('submit_external_ad_payment', {
       p_request_id: requestId,
@@ -1908,10 +1913,11 @@ export class SupabaseBackend implements TikTokCashPayApi {
   async uploadKycDocument(file: File): Promise<string> {
     const { data: auth } = await this.client.auth.getUser();
     if (!auth.user) throw new ApiError('Sessão expirada.', 'unauthorized');
-    const extension = file.name.split('.').pop()?.toLowerCase() || 'pdf';
+    const prepared = file.type.startsWith('image/') ? await compressImageFile(file, { maxBytes: MAX_KYC_FILE_BYTES }) : file;
+    const extension = prepared.name.split('.').pop()?.toLowerCase() || 'pdf';
     const path = `${auth.user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
-    const { error } = await this.client.storage.from('kyc-documents').upload(path, file, {
-      contentType: file.type,
+    const { error } = await this.client.storage.from('kyc-documents').upload(path, prepared, {
+      contentType: prepared.type,
       upsert: false,
     });
     if (error) fail(error);
@@ -1921,10 +1927,11 @@ export class SupabaseBackend implements TikTokCashPayApi {
   async uploadKycProfilePhoto(file: File): Promise<string> {
     const { data: auth } = await this.client.auth.getUser();
     if (!auth.user) throw new ApiError('Sessão expirada.', 'unauthorized');
-    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const prepared = await compressProfilePhoto(file);
+    const extension = prepared.name.split('.').pop()?.toLowerCase() || 'jpg';
     const path = `${auth.user.id}/profile-${Date.now()}-${crypto.randomUUID()}.${extension}`;
-    const { error } = await this.client.storage.from('kyc-documents').upload(path, file, {
-      contentType: file.type,
+    const { error } = await this.client.storage.from('kyc-documents').upload(path, prepared, {
+      contentType: prepared.type,
       upsert: false,
     });
     if (error) fail(error);

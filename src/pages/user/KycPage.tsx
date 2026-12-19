@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { LEGAL_VERSION } from '../../lib/config';
-import { compressImageFile, MAX_KYC_FILE_BYTES } from '../../lib/imageCompression';
+import { compressImageFile, compressProfilePhoto, MAX_KYC_FILE_BYTES } from '../../lib/imageCompression';
 import type { CompanyPartner, KycStatus, KycStatusValue } from '../../types';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, Field, Notice, PageHeader, Select, Spinner, TextInput } from '../../components/ui';
@@ -136,7 +136,7 @@ export function KycPage() {
       if (documentFile.size > MAX_KYC_FILE_BYTES) {
         throw new Error('O documento não pode exceder 5 MB.');
       }
-      const photoFile = await compressImageFile(profilePhoto, { maxBytes: MAX_KYC_FILE_BYTES, maxDimension: 1200 });
+      const photoFile = await compressProfilePhoto(profilePhoto);
       const [path, photoPath] = await Promise.all([
         api.uploadKycDocument(documentFile),
         api.uploadKycProfilePhoto(photoFile),
@@ -265,7 +265,7 @@ export function KycPage() {
                     className="block w-full rounded-xl border border-[#e4e4e7] bg-white px-3 py-2 text-sm"
                     onChange={(event) => setProfilePhoto(event.target.files?.[0] ?? null)}
                   />
-                  <p className="mt-1 text-[11px] text-slate-500">A imagem é comprimida automaticamente. Máximo final: 5 MB.</p>
+                  <p className="mt-1 text-[11px] text-slate-500">A imagem é comprimida antes do envio para reduzir armazenamento e exposição. Máximo final: 180 KB.</p>
                 </Field>
                 <Field label="Documento (PDF, JPG, PNG ou WebP, até 5 MB)" htmlFor="kyc-file">
                   <input

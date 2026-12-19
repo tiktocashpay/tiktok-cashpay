@@ -7,6 +7,7 @@ import { COMMUNITY_STATUS, JOIN_STATUS, formatDate, formatDateTime, formatMoney,
 import { formatAccountNumber } from '../../lib/masks';
 import { usePricing } from '../../lib/pricing';
 import { PROOF_ACCEPT, validateJoinProof, validateProofFile, type FieldErrors } from '../../lib/validation';
+import { proofStatusLabel } from '../../lib/proofs';
 import { useToast } from '../../lib/toast';
 import { useFormExamples } from '../../lib/formExamples';
 import { Shell } from '../../components/Shell';
@@ -172,12 +173,12 @@ export function JoinPayment() {
             <VerificationList
               items={[
                 { label: 'Conta de destino', detail: bank ? `${bank.bank_name} · ${bank.currency}` : 'Ainda não atribuída', status: bank ? 'done' : 'warning' },
-                { label: 'Comprovativo', detail: payment.proof_path ? 'Recebido' : 'Por enviar', status: payment.proof_path ? 'done' : 'pending' },
+                { label: 'Comprovativo', detail: proofStatusLabel(payment.proof_path, { missing: 'Por enviar', received: 'Recebido', purged: 'Eliminado após 3 dias' }), status: payment.proof_path ? 'done' : 'pending' },
                 { label: 'Revisão administrativa', detail: payment.status === 'confirmed' ? 'Confirmada' : 'Em fila', status: payment.status === 'confirmed' ? 'done' : 'active' },
               ]}
             />
             <PaymentSecurityNote>
-              Nunca envie palavras-passe de homebanking. O comprovativo é privado e a ativação só acontece depois da confirmação da equipa.
+              Os comprovativos circulam exclusivamente dentro do sistema, são comprimidos antes do carregamento e eliminados após 3 dias; permanece apenas o registo histórico. Nunca envie palavras-passe de homebanking. A ativação só acontece depois da confirmação da equipa.
             </PaymentSecurityNote>
           </div>
         }
@@ -266,7 +267,7 @@ export function JoinPayment() {
               <div>
                 <dt className="text-slate-500">Comprovativo</dt>
                 <dd className="font-semibold text-navy-900">
-                  {waived ? 'Não aplicável' : payment.proof_path ? 'Recebido' : 'Não enviado'}
+                  {waived ? 'Não aplicável' : proofStatusLabel(payment.proof_path)}
                 </dd>
               </div>
               <div>
