@@ -94,12 +94,21 @@ def filter_zip(source: Path, destination: Path, prefix: str, drop: tuple[str, ..
     print(f'  {destination.name}: {destination.stat().st_size / 1024 / 1024:.1f} MB')
 
 
-def zip_dir(source: Path, destination: Path, prefix: str | None = None) -> None:
+def zip_dir(
+    source: Path,
+    destination: Path,
+    prefix: str | None = None,
+    drop: tuple[str, ...] = (),
+) -> None:
     with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(source.rglob('*')):
-            if path.is_file():
-                name = Path(prefix) / path.relative_to(source) if prefix else path.relative_to(source)
-                archive.write(path, name)
+            if not path.is_file():
+                continue
+            relative = path.relative_to(source)
+            if relative.as_posix().startswith(drop):
+                continue
+            name = Path(prefix) / relative if prefix else relative
+            archive.write(path, name)
     print(f'  {destination.name}: {destination.stat().st_size / 1024 / 1024:.1f} MB')
 
 
@@ -168,9 +177,9 @@ def main() -> None:
     )
     full_source.unlink()
 
-    zip_dir(html_stage, OUT / 'TikTok_CashPay_2_HTMLTOAPP.zip')
-    zip_dir(vercel_stage, OUT / 'TikTok_CashPay_3_Vercel.zip')
-    zip_dir(pages_stage, OUT / 'TikTok_CashPay_3_GitHub_Pages.zip')
+    zip_dir(html_stage, OUT / 'TikTok_CashPay_2_HTMLTOAPP.zip', drop=('downloads/',))
+    zip_dir(vercel_stage, OUT / 'TikTok_CashPay_3_Vercel.zip', drop=('downloads/',))
+    zip_dir(pages_stage, OUT / 'TikTok_CashPay_3_GitHub_Pages.zip', drop=('downloads/',))
     zip_dir(
         ROOT / 'docs' / 'documentos_tiktok_cashpay',
         OUT / f'TikTok_CashPay_Documentos_Oficiais_{RELEASE_DATE}.zip',
