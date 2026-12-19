@@ -36,6 +36,21 @@ export function PaymentPolicyPage() {
           país, o método de pagamento e as condições dos parceiros envolvidos.
         </p>
 
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            to="/demonstracao-pagamentos"
+            className="inline-flex items-center gap-2 rounded-full bg-[#fe2c55] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+          >
+            Ver demonstração interativa das etapas
+          </Link>
+          <Link
+            to="/transparencia"
+            className="inline-flex items-center gap-2 rounded-full border border-[#e4e4e7] px-4 py-2 text-xs font-semibold text-[#3f3f46] transition hover:border-[#fe2c55]/40"
+          >
+            Transparência
+          </Link>
+        </div>
+
         <div className="mt-7 grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
             <Clock3 className="h-5 w-5 text-[#fe2c55]" />

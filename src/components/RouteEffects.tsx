@@ -18,6 +18,7 @@ const TITLES: Record<string, string> = {
   '/termos': 'Termos de utilização · TikTok CashPay',
   '/privacidade': 'Privacidade · TikTok CashPay',
   '/politica-pagamentos': 'Política de pagamentos e levantamentos · TikTok CashPay',
+  '/demonstracao-pagamentos': 'Demonstração do fluxo de pagamento · TikTok CashPay',
   '/entrar': 'Entrar · TikTok CashPay',
   '/registar': 'Criar conta · TikTok CashPay',
   '/ver': 'Ver anúncios · TikTok CashPay',
@@ -76,6 +77,8 @@ const DESCRIPTIONS: Record<string, string> = {
   '/privacidade': 'Política de privacidade da TikTok CashPay: dados recolhidos, finalidades, conservação e direitos.',
   '/politica-pagamentos':
     'Política de validação, pagamentos e levantamentos da TikTok CashPay: prazos, limites, estados e condições.',
+  '/demonstracao-pagamentos':
+    'Percorra as etapas do pagamento ao participante: valor, mobile money, comprovativo, validação manual e retenção de 3 dias.',
   '/entrar': 'Entre na sua conta TikTok CashPay para gerir loja, anúncios, compras e recebimentos.',
   '/registar': 'Crie a sua conta TikTok CashPay e candidate a sua loja ao marketplace de publicidade.',
 };
@@ -100,6 +103,7 @@ const STATIC_PUBLIC = new Set([
   '/termos',
   '/privacidade',
   '/politica-pagamentos',
+  '/demonstracao-pagamentos',
 ]);
 
 const NOINDEX = new Set([

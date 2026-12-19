@@ -32,6 +32,7 @@ const ResetPassword = lazyPage(publicPageLoaders['/redefinir-password'], 'ResetP
 const TermsPage = lazyPage(publicPageLoaders['/termos'], 'TermsPage');
 const PrivacyPage = lazyPage(publicPageLoaders['/privacidade'], 'PrivacyPage');
 const PaymentPolicyPage = lazyPage(publicPageLoaders['/politica-pagamentos'], 'PaymentPolicyPage');
+const PaymentDemoPage = lazyPage(publicPageLoaders['/demonstracao-pagamentos'], 'PaymentDemoPage');
 const Audience = lazyPage(publicPageLoaders['/ver'], 'Audience');
 
 const Overview = lazyPage(appPageLoaders['/app'], 'Overview');
@@ -167,6 +168,7 @@ export default function App() {
             <Route path="/termos" element={<TermsPage />} />
             <Route path="/privacidade" element={<PrivacyPage />} />
             <Route path="/politica-pagamentos" element={<PaymentPolicyPage />} />
+            <Route path="/demonstracao-pagamentos" element={<PaymentDemoPage />} />
             <Route path="/ver" element={<Audience />} />
 
             <Route

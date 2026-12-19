@@ -135,6 +135,14 @@ const routes = [
     priority: '0.4',
   },
   {
+    path: '/demonstracao-pagamentos',
+    name: 'Demonstração do fluxo de pagamento',
+    title: 'Demonstração do fluxo de pagamento · TikTok CashPay',
+    description:
+      'Percorra as etapas do pagamento ao participante: valor, mobile money, comprovativo, validação manual e retenção de 3 dias.',
+    indexable: false,
+  },
+  {
     path: '/entrar',
     name: 'Entrar',
     title: 'Entrar · TikTok CashPay',

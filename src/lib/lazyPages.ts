@@ -85,6 +85,7 @@ export const publicPageLoaders: Record<string, PageLoader> = {
   '/termos': () => import('../pages/Legal'),
   '/privacidade': () => import('../pages/Legal'),
   '/politica-pagamentos': () => import('../pages/PaymentPolicy'),
+  '/demonstracao-pagamentos': () => import('../pages/PaymentDemo'),
   '/ver': () => import('../pages/Audience'),
 };
 
