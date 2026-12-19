@@ -70,10 +70,13 @@ Consequências:
 ## Produção
 
 - Supabase: projeto `ojlnkhtclzqmgdhlrmhq` (`eu-west-2`), `ACTIVE_HEALTHY`.
-- Migração `089_banco_anuncios.sql` aplicada.
-- **Migração `090` não foi aplicada em produção**: o ambiente não tem
-  `SUPABASE_ACCESS_TOKEN` nem password de base de dados. O ficheiro está pronto
-  para `supabase db push` ou para o SQL Editor.
+- Migrações `089_banco_anuncios.sql` e `090_video_tiktok_youtube_e_feed_pago.sql`
+  aplicadas com `supabase db push`.
+- Verificação em produção: `is_supported_video_url` rejeita Vimeo, aceita TikTok e
+  YouTube, mantém `search_path` fixo; `next_ad` contém a condição de inventário pago.
+- Produção tem 1 anúncio ativo, da loja da plataforma (`is_house`); 0 pacotes pagos
+  confirmados com saldo. O feed entrega esse anúncio próprio e, sem mais inventário,
+  encaminha para o Marketplace.
 - Sem dados de teste nesta auditoria.
 
 ## Validação
@@ -90,9 +93,8 @@ Consequências:
 
 ## Riscos e notas
 
-- A migração `090` tem de ser aplicada antes de o comportamento de feed pago
-  chegar a produção. Até lá, o front-end novo mostra a mensagem, mas a função
-  `next_ad` antiga ainda pode devolver anúncios legados.
+- A migração `090` já está aplicada em produção; o comportamento de feed pago está
+  ativo.
 - A prioridade de distribuição mantém pacotes pagos e campanhas externas à frente
   do inventário próprio; a quota de inventário próprio continua a rodar.
 - O APK Android não foi compilado neste ambiente por falta de Java/Android SDK; a
