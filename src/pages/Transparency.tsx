@@ -96,9 +96,9 @@ const pt = {
     kicker: 'De onde vêm os anúncios',
     title: 'O anúncio nasce numa loja ou numa empresa. Não aparece por magia.',
     lead:
-      'A distribuição só usa inventário aprovado. Lojas ativas criam anúncios no painel; empresas externas entram por um portal de publicidade com pedido, pagamento e revisão. A plataforma também pode operar anúncios próprios (casa).',
+      'A distribuição só usa inventário aprovado. Lojas ativas adicionam anúncios de empresas por um portal de publicidade com pedido, pagamento e revisão. A plataforma também pode operar anúncios próprios (casa).',
     sources: [
-      { title: 'Lojas ativas', text: 'A loja escolhe um pacote, define preço e publica o anúncio com link de vídeo. O anúncio passa por revisão antes de entrar na distribuição.' },
+      { title: 'Lojas ativas', text: 'A loja partilha o portal com uma empresa, acompanha o pedido e confirma o recebimento. O anúncio passa por revisão antes de entrar na distribuição.' },
       { title: 'Empresas externas', text: 'O gestor de publicidade partilha um link de portal. A empresa preenche os dados, paga e envia comprovativo; a equipa revê o pedido.' },
       { title: 'Anúncios da casa', text: 'Campanhas internas da TikTok CashPay, sujeitas às mesmas regras de qualidade, frequência e auditoria.' },
     ],
@@ -165,7 +165,7 @@ const pt = {
   },
   faqTitle: 'Perguntas directas',
   faq: [
-    { q: 'Preciso de loja para ganhar?', a: 'Não. Pode criar conta, assistir a anúncios aprovados e receber por conclusões validadas. A loja é necessária para vender pacotes e publicar anúncios próprios.' },
+    { q: 'Preciso de loja para ganhar?', a: 'Não. Pode criar conta, assistir a anúncios aprovados e receber por conclusões validadas. A loja é necessária para vender pacotes e adicionar anúncios de empresas.' },
     { q: 'A TikTok CashPay guarda o dinheiro do acordo?', a: 'Não. O acordo e a transferência entre utilizadores acontecem fora da plataforma. A plataforma calcula, mostra os dados, exige referência e registra a confirmação.' },
     { q: 'O retorno é garantido?', a: 'Não. A recompensa depende das conclusões validadas, do pacote, da comissão e do câmbio. Não há promessa de duplicar valores.' },
     { q: 'Quando recebo por uma visualização?', a: 'A conclusão é registada pelo player. O crédito aparece na carteira depois do processamento; se o vídeo não concluir, não conta.' },

@@ -93,7 +93,7 @@ export function OverviewDashboard() {
 
   const actions = store
     ? [
-        { to: '/app/loja/anuncios', label: 'Novo anúncio', icon: <Megaphone className="h-5 w-5" /> },
+        { to: '/app/loja/anuncios', label: store.is_house ? 'Anúncios da plataforma' : 'Anúncios de empresas', icon: <Megaphone className="h-5 w-5" /> },
         { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-5 w-5" /> },
         { to: '/app/loja/recebimentos', label: 'Receber', icon: <Landmark className="h-5 w-5" /> },
         { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-5 w-5" /> },

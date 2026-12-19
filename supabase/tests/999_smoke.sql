@@ -146,21 +146,33 @@ select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111
 
 
 -- 4. Anúncio: criar, submeter, aprovar, ativar ------------------------------
+-- A criação direta por lojas comuns é validada em 089_banco_anuncios.sql.
+-- Aqui o admin cria o anúncio diretamente para testar o ciclo de vida.
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+
+do $$
+declare
+  v_ad_id uuid;
+begin
+  insert into public.ads
+    (store_id, title, description, video_url, category, price, currency, status)
+  values
+    (current_setting('test.store_id')::uuid, 'Campanha de teste',
+     'Descrição do anúncio de teste com detalhe suficiente.',
+     'https://youtu.be/aqz-KE-bpKQ', 'Comércio', 45000, 'AOA', 'draft')
+  returning id into v_ad_id;
+
+  assert (select status from public.ads where id = v_ad_id) = 'draft', 'anúncio em rascunho';
+  perform set_config('test.ad_id', v_ad_id::text, false);
+end
+$$;
+
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
 do $$
 declare
   v_ad jsonb;
-  v_status public.ad_status;
 begin
-  v_ad := public.store_create_ad(
-    current_setting('test.store_id')::uuid,
-    'Campanha de teste',
-    'Descrição do anúncio de teste com detalhe suficiente.',
-    'https://youtu.be/aqz-KE-bpKQ', 'Comércio', 45000, 'AOA');
-  assert v_ad ->> 'status' = 'draft', 'anúncio em rascunho';
-  perform set_config('test.ad_id', v_ad ->> 'id', false);
-
   v_ad := public.store_submit_ad(current_setting('test.ad_id')::uuid);
   assert v_ad ->> 'status' = 'submitted', 'anúncio submetido';
 end
@@ -194,20 +206,29 @@ select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222
 
 select public.admin_set_ad_limit(current_setting('test.store_id')::uuid, 1, 'Teste de limite.');
 
+do $$
+declare
+  v_ad_id uuid;
+begin
+  insert into public.ads
+    (store_id, title, description, video_url, category, price, currency, status)
+  values
+    (current_setting('test.store_id')::uuid, 'Segundo anúncio de teste',
+     'Descrição do segundo anúncio com detalhe suficiente.',
+     'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 10000, 'AOA', 'draft')
+  returning id into v_ad_id;
+  perform set_config('test.ad2_id', v_ad_id::text, false);
+end
+$$;
+
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
 do $$
 declare
   v_ad jsonb;
-  v_failed boolean := false;
 begin
-  v_ad := public.store_create_ad(
-    current_setting('test.store_id')::uuid,
-    'Segundo anúncio de teste',
-    'Descrição do segundo anúncio com detalhe suficiente.',
-    'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 10000, 'AOA');
-  perform public.store_submit_ad((v_ad ->> 'id')::uuid);
-  perform set_config('test.ad2_id', v_ad ->> 'id', false);
+  v_ad := public.store_submit_ad(current_setting('test.ad2_id')::uuid);
+  assert v_ad ->> 'status' = 'submitted', 'segundo anúncio submetido';
 end
 $$;
 

@@ -79,6 +79,7 @@ const AdminRisk = lazyPage(appPageLoaders['/admin/risco'], 'AdminRisk');
 const AdminSecurity = lazyPage(appPageLoaders['/admin/seguranca'], 'AdminSecurity');
 const AdminSiteContent = lazyPage(appPageLoaders['/admin/site'], 'AdminSiteContent');
 const AdminVideos = lazyPage(appPageLoaders['/admin/videos'], 'AdminVideos');
+const AdminAdBank = lazyPage(appPageLoaders['/admin/banco-anuncios'], 'AdminAdBank');
 const AdminCompany = lazyPage(appPageLoaders['/admin/empresa'], 'AdminCompany');
 const AdminExternalAds = lazyPage(appPageLoaders['/admin/publicidade-externa'], 'AdminExternalAds');
 
@@ -375,6 +376,14 @@ export default function App() {
               element={
                 <RequireAdminRole>
                   <AdminVideos />
+                </RequireAdminRole>
+              }
+            />
+            <Route
+              path="/admin/banco-anuncios"
+              element={
+                <RequireAdminRole>
+                  <AdminAdBank />
                 </RequireAdminRole>
               }
             />

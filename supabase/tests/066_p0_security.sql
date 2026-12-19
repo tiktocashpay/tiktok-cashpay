@@ -39,7 +39,9 @@ begin
     'country', 'Reino Unido',
     'document_type', 'passport',
     'document_number', 'P0123456',
-    'document_path', auth.uid()::text || '/documento.pdf'
+    'document_path', auth.uid()::text || '/documento.pdf',
+    'tiktok_url', 'https://www.tiktok.com/@p0user',
+    'profile_photo_path', auth.uid()::text || '/foto.jpg'
   ));
   select * into v_profile from public.profiles where id = auth.uid();
   assert v_profile.kyc_status = 'pending', 'KYC fica pendente';

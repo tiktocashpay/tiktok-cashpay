@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Ban, CheckCircle2, CreditCard, Gauge, MessageCircle, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
+import { Ban, CheckCircle2, CreditCard, Gauge, MessageCircle, Package, RefreshCw, Search, SlidersHorizontal, Store as StoreIcon } from 'lucide-react';
 import type { Store, StoreDebtNotice } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -162,6 +162,16 @@ export function AdminStores() {
   function renderStoreActions(store: Store) {
     return (
       <RowActions label={`Ações de ${store.name}`}>
+        {isAdminRole && store.is_house && store.owner_id === user?.id && (
+          <RowAction icon={<StoreIcon className="h-4 w-4" />} onSelect={() => navigate(`/app/loja?store=${store.id}`)}>
+            Gerir loja
+          </RowAction>
+        )}
+        {isAdminRole && store.is_house && store.owner_id === user?.id && (
+          <RowAction icon={<Package className="h-4 w-4" />} onSelect={() => navigate('/admin/planos?tab=packages')}>
+            Pacotes
+          </RowAction>
+        )}
         {isAdminRole && store.status === 'active' && (
           <RowAction tone="danger" icon={<Ban className="h-4 w-4" />} onSelect={() => openStatus(store, 'suspended')}>
             Suspender

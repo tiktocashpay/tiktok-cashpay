@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Package, Pencil, Plus, ShieldCheck } from 'lucide-react';
 import type { AdPackage, CurrencyRate, RewardSettings, SubscriptionPlan } from '../../types';
 import { api } from '../../lib/api';
@@ -60,7 +61,8 @@ const EMPTY_PACKAGE: PackagePayload & { price_text: string; reward_text: string 
 
 export function AdminPlansPackages() {
   const { push } = useToast();
-  const [tab, setTab] = useState<Tab>('plans');
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => (searchParams.get('tab') === 'packages' ? 'packages' : 'plans'));
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
   const [packages, setPackages] = useState<AdPackage[] | null>(null);
   const [rates, setRates] = useState<CurrencyRate[] | null>(null);

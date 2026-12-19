@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BarChart3,
@@ -35,6 +35,7 @@ import type { Store } from '../types';
 import { api } from '../lib/api';
 import { JOIN_STATUS, STORE_STATUS } from '../lib/format';
 import { useAuth } from '../lib/auth';
+import { pickStore } from '../lib/storeSelection';
 import {
   canFinance as userCanFinance,
   canViewModeration,
@@ -311,6 +312,7 @@ export function Shell({
 }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [stores, setStores] = useState<Store[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
@@ -354,7 +356,7 @@ export function Shell({
 
   const location = useLocation();
   const isAdminArea = adminArea ?? (location.pathname === '/admin' || location.pathname.startsWith('/admin/'));
-  const store = stores[0] ?? null;
+  const store = pickStore(stores, searchParams.get('store'));
   const isStaff = Boolean(user && userIsStaff(user.roles));
   const canFinance = Boolean(user && userCanFinance(user.roles));
   const canModerateView = Boolean(user && canViewModeration(user.roles));
@@ -382,7 +384,7 @@ export function Shell({
         section: 'Minha loja',
         links: [
           { to: '/app/loja', label: 'Painel', icon: <StoreIcon className="h-4 w-4" />, end: true },
-          { to: '/app/loja/anuncios', label: 'Anúncios', icon: <Megaphone className="h-4 w-4" /> },
+          { to: '/app/loja/anuncios', label: store.is_house ? 'Anúncios da plataforma' : 'Anúncios de empresas', icon: <Megaphone className="h-4 w-4" /> },
           { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-4 w-4" /> },
           { to: '/app/loja/recebimentos', label: 'Recebimentos', icon: <Landmark className="h-4 w-4" /> },
           { to: '/app/loja/pagar-utilizadores', label: 'Pagar utilizadores', icon: <Users className="h-4 w-4" /> },
@@ -402,6 +404,9 @@ export function Shell({
       links: [
         { to: '/admin', label: 'Resumo', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
         { to: '/admin/lojas', label: 'Lojas', icon: <Building2 className="h-4 w-4" /> },
+        ...(isAdmin
+          ? [{ to: '/admin/banco-anuncios', label: 'Banco de anúncios', icon: <Clapperboard className="h-4 w-4" /> }]
+          : []),
         ...(canModerateView
           ? [{ to: '/admin/moderacao', label: 'Moderação', icon: <ClipboardCheck className="h-4 w-4" /> }]
           : []),

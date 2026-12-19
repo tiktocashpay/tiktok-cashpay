@@ -8,8 +8,8 @@ O **site no browser** apresenta a plataforma, o catálogo público e permite ent
 
 - Site público, marketplace, páginas de loja, detalhe de anúncio, planos, participação e transparência.
 - Área do utilizador com feed, atividade, perfil, carteira, compras, afiliados, KYC e segurança.
-- Área da loja com anúncios, vendas, recebimentos, relatórios, pacotes, finanças e pagamentos a utilizadores.
-- Painel administrativo com lojas, assinaturas, bancos, moderação, distribuição, qualidade, participação, comunidade/cupões, KYC, recebimentos, carteira, obrigações, relatórios e auditoria.
+- Área da loja com anúncios de empresas, vendas, recebimentos, relatórios, pacotes, finanças e pagamentos a utilizadores.
+- Painel administrativo com lojas, banco de anúncios, assinaturas, bancos, moderação, distribuição, qualidade, participação, comunidade/cupões, KYC, recebimentos, carteira, obrigações, relatórios e auditoria.
 - **Módulo de risco e fraude** em `/admin/risco`, com pontuação, liquidez, runway, série diária e contas sob vigilância guardadas apenas por hash SHA-256.
 - Backend Supabase com RLS, funções `security definer`, auditoria e migrações versionadas.
 - Modo demo local (`VITE_DEMO_MODE=true`) para desenvolvimento sem Supabase.
@@ -22,7 +22,7 @@ O **site no browser** apresenta a plataforma, o catálogo público e permite ent
 | Autenticação | `/entrar`, `/registar`, `/recuperar-password`, `/redefinir-password`, `/termos`, `/privacidade` | Visitantes e contas |
 | Área do utilizador | `/app`, `/app/visao-geral`, `/app/atividade`, `/app/compras`, `/app/participacao`, `/app/carteira`, `/app/afiliados`, `/app/perfil`, `/app/seguranca`, `/app/verificacao`, `/app/publicidade-externa` | Conta autenticada |
 | Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja`, `/app/loja/anuncios`, `/app/loja/vendas`, `/app/loja/recebimentos`, `/app/loja/pagar-utilizadores`, `/app/loja/relatorios`, `/app/loja/pacotes`, `/app/loja/compras`, `/app/loja/financas` | Proprietário ou membro da loja |
-| Administração | `/admin`, `/admin/lojas`, `/admin/pagamentos`, `/admin/bancos`, `/admin/planos`, `/admin/comunidade-cupoes`, `/admin/participacao`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/carteira`, `/admin/obrigacoes`, `/admin/relatorios-financeiros`, `/admin/relatorios`, `/admin/kyc`, `/admin/risco`, `/admin/seguranca`, `/admin/site`, `/admin/videos`, `/admin/empresa`, `/admin/publicidade-externa` | `admin`, `finance`, `moderator` ou `support`, conforme a rota |
+| Administração | `/admin`, `/admin/lojas`, `/admin/banco-anuncios`, `/admin/pagamentos`, `/admin/bancos`, `/admin/planos`, `/admin/comunidade-cupoes`, `/admin/participacao`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/carteira`, `/admin/obrigacoes`, `/admin/relatorios-financeiros`, `/admin/relatorios`, `/admin/kyc`, `/admin/risco`, `/admin/seguranca`, `/admin/site`, `/admin/videos`, `/admin/empresa`, `/admin/publicidade-externa` | `admin`, `finance`, `moderator` ou `support`, conforme a rota |
 | Gestão de acessos | `/admin/utilizadores` | Apenas `admin` |
 | Audiência | `/ver` | Público que consome anúncios |
 
@@ -32,14 +32,136 @@ O catálogo público é só de leitura. As rotas operacionais funcionam no brows
 
 1. **Assinatura semestral.** O lojista cria a loja, recebe uma conta de destino por rotação diária, transfere o equivalente do plano na moeda da conta e envia o comprovativo. A loja só fica `active` depois de um administrador confirmar a evidência. A confirmação abre um período de seis meses. Cupões de isenção substituem o pagamento e ficam registados como resgate.
 2. **Comunidade.** Quando a plataforma exige comunidade, o pedido inclui link de WhatsApp/Telegram e número de membros; a loja só ativa depois da verificação.
-3. **Anúncios.** A loja cria em `draft`, submete para revisão e o administrador decide (`approved`, `changes_requested` ou `rejected`). Só depois da aprovação a loja ativa o anúncio, respeitando o limite e a assinatura válida.
+3. **Anúncios.** O admin cria os anúncios iniciais na loja da plataforma. As lojas adicionam anúncios de empresas pelo portal de publicidade externa; a plataforma revê o criativo e a loja confirma o recebimento. Anúncios antigos criados diretamente por lojas ficam apenas para consulta e arquivo.
 4. **Distribuição.** O motor escolhe anúncios aprovados e ativos de lojas ativas, com controlo de frequência por espectador, limite diário por loja e prioridade por qualidade/menos exposição. A recompensa por conclusão é 0,095 USD; o encargo à loja é 0,02 USD. A quota de inventário próprio é configurável e nunca é exposta nas vistas públicas.
 5. **Qualidade.** Impressões, conclusões, abandonos e reclamações alimentam o score usado na distribuição e na moderação.
 6. **Vendas.** Registadas pela loja com estado próprio (`created`, `awaiting_payment`, `payment_reported`, `confirmed`, `cancelled`, `disputed`). O pagamento é feito diretamente à loja; a plataforma mantém o registo para auditoria.
 7. **Finanças.** Dois cofres separados (`platform_profit` e `payment_reserve`), razão de lançamentos imutável e obrigações por loja. Os saldos são derivados dos lançamentos, nunca editados manualmente. A loja consulta vendas, assinaturas e obrigações em `/app/loja/financas`.
 8. **Conta imediata e KYC.** A conta pode ser usada logo após o registo. O KYC é obrigatório antes do primeiro levantamento e pode ser exigido antes da compra de participação.
 9. **País e moeda.** O país do registo define a moeda sugerida e a bandeira; o utilizador pode ajustar a moeda. O front-end converte planos, taxas e recompensas para essa moeda. Angola/AOA continua disponível, mas o default é Reino Unido/GBP.
-10. **Participação e declaração.** Produto separado da assinatura de loja. O participante compra um plano, acumula retornos variáveis e, ao atingir o limite de referência de 420% do valor do plano, declara os rendimentos do período. A declaração semanal tem taxa de 15% sobre os rendimentos aprovados; depois da confirmação é emitido um selo verificável e é aplicado um bónus de 18% à capacidade de anúncios da loja ativa durante 30 dias.
+10. **Participação e declaração — 420% é gatilho, não teto.** Produto separado da assinatura de loja. O participante compra um plano, acumula retornos variáveis e, ao atingir **420% do valor do plano**, a declaração dos rendimentos passa a ser **obrigatória**. O retorno **não é bloqueado** nem convertido automaticamente em `completed` ao chegar aos 420%; pode continuar a acumular. A declaração semanal tem taxa de **15% sobre o total semanal de rendimentos aprovados**. Depois da confirmação é emitido um selo verificável e é aplicado um bónus de **18%** à capacidade de anúncios da loja ativa durante 30 dias.
+11. **Publicidade externa — o dinheiro é da loja.** O valor pago pela empresa/anunciante pertence à loja que geriu o pedido. A plataforma não retém esse valor; o gestor da loja confirma o recebimento no portal e a plataforma apenas aprova o criativo e a campanha. A receita da plataforma vem da assinatura/plano e dos pacotes, não de uma comissão sobre o valor da empresa.
+12. **Banco de anúncios.** O admin cria os primeiros anúncios na loja da plataforma (`is_house`). As lojas adicionam anúncios de empresas pelo portal de publicidade externa; esses anúncios entram no mesmo banco (`ads`) e no site. O admin cria o catálogo de pacotes; a loja apenas define a oferta de revenda e não cria pacotes.
+
+## Banco de anúncios e área da loja (Blocos A e B)
+
+- `/admin/banco-anuncios` é o inventário central. Mostra anúncios da plataforma, de empresas e legados de lojas, com pesquisa, origem, estado, pré-visualização e indicadores.
+- O botão **Novo anúncio da plataforma** cria o anúncio na loja `is_house` do admin, submete-o, aprova-o e ativa-o. A ação fica auditada.
+- O admin pode publicar, pausar, reativar e arquivar os seus anúncios da plataforma. Anúncios externos continuam a ser geridos em `/admin/publicidade-externa` e na moderação.
+- `/app/loja/anuncios` passou a ser **Anúncios de empresas**: lista os anúncios da loja e envia para o portal externo. A loja já não cria anúncios próprios nem pacotes. Anúncios legados ficam apenas para consulta e arquivo; a loja da plataforma (`is_house`) encaminha para `/admin/banco-anuncios`.
+- Em `/admin/lojas`, lojas `is_house` criadas pelo admin têm atalhos **Gerir loja** (abre a loja com `?store=`) e **Pacotes** (abre `/admin/planos?tab=packages`).
+- A migração `089_banco_anuncios.sql` impede que lojas comuns criem ou editem conteúdo de anúncios legados (o estado continua a poder ser arquivado); anúncios de empresas entram com `is_external = true` e anúncios da plataforma são criados pelo admin. Inserções do papel de serviço continuam permitidas para migrações.
+- A loja selecionada fica guardada na sessão do browser, para que a navegação entre páginas da loja mantenha o contexto.
+
+## Sistema de participação no banco de pacotes
+
+Produto separado da assinatura de loja e dos pacotes de anúncios. Reutiliza a carteira, o razão financeiro imutável, o KYC e a auditoria já existentes. A implementação está em `supabase/migrations/071_participacao_declaracoes.sql` e `073_participacao_config_e_beneficios.sql`; a UI do participante está em `/app/participacao` e a administração em `/admin/participacao`.
+
+### Modelo
+
+- O **admin** cria e configura os pacotes e os planos de participação.
+- O **admin** cria os primeiros anúncios na loja da plataforma (`is_house`).
+- As **lojas** podem adicionar anúncios de empresas pelo portal de publicidade externa; esses anúncios entram no mesmo banco (`ads`) e no site.
+- As **lojas** vendem ofertas de revenda dos pacotes; não criam pacotes.
+- O **participante** compra um plano, acumula retorno variável e acompanha o estado da participação e da declaração.
+- O dinheiro pago por empresas/anunciantes pertence à **loja** que geriu o pedido; a plataforma não retém esse valor.
+
+### Limite de 420% — obrigação de declaração
+
+O limite de **420%** é calculado sobre o valor do plano:
+
+- Plano de 100 Kz → limite de referência de 420 Kz.
+- Quando `return_accrued >= 420% do valor do plano`, a declaração passa a **obrigatória**.
+- O retorno **não é bloqueado** nem convertido automaticamente em `completed` ao chegar aos 420%; pode continuar a acumular.
+- O sistema identifica a conta automaticamente e apresenta o estado **“Declaração obrigatória”**.
+- O estado **“Próximo da obrigação”** usa `declaration_near_limit_pct` (80% do limite por defeito, ou seja, 336% do valor do plano).
+- O limite de 420% **não** é a taxa de declaração. São regras diferentes.
+
+### Taxa de declaração — 15%
+
+A taxa é calculada no servidor sobre o **total das transações aprovadas da semana**:
+
+```text
+Taxa de declaração = total semanal aprovado × 15%
+```
+
+Exemplo: 450 Kz de transações na semana → 67,50 Kz de taxa.
+
+- A taxa de **15%** é a regra definitiva e substitui a referência anterior a 17%.
+- O utilizador vê a composição do total semanal, a taxa estimada e o estado do pagamento.
+- A declaração fica em `payment_pending` até confirmação financeira.
+- Só depois da confirmação é emitido o selo e aplicado o benefício.
+- O sistema impede declarações duplicadas para a mesma compra e o mesmo período.
+
+### Benefício de 18% em anúncios
+
+Depois da declaração confirmada:
+
+- O utilizador recebe um bónus de **18%** na capacidade de anúncios do plano correspondente.
+- O bónus é calculado sobre `ad_limit` e `daily_start_cap` do plano.
+- É aplicado automaticamente à primeira loja ativa do utilizador; se ainda não houver loja, fica `pending` e é aplicado quando a loja for ativada.
+- Fica registado em `declaration_benefits` e visível no painel do utilizador.
+- Tem validade de 30 dias; depois é revertido por `admin_expire_declaration_benefits()`.
+- **Não é dinheiro disponível para levantamento.** É apenas capacidade adicional de anúncios, limitada a 100 anúncios ativos e 100 000 inícios/dia.
+
+### Estados
+
+- Participação: `pending_payment`, `active`, `completed`, `cancelled`, `suspended`.
+- Declaração: `not_eligible`, `near_limit`, `required`, `payment_pending`, `completed`, `rejected`, `cancelled`.
+- Selo: `active`, `expired`, `revoked`; validade predefinida de 365 dias.
+- Benefício: `pending`, `applied`, `expired`.
+
+### Administração
+
+Em `/admin/participacao`, o admin/finance pode:
+
+- Configurar limite de prestação de contas (420%), taxa (15%), bónus (18%), limiar de proximidade (80%) e período de apuramento (7 dias).
+- Ativar/desativar a participação e a declaração, respeitando obrigações já constituídas.
+- Criar e editar planos de participação.
+- Consultar contas próximas do limite, contas com declaração obrigatória, pagamentos pendentes, declarações concluídas, selos e benefícios.
+- Confirmar ou rejeitar pagamentos de declaração.
+- Expirar benefícios vencidos.
+- Consultar o histórico de alterações; todas as ações ficam em `audit_logs`.
+
+### Transparência no site
+
+`/planos`, `/participacao`, `/transparencia` e `/termos` explicam:
+
+- O que é o banco de pacotes e como funciona a participação.
+- Como o retorno é calculado e que é variável, sem garantia.
+- O que representam os 420%.
+- Quando surge a obrigação de declaração.
+- Como são calculados os 15% semanais.
+- Como funciona o bónus de 18% e que não é dinheiro levantável.
+
+No painel do utilizador são apresentados o valor do plano, retorno acumulado, percentagem atingida, valor que falta para os 420%, total semanal, taxa estimada, estado da declaração, selo e benefício.
+
+### Integridade e segurança
+
+- Cálculos no servidor; o browser não decide o limite, a taxa ou o bónus.
+- Lançamentos financeiros imutáveis e saldos derivados.
+- Identificador único por declaração e prevenção de cobranças duplicadas.
+- Separação entre valores pendentes, pagos e receita da plataforma.
+- O selo e o benefício só são atribuídos após confirmação financeira.
+- Alterações retroativas ao total semanal exigem registo e justificação.
+- Todas as alterações administrativas ficam auditadas com autor e data.
+
+### Testes obrigatórios
+
+1. Aquisição de planos.
+2. Cálculo do retorno acumulado.
+3. Identificação do limite de 420%.
+4. Apuramento semanal das transações.
+5. Cálculo dos 15%.
+6. Pagamento da declaração.
+7. Atribuição do selo.
+8. Aplicação dos 18% adicionais.
+9. Prevenção de cobranças duplicadas.
+10. Histórico financeiro.
+11. Configurações administrativas.
+12. Exibição das informações no painel do utilizador.
+
+Não considerar os testes concluídos sem os executar.
 
 ## Risco e fraude
 
@@ -168,8 +290,8 @@ npm run audit             # npm audit --audit-level=high
 Estado atual:
 
 - 57 testes unitários.
-- 81 testes de componente.
-- Smoke SQL aplica as migrações por ordem e testa permissões, assinatura, moderação, distribuição, isolamento entre lojas e o módulo de risco.
+- 102 testes de componente.
+- Smoke SQL aplica as migrações por ordem e testa permissões, assinatura, moderação, distribuição, isolamento entre lojas, o módulo de risco e o banco de anúncios.
 
 ## Deploy do site e da PWA
 

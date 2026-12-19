@@ -3207,7 +3207,10 @@ export class LocalBackend implements TikTokCashPayApi {
     const db = readDb();
     const ad = db.ads.find((a) => a.id === adId);
     if (!ad) throw new ApiError('Anúncio não encontrado.', 'not_found');
-    const { user } = requireOwner(db, ad.store_id);
+    const { user, store } = requireOwner(db, ad.store_id);
+    if (!ad.is_external && !store.is_house && !user.roles.includes('admin')) {
+      throw new ApiError('Anúncios legados da loja ficam apenas para consulta e arquivo.', 'invalid_state');
+    }
     if (['submitted', 'under_review', 'active'].includes(ad.status)) {
       throw new ApiError('Pause ou aguarde a revisão antes de editar este anúncio.', 'invalid_state');
     }

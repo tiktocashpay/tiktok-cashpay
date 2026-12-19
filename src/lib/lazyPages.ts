@@ -39,6 +39,7 @@ export const appPageLoaders: Record<string, PageLoader> = {
   '/admin': () => import('../pages/admin/AdminOverview'),
   '/admin/site': () => import('../pages/admin/AdminSiteContent'),
   '/admin/videos': () => import('../pages/admin/AdminVideos'),
+  '/admin/banco-anuncios': () => import('../pages/admin/AdminAdBank'),
   '/admin/empresa': () => import('../pages/admin/AdminCompany'),
   '/admin/publicidade-externa': () => import('../pages/admin/AdminExternalAds'),
   '/admin/lojas': () => import('../pages/admin/AdminStores'),

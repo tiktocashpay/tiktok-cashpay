@@ -90,9 +90,10 @@ export function StoreDashboard() {
   const recentAds = ads.slice(0, 3);
   const recentSales = sales.slice(0, 3);
   const recentReviews = reviews.slice(0, 3);
+  const adsLabel = store.is_house ? 'Anúncios da plataforma' : 'Anúncios de empresas';
 
   const actions = [
-    { to: '/app/loja/anuncios', label: 'Anúncios', icon: <Megaphone className="h-5 w-5" /> },
+    { to: '/app/loja/anuncios', label: adsLabel, icon: <Megaphone className="h-5 w-5" /> },
     { to: '/app/loja/vendas', label: 'Vendas', icon: <Receipt className="h-5 w-5" /> },
     { to: '/app/loja/recebimentos', label: 'Receber', icon: <Landmark className="h-5 w-5" /> },
     { to: '/app/loja/relatorios', label: 'Relatórios', icon: <BarChart3 className="h-5 w-5" /> },
@@ -123,7 +124,7 @@ export function StoreDashboard() {
           </Link>
           <Link to="/app/loja/anuncios">
             <Button size="sm">
-              <Plus className="h-4 w-4" /> Novo anúncio
+              <Plus className="h-4 w-4" /> {store.is_house ? 'Anúncio da plataforma' : 'Anúncio de empresa'}
             </Button>
           </Link>
         </div>
@@ -289,7 +290,7 @@ export function StoreDashboard() {
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-navy-900">Moderação</h2>
             <Link to="/app/loja/anuncios" className="text-xs font-semibold text-navy-700 hover:underline">
-              Anúncios
+              {adsLabel}
             </Link>
           </div>
           <ul className="mt-2 divide-y divide-slate-100">

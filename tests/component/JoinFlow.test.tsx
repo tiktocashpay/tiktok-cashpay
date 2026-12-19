@@ -71,6 +71,16 @@ describe('Fluxo de assinatura de loja', () => {
       currency: 'AOA',
     });
     expect(ad.status).toBe('draft');
+    await expect(
+      backend.updateAd(ad.id, {
+        title: 'Anúncio legado alterado',
+        description: 'A loja não deve alterar o conteúdo legado.',
+        video_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+        category: 'Comércio',
+        price: 1000,
+        currency: 'AOA',
+      }),
+    ).rejects.toThrow(/legado/);
     const submitted = await backend.submitAd(ad.id);
     expect(submitted.status).toBe('submitted');
   });

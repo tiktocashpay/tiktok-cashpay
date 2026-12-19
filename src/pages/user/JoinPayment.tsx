@@ -347,7 +347,7 @@ export function JoinPayment() {
           {payment.status === 'confirmed' && store?.status === 'active' && (
             <Alert tone="success">
               <p className="font-semibold">Loja ativa</p>
-              <p className="mt-1">Já pode criar anúncios e gerir vendas.</p>
+              <p className="mt-1">Já pode adicionar anúncios de empresas e gerir vendas.</p>
               <Link to="/app/loja" className="mt-2 inline-block">
                 <Button size="sm">
                   Abrir painel <ArrowRight className="h-4 w-4" />

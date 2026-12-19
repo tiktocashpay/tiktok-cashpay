@@ -619,7 +619,7 @@ export function ProfilePage() {
             ) : (
               <>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Ainda não tens loja. Cria uma para publicar anúncios e receber vendas.
+                  Ainda não tens loja. Cria uma para adicionar anúncios de empresas e receber vendas.
                 </p>
                 <Link to="/app/criar-loja" className="mt-4 block">
                   <Button size="sm" className="w-full">
