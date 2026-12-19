@@ -99,4 +99,26 @@ describe('AdFeed', () => {
       ),
     );
   });
+
+  it('reproduz TikTok automaticamente sem botão de play', async () => {
+    const tiktokSession: AdSession = {
+      ...session,
+      ad: {
+        ...ad,
+        id: 'ad-feed-tiktok',
+        video_url: 'https://www.tiktok.com/@marca/video/7312345678901234567',
+      },
+    };
+    vi.mocked(api.nextAd).mockResolvedValueOnce(tiktokSession).mockResolvedValue(null);
+    renderFeed();
+    await screen.findByText('Campanha vertical');
+
+    const frame = screen.getByTitle('Campanha vertical');
+    const src = frame.getAttribute('src') ?? '';
+    expect(frame.tagName).toBe('IFRAME');
+    expect(src).toContain('autoplay=1');
+    expect(src).toContain('controls=0');
+    expect(src).toContain('play_button=0');
+    expect(screen.queryByRole('button', { name: 'Reproduzir Campanha vertical' })).toBeNull();
+  });
 });
