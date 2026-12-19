@@ -13,7 +13,7 @@ anúncios pagos, fallback para o Marketplace e preparação para pagamentos/mone
 - Projeto: `/workspace/project`
 - Branch: `main`
 - Versão da aplicação: `1.1.0`.
-- Alterações desta auditoria ainda no working tree (não commitadas).
+- Alterações desta auditoria no commit `66669b9`.
 - Migração nova: `supabase/migrations/090_video_tiktok_youtube_e_feed_pago.sql`.
 
 ## Alterações verificadas
