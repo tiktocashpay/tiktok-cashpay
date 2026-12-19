@@ -1,0 +1,15 @@
+TikTok CashPay — pacote de entrega
+=================================
+
+Data: 2026-12-19
+Conteúdo:
+- TikTok_CashPay_Fonte_Site_2026-12-19.zip — código-fonte web, Supabase, testes e documentação, sem Android.
+- TikTok_CashPay_Fonte_APK_2026-12-19.zip — código-fonte completo, incluindo Android/Capacitor.
+- TikTok_CashPay_2_HTMLTOAPP.zip — build de ficheiro único para HTML to App.
+- TikTok_CashPay_3_Vercel.zip — build estático do site/PWA para Vercel.
+- TikTok_CashPay_3_GitHub_Pages.zip — build estático com base /tiktok-cashpay/ para GitHub Pages.
+- TikTok_CashPay_Documentos_Oficiais_2026-12-19.zip — oito documentos em PDF e TXT.
+- TikTok_CashPay_Pacote_Entrega_2026-12-19.zip — todos os pacotes, documentos e hashes.
+
+A pasta documentos/ contém os mesmos PDFs e TXT para consulta direta.
+SHA256SUMS.txt contém os hashes dos pacotes.

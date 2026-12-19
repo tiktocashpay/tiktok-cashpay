@@ -31,6 +31,7 @@ supabase/.temp/
 
 dist-htmltoapp
 entrega/
+entrega_final/
 .env*
 !.env.example
 
