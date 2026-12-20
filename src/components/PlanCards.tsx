@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import type { SubscriptionPlan } from '../types';
 import { usePricing } from '../lib/pricing';
+import { useI18n } from '../lib/i18n';
 import { Badge, Button, Skeleton } from './ui';
 
 export function PlanCards({
@@ -16,6 +17,7 @@ export function PlanCards({
   theme?: 'app' | 'site';
 }) {
   const { format, currency } = usePricing();
+  const { t } = useI18n();
   const site = theme === 'site';
 
   if (loading) {
@@ -31,8 +33,8 @@ export function PlanCards({
   if (plans.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-navy-900/15 bg-white/60 p-8 text-center">
-        <p className="text-sm font-semibold text-navy-900">Planos em preparação.</p>
-        <p className="mt-1 text-sm text-slate-600">A equipa ainda não publicou um plano ativo.</p>
+        <p className="text-sm font-semibold text-navy-900">{t('plans.preparing')}</p>
+        <p className="mt-1 text-sm text-slate-600">{t('plans.preparingDesc')}</p>
       </div>
     );
   }
@@ -61,31 +63,31 @@ export function PlanCards({
                 'bg-[#fe2c55] text-white'
               }`}
             >
-              <Sparkles className="h-3 w-3" /> Recomendado
+              <Sparkles className="h-3 w-3" /> {t('plans.featured')}
             </span>
           )}
           <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${
             plan.is_featured || !site ? 'text-[#25f4ee]' : 'text-[#fe2c55]'
           }`}>
-            Plano de loja
+            {t('plans.storePlan')}
           </p>
           <h3 className="mt-3 font-display text-2xl font-normal leading-tight">{plan.name}</h3>
           <p className={`mt-2 min-h-[48px] text-[13px] leading-6 ${plan.is_featured ? 'text-white/65' : 'text-slate-600'}`}>
-            {plan.description || 'Entrada na plataforma com a capacidade definida pela TikTok CashPay.'}
+            {plan.description || t('plans.defaultDescription')}
           </p>
           <div className={`mt-5 border-t pt-4 ${plan.is_featured ? 'border-white/15' : 'border-navy-900/10'}`}>
             <p className="font-display text-[2.15rem] leading-none">{format(plan.price_usd)}</p>
             <p className={`mt-1 text-[11px] ${plan.is_featured ? 'text-white/50' : 'text-slate-500'}`}>
-              por {plan.period_months} meses · preço em {currency}
+              {t('plans.per')} {plan.period_months} {t('plans.months')} · {t('plans.priceIn')} {currency}
             </p>
           </div>
           <dl className={`mt-5 grid grid-cols-2 gap-3 text-[12px] ${plan.is_featured ? 'text-white/70' : 'text-slate-600'}`}>
             <div>
-              <dt className={plan.is_featured ? 'text-white/40' : 'text-slate-500'}>Anúncios ativos</dt>
+                <dt className={plan.is_featured ? 'text-white/40' : 'text-slate-500'}>{t('plans.activeAds')}</dt>
               <dd className="mt-0.5 font-semibold">{plan.ad_limit}</dd>
             </div>
             <div>
-              <dt className={plan.is_featured ? 'text-white/40' : 'text-slate-500'}>Inícios por dia</dt>
+                <dt className={plan.is_featured ? 'text-white/40' : 'text-slate-500'}>{t('plans.startsPerDay')}</dt>
               <dd className="mt-0.5 font-semibold">{plan.daily_start_cap}</dd>
             </div>
           </dl>
@@ -104,7 +106,7 @@ export function PlanCards({
                 <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
                   plan.is_featured || !site ? 'text-[#25f4ee]' : 'text-[#fe2c55]'
                 }`} />
-                <span>Assinatura semestral e acesso ao painel da loja.</span>
+                  <span>{t('plans.defaultFeature')}</span>
               </li>
             )}
           </ul>
@@ -120,16 +122,16 @@ export function PlanCards({
                     : ''
               }`}
             >
-              {cta === 'login' ? 'Entrar para escolher' : 'Criar conta'} <ArrowRight className="h-4 w-4" />
+                {cta === 'login' ? t('plans.loginToChoose') : t('nav.register')} <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
           {plan.is_featured && (
             site ? (
               <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">
-                Plano em destaque
+                {t('plans.featuredLabel')}
               </p>
             ) : (
-              <Badge label="Plano em destaque" tone="success" className="mt-3 justify-center" />
+              <Badge label={t('plans.featuredLabel')} tone="success" className="mt-3 justify-center" />
             )
           )}
         </article>

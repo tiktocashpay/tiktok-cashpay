@@ -49,7 +49,7 @@ export function Login() {
         { replace: true },
       );
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Não foi possível entrar.';
+      const message = err instanceof Error ? err.message : t('auth.login.error');
       setUnconfirmed(/confirm/i.test(message));
       setError(message);
     } finally {
@@ -62,10 +62,10 @@ export function Login() {
     setResending(true);
     try {
       await api.resendConfirmation(email);
-      setError('Email de confirmação reenviado. Verifique a caixa de entrada.');
+      setError(t('auth.login.resendSuccess'));
       setUnconfirmed(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível reenviar o email.');
+      setError(err instanceof Error ? err.message : t('auth.login.resendError'));
     } finally {
       setResending(false);
     }
@@ -88,7 +88,7 @@ export function Login() {
             {error && <Alert tone="danger">{error}</Alert>}
             {unconfirmed && (
               <Button type="button" variant="secondary" className="w-full" loading={resending} onClick={() => void resendConfirmation()}>
-                Reenviar email de confirmação
+                {t('auth.login.resend')}
               </Button>
             )}
             <Field label={t('auth.login.email')} htmlFor="email">
@@ -119,12 +119,12 @@ export function Login() {
             </Button>
             <p className="text-center text-sm">
               <Link to="/recuperar-password" className="font-semibold text-[#fe2c55] underline">
-                Esqueci-me da palavra-passe
+                {t('auth.login.forgot')}
               </Link>
             </p>
           </form>
           <p className="mt-4 text-center text-xs leading-relaxed text-[#71717a]">
-            Sessão segura guardada neste dispositivo. Ao terminar sessão, os dados locais de acesso são removidos.
+            {t('auth.login.sessionNote')}
           </p>
           <p className="mt-4 text-center text-sm text-[#52525b]">
             {t('auth.login.noAccount')}{' '}

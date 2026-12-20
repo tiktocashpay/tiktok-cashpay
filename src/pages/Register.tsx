@@ -71,19 +71,19 @@ export function Register() {
       return;
     }
     if (bankName.trim().length < 2 || ibanHolder.trim().length < 3) {
-      setError('Indique o banco e o titular da conta.');
+      setError(t('auth.register.bankMissing'));
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`A palavra-passe deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      setError(`${t('auth.register.passwordMin')} ${MIN_PASSWORD_LENGTH} ${t('auth.register.characters')}`);
       return;
     }
     if (password !== confirmPassword) {
-      setError('As palavras-passe não coincidem.');
+      setError(t('auth.register.passwordMismatch'));
       return;
     }
     if (!ageConfirmed || !termsAccepted) {
-      setError('Confirme que tem 18 anos ou mais e aceite os termos e a privacidade.');
+      setError(t('auth.register.termsRequired'));
       return;
     }
     setSubmitting(true);
@@ -105,7 +105,7 @@ export function Register() {
         setPendingEmail(email.trim());
         setError('');
       } else {
-        setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.');
+        setError(err instanceof Error ? err.message : t('auth.register.createError'));
       }
     } finally {
       setSubmitting(false);
@@ -119,7 +119,7 @@ export function Register() {
       await api.resendConfirmation(pendingEmail);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível reenviar o email.');
+      setError(err instanceof Error ? err.message : t('auth.register.resendError'));
     } finally {
       setResending(false);
     }
@@ -140,14 +140,14 @@ export function Register() {
             <FacebookAuthButton onError={setError} disabled={!ageConfirmed || !termsAccepted} />
             {pendingEmail && (
               <Alert tone="success">
-                Conta criada para <strong>{pendingEmail}</strong>. Confirme o email antes de entrar.
+                {t('auth.register.pendingPrefix')} <strong>{pendingEmail}</strong>. {t('auth.register.pendingSuffix')}
                 <button
                   type="button"
                   className="ml-2 font-semibold underline"
                   onClick={() => void resendConfirmation()}
                   disabled={resending}
                 >
-                  {resending ? 'A reenviar…' : 'Reenviar email'}
+                  {resending ? t('auth.register.resending') : t('auth.register.resend')}
                 </button>
               </Alert>
             )}
@@ -179,7 +179,7 @@ export function Register() {
               <Field
                 label={t('auth.register.country')}
                 htmlFor="country"
-                hint={selectedCountry ? `${selectedCountry.flag} ${selectedCountry.code} · ${examples.countryName} · moeda ${currency}` : undefined}
+                hint={selectedCountry ? `${selectedCountry.flag} ${selectedCountry.code} · ${examples.countryName} · ${t('auth.register.currencyWord')} ${currency}` : undefined}
               >
                 <Select
                   id="country"
@@ -199,7 +199,7 @@ export function Register() {
               <Field
                 label={t('auth.register.currency')}
                 htmlFor="currency"
-                hint="Sugerida pelo país; pode ajustar."
+                hint={t('auth.register.currencyHint')}
               >
                 <Select id="currency" value={currency} onChange={(event) => setCurrency(event.target.value)}>
                   {CURRENCIES.map((code) => (
@@ -226,7 +226,7 @@ export function Register() {
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Banco / operador" htmlFor="bank-name">
+              <Field label={t('auth.register.bank')} htmlFor="bank-name">
                 <TextInput
                   id="bank-name"
                   required
@@ -236,7 +236,7 @@ export function Register() {
                   placeholder={examples.bank}
                 />
               </Field>
-              <Field label="Titular da conta" htmlFor="iban-holder">
+              <Field label={t('auth.register.holder')} htmlFor="iban-holder">
                 <TextInput
                   id="iban-holder"
                   required
@@ -273,7 +273,7 @@ export function Register() {
                 placeholder={t('auth.register.confirmPassword')}
               />
             </Field>
-            <Field label="Código de afiliado (opcional)" htmlFor="referral-code">
+            <Field label={t('auth.register.referral')} htmlFor="referral-code">
               <TextInput
                 id="referral-code"
                 maxLength={12}
@@ -290,7 +290,7 @@ export function Register() {
                 onChange={(event) => setAgeConfirmed(event.target.checked)}
                 required
               />
-              <span>Confirmo que tenho 18 anos ou mais.</span>
+              <span>{t('auth.register.ageConfirm')}</span>
             </label>
             <label className="flex items-start gap-2 text-xs leading-relaxed text-[#52525b]">
               <input
@@ -301,15 +301,15 @@ export function Register() {
                 required
               />
               <span>
-                Li e aceito os{' '}
+                {t('auth.register.termsPrefix')}{' '}
                 <Link to="/termos" target="_blank" className="font-semibold text-[#fe2c55] underline">
-                  Termos
+                  {t('auth.register.termsLink')}
                 </Link>{' '}
-                e a{' '}
+                {t('auth.register.privacyPrefix')}{' '}
                 <Link to="/privacidade" target="_blank" className="font-semibold text-[#fe2c55] underline">
-                  Política de Privacidade
+                  {t('auth.register.privacyLink')}
                 </Link>
-                , versão {LEGAL_VERSION}.
+                {t('auth.register.termsVersion')} {LEGAL_VERSION}.
               </span>
             </label>
             <Button type="submit" className="site-cta w-full text-white" loading={submitting}>

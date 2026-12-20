@@ -42,56 +42,58 @@ import { VideoEmbed } from '../components/VideoEmbed';
 import { OfficialAppButton } from '../components/OfficialAppButton';
 import { Button, Spinner } from '../components/ui';
 
-const FALLBACK_MEDIA: SiteMedia[] = [
-  {
-    id: 'fallback-hero',
-    slot: 'hero',
-    title: 'Publicidade que faz o participante crescer.',
-    subtitle: 'Participantes, lojas e empresas, com regras claras e distribuição auditada.',
-    image_url: '/media/hero-market.jpg',
-    link_url: '/mercado',
-    sort_order: 0,
-    is_active: true,
-    created_at: '',
-    updated_at: '',
-  },
-  {
-    id: 'fallback-slide-1',
-    slot: 'carousel',
-    title: 'Uma montra, muitas histórias.',
-    subtitle: 'Lojas que constroem clientes todos os dias.',
-    image_url: '/media/carousel-storefront.jpg',
-    link_url: '/lojas',
-    sort_order: 1,
-    is_active: true,
-    created_at: '',
-    updated_at: '',
-  },
-  {
-    id: 'fallback-slide-2',
-    slot: 'carousel',
-    title: 'O pagamento também é parte da experiência.',
-    subtitle: 'Confirmação clara, conta verificada e registo para auditoria.',
-    image_url: '/media/carousel-payment.jpg',
-    link_url: '/como-funciona',
-    sort_order: 2,
-    is_active: true,
-    created_at: '',
-    updated_at: '',
-  },
-  {
-    id: 'fallback-slide-3',
-    slot: 'carousel',
-    title: 'Produto, pessoas e proximidade.',
-    subtitle: 'A distribuição certa para quem já está pronto para comprar.',
-    image_url: '/media/carousel-retail.jpg',
-    link_url: '/mercado',
-    sort_order: 3,
-    is_active: true,
-    created_at: '',
-    updated_at: '',
-  },
-];
+function fallbackMedia(t: (key: string) => string): SiteMedia[] {
+  return [
+    {
+      id: 'fallback-hero',
+      slot: 'hero',
+      title: t('landing.fallback.hero.title'),
+      subtitle: t('landing.fallback.hero.subtitle'),
+      image_url: '/media/hero-market.jpg',
+      link_url: '/mercado',
+      sort_order: 0,
+      is_active: true,
+      created_at: '',
+      updated_at: '',
+    },
+    {
+      id: 'fallback-slide-1',
+      slot: 'carousel',
+      title: t('landing.fallback.slide1.title'),
+      subtitle: t('landing.fallback.slide1.subtitle'),
+      image_url: '/media/carousel-storefront.jpg',
+      link_url: '/lojas',
+      sort_order: 1,
+      is_active: true,
+      created_at: '',
+      updated_at: '',
+    },
+    {
+      id: 'fallback-slide-2',
+      slot: 'carousel',
+      title: t('landing.fallback.slide2.title'),
+      subtitle: t('landing.fallback.slide2.subtitle'),
+      image_url: '/media/carousel-payment.jpg',
+      link_url: '/como-funciona',
+      sort_order: 2,
+      is_active: true,
+      created_at: '',
+      updated_at: '',
+    },
+    {
+      id: 'fallback-slide-3',
+      slot: 'carousel',
+      title: t('landing.fallback.slide3.title'),
+      subtitle: t('landing.fallback.slide3.subtitle'),
+      image_url: '/media/carousel-retail.jpg',
+      link_url: '/mercado',
+      sort_order: 3,
+      is_active: true,
+      created_at: '',
+      updated_at: '',
+    },
+  ];
+}
 
 const STEPS = ['1', '2', '3'] as const;
 
@@ -101,7 +103,8 @@ export function Landing() {
   const { format: formatLocalPrice } = usePricing();
   const [stores, setStores] = useState<StoreModel[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
-  const [media, setMedia] = useState<SiteMedia[]>(FALLBACK_MEDIA);
+  const fallback = useMemo(() => fallbackMedia(t), [t]);
+  const [media, setMedia] = useState<SiteMedia[]>(() => fallbackMedia(t));
   const [stats, setStats] = useState<SiteStat[]>([]);
   const [plans, setPlans] = useState<SubscriptionPlan[] | null>(null);
   const [packages, setPackages] = useState<AdPackage[]>([]);
@@ -165,11 +168,15 @@ export function Landing() {
     };
   }, []);
 
-  const hero = useMemo(() => media.find((row) => row.slot === 'hero') ?? FALLBACK_MEDIA[0], [media]);
+  useEffect(() => {
+    setMedia((current) => current.some((row) => row.id.startsWith('fallback-')) ? fallback : current);
+  }, [fallback]);
+
+  const hero = useMemo(() => media.find((row) => row.slot === 'hero') ?? fallback[0], [media, fallback]);
   const slides = useMemo(() => {
     const rows = media.filter((row) => row.slot === 'carousel');
-    return rows.length > 0 ? rows : FALLBACK_MEDIA.filter((row) => row.slot === 'carousel');
-  }, [media]);
+    return rows.length > 0 ? rows : fallback.filter((row) => row.slot === 'carousel');
+  }, [media, fallback]);
   const current = slides[slide % slides.length];
   const heroVideo = videos.find((row) => parseVideoUrl(row.youtube_url)?.provider === 'file') ?? null;
   const heroVideoUrl = heroVideo?.youtube_url ?? null;
@@ -272,16 +279,16 @@ export function Landing() {
 
               <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
                 <span className="inline-flex items-center gap-2">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#25f4ee]" /> Contas verificadas
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#25f4ee]" /> {t('landing.trust.verified')}
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <BadgeCheck className="h-3.5 w-3.5 text-[#fe2c55]" /> Revisão humana
+                  <BadgeCheck className="h-3.5 w-3.5 text-[#fe2c55]" /> {t('landing.trust.review')}
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <Globe2 className="h-3.5 w-3.5 text-white/40" /> Multi-país
+                  <Globe2 className="h-3.5 w-3.5 text-white/40" /> {t('landing.trust.multi')}
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <Video className="h-3.5 w-3.5 text-white/40" /> Vídeos: MP4 e TikTok
+                  <Video className="h-3.5 w-3.5 text-white/40" /> {t('landing.trust.videos')}
                 </span>
               </div>
             </div>
@@ -333,17 +340,17 @@ export function Landing() {
 
                     <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/85 backdrop-blur">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#fe2c55]" /> Para ti
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#fe2c55]" /> {t('landing.mock.forYou')}
                       </span>
-                      <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-white/45">Cashtag / 01</span>
+                      <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-white/45">{t('landing.mock.cashtag')}</span>
                     </div>
 
                     <div className="absolute bottom-28 right-3 flex flex-col items-center gap-3" aria-hidden="true">
                       {[
-                        { icon: <Heart className="h-4 w-4" />, label: 'Guardar' },
-                        { icon: <MessageCircle className="h-4 w-4" />, label: 'Falar' },
-                        { icon: <Bookmark className="h-4 w-4" />, label: 'Marcar' },
-                        { icon: <Share2 className="h-4 w-4" />, label: 'Partilhar' },
+                        { icon: <Heart className="h-4 w-4" />, label: t('landing.mock.save') },
+                        { icon: <MessageCircle className="h-4 w-4" />, label: t('landing.mock.comment') },
+                        { icon: <Bookmark className="h-4 w-4" />, label: t('landing.mock.bookmark') },
+                        { icon: <Share2 className="h-4 w-4" />, label: t('landing.mock.share') },
                       ].map((item) => (
                         <span key={item.label} className="flex flex-col items-center gap-1">
                           <span className="site-rail-icon">{item.icon}</span>
@@ -368,7 +375,7 @@ export function Landing() {
                       </p>
                       <div className="mt-3 flex items-center gap-2 text-[9px] text-white/55">
                         <Music2 className="h-3 w-3 text-[#25f4ee]" />
-                        <span className="truncate">som original — TikTok CashPay</span>
+                        <span className="truncate">{t('landing.mock.originalSound')} — TikTok CashPay</span>
                       </div>
                       <div className="mt-3 h-0.5 overflow-hidden rounded-full bg-[#fffcf7]/20">
                         <span className="block h-full w-2/3 rounded-full bg-gradient-to-r from-[#25f4ee] to-[#fe2c55]" />
@@ -446,20 +453,19 @@ export function Landing() {
           <div className="container-wide">
             <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
               <div>
-                <Kicker light>O modelo</Kicker>
+                <Kicker light>{t('landing.model.kicker')}</Kicker>
                 <h2 className="mt-3 max-w-xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
-                  O dinheiro entra primeiro. Depois é dividido.
+                  {t('landing.model.title')}
                 </h2>
                 <p className="mt-3 max-w-lg text-[13px] leading-6 text-white/60">
-                  O anunciante paga à empresa antes de a campanha começar. A receita é repartida em três cofres.
-                  O participante recebe do cofre de participantes; a loja parceira recebe a sua comissão no cofre de lucro.
+                  {t('landing.model.lead')}
                 </p>
               </div>
               <div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3">
                 {[
-                  { label: 'Imposto', value: terms?.company_vault_tax_pct ?? 20, text: 'Reservado para obrigações fiscais.' },
-                  { label: 'Participantes', value: terms?.company_vault_participants_pct ?? 60, text: 'É daqui que saem os pagamentos das tarefas.' },
-                  { label: 'Lucro', value: terms?.company_vault_profit_pct ?? 20, text: 'Inclui a comissão da loja parceira.' },
+                  { label: t('landing.model.tax.label'), value: terms?.company_vault_tax_pct ?? 20, text: t('landing.model.tax.text') },
+                  { label: t('landing.model.participants.label'), value: terms?.company_vault_participants_pct ?? 60, text: t('landing.model.participants.text') },
+                  { label: t('landing.model.profit.label'), value: terms?.company_vault_profit_pct ?? 20, text: t('landing.model.profit.text') },
                 ].map((item) => (
                   <div key={item.label} className="bg-[#08080c] p-5">
                     <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/35">{item.label}</p>
@@ -470,9 +476,9 @@ export function Landing() {
               </div>
             </div>
             <div className="mt-6 grid gap-3 text-[12px] leading-6 text-white/60 sm:grid-cols-3">
-              <p><span className="font-semibold text-white">Entrada grátis.</span> Ver anúncios não custa nada. O pacote semanal ou mensal é opcional.</p>
-              <p><span className="font-semibold text-white">Tarefa com prova.</span> Ver, partilhar ou publicar. Partilha e publicação só contam com prova validada.</p>
-              <p><span className="font-semibold text-white">Sem anúncios, sem ganho.</span> Sem orçamento de anunciantes não há tarefas nem pagamentos.</p>
+              <p><span className="font-semibold text-white">{t('landing.model.note1.title')}</span> {t('landing.model.note1.text')}</p>
+              <p><span className="font-semibold text-white">{t('landing.model.note2.title')}</span> {t('landing.model.note2.text')}</p>
+              <p><span className="font-semibold text-white">{t('landing.model.note3.title')}</span> {t('landing.model.note3.text')}</p>
             </div>
           </div>
         </section>
@@ -483,16 +489,16 @@ export function Landing() {
           <div className="container-wide">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <Kicker>Planos</Kicker>
+                <Kicker>{t('landing.plans.kicker')}</Kicker>
                 <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
-                  Planos de loja na moeda do seu país.
+                  {t('landing.plans.title')}
                 </h2>
                 <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#52525b]">
-                  O país indicado no registo define a moeda apresentada. O preço de referência da plataforma é convertido para a sua moeda.
+                  {t('landing.plans.lead')}
                 </p>
               </div>
               <Link to="/planos" className="inline-flex items-center gap-2 border-b border-black/15 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#08080c] transition hover:border-[#fe2c55]">
-                Ver todos os planos <ArrowRight className="h-3.5 w-3.5" />
+                {t('landing.plans.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="mt-8">
@@ -507,17 +513,16 @@ export function Landing() {
           <div className="container-wide">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <Kicker>Tabelas</Kicker>
+                <Kicker>{t('landing.tables.kicker')}</Kicker>
                 <h2 className="mt-3 max-w-2xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
-                  Anúncios à venda, valores a receber e prazos.
+                  {t('landing.tables.title')}
                 </h2>
                 <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#52525b]">
-                  Compare o preço de cada pacote, a parte que fica para a loja, a recompensa total e a duração da
-                  campanha. Os valores vêm diretamente das ofertas ativas.
+                  {t('landing.tables.lead')}
                 </p>
               </div>
               <Link to="/tabelas" className="inline-flex items-center gap-2 border-b border-black/15 pb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#08080c] transition hover:border-[#fe2c55]">
-                Ver tabelas completas <ArrowRight className="h-3.5 w-3.5" />
+                {t('landing.tables.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
@@ -528,23 +533,23 @@ export function Landing() {
             {!catalogLoading && packageOffers.length === 0 && packages.length > 0 && (
               <div className="mt-4">
                 <p className="mb-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#71717a]">
-                  Catálogo base — preços de referência enquanto não há ofertas de lojas
+                  {t('landing.tables.baseCatalog')}
                 </p>
                 <PublicCatalogTable packages={packages} limit={4} rewardPerViewUsd={terms?.reward_per_complete_usd} />
               </div>
             )}
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <InfoNote title="Empresa recebe" text="O anunciante paga primeiro à empresa. A receita é dividida em imposto, participantes e lucro." />
-              <InfoNote title="Parceiro recebe" text="A loja é parceira: recebe uma comissão sobre a venda, creditada no cofre de lucro da loja." />
-              <InfoNote title="Participante recebe" text="O valor da tarefa aparece antes de aceitar. O pagamento sai do cofre de participantes depois da validação." />
+              <InfoNote title={t('landing.tables.company.title')} text={t('landing.tables.company.text')} />
+              <InfoNote title={t('landing.tables.partner.title')} text={t('landing.tables.partner.text')} />
+              <InfoNote title={t('landing.tables.participant.title')} text={t('landing.tables.participant.text')} />
             </div>
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/tabelas" className="site-cta inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold">
-                Comparar todas as ofertas <ArrowRight className="h-4 w-4" />
+                {t('landing.tables.compareAll')} <ArrowRight className="h-4 w-4" />
               </Link>
               <Link to="/mercado" className="inline-flex items-center gap-2 rounded-full border border-black/15 px-5 py-3 text-sm font-semibold text-[#08080c] transition hover:border-[#fe2c55]">
-                Explorar anúncios
+                {t('landing.tables.explore')}
               </Link>
             </div>
           </div>
@@ -596,7 +601,7 @@ export function Landing() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    aria-label="Anterior"
+                    aria-label={t('landing.carousel.prev')}
                     onClick={() => setSlide((value) => (value - 1 + slides.length) % slides.length)}
                     className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 text-[#08080c] transition hover:bg-[#08080c] hover:text-white"
                   >
@@ -604,7 +609,7 @@ export function Landing() {
                   </button>
                   <button
                     type="button"
-                    aria-label="Seguinte"
+                    aria-label={t('landing.carousel.next')}
                     onClick={() => setSlide((value) => (value + 1) % slides.length)}
                     className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 text-[#08080c] transition hover:bg-[#08080c] hover:text-white"
                   >
@@ -714,7 +719,7 @@ export function Landing() {
                     <div className="flex items-center gap-4 text-[11px] text-[#71717a] sm:flex-col sm:items-end sm:gap-1">
                       <span className="font-display text-sm text-[#71717a]">0{index + 1}</span>
                       <span className="inline-flex items-center gap-1.5 font-medium text-[#52525b]">
-                        <BadgeCheck className="h-4 w-4 text-[#fe2c55]" /> {store.active_ads} anúncios
+                        <BadgeCheck className="h-4 w-4 text-[#fe2c55]" /> {store.active_ads} {t('landing.stores.ads')}
                       </span>
                     </div>
                   </Link>
@@ -780,12 +785,12 @@ export function Landing() {
           <div className="container-wide relative">
             <div className="flex flex-wrap items-end justify-between gap-5 border-b border-white/10 pb-7">
               <div>
-                <Kicker light>Protocolo</Kicker>
+                <Kicker light>{t('landing.how.kicker')}</Kicker>
                 <h2 className="mt-3 max-w-2xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
                   {t('landing.how.title')}
                 </h2>
               </div>
-              <p className="max-w-xs text-[12px] leading-5 text-white/60">Uma operação clara, do primeiro contacto à confirmação da venda.</p>
+              <p className="max-w-xs text-[12px] leading-5 text-white/60">{t('landing.how.note')}</p>
             </div>
 
             <div className="mt-10 grid gap-12 lg:grid-cols-2">

@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
-import { I18nProvider } from './lib/i18n';
+import { I18nProvider, useI18n } from './lib/i18n';
 import { ToastProvider } from './lib/toast';
 import { isConfigured, isDemoMode } from './lib/config';
 import { resetDemoData } from './lib/localBackend';
@@ -105,6 +105,7 @@ function NotFound() {
 }
 
 function DemoBanner() {
+  const { t } = useI18n();
   if (!isDemoMode) return null;
   function reset() {
     resetDemoData();
@@ -113,10 +114,10 @@ function DemoBanner() {
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-[#fe2c55]/20 bg-[#161823] px-4 py-2 text-center text-xs text-white/75">
       <span>
-        <span className="font-semibold text-white">Modo local</span> — os dados ficam neste navegador e não são enviados para a plataforma.
+        <span className="font-semibold text-white">{t('app.demoTitle')}</span> — {t('app.demoBanner')}
       </span>
       <button type="button" className="rounded-full border border-[#fe2c55]/40 bg-[#fe2c55]/10 px-3 py-1 font-semibold text-[#fe2c55] transition hover:bg-[#fe2c55]/20" onClick={reset}>
-        Limpar dados locais
+        {t('app.clearLocal')}
       </button>
     </div>
   );
@@ -220,6 +221,7 @@ export default function App() {
                 </RequireAuth>
               }
             />
+            <Route path="/pacotes" element={<Navigate to="/lojas" replace />} />
             <Route
               path="/pacotes/:slug/:packageId"
               element={

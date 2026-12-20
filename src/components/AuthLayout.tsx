@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 import { isAppRuntime } from '../lib/runtime';
 import { useSafeBack } from '../lib/useSafeBack';
 import { Brand } from './Brand';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function AuthLayout({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const goBack = useSafeBack(isAppRuntime ? '/app' : '/');
 
   return (
@@ -26,7 +28,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
               onClick={goBack}
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-white/60 transition hover:bg-white/10 hover:text-white"
             >
-              <ArrowLeft className="h-4 w-4" /> Voltar
+              <ArrowLeft className="h-4 w-4" /> {t('nav.back')}
             </button>
           </div>
         </div>
@@ -38,11 +40,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="relative z-10 border-t border-white/10 px-4 py-4 text-center text-[11px] text-white/40">
-        <span>© {new Date().getFullYear()} TikTok CashPay · Sessão protegida</span>
+        <span>© {new Date().getFullYear()} TikTok CashPay · {t('auth.footer.session')}</span>
         <span className="mx-2 text-white/20">·</span>
-        <Link to="/termos" className="transition hover:text-white">Termos</Link>
+        <Link to="/termos" className="transition hover:text-white">{t('footer.terms')}</Link>
         <span className="mx-2 text-white/20">·</span>
-        <Link to="/privacidade" className="transition hover:text-white">Privacidade</Link>
+        <Link to="/privacidade" className="transition hover:text-white">{t('footer.privacy')}</Link>
       </footer>
     </div>
   );

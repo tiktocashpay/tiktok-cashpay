@@ -601,6 +601,10 @@ function demoFinancialAccounts(): DemoFinancialAccount[] {
   const rows: { code: string; name: string; kind: DemoFinancialAccount['kind'] }[] = [
     { code: 'platform_profit', name: 'Lucro da plataforma', kind: 'vault' },
     { code: 'payment_reserve', name: 'Reserva para pagamentos', kind: 'vault' },
+    { code: 'company_clearing', name: 'Clearing da empresa', kind: 'clearing' },
+    { code: 'company_tax', name: 'Cofre de imposto', kind: 'vault' },
+    { code: 'company_participants', name: 'Cofre de participantes', kind: 'vault' },
+    { code: 'company_profit', name: 'Cofre de lucro', kind: 'vault' },
     { code: 'platform_revenue', name: 'Receita da plataforma', kind: 'revenue' },
     { code: 'platform_expense', name: 'Despesas da plataforma', kind: 'expense' },
     { code: 'user_wallet_liability', name: 'Valores devidos a utilizadores', kind: 'liability' },
@@ -1122,6 +1126,61 @@ function postFinancialTransaction(
     },
   );
   return transaction;
+}
+
+function postCompanySplit(
+  db: DemoDb,
+  input: {
+    amount: number;
+    currency: string;
+    referenceType: string;
+    referenceId: string;
+    description: string;
+    idempotencyKey: string;
+    actorId: string | null;
+  },
+) {
+  const amount = Math.round(input.amount * 100) / 100;
+  if (amount <= 0) return;
+  const settings = db.financeSettings;
+  if (!(settings.company_model_enabled ?? true)) {
+    postFinancialTransaction(db, {
+      kind: 'company_revenue',
+      referenceType: input.referenceType,
+      referenceId: input.referenceId,
+      description: input.description,
+      currency: input.currency,
+      idempotencyKey: `${input.idempotencyKey}:profit`,
+      debitCode: 'platform_profit',
+      creditCode: 'platform_revenue',
+      amount,
+      actorId: input.actorId,
+    });
+    return;
+  }
+  const tax = Math.round(amount * (settings.company_vault_tax_pct ?? 20)) / 100;
+  const participants = Math.round(amount * (settings.company_vault_participants_pct ?? 60)) / 100;
+  const profit = Math.round((amount - tax - participants) * 100) / 100;
+  const parts: { code: string; label: string; value: number }[] = [
+    { code: 'company_tax', label: 'imposto', value: tax },
+    { code: 'company_participants', label: 'participantes', value: participants },
+    { code: 'company_profit', label: 'lucro', value: profit },
+  ];
+  for (const part of parts) {
+    if (part.value <= 0) continue;
+    postFinancialTransaction(db, {
+      kind: 'company_revenue',
+      referenceType: input.referenceType,
+      referenceId: input.referenceId,
+      description: `${input.description} · ${part.label}`,
+      currency: input.currency,
+      idempotencyKey: `${input.idempotencyKey}:${part.code}`,
+      debitCode: part.code,
+      creditCode: 'company_clearing',
+      amount: part.value,
+      actorId: input.actorId,
+    });
+  }
 }
 
 function salesTotals(db: DemoDb, storeId: string): FinanceSalesTotal[] {
@@ -4315,16 +4374,13 @@ export class LocalBackend implements TikTokCashPayApi {
           source_id: purchase.id,
           created_at: purchase.reviewed_at,
         });
-        postFinancialTransaction(db, {
-          kind: 'adjustment',
+        postCompanySplit(db, {
+          amount: platformShare,
+          currency: purchase.currency,
           referenceType: 'company_revenues',
           referenceId: revenueId,
           description: 'Receita de venda de pacote',
-          currency: purchase.currency,
-          idempotencyKey: `package_revenue:${revenueId}:profit`,
-          debitCode: 'platform_profit',
-          creditCode: 'platform_revenue',
-          amount: platformShare,
+          idempotencyKey: `package_revenue:${revenueId}`,
           actorId: user.id,
         });
         const dueDays = db.financeSettings.store_obligation_due_days ?? 5;
@@ -6421,16 +6477,26 @@ export class LocalBackend implements TikTokCashPayApi {
   async companyVaultSummary(): Promise<CompanyVaultBalance[]> {
     const db = readDb();
     requireFinance(db);
-    const s = db.financeSettings;
-    const total = db.companyRevenues.reduce((sum, row) => sum + row.amount_usd, 0);
-    const tax = Math.round(total * (s.company_vault_tax_pct ?? 20)) / 100;
-    const participants = Math.round(total * (s.company_vault_participants_pct ?? 60)) / 100;
-    const profit = Math.round((total - tax - participants) * 100) / 100;
-    return [
-      { kind: 'tax', currency: 'USD', balance: tax },
-      { kind: 'participants', currency: 'USD', balance: participants },
-      { kind: 'profit', currency: 'USD', balance: profit },
-    ];
+    const kinds: Record<string, CompanyVaultBalance['kind']> = {
+      company_tax: 'tax',
+      company_participants: 'participants',
+      company_profit: 'profit',
+    };
+    const rows = db.financialAccounts
+      .filter((account) => account.is_active && kinds[account.code])
+      .map((account) => ({
+        kind: kinds[account.code]!,
+        currency: account.currency,
+        balance: accountBalance(db, account.id),
+      }))
+      .filter((row) => Math.abs(row.balance) > 0.005)
+      .sort((a, b) => a.currency.localeCompare(b.currency) || a.kind.localeCompare(b.kind));
+    if (rows.length > 0) return rows;
+    return (['tax', 'participants', 'profit'] as const).map((kind) => ({
+      kind,
+      currency: 'USD',
+      balance: 0,
+    }));
   }
 
   async companyPaymentAccount(country: string): Promise<PayoutAccount | null> {
@@ -6551,16 +6617,13 @@ export class LocalBackend implements TikTokCashPayApi {
       created_at: new Date().toISOString(),
     };
     db.companyRevenues.unshift(revenue);
-    postFinancialTransaction(db, {
-      kind: 'company_revenue',
+    postCompanySplit(db, {
+      amount,
+      currency: normalized,
       referenceType: 'company_revenues',
       referenceId: revenue.id,
       description: `Receita de empresa: ${revenue.company_name}`,
-      currency: normalized,
-      idempotencyKey: `company_revenue:${revenue.id}:profit`,
-      debitCode: 'platform_profit',
-      creditCode: 'platform_revenue',
-      amount,
+      idempotencyKey: `company_revenue:${revenue.id}`,
       actorId: admin.id,
     });
     audit(db, admin.full_name, 'wallet.company_revenue', 'company_revenues', revenue.id, revenue.company_name, null, {

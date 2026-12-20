@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../src/lib/auth';
+import { I18nProvider } from '../../src/lib/i18n';
 import { ToastProvider } from '../../src/lib/toast';
 import { AdminPlansPackages } from '../../src/pages/admin/AdminPlansPackages';
 import type { AdPackage, SessionUser } from '../../src/types';
@@ -63,11 +64,13 @@ const ADMIN = {
 function renderPage() {
   return render(
     <MemoryRouter>
-      <AuthProvider>
-        <ToastProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <ToastProvider>
           <AdminPlansPackages />
-        </ToastProvider>
-      </AuthProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </I18nProvider>
     </MemoryRouter>,
   );
 }

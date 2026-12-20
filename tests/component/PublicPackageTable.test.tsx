@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { AdPackage, Store, StorePackageOffer } from '../../src/types';
 import { AuthProvider } from '../../src/lib/auth';
+import { I18nProvider } from '../../src/lib/i18n';
 import { PublicPackageTable } from '../../src/components/PublicPackageTable';
 
 const store = {
@@ -38,9 +39,11 @@ describe('PublicPackageTable', () => {
   it('mostra preço, valor da loja, recompensa e prazo', () => {
     render(
       <MemoryRouter>
-        <AuthProvider>
-          <PublicPackageTable offers={[{ store, pack, offer }]} />
-        </AuthProvider>
+        <I18nProvider>
+          <AuthProvider>
+            <PublicPackageTable offers={[{ store, pack, offer }]} />
+          </AuthProvider>
+        </I18nProvider>
       </MemoryRouter>,
     );
 

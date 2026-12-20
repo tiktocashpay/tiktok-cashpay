@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { KeyRound } from 'lucide-react';
 import { api } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { useFormExamples } from '../lib/formExamples';
 import { AuthLayout } from '../components/AuthLayout';
 import { Alert, Button, Field, TextInput } from '../components/ui';
 
 export function ForgotPassword() {
+  const { t } = useI18n();
   const examples = useFormExamples();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
@@ -21,7 +23,7 @@ export function ForgotPassword() {
       await api.resetPassword(email);
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível enviar o email.');
+      setError(err instanceof Error ? err.message : t('auth.forgot.error'));
     } finally {
       setSubmitting(false);
     }
@@ -31,12 +33,12 @@ export function ForgotPassword() {
     <AuthLayout>
       <div className="w-full max-w-md">
         <div className="card p-5 sm:p-7">
-          <h1 className="font-display text-2xl font-normal text-[#08080c]">Recuperar palavra-passe</h1>
+          <h1 className="font-display text-2xl font-normal text-[#08080c]">{t('auth.forgot.title')}</h1>
           <p className="mt-1 text-sm text-[#52525b]">
-            Enviamos um link seguro para o email da conta. O link expira em 60 minutos.
+            {t('auth.forgot.subtitle')}
           </p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
-            {sent && <Alert tone="success">Se o email existir, receberá um link de recuperação.</Alert>}
+            {sent && <Alert tone="success">{t('auth.forgot.sent')}</Alert>}
             {error && <Alert tone="danger">{error}</Alert>}
             <Field label="Email" htmlFor="email">
               <TextInput
@@ -50,12 +52,12 @@ export function ForgotPassword() {
               />
             </Field>
             <Button type="submit" className="site-cta w-full text-white" loading={submitting}>
-              <KeyRound className="h-4 w-4" /> Enviar link
+              <KeyRound className="h-4 w-4" /> {t('auth.forgot.submit')}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-[#52525b]">
             <Link to="/entrar" className="font-semibold text-[#fe2c55] underline">
-              Voltar ao login
+              {t('auth.forgot.back')}
             </Link>
           </p>
         </div>

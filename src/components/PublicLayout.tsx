@@ -117,7 +117,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
         href="#main"
         className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
-        Saltar para o conteúdo
+        {t('nav.skip')}
       </a>
       <header ref={headerRef} className="site-header sticky top-0 z-40">
         <div className={`${container} relative z-10 flex h-16 items-center justify-between gap-3 sm:h-20`}>
@@ -263,9 +263,9 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 <li>{t('footer.direct')}</li>
                 <li>{t('footer.approved')}</li>
                 <li>{t('footer.airtm')}</li>
-                <li><Link className="transition hover:text-[#25f4ee]" to="/termos">Termos</Link></li>
-                <li><Link className="transition hover:text-[#25f4ee]" to="/privacidade">Privacidade</Link></li>
-                <li><Link className="transition hover:text-[#25f4ee]" to="/politica-pagamentos">Política de pagamentos</Link></li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/termos">{t('footer.terms')}</Link></li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/privacidade">{t('footer.privacy')}</Link></li>
+                <li><Link className="transition hover:text-[#25f4ee]" to="/politica-pagamentos">{t('footer.paymentPolicy')}</Link></li>
               </ul>
             </div>
           </div>
@@ -273,7 +273,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
             <span>© {new Date().getFullYear()} {company?.display_name || 'TikTok CashPay'}. {t('footer.rights')}</span>
             <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-white/30">
               <span className="h-1.5 w-1.5 rounded-full bg-[#25f4ee]" />
-              Advertising, curated.
+              {t('footer.curated')}
             </span>
           </div>
         </footer>

@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import type { Store } from '../types';
 import { api } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { JOIN_STATUS, STORE_STATUS } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import { pickStore } from '../lib/storeSelection';
@@ -312,6 +313,7 @@ export function Shell({
   adminArea?: boolean;
 }) {
   const { user, signOut } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [stores, setStores] = useState<Store[]>([]);
@@ -631,7 +633,7 @@ export function Shell({
           href="#main"
           className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
-          Saltar para o conteúdo
+          {t('nav.skip')}
         </a>
         {drawer}
         <main id="main" tabIndex={-1} className="h-[100dvh] w-full overflow-hidden">
@@ -668,7 +670,7 @@ export function Shell({
         href="#main"
         className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
-        Saltar para o conteúdo
+        {t('nav.skip')}
       </a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-[#050507] px-4 py-5 lg:flex">
         <Brand light to={isAdminArea ? '/admin' : '/'} />

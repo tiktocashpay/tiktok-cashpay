@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../../src/lib/auth';
+import { I18nProvider } from '../../src/lib/i18n';
 import { LocalBackend, resetDemoData } from '../../src/lib/localBackend';
 import { ToastProvider } from '../../src/lib/toast';
 import { AdminPayments } from '../../src/pages/admin/AdminPayments';
@@ -62,11 +63,13 @@ describe('filtro de pagamentos por loja', () => {
 
     render(
       <MemoryRouter initialEntries={[`/admin/pagamentos?loja=${first.id}`]}>
-        <AuthProvider>
-          <ToastProvider>
+        <I18nProvider>
+          <AuthProvider>
+            <ToastProvider>
             <AdminPayments />
-          </ToastProvider>
-        </AuthProvider>
+            </ToastProvider>
+          </AuthProvider>
+        </I18nProvider>
       </MemoryRouter>,
     );
 
