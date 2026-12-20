@@ -140,7 +140,9 @@ const routes = [
     title: 'Demonstração do fluxo de pagamento · TikTok CashPay',
     description:
       'Percorra as etapas do pagamento ao participante: valor, mobile money, comprovativo, validação manual e retenção de 3 dias.',
-    indexable: false,
+    indexable: true,
+    changefreq: 'monthly',
+    priority: '0.4',
   },
   {
     path: '/entrar',
@@ -345,7 +347,21 @@ for (const route of routes) {
   await writeFile(target, render(template, route));
 }
 
-await writeFile(join(dist, 'sitemap.xml'), sitemap(routes));
+const sitemapRoutes = [
+  ...routes,
+  {
+    path: '/downloads',
+    name: 'Downloads',
+    title: 'Downloads · TikTok CashPay',
+    description:
+      'Downloads oficiais da TikTok CashPay: aplicação web/PWA, pacotes para Vercel e GitHub Pages, código-fonte, documentos e tabela de preços com progressão em 90 dias.',
+    indexable: true,
+    changefreq: 'monthly',
+    priority: '0.4',
+  },
+];
+
+await writeFile(join(dist, 'sitemap.xml'), sitemap(sitemapRoutes));
 
 const notFound = render(template, {
   path: '/',
@@ -356,4 +372,4 @@ const notFound = render(template, {
 }).replace(/\s*<link rel="canonical" href="[^"]*" \/>/, '');
 await writeFile(join(dist, '404.html'), notFound);
 
-console.log(`Pré-renderizadas ${routes.length} rotas e sitemap com ${routes.filter((r) => r.indexable).length} URLs.`);
+console.log(`Pré-renderizadas ${routes.length} rotas e sitemap com ${sitemapRoutes.filter((r) => r.indexable).length} URLs.`);

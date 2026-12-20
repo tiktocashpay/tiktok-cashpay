@@ -1,14 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock3, FileCheck2, Landmark, ShieldCheck, Wallet } from 'lucide-react';
+import { api } from '../lib/api';
+import { formatUsd } from '../lib/format';
+import { usePricing } from '../lib/pricing';
+import type { PublicPlatformTerms } from '../types';
 import { PublicLayout } from '../components/PublicLayout';
-
-const LIMITS = [
-  ['Levantamento mínimo', '£2'],
-  ['Limite máximo por operação', '£85'],
-  ['Limite diário', '£85'],
-  ['Limite mensal', '£425'],
-  ['Frequência normal', 'uma solicitação a cada 24 horas'],
-];
 
 const STATES = [
   ['Pendente', 'valor registado, ainda sem validação concluída.'],
@@ -21,6 +18,30 @@ const STATES = [
 ];
 
 export function PaymentPolicyPage() {
+  const { format } = usePricing();
+  const [terms, setTerms] = useState<PublicPlatformTerms | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.publicPlatformTerms()
+      .then((value) => {
+        if (active) setTerms(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const slaLabel = terms ? `${terms.withdrawal_sla_hours} horas` : 'a confirmar';
+  const maxLimitLabel = terms ? `${format(terms.withdrawal_limit_usd)} (${formatUsd(terms.withdrawal_limit_usd)})` : '—';
+  const limits = [
+    ['Levantamento mínimo', '£2 (referência)'],
+    ['Limite máximo por operação', maxLimitLabel],
+    ['Prazo de processamento', slaLabel],
+    ['Frequência normal', 'uma solicitação a cada 24 horas'],
+  ];
+
   return (
     <PublicLayout>
       <article className="container-page max-w-3xl py-14">
@@ -55,7 +76,7 @@ export function PaymentPolicyPage() {
           <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
             <Clock3 className="h-5 w-5 text-[#fe2c55]" />
             <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#71717a]">Prazo estimado</p>
-            <p className="mt-1 text-lg font-semibold text-[#08080c]">5 a 10 dias</p>
+            <p className="mt-1 text-lg font-semibold text-[#08080c]">{slaLabel}</p>
           </div>
           <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
             <Wallet className="h-5 w-5 text-[#fe2c55]" />
@@ -65,7 +86,7 @@ export function PaymentPolicyPage() {
           <div className="rounded-2xl border border-[#e4e4e7] bg-[#fafafa] p-4">
             <Landmark className="h-5 w-5 text-[#fe2c55]" />
             <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#71717a]">Máximo por operação</p>
-            <p className="mt-1 text-lg font-semibold text-[#08080c]">£85</p>
+            <p className="mt-1 text-lg font-semibold text-[#08080c]">{maxLimitLabel}</p>
           </div>
         </div>
 
@@ -78,7 +99,7 @@ export function PaymentPolicyPage() {
             </p>
             <p className="mt-2">
               Por esse motivo, os pagamentos não são processados imediatamente após a realização de uma atividade. A
-              plataforma estabelece um prazo estimado de 5 a 10 dias para validação, reconciliação e processamento dos
+              plataforma estabelece um prazo estimado de {slaLabel} para validação, reconciliação e processamento dos
               valores elegíveis.
             </p>
             <p className="mt-2">
@@ -96,7 +117,7 @@ export function PaymentPolicyPage() {
               visualizações, conclusões de anúncios, operações elegíveis e movimentos associados às campanhas.
             </p>
 
-            <h3 className="mt-5 text-base font-semibold text-[#08080c]">5.º dia — Recolha e consolidação de dados</h3>
+            <h3 className="mt-5 text-base font-semibold text-[#08080c]">Recolha e consolidação de dados</h3>
             <p className="mt-2">
               Através do mecanismo ARTM, o sistema inicia a recolha e consolidação dos dados necessários à validação do
               ciclo.
@@ -119,13 +140,13 @@ export function PaymentPolicyPage() {
             </p>
 
             <h3 className="mt-5 text-base font-semibold text-[#08080c]">
-              Entre o 5.º e o 10.º dia — Processamento e disponibilização
+              Processamento e disponibilização
             </h3>
             <p className="mt-2">
               Após a conclusão das verificações necessárias, os valores aprovados são encaminhados para processamento.
             </p>
             <p className="mt-2">
-              O prazo de 5 a 10 dias representa uma estimativa operacional, não uma garantia de liquidação numa data
+              O prazo de {slaLabel} representa uma estimativa operacional, não uma garantia de liquidação numa data
               exata. A disponibilização efetiva também depende dos prazos do método de pagamento e da entidade
               financeira responsável pela operação.
             </p>
@@ -166,7 +187,7 @@ export function PaymentPolicyPage() {
             <div className="mt-4 overflow-hidden rounded-2xl border border-[#e4e4e7]">
               <table className="w-full border-collapse text-left text-sm">
                 <tbody>
-                  {LIMITS.map(([label, value], index) => (
+                  {limits.map(([label, value], index) => (
                     <tr key={label} className={index % 2 === 0 ? 'bg-[#fafafa]' : 'bg-white'}>
                       <th scope="row" className="border-b border-[#e4e4e7] px-4 py-3 font-medium text-[#52525b]">
                         {label}

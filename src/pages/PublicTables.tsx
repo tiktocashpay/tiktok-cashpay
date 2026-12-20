@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { publicUrl } from '../lib/config';
 import { formatDate, formatMoney } from '../lib/format';
 import { buildPublicPackageOffers, packageRewardTotal, type PublicPackageOffer } from '../lib/publicOffers';
+import { calculatePackagePricing } from '../lib/packagePricing';
 import { usePricing } from '../lib/pricing';
 import { PublicLayout } from '../components/PublicLayout';
 import { PublicPackageTable } from '../components/PublicPackageTable';
@@ -77,7 +78,7 @@ const FAQ = [
 ];
 
 export function PublicTables() {
-  const { formatIn } = usePricing();
+  const { formatIn, rates } = usePricing();
   const [stores, setStores] = useState<Store[]>([]);
   const [ads, setAds] = useState<Ad[]>([]);
   const [packages, setPackages] = useState<AdPackage[]>([]);
@@ -139,11 +140,21 @@ export function PublicTables() {
   }, [ads, country, storeById, term]);
 
   const filteredCatalog = useMemo(() => {
-    if (!term) return packages;
-    return packages.filter((pack) =>
+    const safePackages = packages.filter((pack) => {
+      if (!terms) return false;
+      return calculatePackagePricing({
+        priceAmount: pack.price_amount,
+        unitsPerUsd: rates[pack.currency.toUpperCase()] ?? null,
+        totalViews: pack.total_views,
+        rewardPerViewUsd: terms.reward_per_complete_usd,
+        storeChargePerViewUsd: terms.store_charge_per_complete_usd,
+      }).safe;
+    });
+    if (!term) return safePackages;
+    return safePackages.filter((pack) =>
       [pack.name, pack.code, pack.description].some((value) => value.toLowerCase().includes(term)),
     );
-  }, [packages, term]);
+  }, [packages, term, terms, rates]);
 
   const filteredOffers = useMemo(() => {
     const rows = packageOffers.filter(({ pack, store }) => {
@@ -360,7 +371,7 @@ export function PublicTables() {
           <SectionHeading
             kicker="Catálogo base"
             title="Preços de referência dos pacotes."
-            description="Quando uma loja ainda não publicou uma oferta, estes são os preços base e os limites definidos pela plataforma."
+            description="Quando uma loja ainda não publicou uma oferta, estes são os preços base e os limites definidos pela plataforma. Só aparecem pacotes cujo preço cobre a recompensa e a cobrança."
             count={filteredCatalog.length}
           />
           <div className="mt-7">

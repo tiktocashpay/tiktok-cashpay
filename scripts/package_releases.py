@@ -204,6 +204,7 @@ def main() -> None:
         ROOT / 'docs' / 'RELATORIO_SEGURANCA_2026-12-18.md',
         ROOT / 'docs' / 'RELATORIO_DESEMPENHO_2026-12-18.md',
         ROOT / 'docs' / 'CHECKLIST_PRODUCAO_2026-12-18.md',
+        ROOT / 'docs' / 'TikTok_CashPay_Tabela_Precos_90_Dias.pdf',
         OUT / 'SHA256SUMS.txt',
         OUT / 'TikTok_CashPay_Android.apk',
     ]
