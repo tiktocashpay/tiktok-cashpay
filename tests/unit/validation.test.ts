@@ -5,6 +5,7 @@ import {
   extractFirstUrl,
   isEmbeddable,
   isTikTokShortUrl,
+  normalizeVideoUrl,
   parseVideoUrl,
   validateAdInput,
   validateBankAccountInput,
@@ -25,6 +26,26 @@ test('reconhece links do YouTube', () => {
   assert.equal(parseVideoUrl('https://youtu.be/aqz-KE-bpKQ')?.id, 'aqz-KE-bpKQ');
   assert.equal(parseVideoUrl('https://www.youtube.com/shorts/aqz-KE-bpKQ')?.id, 'aqz-KE-bpKQ');
   assert.equal(parseVideoUrl('https://m.youtube.com/watch?v=aqz-KE-bpKQ')?.provider, 'youtube');
+  assert.equal(parseVideoUrl('https://music.youtube.com/watch?v=aqz-KE-bpKQ')?.provider, 'youtube');
+  assert.equal(parseVideoUrl('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ')?.provider, 'youtube');
+  assert.equal(parseVideoUrl('https://www.youtube.com/watch/?v=aqz-KE-bpKQ')?.id, 'aqz-KE-bpKQ');
+  assert.equal(parseVideoUrl('https://www.youtube.com/v/aqz-KE-bpKQ')?.id, 'aqz-KE-bpKQ');
+});
+
+test('normaliza links de vídeo antes de guardar', () => {
+  assert.equal(
+    normalizeVideoUrl('Veja: https://youtu.be/aqz-KE-bpKQ.'),
+    'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+  );
+  assert.equal(
+    normalizeVideoUrl('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ'),
+    'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+  );
+  assert.equal(
+    normalizeVideoUrl('https://cdn.exemplo.ao/video/campanha.mp4?token=abc'),
+    'https://cdn.exemplo.ao/video/campanha.mp4?token=abc',
+  );
+  assert.equal(normalizeVideoUrl('https://exemplo.com/pagina'), null);
 });
 
 test('reconhece ficheiros diretos e rejeita Vimeo', () => {

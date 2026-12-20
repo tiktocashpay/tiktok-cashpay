@@ -15,6 +15,9 @@ const YOUTUBE_HOSTS = new Set([
   'youtube.com',
   'www.youtube.com',
   'm.youtube.com',
+  'music.youtube.com',
+  'youtube-nocookie.com',
+  'www.youtube-nocookie.com',
   'youtu.be',
   'www.youtu.be',
 ]);
@@ -33,7 +36,7 @@ function youtubeId(url: URL): string | null {
   }
   const v = url.searchParams.get('v');
   if (v) return v;
-  const match = url.pathname.match(/\/(embed|shorts|live)\/([A-Za-z0-9_-]{6,})/);
+  const match = url.pathname.match(/\/(embed|shorts|live|v)\/([A-Za-z0-9_-]{6,})/);
   return match ? match[2] : null;
 }
 
@@ -123,6 +126,13 @@ export function parseVideoUrl(raw: string): ParsedVideo | null {
     return { provider: 'file', id: url.pathname.split('/').pop() ?? 'video', embedUrl: url.toString() };
   }
   return null;
+}
+
+export function normalizeVideoUrl(raw: string): string | null {
+  const parsed = parseVideoUrl(raw);
+  if (!parsed) return null;
+  if (parsed.provider === 'youtube') return `https://www.youtube.com/watch?v=${parsed.id}`;
+  return parsed.embedUrl;
 }
 
 export function isEmbeddable(raw: string) {
@@ -238,7 +248,7 @@ export function validateAdInput(input: AdInput): FieldErrors {
   } else if (!isEmbeddable(input.video_url)) {
     errors.video_url = isTikTokShortUrl(input.video_url)
       ? 'Os links curtos do TikTok não revelam o vídeo. Abra o link e copie o endereço completo com /video/.'
-      : 'Link não suportado. Use TikTok, YouTube ou um ficheiro MP4/WebM direto.';
+      : 'Link não suportado. Use YouTube, TikTok ou um ficheiro MP4/WebM/OGV direto.';
   }
   if (!input.category) errors.category = 'Selecione uma categoria.';
   if (!Number.isFinite(input.price) || input.price < 0)

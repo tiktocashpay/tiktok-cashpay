@@ -142,7 +142,7 @@ import {
   type StoreParticipationOfferPayload,
   type DeclarationPayload,
 } from './backend';
-import { youtubeId } from './youtube';
+import { normalizeVideoUrl } from './validation';
 import { canActivateAd, canTransitionSale, isSubscriptionActive, selectNextAd } from './domain';
 import { slugify } from './format';
 import { calculatePackagePricing } from './packagePricing';
@@ -2123,8 +2123,9 @@ export class LocalBackend implements TikTokCashPayApi {
     is_active: boolean;
     autoplay: boolean;
   }): Promise<SiteVideo> {
-    if (!youtubeId(input.youtube_url)) {
-      throw new ApiError('Link do YouTube inválido.', 'invalid_youtube_url');
+    const videoUrl = normalizeVideoUrl(input.youtube_url);
+    if (!videoUrl) {
+      throw new ApiError('Link de vídeo inválido. Use YouTube, TikTok ou MP4/WebM/OGV.', 'invalid_video_url');
     }
     const db = readDb();
     const admin = requireAdminRole(db);
@@ -2132,7 +2133,7 @@ export class LocalBackend implements TikTokCashPayApi {
     if (input.id) {
       const current = db.siteVideos.find((row) => row.id === input.id);
       if (!current) throw new ApiError('Vídeo não encontrado.', 'not_found');
-      Object.assign(current, input, { updated_at: now });
+      Object.assign(current, input, { youtube_url: videoUrl, updated_at: now });
       audit(db, admin.full_name, 'site_videos.updated', 'site_videos', current.id, null, null, {
         youtube_url: current.youtube_url,
       });
@@ -2141,7 +2142,7 @@ export class LocalBackend implements TikTokCashPayApi {
     }
     const row: SiteVideo = {
       id: uid(),
-      youtube_url: input.youtube_url,
+      youtube_url: videoUrl,
       title: input.title,
       subtitle: input.subtitle,
       sort_order: input.sort_order,

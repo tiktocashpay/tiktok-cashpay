@@ -80,7 +80,7 @@ export function ExternalAdPortal() {
       return setError(
         isTikTokShortUrl(form.video_url)
           ? 'Não foi possível resolver o link curto do TikTok. Abra o link e copie o endereço completo com /video/.'
-          : 'Use um link TikTok, YouTube ou um ficheiro MP4/WebM válido.',
+          : 'Use um link YouTube, TikTok ou um ficheiro MP4/WebM/OGV válido.',
       );
     }
     if (form.company_description.trim().length < 10) return setError('Descreva a empresa.');

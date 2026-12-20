@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { SiteVideo } from '../types';
 import { api } from '../lib/api';
 import { youtubeThumbnail } from '../lib/youtube';
-import { parseVideoUrl } from '../lib/validation';
+import { normalizeVideoUrl, parseVideoUrl } from '../lib/validation';
 import { useToast } from '../lib/toast';
 import { Badge, Button, Card, EmptyState, Field, Modal, Spinner, TextArea, TextInput } from './ui';
 
@@ -74,9 +74,9 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    const url = form.youtube_url.trim();
-    if (!parseVideoUrl(url)) {
-      setError('Indique um link YouTube ou um ficheiro MP4/WebM/OGV válido.');
+    const url = normalizeVideoUrl(form.youtube_url);
+    if (!url) {
+      setError('Indique um link YouTube, TikTok ou um ficheiro MP4/WebM/OGV válido.');
       return;
     }
     setSaving(true);
@@ -126,7 +126,8 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
   if (rows === null) return <Spinner />;
 
   const preview = youtubeThumbnail(form.youtube_url);
-  const previewIsFile = /\.(mp4|webm|ogv)(\?.*)?$/i.test(form.youtube_url);
+  const previewUrl = normalizeVideoUrl(form.youtube_url);
+  const previewIsFile = parseVideoUrl(form.youtube_url)?.provider === 'file';
 
   return (
     <section className="mt-10">
@@ -148,13 +149,13 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
           <div className="sm:col-span-2">
             <EmptyState
               title="Sem vídeo"
-              description="Cole um link do YouTube para mostrar um vídeo na página inicial."
+              description="Cole um link do YouTube ou TikTok, ou carregue um ficheiro MP4/WebM/OGV."
             />
           </div>
         ) : (
           rows.map((row) => {
             const thumb = youtubeThumbnail(row.youtube_url);
-            const isFile = /\.(mp4|webm|ogv)(\?.*)?$/i.test(row.youtube_url);
+            const isFile = parseVideoUrl(row.youtube_url)?.provider === 'file';
             return (
               <Card key={row.id} className="overflow-hidden">
                 <div className="flex gap-3 p-3">
@@ -212,7 +213,7 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
       >
         <form id="site-video-form" className="space-y-4" onSubmit={onSubmit}>
           {error && <p className="text-sm font-medium text-rose-700">{error}</p>}
-          <Field label="URL do vídeo" htmlFor="video-url" hint="Aceita YouTube, MP4, WebM ou OGV.">
+          <Field label="URL do vídeo" htmlFor="video-url" hint="Aceita YouTube, TikTok, MP4, WebM ou OGV.">
             <TextInput
               id="video-url"
               value={form.youtube_url}
@@ -238,7 +239,7 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
             </div>
           </Field>
           {previewIsFile ? (
-            <video src={form.youtube_url} controls muted className="aspect-video w-full rounded-md bg-black object-cover" />
+            <video src={previewUrl ?? form.youtube_url} controls muted className="aspect-video w-full rounded-md bg-black object-cover" />
           ) : preview ? (
             <img src={preview} alt="" loading="lazy" decoding="async" className="aspect-video w-full rounded-md object-cover" />
           ) : null}

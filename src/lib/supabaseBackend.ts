@@ -123,7 +123,7 @@ import {
 import { DEFAULT_CURRENCY, publicUrl, supabaseConfig } from './config';
 import { isAppRuntime } from './runtime';
 import { compressImageFile, compressProofFile, compressProfilePhoto, MAX_KYC_FILE_BYTES } from './imageCompression';
-import { youtubeId } from './youtube';
+import { normalizeVideoUrl } from './validation';
 
 const EMPTY_METRICS: AdMetrics = {
   impressions: 0,
@@ -632,10 +632,11 @@ export class SupabaseBackend implements TikTokCashPayApi {
     is_active: boolean;
     autoplay: boolean;
   }): Promise<SiteVideo> {
-    if (!youtubeId(input.youtube_url)) {
-      throw new ApiError('Link do YouTube inválido.', 'invalid_youtube_url');
+    const videoUrl = normalizeVideoUrl(input.youtube_url);
+    if (!videoUrl) {
+      throw new ApiError('Link de vídeo inválido. Use YouTube, TikTok ou MP4/WebM/OGV.', 'invalid_video_url');
     }
-    const payload = { ...input, updated_at: new Date().toISOString() };
+    const payload = { ...input, youtube_url: videoUrl, updated_at: new Date().toISOString() };
     if (input.id) {
       const { data, error } = await this.client
         .from('site_videos')
