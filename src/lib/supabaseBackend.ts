@@ -489,7 +489,7 @@ export class SupabaseBackend implements TikTokCashPayApi {
 
   async uploadSiteImage(file: File): Promise<string> {
     const prepared = file.type.startsWith('image/')
-      ? await compressImageFile(file, { maxBytes: 2 * 1024 * 1024, maxDimension: 1600, quality: 0.8 })
+      ? await compressImageFile(file, { maxBytes: 1.5 * 1024 * 1024, maxDimension: 1600, quality: 0.8, format: 'webp' })
       : file;
     const extension = prepared.name.split('.').pop()?.toLowerCase() || 'jpg';
     const path = `${Date.now()}-${crypto.randomUUID()}.${extension}`;

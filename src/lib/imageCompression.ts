@@ -6,6 +6,7 @@ interface CompressOptions {
   maxBytes?: number;
   maxDimension?: number;
   quality?: number;
+  format?: 'jpeg' | 'webp';
 }
 
 function loadImage(file: File): Promise<HTMLImageElement> {
@@ -24,11 +25,11 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+function canvasToBlob(canvas: HTMLCanvasElement, quality: number, type: string): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Não foi possível comprimir a imagem.'))),
-      'image/jpeg',
+      type,
       quality,
     );
   });
@@ -38,6 +39,7 @@ export async function compressImageFile(file: File, options: CompressOptions = {
   const maxBytes = options.maxBytes ?? MAX_KYC_FILE_BYTES;
   const maxDimension = options.maxDimension ?? 1800;
   let quality = options.quality ?? 0.82;
+  const mimeType = `image/${options.format ?? 'jpeg'}`;
   if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
 
   const image = await loadImage(file);
@@ -51,10 +53,10 @@ export async function compressImageFile(file: File, options: CompressOptions = {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-  let blob = await canvasToBlob(canvas, quality);
+  let blob = await canvasToBlob(canvas, quality, mimeType);
   while (blob.size > maxBytes && quality > 0.35) {
     quality = Math.max(0.35, quality - 0.1);
-    blob = await canvasToBlob(canvas, quality);
+    blob = await canvasToBlob(canvas, quality, mimeType);
   }
   let attempts = 0;
   while (blob.size > maxBytes && Math.max(canvas.width, canvas.height) > 320 && attempts < 6) {
@@ -66,7 +68,7 @@ export async function compressImageFile(file: File, options: CompressOptions = {
     resized.fillStyle = '#ffffff';
     resized.fillRect(0, 0, canvas.width, canvas.height);
     resized.drawImage(image, 0, 0, canvas.width, canvas.height);
-    blob = await canvasToBlob(canvas, 0.62);
+    blob = await canvasToBlob(canvas, 0.62, mimeType);
     attempts += 1;
   }
   if (blob.size > maxBytes) {
@@ -74,7 +76,8 @@ export async function compressImageFile(file: File, options: CompressOptions = {
   }
 
   const baseName = file.name.replace(/\.[^.]+$/, '') || 'foto';
-  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+  const extension = blob.type === 'image/webp' ? 'webp' : 'jpg';
+  return new File([blob], `${baseName}.${extension}`, { type: blob.type || mimeType, lastModified: Date.now() });
 }
 
 export function compressProofFile(file: File): Promise<File> {
