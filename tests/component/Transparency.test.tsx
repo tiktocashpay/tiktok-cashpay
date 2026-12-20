@@ -22,10 +22,10 @@ describe('Transparency', () => {
     localStorage.setItem('tiktokcashpay.language', 'pt');
   });
 
-  it('explica o participante sem loja e o pagamento fora da plataforma', async () => {
+  it('explica o participante gratuito e o pagamento a partir do cofre', async () => {
     renderPage();
-    expect(await screen.findByText('O utilizador sem loja não é um detalhe. É o participante principal.')).toBeInTheDocument();
-    expect(screen.getByText('O acordo acontece fora da plataforma. O registo fica dentro.')).toBeInTheDocument();
+    expect(await screen.findByText('O participante entra grátis e recebe por tarefas reais.')).toBeInTheDocument();
+    expect(screen.getByText('A empresa recebe primeiro. O pagamento ao participante sai do cofre.')).toBeInTheDocument();
     expect(screen.getByText('AIRTM: liquidação internacional com carteiras locais.')).toBeInTheDocument();
   });
 

@@ -442,6 +442,43 @@ export function Landing() {
       </Reveal>
 
       <Reveal>
+        <section className="border-y border-black/10 bg-[#08080c] py-14 text-white sm:py-20">
+          <div className="container-wide">
+            <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <Kicker light>O modelo</Kicker>
+                <h2 className="mt-3 max-w-xl font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
+                  O dinheiro entra primeiro. Depois é dividido.
+                </h2>
+                <p className="mt-3 max-w-lg text-[13px] leading-6 text-white/60">
+                  O anunciante paga à empresa antes de a campanha começar. A receita é repartida em três cofres.
+                  O participante recebe do cofre de participantes; a loja parceira recebe a sua comissão no cofre de lucro.
+                </p>
+              </div>
+              <div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3">
+                {[
+                  { label: 'Imposto', value: terms?.company_vault_tax_pct ?? 20, text: 'Reservado para obrigações fiscais.' },
+                  { label: 'Participantes', value: terms?.company_vault_participants_pct ?? 60, text: 'É daqui que saem os pagamentos das tarefas.' },
+                  { label: 'Lucro', value: terms?.company_vault_profit_pct ?? 20, text: 'Inclui a comissão da loja parceira.' },
+                ].map((item) => (
+                  <div key={item.label} className="bg-[#08080c] p-5">
+                    <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-white/35">{item.label}</p>
+                    <p className="mt-3 font-display text-[2.2rem] leading-none text-white">{item.value}%</p>
+                    <p className="mt-2 text-[11px] leading-5 text-white/50">{item.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-6 grid gap-3 text-[12px] leading-6 text-white/60 sm:grid-cols-3">
+              <p><span className="font-semibold text-white">Entrada grátis.</span> Ver anúncios não custa nada. O pacote semanal ou mensal é opcional.</p>
+              <p><span className="font-semibold text-white">Tarefa com prova.</span> Ver, partilhar ou publicar. Partilha e publicação só contam com prova validada.</p>
+              <p><span className="font-semibold text-white">Sem anúncios, sem ganho.</span> Sem orçamento de anunciantes não há tarefas nem pagamentos.</p>
+            </div>
+          </div>
+        </section>
+      </Reveal>
+
+      <Reveal>
         <section className="bg-[#f3eee5] py-14 sm:py-20">
           <div className="container-wide">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -497,9 +534,9 @@ export function Landing() {
               </div>
             )}
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <InfoNote title="Loja recebe" text="Preço de revenda × comissão da loja. O restante é liquidado à plataforma." />
-              <InfoNote title="Recompensa total" text="Recompensa por conclusão validada × visualizações incluídas. O valor por conclusão é definido pela plataforma." />
-              <InfoNote title="Prazo" text="Duração da campanha depois da confirmação do pagamento. O prazo aparece em cada linha." />
+              <InfoNote title="Empresa recebe" text="O anunciante paga primeiro à empresa. A receita é dividida em imposto, participantes e lucro." />
+              <InfoNote title="Parceiro recebe" text="A loja é parceira: recebe uma comissão sobre a venda, creditada no cofre de lucro da loja." />
+              <InfoNote title="Participante recebe" text="O valor da tarefa aparece antes de aceitar. O pagamento sai do cofre de participantes depois da validação." />
             </div>
 
             <div className="mt-6 flex flex-wrap gap-3">

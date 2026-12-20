@@ -5,6 +5,10 @@ import type {
   AdMetrics,
   AdReview,
   AdSession,
+  AdTaskType,
+  AdTaskSubmission,
+  CompanyModelSettings,
+  CompanyVaultBalance,
   AdminOverview,
   AdminReports,
   AuditLog,
@@ -164,6 +168,8 @@ function mapAd(row: Row): Ad {
     currency: String(row.currency ?? DEFAULT_CURRENCY),
     status: row.status as Ad['status'],
     rejection_reason: (row.rejection_reason as string | null) ?? null,
+    task_type: (row.task_type as Ad['task_type']) ?? 'view',
+    task_reward_usd: row.task_reward_usd == null ? null : Number(row.task_reward_usd),
     created_at: String(row.created_at),
     submitted_at: (row.submitted_at as string | null) ?? null,
     approved_at: (row.approved_at as string | null) ?? null,
@@ -2404,6 +2410,93 @@ export class SupabaseBackend implements TikTokCashPayApi {
     if (error) fail(error);
   }
 
+  async companyModelSettings(): Promise<CompanyModelSettings> {
+    const { data, error } = await this.client.rpc('admin_company_model_settings');
+    if (error) fail(error);
+    return data as CompanyModelSettings;
+  }
+
+  async updateCompanyModelSettings(input: CompanyModelSettings): Promise<void> {
+    const { error } = await this.client.rpc('admin_update_company_model_settings', {
+      p_enabled: input.company_model_enabled,
+      p_tax_pct: input.company_vault_tax_pct,
+      p_participants_pct: input.company_vault_participants_pct,
+      p_profit_pct: input.company_vault_profit_pct,
+      p_partner_pct: input.store_partner_commission_pct,
+      p_share_reward_usd: input.task_share_reward_usd,
+      p_publish_reward_usd: input.task_publish_reward_usd,
+      p_free_entry: input.free_entry_enabled,
+      p_weekly_days: input.weekly_cycle_days,
+      p_monthly_days: input.monthly_cycle_days,
+      p_fee_stages: input.declaration_fee_stages,
+    });
+    if (error) fail(error);
+  }
+
+  async companyVaultSummary(): Promise<CompanyVaultBalance[]> {
+    const { data, error } = await this.client.rpc('company_vault_summary');
+    if (error) fail(error);
+    return (data ?? []) as CompanyVaultBalance[];
+  }
+
+  async companyPaymentAccount(country: string): Promise<PayoutAccount | null> {
+    const { data, error } = await this.client.rpc('public_company_bank_account', { p_country: country });
+    if (error) fail(error);
+    if (!data) return null;
+    const row = data as Row;
+    return {
+      id: String(row.id),
+      store_id: '',
+      bank_name: String(row.bank_name ?? ''),
+      account_holder: String(row.account_holder ?? ''),
+      country: String(row.country ?? country),
+      currency: String(row.currency ?? ''),
+      account_number: String(row.account_number ?? ''),
+      status: 'verified',
+      review_reason: null,
+      updated_at: String(row.updated_at ?? ''),
+    };
+  }
+
+  async submitAdTaskProof(
+    adId: string,
+    taskType: AdTaskType,
+    proofName: string,
+    proofFile: File,
+    note: string,
+  ): Promise<AdTaskSubmission> {
+    const { data: authData } = await this.client.auth.getUser();
+    const userId = authData.user?.id;
+    if (!userId) throw new ApiError('Sessão necessária.', 'unauthorized');
+    const path = `${userId}/${Date.now()}-${proofName.replace(/[^\w.-]+/g, '_')}`;
+    const prepared = await compressProofFile(proofFile);
+    const { error: uploadError } = await this.client.storage.from('task-proofs').upload(path, prepared, { upsert: false });
+    if (uploadError) fail(uploadError);
+    const { data, error } = await this.client.rpc('submit_ad_task_proof', {
+      p_ad_id: adId,
+      p_task_type: taskType,
+      p_proof_path: path,
+      p_note: note,
+    });
+    if (error) fail(error);
+    return data as AdTaskSubmission;
+  }
+
+  async adminTaskSubmissions(): Promise<AdTaskSubmission[]> {
+    const { data, error } = await this.client.rpc('admin_task_submissions');
+    if (error) fail(error);
+    return (data ?? []) as AdTaskSubmission[];
+  }
+
+  async reviewAdTaskSubmission(id: string, decision: 'approved' | 'rejected', reason: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_review_ad_task_submission', {
+      p_submission_id: id,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+  }
+
   async recordCompanyRevenue(
     companyName: string,
     amount: number,
@@ -2472,6 +2565,8 @@ export class SupabaseBackend implements TikTokCashPayApi {
     return {
       ad: mapAd(payload.ad as Row),
       token: String(payload.distribution_token ?? ''),
+      task_type: (payload.task_type as AdTaskType | undefined) ?? 'view',
+      reward_usd: payload.reward_usd == null ? undefined : Number(payload.reward_usd),
     };
   }
 

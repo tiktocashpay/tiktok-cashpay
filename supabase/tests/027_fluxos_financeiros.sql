@@ -3,6 +3,10 @@
 
 \set ON_ERROR_STOP on
 
+-- Este teste cobre o fluxo antigo (plataforma -> carteira). O modelo novo
+-- empresa -> cofres é coberto pelo teste 113.
+update public.finance_settings set company_model_enabled = false where id = 1;
+
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0270270-0000-0000-0000-000000000001', 'viewer027@test.ao', '{"full_name":"Viewer 027","country":"Angola"}'),
   ('a0270270-0000-0000-0000-000000000002', 'owner027@test.ao', '{"full_name":"Owner 027","country":"Angola"}'),

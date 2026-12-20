@@ -43,20 +43,20 @@ export function Participation() {
       <section className="site-page-hero py-14 sm:py-20">
         <div className="site-grid pointer-events-none absolute inset-0 opacity-60" />
         <div className="container-wide relative">
-          <p className="site-kicker site-kicker-light">Banco de pacotes</p>
+          <p className="site-kicker site-kicker-light">Participação</p>
           <h1 className="mt-4 max-w-3xl font-display text-[2.4rem] font-normal leading-[1.02] tracking-[-0.03em] sm:text-[3.4rem]">
-            Participação com regras claras.
+            Entrada gratuita.
             <br />
-            <em className="site-gradient-text">Retorno variável. Declaração obrigatória.</em>
+            <em className="site-gradient-text">Tarefas pagas. Pacote opcional.</em>
           </h1>
           <p className="mt-5 max-w-2xl text-[14px] leading-7 text-white/60">
-            O plano de participação é um produto separado da assinatura de loja e dos pacotes de anúncios.
-            Pode comprar diretamente à plataforma ou a uma loja que revende o plano. O retorno-alvo é 2x, mas não é garantido: depende da receita real e das condições do plano.
+            Não precisa de comprar plano para começar. Crie conta, veja, partilhe ou publique anúncios com prova e receba por tarefas validadas.
+            Se quiser ganhar mais, pode comprar um pacote semanal ou mensal. O pagamento sai do cofre de participantes da empresa, nunca de dinheiro que ainda não entrou.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link to={user ? '/app/participacao' : '/registar'}>
               <Button className="site-cta rounded-full text-white">
-                {user ? 'Abrir a minha participação' : 'Criar conta'} <ArrowRight className="h-4 w-4" />
+                {user ? 'Abrir a minha participação' : 'Criar conta grátis'} <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
             <Link to="/termos">
@@ -66,10 +66,9 @@ export function Participation() {
             </Link>
           </div>
           <p className="mt-5 max-w-2xl text-[12px] leading-6 text-white/50">
-            Limite de referência de {threshold}% do valor do plano. Ao atingir esse limite, a declaração de
-            rendimentos passa a ser obrigatória. A taxa de {fee}% incide sobre o total de rendimentos aprovados
-            no período. A declaração confirmada dá acesso a um selo e a um bónus de {bonus}% em capacidade de
-            anúncios, quando existir loja ativa.
+            A declaração só é ativada quando o acumulado atinge {threshold}% do valor do pacote. A taxa começa em {fee}%
+            e desce por etapas: {((terms?.declaration_fee_stages ?? [15, 10, 5]).join('% → '))}%. A declaração confirmada
+            dá acesso a um selo e a um bónus de {bonus}% em capacidade de anúncios, quando existir loja ativa.
           </p>
         </div>
       </section>
@@ -81,12 +80,12 @@ export function Participation() {
               {
                 icon: <PieChart className="h-5 w-5" />,
                 title: `Limite de ${threshold}%`,
-                text: 'O acumulado do plano é acompanhado na área do participante. Ao chegar ao limite de referência, a obrigação de declarar é ativada.',
+                text: 'O acumulado do pacote é acompanhado na área do participante. Ao chegar ao limite de referência, a obrigação de declarar é ativada.',
               },
               {
                 icon: <CalendarDays className="h-5 w-5" />,
                 title: `Declaração a cada ${periodDays} dias`,
-                text: 'A declaração usa o total de rendimentos aprovados no período. A taxa é calculada e paga por mobile ou transferência, com comprovativo.',
+                text: 'A declaração usa o total de rendimentos aprovados no período. A taxa desce por etapas e é paga por mobile ou transferência, com comprovativo.',
               },
               {
                 icon: <BadgeCheck className="h-5 w-5" />,
@@ -109,12 +108,12 @@ export function Participation() {
           <div className="container-wide">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="site-kicker">Planos de participação</p>
+                <p className="site-kicker">Pacotes de participação</p>
                 <h2 className="mt-3 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] text-[#08080c] sm:text-[2.5rem]">
-                  Escolha o plano e acompanhe o acumulado
+                  Pacote semanal ou mensal, sem esconder o preço
                 </h2>
                 <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#52525b]">
-                  O preço de referência é em USD e é convertido para a moeda da conta. O retorno-alvo é 2x, mas os valores são variáveis e não constituem promessa de rendimento. Lojas ativas podem publicar ofertas de revenda.
+                  O preço de referência é em USD e é convertido para a moeda da conta. O pacote aumenta o limite e o valor das tarefas. Não é investimento nem promessa de retorno: o pagamento continua a sair do cofre de participantes.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 text-[11px] text-[#71717a]">

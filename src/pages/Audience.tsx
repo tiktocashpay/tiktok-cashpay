@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Flag, Play, RotateCcw, SkipForward, Store } from 'lucide-react';
-import type { Ad } from '../types';
+import { Flag, Play, RotateCcw, SkipForward, Store, Upload } from 'lucide-react';
+import type { Ad, AdTaskType } from '../types';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatMoney } from '../lib/format';
@@ -11,13 +11,18 @@ import { PublicLayout } from '../components/PublicLayout';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { Badge, Button, Card, EmptyState } from '../components/ui';
 
-type Phase = 'idle' | 'loading' | 'playing' | 'done' | 'empty' | 'unplayable';
+type Phase = 'idle' | 'loading' | 'preview' | 'playing' | 'done' | 'empty' | 'unplayable';
 
 export function Audience() {
   const { user } = useAuth();
   const [phase, setPhase] = useState<Phase>('idle');
   const [ad, setAd] = useState<Ad | null>(null);
   const [message, setMessage] = useState('');
+  const [taskType, setTaskType] = useState<AdTaskType>('view');
+  const [rewardUsd, setRewardUsd] = useState(0);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofNote, setProofNote] = useState('');
+  const [proofBusy, setProofBusy] = useState(false);
   const watched = useRef(0);
   const finished = useRef(false);
   const sessionToken = useRef('');
@@ -49,10 +54,38 @@ export function Audience() {
       watched.current = 0;
       finished.current = false;
       setAd(next.ad);
-      setPhase('playing');
+      setTaskType(next.task_type ?? next.ad.task_type ?? 'view');
+      setRewardUsd(next.reward_usd ?? next.ad.task_reward_usd ?? 0);
+      setProofFile(null);
+      setProofNote('');
+      setPhase('preview');
     } catch (err) {
       setPhase('empty');
       setMessage(err instanceof Error ? err.message : 'Não foi possível carregar um anúncio.');
+    }
+  }
+
+  function startTask() {
+    watched.current = 0;
+    finished.current = false;
+    setPhase('playing');
+  }
+
+  async function sendProof() {
+    if (!ad || !proofFile) {
+      setMessage('Anexe a prova antes de enviar.');
+      return;
+    }
+    setProofBusy(true);
+    try {
+      await api.submitAdTaskProof(ad.id, taskType, proofFile.name, proofFile, proofNote);
+      setMessage('Prova enviada. A equipa valida antes de pagar.');
+      setProofFile(null);
+      setProofNote('');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Não foi possível enviar a prova.');
+    } finally {
+      setProofBusy(false);
     }
   }
 
@@ -75,11 +108,15 @@ export function Audience() {
     } catch {
       /* o evento é melhor esforço */
     }
-    setAd(null);
+    if (taskType === 'view' || kind !== 'complete') {
+      setAd(null);
+    }
     setPhase('done');
     setMessage(
       kind === 'complete'
-        ? 'Conclusão registada. Obrigado.'
+        ? taskType === 'view'
+          ? 'Conclusão registada. Obrigado.'
+          : 'Tarefa concluída. Envie a prova para validação.'
         : kind === 'complaint'
           ? 'Reclamação registada para revisão.'
           : 'Anúncio saltado.',
@@ -103,11 +140,11 @@ export function Audience() {
           {phase === 'idle' && (
             <Card className="mt-6 p-6 text-center">
               <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-600">
-                Vai ver um anúncio aprovado e ativo de uma loja verificada. O tempo de visualização e os eventos
-                (conclusão, abandono, reclamação) são registados de forma agregada.
+                Entrada gratuita. Veja, partilhe ou publique um anúncio aprovado. O valor da tarefa aparece antes de aceitar;
+                partilha e publicação exigem prova. O pagamento sai do cofre de participantes da empresa.
               </p>
               <Button className="mt-5" onClick={load}>
-                <Play className="h-4 w-4" /> Começar a ver
+                <Play className="h-4 w-4" /> Ver tarefa disponível
               </Button>
             </Card>
           )}
@@ -115,7 +152,37 @@ export function Audience() {
           {phase === 'loading' && (
             <Card className="mt-6 flex items-center justify-center gap-3 p-12 text-sm text-slate-600">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-navy-700 border-t-transparent" />
-              A escolher o próximo anúncio…
+              A escolher a próxima tarefa…
+            </Card>
+          )}
+
+          {phase === 'preview' && ad && (
+            <Card className="mt-6 p-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-navy-700">
+                {taskType === 'view' ? 'Ver anúncio' : taskType === 'share' ? 'Partilhar com prova' : 'Publicar com prova'}
+              </p>
+              <h2 className="mt-2 text-lg font-bold text-navy-900">{ad.title}</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {ad.external_company_name ?? ad.store_name} · {ad.category}
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600">{ad.description}</p>
+              <div className="mt-4 rounded-xl bg-slate-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Valor da tarefa</p>
+                <p className="mt-1 text-2xl font-bold text-navy-900">{formatMoney(rewardUsd, 'USD')}</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {taskType === 'view'
+                    ? 'Pago depois da conclusão validada.'
+                    : 'Pago depois de a equipa validar a prova.'}
+                </p>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button onClick={startTask}>
+                  <Play className="h-4 w-4" /> Aceitar e continuar
+                </Button>
+                <Button variant="secondary" onClick={load}>
+                  <RotateCcw className="h-4 w-4" /> Outra tarefa
+                </Button>
+              </div>
             </Card>
           )}
 
@@ -150,9 +217,32 @@ export function Audience() {
           {phase === 'done' && (
             <Card className="mt-6 p-6 text-center">
               <p className="text-sm font-medium text-navy-900">{message}</p>
+              {ad && taskType !== 'view' && (
+                <div className="mx-auto mt-5 max-w-md text-left">
+                  <label className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    Prova da tarefa
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    onChange={(event) => setProofFile(event.target.files?.[0] ?? null)}
+                    className="mt-2 block w-full rounded-lg border border-slate-200 p-2 text-sm"
+                  />
+                  <textarea
+                    value={proofNote}
+                    onChange={(event) => setProofNote(event.target.value)}
+                    placeholder="Nota para a equipa (opcional)"
+                    className="mt-2 w-full rounded-lg border border-slate-200 p-2 text-sm"
+                    rows={3}
+                  />
+                  <Button className="mt-3 w-full" onClick={() => void sendProof()} disabled={proofBusy}>
+                    <Upload className="h-4 w-4" /> {proofBusy ? 'A enviar…' : 'Enviar prova'}
+                  </Button>
+                </div>
+              )}
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button onClick={load}>
-                  <Play className="h-4 w-4" /> Ver outro anúncio
+                  <Play className="h-4 w-4" /> Ver outra tarefa
                 </Button>
                 {user && (
                   <Link to="/app/atividade">
@@ -182,6 +272,9 @@ export function Audience() {
                       <p className="text-lg font-bold text-navy-900">{ad.title}</p>
                       <p className="mt-1 flex items-center gap-1 text-sm text-slate-600">
                         <Store className="h-4 w-4" /> {ad.external_company_name ?? ad.store_name} · {ad.category}
+                      </p>
+                      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-navy-700">
+                        {taskType === 'view' ? 'Ver' : taskType === 'share' ? 'Partilhar' : 'Publicar'} · {formatMoney(rewardUsd, 'USD')}
                       </p>
                     </div>
                     <p className="text-lg font-bold text-navy-900">

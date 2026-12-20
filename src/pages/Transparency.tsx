@@ -28,9 +28,10 @@ const pt = {
   eyebrow: 'Transparência',
   title: 'Quem participa, como se paga e de onde vem cada valor.',
   subtitle:
-    'Esta página explica as regras que estão no sistema. Não é uma promessa de retorno: é o mapa do anúncio, do pagamento, do câmbio e da responsabilidade de cada parte.',
+    'O anunciante paga à empresa antes da campanha. A receita entra em três cofres: imposto, participantes e lucro. O participante entra grátis e recebe do cofre de participantes por tarefas validadas. Isto é o mapa do dinheiro, não uma promessa de retorno.',
   anchors: [
     { href: '#participante', label: 'Participante' },
+    { href: '#modelo', label: 'Modelo e cofres' },
     { href: '#pagamentos', label: 'Pagamentos' },
     { href: '#cambio', label: 'Câmbio e receita' },
     { href: '#anuncios', label: 'Anúncios' },
@@ -40,31 +41,31 @@ const pt = {
     { href: '#faq', label: 'Perguntas' },
   ],
   participant: {
-    kicker: 'O centro da plataforma',
-    title: 'O utilizador sem loja não é um detalhe. É o participante principal.',
+    kicker: 'Entrada gratuita',
+    title: 'O participante entra grátis e recebe por tarefas reais.',
     lead:
-      'Não precisa de abrir uma loja para participar. Crie a conta, assista a anúncios aprovados e receba por conclusões validadas na carteira, na moeda da conta. Se quiser participar, também pode comprar uma oferta de revenda de uma loja e acompanhar o acumulado.',
+      'Não precisa de abrir loja nem comprar pacote para começar. Crie a conta, veja, partilhe ou publique anúncios com prova e receba por cada tarefa validada. Se quiser ganhar mais, pode comprar um pacote semanal ou mensal. O valor da tarefa aparece antes de aceitar.',
     cards: [
-      { title: 'Assista e receba', text: 'Cada conclusão validada gera uma recompensa na carteira. O valor por conclusão é definido pela plataforma e convertido para a moeda da conta.' },
-      { title: 'Compre com regras', text: 'Pacotes têm preço, visualizações, duração e limite diário. O pagamento é feito diretamente à loja, com referência e comprovativo.' },
-      { title: 'Receba fora da plataforma', text: 'O levantamento é pago para o método indicado no perfil. A TikTok CashPay registra o pedido e a decisão; não custodia o dinheiro.' },
+      { title: 'Tarefas com valor à vista', text: 'Ver, partilhar ou publicar. O valor aparece antes de aceitar; a tarefa só é paga depois de validada.' },
+      { title: 'Pacote é opcional', text: 'Sem pacote também ganha. O pacote semanal ou mensal aumenta o limite e o valor das tarefas, com preço e prazo à vista.' },
+      { title: 'Pago pelo orçamento da empresa', text: 'A empresa paga primeiro. O pagamento sai do cofre de participantes, nunca de dinheiro que ainda não entrou.' },
     ],
     note:
-      'O modelo paga à audiência por cada conclusão validada. Isso não é um rendimento fixo nem garantido: depende das conclusões, do pacote, da comissão e do câmbio. Comprar um pacote é comprar distribuição, não um investimento com retorno; a recompensa vai para quem assiste. Se o mesmo utilizador também assistir, recebe como participante — são fluxos separados.',
+      'O pagamento é feito a partir do orçamento que a empresa já financiou. Não é retorno de investimento nem rendimento fixo: depende de haver anúncios, tarefas validadas e saldo no cofre de participantes. O valor diário tem limite. Comprar um pacote compra distribuição e limite, não uma promessa de lucro.',
   },
   payments: {
-    kicker: 'Pagamento entre utilizadores',
-    title: 'O acordo acontece fora da plataforma. O registo fica dentro.',
+    kicker: 'Do anunciante ao participante',
+    title: 'A empresa recebe primeiro. O pagamento ao participante sai do cofre.',
     lead:
-      'Quando um utilizador paga outro — uma loja a um participante, ou um comprador a uma loja — a TikTok CashPay não recebe, não guarda e não adianta esse dinheiro. A plataforma calcula a obrigação, mostra os dados de destino, exige uma referência e registra a confirmação.',
+      'O anunciante transfere para a conta da empresa antes de a campanha começar. A empresa regista a entrada, divide a receita nos três cofres e paga ao participante a partir do cofre de participantes. A loja parceira recebe a comissão no seu cofre de lucro. Não há pagamento com dinheiro que ainda não entrou.',
     steps: [
-      { title: '1. A obrigação é calculada', text: 'O sistema apura o valor devido a partir das visualizações concluídas, da comissão da loja ou do preço do pacote. O valor aparece no painel de quem paga e no extrato de quem recebe.' },
-      { title: '2. Os dados são mostrados', text: 'O beneficiário indica o contacto mobile no perfil. A loja vê o valor, o país e o número; o comprador vê a conta de recebimento verificada da loja.' },
-      { title: '3. O pagamento é feito fora', text: 'A transferência é feita por mobile money, carteira local ou AIRTM, conforme o caso. A TikTok CashPay não intermedeia nem garante a transferência.' },
-      { title: '4. A confirmação é registada', text: 'Quem pagou introduz a referência e marca como pago. O registo fica auditado com data, valor, referência e responsável. Se não houver pagamento, a obrigação continua pendente.' },
+      { title: '1. O anunciante paga à empresa', text: 'O valor do pacote entra na conta da empresa com referência e comprovativo. Só depois de confirmado é que a campanha fica ativa.' },
+      { title: '2. A receita é dividida', text: 'A empresa separa imposto, participantes e lucro. A comissão da loja parceira sai do lucro e é creditada no cofre de lucro da loja.' },
+      { title: '3. O participante conclui a tarefa', text: 'Ver, partilhar ou publicar. Partilha e publicação exigem prova; a equipa valida antes de pagar.' },
+      { title: '4. O pagamento é registado', text: 'O valor sai do cofre de participantes para a carteira do participante. O registo fica auditado com tarefa, valor, moeda e responsável.' },
     ],
     warning:
-      'Os comprovativos circulam exclusivamente dentro da plataforma. Por prevenção de fraude, são comprimidos, validados manualmente pelos lojistas e eliminados após 3 dias; permanece apenas o histórico. Regra importante: marcar “pago” não cria dinheiro e o registo só deve ser usado depois da transferência real. Divergências podem ser contestadas e ficam no histórico.',
+      'O pagamento é pago a partir do orçamento já financiado, não é retorno de investimento. Se o cofre de participantes não tiver saldo, o pagamento não é criado. O valor diário tem limite. Os comprovativos são comprimidos, validados e eliminados após 3 dias; permanece o histórico.',
     withdrawalsTitle: 'Levantamentos da carteira',
     withdrawalsText:
       'O participante pede o levantamento apenas na aplicação instalada. O financeiro analisa, aprova e paga para os dados indicados. O prazo e o limite são públicos e aparecem abaixo.',
@@ -73,13 +74,13 @@ const pt = {
     kicker: 'Câmbio e divisão da receita',
     title: 'O câmbio é o resultado do pagamento, não uma taxa escondida.',
     lead:
-      'A plataforma publica as taxas de conversão usadas nos preços e nos créditos. O valor em moeda local é calculado a partir do valor de referência em USD e da taxa publicada. A taxa pode mudar entre o momento da compra e o momento do crédito. Nesta página, “plataforma” e “empresa” são a mesma parte: a TikTok CashPay. A loja é independente.',
+      'A plataforma publica as taxas usadas nos preços e nos créditos. O valor em moeda local é calculado a partir do valor de referência em USD e da taxa publicada. A taxa pode mudar entre a compra e o crédito. “Plataforma” e “empresa” são a mesma parte: a TikTok CashPay. A loja é parceira independente.',
     formulas: [
-      { label: 'Preço do pacote', text: 'Preço de revenda definido pela loja, na moeda da oferta.' },
-      { label: 'Loja recebe', text: 'Preço de revenda × comissão da loja (%).' },
-      { label: 'Empresa / plataforma recebe', text: 'Preço de revenda − parte da loja.' },
-      { label: 'Participante recebe', text: 'Conclusões validadas × recompensa por conclusão (USD) × câmbio da moeda da conta.' },
-      { label: 'Loja paga à empresa', text: 'Conclusões validadas × taxa por conclusão (USD) × câmbio, quando aplicável.' },
+      { label: 'Anunciante paga', text: 'Preço do pacote, pago à empresa antes da campanha.' },
+      { label: 'Cofre de imposto', text: 'Percentagem da receita reservada para obrigações fiscais.' },
+      { label: 'Cofre de participantes', text: 'Percentagem que paga as tarefas validadas.' },
+      { label: 'Cofre de lucro', text: 'Percentagem da empresa; inclui a comissão da loja parceira.' },
+      { label: 'Participante recebe', text: 'Valor da tarefa × câmbio da moeda da conta, depois de validada.' },
     ],
     liveTitle: 'Valores publicados agora',
     liveNote: 'Estes valores vêm da configuração pública da plataforma e podem ser atualizados pela administração.',
@@ -166,10 +167,10 @@ const pt = {
   },
   faqTitle: 'Perguntas directas',
   faq: [
-    { q: 'Preciso de loja para ganhar?', a: 'Não. Pode criar conta, assistir a anúncios aprovados e receber por conclusões validadas. A loja é necessária para vender pacotes e adicionar anúncios de empresas.' },
-    { q: 'A TikTok CashPay guarda o dinheiro do acordo?', a: 'Não. O acordo e a transferência entre utilizadores acontecem fora da plataforma. A plataforma calcula, mostra os dados, exige referência e registra a confirmação.' },
-    { q: 'O retorno é garantido?', a: 'Não. O retorno-alvo é 2x, mas depende das conclusões validadas, da receita real, do pacote, da comissão e do câmbio. Não há promessa de duplicar valores.' },
-    { q: 'Quando recebo por uma visualização?', a: 'A conclusão é registada pelo player. O crédito aparece na carteira depois do processamento; se o vídeo não concluir, não conta.' },
+    { q: 'Preciso de pagar para começar?', a: 'Não. A entrada é gratuita: cria conta, vê, partilha ou publica anúncios com prova e recebe por tarefas validadas. O pacote semanal ou mensal é opcional e serve para ganhar mais.' },
+    { q: 'Quem paga ao participante?', a: 'A empresa. O anunciante paga primeiro à empresa; a receita é dividida em imposto, participantes e lucro. O pagamento ao participante sai do cofre de participantes.' },
+    { q: 'O retorno é garantido?', a: 'O pagamento é pago a partir do orçamento já financiado, não é retorno de investimento. Depende de haver anúncios, tarefas validadas e saldo no cofre de participantes. O valor diário tem limite.' },
+    { q: 'Quando recebo por uma tarefa?', a: 'Ver é registado pelo player; partilhar e publicar exigem prova e validação. O crédito aparece na carteira depois da validação. Se a tarefa não for validada, não conta.' },
     { q: 'Como funciona o câmbio?', a: 'Os valores de referência são em USD. A plataforma publica a taxa usada para converter para a moeda da conta ou da oferta. A taxa pode mudar ao longo do tempo.' },
     { q: 'O que é a AIRTM?', a: 'É o parceiro operacional de liquidação internacional, com carteiras locais e contactos autorizados. A AIRTM executa a transferência; a plataforma não custodia os fundos.' },
   ],
@@ -185,9 +186,10 @@ const en = {
   eyebrow: 'Transparency',
   title: 'Who takes part, how payment works and where every amount comes from.',
   subtitle:
-    'This page explains the rules already in the system. It is not a promise of returns: it is the map of the ad, the payment, the exchange rate and each party’s responsibility.',
+    'The advertiser pays the company before the campaign. Revenue enters three vaults: tax, participants and profit. Participants join free and are paid from the participants vault for validated tasks. This is the money map, not a promise of returns.',
   anchors: [
     { href: '#participante', label: 'Participant' },
+    { href: '#modelo', label: 'Model & vaults' },
     { href: '#pagamentos', label: 'Payments' },
     { href: '#cambio', label: 'FX & revenue' },
     { href: '#anuncios', label: 'Ads' },
@@ -198,32 +200,32 @@ const en = {
   ],
   participant: {
     ...pt.participant,
-    kicker: 'The centre of the platform',
-    title: 'The user without a store is not a detail. They are the main participant.',
+    kicker: 'Free entry',
+    title: 'Participants join free and are paid for real tasks.',
     lead:
-      'You do not need a store to take part. Create an account, watch approved ads and earn for validated completions in your wallet, in your account currency. If you want to advertise, you can also buy a store package and follow the campaign.',
+      'You do not need a store or a package to start. Create an account, watch, share or publish ads with proof and get paid for each validated task. To earn more, you can buy a weekly or monthly package. The task value is shown before you accept.',
     cards: [
-      { title: 'Watch and earn', text: 'Each validated completion creates a wallet reward. The amount per completion is set by the platform and converted to your account currency.' },
-      { title: 'Buy with rules', text: 'Packages have a price, views, duration and daily limit. Payment goes directly to the store, with a reference and proof.' },
-      { title: 'Get paid outside', text: 'Withdrawals are paid to the method in your profile. TikTok CashPay records the request and decision; it does not hold the money.' },
+      { title: 'Task value up front', text: 'Watch, share or publish. The value is shown before you accept; payment is released after validation.' },
+      { title: 'Package is optional', text: 'You earn without a package. A weekly or monthly package raises your limit and task value, with price and term shown up front.' },
+      { title: 'Paid from the company budget', text: 'The company pays first. Payment comes from the participants vault, never from money that has not arrived.' },
     ],
     note:
-      'The model pays the audience for each validated completion. This is not fixed or guaranteed income: it depends on completions, the package, commission and the exchange rate. Buying a package buys distribution, not an investment with a return; the reward goes to the viewer. If the same user also watches, they earn as a participant — these are separate flows.',
+      'Payment comes from the budget the company has already funded. It is not an investment return or fixed income: it depends on ads, validated tasks and the participants vault balance. The daily amount is capped. Buying a package buys distribution and a limit, not a promise of profit.',
   },
   payments: {
     ...pt.payments,
-    kicker: 'User-to-user payment',
-    title: 'The agreement happens outside the platform. The record stays inside.',
+    kicker: 'From advertiser to participant',
+    title: 'The company receives first. Participant payment comes from the vault.',
     lead:
-      'When one user pays another — a store paying a participant, or a buyer paying a store — TikTok CashPay does not receive, hold or advance that money. The platform calculates the obligation, shows the destination details, requires a reference and records confirmation.',
+      'The advertiser transfers to the company account before the campaign starts. The company records the inflow, splits revenue into three vaults and pays the participant from the participants vault. The partner store receives its commission in its profit vault. No payment is made with money that has not arrived.',
     steps: [
-      { title: '1. The obligation is calculated', text: 'The system works out the amount from completed views, store commission or package price. It appears in the payer’s panel and the recipient’s statement.' },
-      { title: '2. Destination details are shown', text: 'The recipient enters a mobile contact in the profile. The store sees the amount, country and number; the buyer sees the store’s verified receiving account.' },
-      { title: '3. Payment is made outside', text: 'The transfer is made by mobile money, local wallet or AIRTM, as applicable. TikTok CashPay does not intermediate or guarantee the transfer.' },
-      { title: '4. Confirmation is recorded', text: 'The payer enters the reference and marks it paid. The record is audited with date, amount, reference and user. If no payment is made, the obligation remains pending.' },
+      { title: '1. The advertiser pays the company', text: 'The package amount enters the company account with reference and proof. The campaign only goes live after confirmation.' },
+      { title: '2. Revenue is split', text: 'The company separates tax, participants and profit. The partner store commission comes from profit and is credited to the store profit vault.' },
+      { title: '3. The participant completes the task', text: 'Watch, share or publish. Shares and publications require proof; the team validates before paying.' },
+      { title: '4. Payment is recorded', text: 'The amount leaves the participants vault for the participant wallet. The record is audited with task, amount, currency and user.' },
     ],
     warning:
-      'Proofs circulate only inside the platform. For fraud prevention, they are compressed, manually validated by stores and deleted after 3 days; only the history remains. Important: marking “paid” does not create money and must only be used after the real transfer. Disputes can be raised and remain in the history.',
+      'Payment comes from the budget already funded; it is not an investment return. If the participants vault has no balance, no payment is created. The daily amount is capped. Proofs are compressed, validated and deleted after 3 days; the history remains.',
     withdrawalsTitle: 'Wallet withdrawals',
     withdrawalsText:
       'The participant requests a withdrawal only in the installed app. Finance reviews, approves and pays to the details provided. The deadline and limit are public and shown below.',
@@ -233,13 +235,13 @@ const en = {
     kicker: 'FX and revenue split',
     title: 'The exchange rate is the result of the payment, not a hidden fee.',
     lead:
-      'The platform publishes the conversion rates used in prices and credits. The local amount is calculated from the USD reference and the published rate. The rate can change between purchase and credit. On this page, “platform” and “company” are the same party: TikTok CashPay. The store is independent.',
+      'The platform publishes the rates used in prices and credits. The local amount is calculated from the USD reference and the published rate. The rate can change between purchase and credit. “Platform” and “company” are the same party: TikTok CashPay. The store is an independent partner.',
     formulas: [
-      { label: 'Package price', text: 'Resale price set by the store, in the offer currency.' },
-      { label: 'Store receives', text: 'Resale price × store commission (%).' },
-      { label: 'Company / platform receives', text: 'Resale price − store share.' },
-      { label: 'Participant receives', text: 'Validated completions × reward per completion (USD) × account currency rate.' },
-      { label: 'Store pays company', text: 'Validated completions × per-completion fee (USD) × rate, where applicable.' },
+      { label: 'Advertiser pays', text: 'Package price, paid to the company before the campaign.' },
+      { label: 'Tax vault', text: 'Share of revenue reserved for tax obligations.' },
+      { label: 'Participants vault', text: 'Share that pays validated tasks.' },
+      { label: 'Profit vault', text: 'Company share; includes the partner store commission.' },
+      { label: 'Participant receives', text: 'Task value × account currency rate, after validation.' },
     ],
     liveTitle: 'Values published now',
     liveNote: 'These values come from the platform’s public configuration and can be updated by administration.',
@@ -330,10 +332,10 @@ const en = {
   },
   faqTitle: 'Straight answers',
   faq: [
-    { q: 'Do I need a store to earn?', a: 'No. You can create an account, watch approved ads and earn for validated completions. A store is needed to sell packages and publish your own ads.' },
-    { q: 'Does TikTok CashPay hold the agreement money?', a: 'No. The agreement and transfer between users happen outside the platform. The platform calculates, shows details, requires a reference and records confirmation.' },
-    { q: 'Is the return guaranteed?', a: 'No. The reward depends on validated completions, the package, commission and exchange rate. There is no promise of doubling money.' },
-    { q: 'When do I get paid for a view?', a: 'The player records the completion. The credit appears in the wallet after processing; if the video does not complete, it does not count.' },
+    { q: 'Do I need to pay to start?', a: 'No. Entry is free: create an account, watch, share or publish ads with proof and earn for validated tasks. The weekly or monthly package is optional and meant to earn more.' },
+    { q: 'Who pays the participant?', a: 'The company. The advertiser pays the company first; revenue is split into tax, participants and profit. Participant payment comes from the participants vault.' },
+    { q: 'Is the return guaranteed?', a: 'Payment comes from the budget already funded; it is not an investment return. It depends on ads, validated tasks and the participants vault balance. The daily amount is capped.' },
+    { q: 'When do I get paid for a task?', a: 'Views are recorded by the player; shares and publications require proof and validation. The credit appears in the wallet after validation. If the task is not validated, it does not count.' },
     { q: 'How does FX work?', a: 'Reference values are in USD. The platform publishes the rate used to convert to the account or offer currency. The rate can change over time.' },
     { q: 'What is AIRTM?', a: 'It is the operational international settlement partner, with local wallets and authorised contacts. AIRTM executes the transfer; the platform does not hold the funds.' },
   ],
@@ -422,6 +424,28 @@ export function Transparency() {
             ))}
           </div>
           <p className="mt-5 max-w-4xl border-l-2 border-[#fe2c55] pl-4 text-[13px] leading-6 text-[#52525b]">{copy.participant.note}</p>
+        </div>
+      </section>
+
+      <section id="modelo" className="bg-[#08080c] py-14 text-white sm:py-20">
+        <div className="container-wide">
+          <Heading light kicker="Modelo e cofres" title="A empresa recebe primeiro. Só depois paga." lead="O valor do anunciante entra na conta da empresa e é dividido em três cofres. O pagamento ao participante sai do cofre de participantes. A loja parceira recebe a comissão no cofre de lucro." />
+          <div className="mt-8 grid gap-3 sm:grid-cols-3">
+            {[
+              { label: 'Imposto', value: terms?.company_vault_tax_pct ?? 20, text: 'Reservado para obrigações fiscais.' },
+              { label: 'Participantes', value: terms?.company_vault_participants_pct ?? 60, text: 'Paga as tarefas validadas.' },
+              { label: 'Lucro', value: terms?.company_vault_profit_pct ?? 20, text: 'Inclui a comissão da loja parceira.' },
+            ].map((item) => (
+              <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+                <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-white/40">{item.label}</p>
+                <p className="mt-3 font-display text-4xl leading-none text-white">{item.value}%</p>
+                <p className="mt-2 text-[12px] leading-6 text-white/55">{item.text}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 max-w-4xl text-[12px] leading-6 text-white/50">
+            Sem anúncios pagos não há receita, tarefas nem pagamentos. O pacote semanal ou mensal é opcional. A comissão da loja parceira é uma percentagem definida pela administração e aparece no painel da loja.
+          </p>
         </div>
       </section>
 

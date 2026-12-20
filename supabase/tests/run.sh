@@ -67,6 +67,7 @@ $DOCKER cp "$ROOT/supabase/tests/104_auditoria_pagamento_loja.sql" "$CONTAINER":
 $DOCKER cp "$ROOT/supabase/tests/105_auditoria_modelo_armazem.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/111_app_oficial.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/112_videos_home.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/113_modelo_empresa_cofres.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -201,3 +202,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/111_app
 
 echo "→ teste vídeos da home 112"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/112_videos_home.sql
+
+echo "→ teste modelo empresa/cofres 113"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/113_modelo_empresa_cofres.sql

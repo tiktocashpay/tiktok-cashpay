@@ -4,6 +4,10 @@ import type {
   AdMetrics,
   AdReview,
   AdSession,
+  AdTaskType,
+  AdTaskSubmission,
+  CompanyModelSettings,
+  CompanyVaultBalance,
   AdminOverview,
   AdminReports,
   AuditLog,
@@ -227,6 +231,7 @@ interface DemoDb {
   earnings: DemoEarning[];
   withdrawals: DemoWithdrawal[];
   companyRevenues: CompanyRevenue[];
+  taskSubmissions: AdTaskSubmission[];
   purchases: PlatformPurchase[];
   plans: SubscriptionPlan[];
   packages: AdPackage[];
@@ -480,6 +485,7 @@ function buildSeed(): DemoDb {
     earnings: [],
     withdrawals: [],
     companyRevenues: [],
+    taskSubmissions: [],
     purchases: [],
     plans: demoPlans(),
     packages: demoPackages(),
@@ -6333,6 +6339,167 @@ export class LocalBackend implements TikTokCashPayApi {
     writeDb(db);
   }
 
+  async companyModelSettings(): Promise<CompanyModelSettings> {
+    const db = readDb();
+    requireFinance(db);
+    const s = db.financeSettings;
+    return {
+      company_model_enabled: s.company_model_enabled ?? true,
+      company_vault_tax_pct: s.company_vault_tax_pct ?? 20,
+      company_vault_participants_pct: s.company_vault_participants_pct ?? 60,
+      company_vault_profit_pct: s.company_vault_profit_pct ?? 20,
+      store_partner_commission_pct: s.store_partner_commission_pct ?? 10,
+      task_share_reward_usd: s.task_share_reward_usd ?? 0.12,
+      task_publish_reward_usd: s.task_publish_reward_usd ?? 0.15,
+      free_entry_enabled: s.free_entry_enabled ?? true,
+      weekly_cycle_days: s.weekly_cycle_days ?? 7,
+      monthly_cycle_days: s.monthly_cycle_days ?? 30,
+      declaration_fee_stages: s.declaration_fee_stages ?? [15, 10, 5],
+    };
+  }
+
+  async updateCompanyModelSettings(input: CompanyModelSettings): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const total = input.company_vault_tax_pct + input.company_vault_participants_pct + input.company_vault_profit_pct;
+    if (Math.round(total * 100) !== 10000) {
+      throw new ApiError('Os três cofres da empresa têm de somar 100%.', 'invalid_input');
+    }
+    if (input.store_partner_commission_pct < 0 || input.store_partner_commission_pct > 100) {
+      throw new ApiError('A comissão do parceiro deve estar entre 0% e 100%.', 'invalid_input');
+    }
+    if (input.task_share_reward_usd < 0 || input.task_publish_reward_usd < 0) {
+      throw new ApiError('As recompensas não podem ser negativas.', 'invalid_input');
+    }
+    if (input.weekly_cycle_days < 1 || input.monthly_cycle_days < 1) {
+      throw new ApiError('Os ciclos têm de ser positivos.', 'invalid_input');
+    }
+    db.financeSettings = {
+      ...db.financeSettings,
+      company_model_enabled: input.company_model_enabled,
+      company_vault_tax_pct: input.company_vault_tax_pct,
+      company_vault_participants_pct: input.company_vault_participants_pct,
+      company_vault_profit_pct: input.company_vault_profit_pct,
+      store_partner_commission_pct: input.store_partner_commission_pct,
+      task_share_reward_usd: input.task_share_reward_usd,
+      task_publish_reward_usd: input.task_publish_reward_usd,
+      free_entry_enabled: input.free_entry_enabled,
+      weekly_cycle_days: input.weekly_cycle_days,
+      monthly_cycle_days: input.monthly_cycle_days,
+      declaration_fee_stages: input.declaration_fee_stages,
+    };
+    audit(db, admin.full_name, 'finance.company_model', 'finance_settings', null, 'Modelo empresa/cofres atualizado', null, { ...input });
+    writeDb(db);
+  }
+
+  async companyVaultSummary(): Promise<CompanyVaultBalance[]> {
+    const db = readDb();
+    requireFinance(db);
+    const s = db.financeSettings;
+    const total = db.companyRevenues.reduce((sum, row) => sum + row.amount_usd, 0);
+    const tax = Math.round(total * (s.company_vault_tax_pct ?? 20)) / 100;
+    const participants = Math.round(total * (s.company_vault_participants_pct ?? 60)) / 100;
+    const profit = Math.round((total - tax - participants) * 100) / 100;
+    return [
+      { kind: 'tax', currency: 'USD', balance: tax },
+      { kind: 'participants', currency: 'USD', balance: participants },
+      { kind: 'profit', currency: 'USD', balance: profit },
+    ];
+  }
+
+  async companyPaymentAccount(country: string): Promise<PayoutAccount | null> {
+    const db = readDb();
+    const bank = db.bankAccounts.find((row) => row.status === 'active' && row.country === country)
+      ?? db.bankAccounts.find((row) => row.status === 'active');
+    if (!bank) return null;
+    return {
+      id: bank.id,
+      store_id: '',
+      bank_name: bank.bank_name,
+      account_holder: bank.account_holder,
+      country: bank.country,
+      currency: bank.currency,
+      account_number: bank.account_number,
+      status: 'verified',
+      review_reason: null,
+      updated_at: bank.created_at,
+    };
+  }
+
+  async submitAdTaskProof(
+    adId: string,
+    taskType: AdTaskType,
+    proofName: string,
+    proofFile: File,
+    note: string,
+  ): Promise<AdTaskSubmission> {
+    const db = readDb();
+    const user = requireUser(db);
+    const ad = db.ads.find((row) => row.id === adId);
+    if (!ad || ad.status !== 'active') throw new ApiError('Anúncio indisponível.', 'invalid_input');
+    if ((ad.task_type ?? 'view') !== taskType) throw new ApiError('Tipo de tarefa inválido.', 'invalid_input');
+    if (taskType === 'view') throw new ApiError('A visualização é registada pelo player.', 'invalid_input');
+    if (!proofFile) throw new ApiError('Anexe a prova.', 'invalid_input');
+    const reward = ad.task_reward_usd
+      ?? (taskType === 'share' ? db.financeSettings.task_share_reward_usd : db.financeSettings.task_publish_reward_usd)
+      ?? 0;
+    const row: AdTaskSubmission = {
+      id: uid(),
+      ad_id: ad.id,
+      ad_title: ad.title,
+      user_id: user.id,
+      user_name: user.full_name,
+      task_type: taskType,
+      proof_path: `demo/${user.id}/${proofName}`,
+      note: note.trim(),
+      reward_usd: reward,
+      status: 'submitted',
+      review_reason: null,
+      created_at: new Date().toISOString(),
+      reviewed_at: null,
+    };
+    db.taskSubmissions.unshift(row);
+    audit(db, user.full_name, 'task.proof_submitted', 'ad_task_submissions', row.id, note.trim(), null, { ad_id: ad.id, task_type: taskType });
+    writeDb(db);
+    return row;
+  }
+
+  async adminTaskSubmissions(): Promise<AdTaskSubmission[]> {
+    const db = readDb();
+    requireFinance(db);
+    return [...db.taskSubmissions].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  async reviewAdTaskSubmission(id: string, decision: 'approved' | 'rejected', reason: string): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    const row = db.taskSubmissions.find((item) => item.id === id);
+    if (!row) throw new ApiError('Submissão não encontrada.', 'not_found');
+    if (row.status !== 'submitted') throw new ApiError('Submissão já decidida.', 'invalid_status');
+    if (decision === 'rejected' && reason.trim().length < 3) throw new ApiError('Indique o motivo.', 'invalid_input');
+    row.status = decision;
+    row.review_reason = decision === 'rejected' ? reason.trim() : null;
+    row.reviewed_at = new Date().toISOString();
+    if (decision === 'approved') {
+      const profile = db.profiles.find((item) => item.id === row.user_id);
+      const currency = profile?.currency ?? 'AOA';
+      const amount = Math.round(row.reward_usd * unitsPerUsd(db, currency) * 100) / 100;
+      db.earnings.unshift({
+        id: uid(),
+        user_id: row.user_id,
+        amount,
+        currency,
+        status: 'approved',
+        description: `Tarefa ${row.task_type}: ${row.ad_title}`,
+        source_type: 'ad_task',
+        source_id: row.id,
+        created_at: new Date().toISOString(),
+      });
+    }
+    audit(db, admin.full_name, `task.proof_${decision}`, 'ad_task_submissions', row.id, reason.trim(), null, { ad_id: row.ad_id });
+    writeDb(db);
+  }
+
   async recordCompanyRevenue(
     companyName: string,
     amount: number,
@@ -6588,7 +6755,18 @@ export class LocalBackend implements TikTokCashPayApi {
       created_at: new Date().toISOString(),
     });
     writeDb(db);
-    return { ad: hydrateAd(db, ad), token };
+    const hydrated = hydrateAd(db, ad);
+    return {
+      ad: hydrated,
+      token,
+      task_type: hydrated.task_type ?? 'view',
+      reward_usd: hydrated.task_reward_usd
+        ?? (hydrated.task_type === 'share'
+          ? db.financeSettings.task_share_reward_usd
+          : hydrated.task_type === 'publish'
+            ? db.financeSettings.task_publish_reward_usd
+            : db.financeSettings.reward_per_complete_usd),
+    };
   }
 
   async recordAdEvent(

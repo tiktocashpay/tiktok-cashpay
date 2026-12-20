@@ -4,6 +4,10 @@ import type {
   AdMetrics,
   AdReview,
   AdSession,
+  AdTaskType,
+  AdTaskSubmission,
+  CompanyModelSettings,
+  CompanyVaultBalance,
   AdminOverview,
   AdminReports,
   AuditLog,
@@ -193,6 +197,8 @@ export interface AdPayload {
   category: string;
   price: number;
   currency: string;
+  task_type?: AdTaskType;
+  task_reward_usd?: number | null;
 }
 
 export interface PayoutPayload {
@@ -641,6 +647,13 @@ export interface TikTokCashPayApi {
   declareUserEarning(userId: string, amount: number, currency: string, description: string): Promise<void>;
   rewardSettings(): Promise<RewardSettings>;
   updateRewardSettings(input: RewardSettings): Promise<void>;
+  companyModelSettings(): Promise<CompanyModelSettings>;
+  updateCompanyModelSettings(input: CompanyModelSettings): Promise<void>;
+  companyVaultSummary(): Promise<CompanyVaultBalance[]>;
+  companyPaymentAccount(country: string): Promise<PayoutAccount | null>;
+  submitAdTaskProof(adId: string, taskType: AdTaskType, proofName: string, proofFile: File, note: string): Promise<AdTaskSubmission>;
+  adminTaskSubmissions(): Promise<AdTaskSubmission[]>;
+  reviewAdTaskSubmission(id: string, decision: 'approved' | 'rejected', reason: string): Promise<void>;
   recordCompanyRevenue(
     companyName: string,
     amount: number,

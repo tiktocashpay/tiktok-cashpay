@@ -778,6 +778,8 @@ export interface JoinPayment {
   review_due_at?: string | null;
 }
 
+export type AdTaskType = 'view' | 'share' | 'publish';
+
 export interface Ad {
   id: string;
   store_id: string;
@@ -791,6 +793,8 @@ export interface Ad {
   currency: string;
   status: AdStatus;
   rejection_reason: string | null;
+  task_type?: AdTaskType;
+  task_reward_usd?: number | null;
   created_at: string;
   submitted_at: string | null;
   approved_at: string | null;
@@ -850,6 +854,8 @@ export interface DistributionEventRow {
 export interface AdSession {
   ad: Ad;
   token: string;
+  reward_usd?: number;
+  task_type?: AdTaskType;
 }
 
 export interface AdMetrics {
@@ -1313,6 +1319,17 @@ export interface PublicPlatformTerms {
   auto_reward_enabled: boolean;
   reward_per_complete_usd: number;
   store_charge_per_complete_usd: number;
+  company_model_enabled?: boolean;
+  company_vault_tax_pct?: number;
+  company_vault_participants_pct?: number;
+  company_vault_profit_pct?: number;
+  store_partner_commission_pct?: number;
+  task_share_reward_usd?: number;
+  task_publish_reward_usd?: number;
+  free_entry_enabled?: boolean;
+  weekly_cycle_days?: number;
+  monthly_cycle_days?: number;
+  declaration_fee_stages?: number[];
   withdrawal_limit_usd: number;
   withdrawal_fee_pct: number;
   withdrawal_sla_hours: number;
@@ -1352,6 +1369,17 @@ export interface WalletSettings {
   reward_per_complete_usd: number;
   store_charge_per_complete_usd: number;
   store_obligation_due_days: number;
+  company_model_enabled?: boolean;
+  company_vault_tax_pct?: number;
+  company_vault_participants_pct?: number;
+  company_vault_profit_pct?: number;
+  store_partner_commission_pct?: number;
+  task_share_reward_usd?: number;
+  task_publish_reward_usd?: number;
+  free_entry_enabled?: boolean;
+  weekly_cycle_days?: number;
+  monthly_cycle_days?: number;
+  declaration_fee_stages?: number[];
 }
 
 export interface RewardSettings {
@@ -1359,6 +1387,43 @@ export interface RewardSettings {
   reward_per_complete_usd: number;
   store_charge_per_complete_usd: number;
   store_obligation_due_days: number;
+}
+
+export interface CompanyModelSettings {
+  company_model_enabled: boolean;
+  company_vault_tax_pct: number;
+  company_vault_participants_pct: number;
+  company_vault_profit_pct: number;
+  store_partner_commission_pct: number;
+  task_share_reward_usd: number;
+  task_publish_reward_usd: number;
+  free_entry_enabled: boolean;
+  weekly_cycle_days: number;
+  monthly_cycle_days: number;
+  declaration_fee_stages: number[];
+  updated_at?: string;
+}
+
+export interface CompanyVaultBalance {
+  kind: 'tax' | 'participants' | 'profit';
+  currency: string;
+  balance: number;
+}
+
+export interface AdTaskSubmission {
+  id: string;
+  ad_id: string;
+  ad_title: string;
+  user_id: string;
+  user_name: string;
+  task_type: AdTaskType;
+  proof_path: string;
+  note: string;
+  reward_usd: number;
+  status: 'submitted' | 'approved' | 'rejected';
+  review_reason: string | null;
+  created_at: string;
+  reviewed_at: string | null;
 }
 
 export interface AdminWalletOverview {
