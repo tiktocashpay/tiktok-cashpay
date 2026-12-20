@@ -52,22 +52,13 @@ export function registerServiceWorker() {
     const registrations = await navigator.serviceWorker.getRegistrations();
     await Promise.all(
       registrations.map(async (registration) => {
-        const script =
-          registration.active?.scriptURL ??
-          registration.waiting?.scriptURL ??
-          registration.installing?.scriptURL ??
-          '';
-        const legacyScript = /publyx|publix/i.test(script);
-        const outsideApp = !registration.scope.startsWith(appScope);
-        if (legacyScript || outsideApp) changed = (await registration.unregister()) || changed;
+        if (!registration.scope.startsWith(appScope)) changed = (await registration.unregister()) || changed;
       }),
     );
 
     if ('caches' in window) {
       const keys = await caches.keys();
-      const stale = keys.filter(
-        (key) => /publyx|publix/i.test(key) || (key.startsWith('tiktok-cashpay-') && key !== 'tiktok-cashpay-v4'),
-      );
+      const stale = keys.filter((key) => key !== 'tiktok-cashpay-v4');
       await Promise.all(
         stale.map(async (key) => {
           changed = (await caches.delete(key)) || changed;

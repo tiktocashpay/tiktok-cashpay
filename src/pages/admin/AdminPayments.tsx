@@ -386,7 +386,7 @@ export function AdminPayments() {
                   {[
                     ['reference', 'A referência e a data coincidem com o comprovativo.'],
                     ['amount', 'O montante e a moeda coincidem com o pedido.'],
-                    ['destination', 'A conta de destino é a conta PUBLYX/TikTok CashPay atribuída.'],
+                    ['destination', 'A conta de destino é a conta TikTok CashPay atribuída.'],
                     ['proof', 'O comprovativo está legível e não é duplicado.'],
                   ].map(([key, label]) => (
                     <label key={key} className="flex items-start gap-2">

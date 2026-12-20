@@ -53,6 +53,7 @@ import type {
   StoreComplianceStatus,
   CurrencyRate,
   PublicPlatformTerms,
+  OfficialAppSettings,
   ExternalManagerPublic,
   ExternalAdRequestCreated,
   ExternalManagerData,
@@ -508,6 +509,9 @@ export interface TikTokCashPayApi {
   plans(): Promise<SubscriptionPlan[]>;
   publicCurrencyRates(): Promise<CurrencyRate[]>;
   publicPlatformTerms(): Promise<PublicPlatformTerms>;
+  adminOfficialApp(): Promise<OfficialAppSettings>;
+  adminSaveOfficialApp(input: { url: string; version: string; enabled: boolean }): Promise<OfficialAppSettings>;
+  uploadOfficialApp(file: File): Promise<string>;
   adminPlans(): Promise<SubscriptionPlan[]>;
   savePlan(payload: PlanPayload): Promise<SubscriptionPlan>;
   packages(): Promise<AdPackage[]>;

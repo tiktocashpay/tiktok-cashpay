@@ -49,9 +49,9 @@ values
    'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 1000, 'AOA', 'active');
 
 insert into public.ad_packages
-  (code, name, description, price_amount, currency, total_views, daily_views, duration_days, is_active)
+  (code, name, description, price_amount, currency, total_views, daily_views, duration_days, reward_per_view_usd, is_active)
 values
-  ('audit-recebimentos-095', 'Auditoria', 'Pacote de teste.', 1000, 'AOA', 100, 10, 7, true);
+  ('audit-recebimentos-095', 'Auditoria', 'Pacote de teste.', 1000, 'AOA', 100, 10, 7, 0.0001, true);
 
 insert into public.store_package_offers
   (store_id, package_id, resale_amount, currency, commission_pct, is_active)

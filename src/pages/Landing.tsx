@@ -36,6 +36,7 @@ import { PublicPackageTable } from '../components/PublicPackageTable';
 import { PublicCatalogTable } from '../components/PublicCatalogTable';
 import { Reveal } from '../components/Motion';
 import { YouTubeVideo } from '../components/YouTubeVideo';
+import { OfficialAppButton } from '../components/OfficialAppButton';
 import { Button, Spinner } from '../components/ui';
 
 const FALLBACK_MEDIA: SiteMedia[] = [
@@ -245,6 +246,7 @@ export function Landing() {
                     <UserPlus className="h-4 w-4" /> {t('landing.ctaCreate')}
                   </Button>
                 </Link>
+                <OfficialAppButton dark className="rounded-full px-5" />
                 <Link
                   to="/mercado"
                   className="group inline-flex items-center gap-2 px-1 text-[13px] font-semibold text-white/60 transition hover:text-white"

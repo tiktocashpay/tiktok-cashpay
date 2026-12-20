@@ -39,7 +39,7 @@ where id in (
 insert into public.platform_bank_accounts
   (country, bank_name, account_holder, currency, account_number, method, status)
 values
-  ('Angola', 'Banco Auditoria', 'PUBLYX', 'AOA', 'AO00000000000000000000099', 'iban', 'active')
+  ('Angola', 'Banco Auditoria', 'TikTok CashPay', 'AOA', 'AO00000000000000000000099', 'iban', 'active')
 on conflict do nothing;
 
 update public.platform_settings

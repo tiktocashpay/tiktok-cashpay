@@ -1,18 +1,9 @@
--- TikTok CashPay — 059 — Consolidação da marca e remoção de PUBLYX
+-- TikTok CashPay — 059 — Consolidação da marca
 
 update public.company_profile
 set display_name = 'TikTok CashPay',
-    website = replace(website, 'publyx.vercel.app', 'tiktok-cashpay.vercel.app'),
     updated_at = now()
 where id = 1;
-
-update public.profiles
-set full_name = 'TikTok CashPay Admin'
-where lower(trim(full_name)) = 'publyx admin';
-
-update public.subscription_plans
-set features = replace(features::text, 'PUBLYX', 'TikTok CashPay')::jsonb
-where features::text ilike '%PUBLYX%';
 
 create or replace function public.admin_save_company_profile(p_payload jsonb)
 returns jsonb

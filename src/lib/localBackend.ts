@@ -47,6 +47,7 @@ import type {
   PlatformPurchase,
   CurrencyRate,
   PublicPlatformTerms,
+  OfficialAppSettings,
   WalletSettings,
   SiteMedia,
   SiteMediaSlot,
@@ -222,6 +223,7 @@ interface DemoDb {
   obligations: StoreFinancialObligation[];
   currencyRates: CurrencyRate[];
   financeSettings: WalletSettings;
+  officialApp: OfficialAppSettings;
   earnings: DemoEarning[];
   withdrawals: DemoWithdrawal[];
   companyRevenues: CompanyRevenue[];
@@ -474,6 +476,7 @@ function buildSeed(): DemoDb {
     obligations: [],
     currencyRates: demoCurrencyRates(),
     financeSettings: defaultFinanceSettings(),
+    officialApp: { url: null, version: '1.1.0', enabled: false },
     earnings: [],
     withdrawals: [],
     companyRevenues: [],
@@ -696,6 +699,7 @@ function readDb(): DemoDb {
       db.paymentReports ??= [];
       db.compliance ??= [];
       db.paymentClosures ??= [];
+      db.officialApp = db.officialApp ?? { url: null, version: '1.1.0', enabled: false };
       db.financeSettings = {
         ...defaultFinanceSettings(),
         ...db.financeSettings,
@@ -3841,7 +3845,44 @@ export class LocalBackend implements TikTokCashPayApi {
       declaration_bonus_pct: 18,
       declaration_near_limit_pct: 80,
       declaration_period_days: 10,
+      official_app_url: db.officialApp.url,
+      official_app_version: db.officialApp.version,
+      official_app_enabled: db.officialApp.enabled,
+      official_app_updated_at: db.officialApp.updated_at,
     };
+  }
+
+  async adminOfficialApp(): Promise<OfficialAppSettings> {
+    const db = readDb();
+    requireStaff(db);
+    return { ...db.officialApp };
+  }
+
+  async adminSaveOfficialApp(input: { url: string; version: string; enabled: boolean }): Promise<OfficialAppSettings> {
+    const db = readDb();
+    const admin = requireAdminRole(db);
+    const url = input.url.trim();
+    const version = input.version.trim();
+    if (url && !/^(https?:\/\/|\/)/i.test(url)) {
+      throw new ApiError('O URL do app tem de começar por https:// ou /.', 'invalid_input');
+    }
+    if (url.length > 2048) throw new ApiError('O URL do app é demasiado longo.', 'invalid_input');
+    if (version.length > 40) throw new ApiError('A versão do app é demasiado longa.', 'invalid_input');
+    if (input.enabled && !url) throw new ApiError('Indique o URL do APK antes de ativar o download.', 'invalid_input');
+    const before = { ...db.officialApp };
+    db.officialApp = {
+      url: url || null,
+      version: version || '1.1.0',
+      enabled: Boolean(input.enabled),
+      updated_at: new Date().toISOString(),
+    };
+    audit(db, admin.full_name, 'platform.official_app', 'platform_settings', null, 'App oficial atualizado', before, { ...db.officialApp });
+    writeDb(db);
+    return { ...db.officialApp };
+  }
+
+  async uploadOfficialApp(_file: File): Promise<string> {
+    throw new ApiError('No modo local, indique um URL público para o APK. O upload requer o armazenamento Supabase.', 'invalid_file');
   }
 
   async adminPlans(): Promise<SubscriptionPlan[]> {

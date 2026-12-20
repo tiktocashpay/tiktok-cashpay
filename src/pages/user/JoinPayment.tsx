@@ -13,6 +13,8 @@ import { useFormExamples } from '../../lib/formExamples';
 import { Shell } from '../../components/Shell';
 import { Alert, Badge, Button, Card, EmptyState, Field, Spinner, TextInput } from '../../components/ui';
 import { PaymentFlowShell, PaymentSecurityNote, VerificationList } from '../../components/PaymentFlow';
+import { AppOnlyGate } from '../../components/AppOnlyGate';
+import { isAppRuntime } from '../../lib/runtime';
 
 const TIMELINE: Payment['status'][] = ['initiated', 'proof_submitted', 'under_review', 'confirmed'];
 
@@ -140,6 +142,7 @@ export function JoinPayment() {
 
   const status = JOIN_STATUS[payment.status];
   const canSubmit = !waived && ['initiated', 'rejected'].includes(payment.status);
+  const canPay = canSubmit && isAppRuntime;
   const activeIndex = TIMELINE.indexOf(payment.status);
   const displayCurrency = payment.local_currency ?? currency;
   const displayAmount = waived
@@ -335,7 +338,13 @@ export function JoinPayment() {
             </Card>
           )}
 
-          {canSubmit && !bank && (
+          {canSubmit && !isAppRuntime && (
+            <AppOnlyGate
+              title="Pagamento apenas na app"
+              text="Pode consultar o estado da assinatura no site. Para transferir e enviar o comprovativo, use a app TikTok CashPay instalada."
+            />
+          )}
+          {canPay && !bank && (
             <Alert tone="warning">
               <p className="font-semibold">Assinatura temporariamente indisponível</p>
               <p className="mt-1">
@@ -344,7 +353,7 @@ export function JoinPayment() {
               </p>
             </Alert>
           )}
-          {canSubmit && bank && (
+          {canPay && bank && (
             <Card className="p-5">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Enviar comprovativo</h2>
               <form className="mt-4 space-y-4" onSubmit={onSubmit}>
@@ -400,6 +409,7 @@ export function JoinPayment() {
           )}
         </div>
 
+        {isAppRuntime ? (
         <Card className="h-fit p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
             <Landmark className="h-4 w-4" /> Dados para transferência
@@ -429,6 +439,12 @@ export function JoinPayment() {
             Nunca envie credenciais de acesso bancário. A TikTok CashPay não pede palavras-passe de homebanking.
           </p>
         </Card>
+        ) : (
+          <AppOnlyGate
+            title="Dados de pagamento na app"
+            text="Por segurança, os dados bancários e o envio de comprovativos só aparecem na app instalada."
+          />
+        )}
       </div>
     </Shell>
   );

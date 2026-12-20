@@ -44,6 +44,7 @@ import type {
   PackageCooldown,
   CurrencyRate,
   PublicPlatformTerms,
+  OfficialAppSettings,
   StorePayoutBeneficiary,
   StorePaymentReport,
   StorePaymentReportPreview,
@@ -116,6 +117,7 @@ import {
   type DeclarationPayload,
 } from './backend';
 import { DEFAULT_CURRENCY, publicUrl, supabaseConfig } from './config';
+import { isAppRuntime } from './runtime';
 import { compressImageFile, compressProofFile, compressProfilePhoto, MAX_KYC_FILE_BYTES } from './imageCompression';
 import { youtubeId } from './youtube';
 
@@ -213,6 +215,15 @@ function mapSiteMedia(row: Row): SiteMedia {
   };
 }
 
+function mapOfficialApp(row: Row): OfficialAppSettings {
+  return {
+    url: (row.url as string | null | undefined) ?? null,
+    version: String(row.version ?? ''),
+    enabled: Boolean(row.enabled),
+    updated_at: (row.updated_at as string | undefined) ?? undefined,
+  };
+}
+
 function mapSiteStat(row: Row): SiteStat {
   return {
     id: String(row.id),
@@ -254,6 +265,9 @@ export class SupabaseBackend implements TikTokCashPayApi {
         autoRefreshToken: true,
         detectSessionInUrl: true,
         flowType: 'pkce',
+      },
+      global: {
+        headers: { 'x-app-runtime': isAppRuntime ? 'installed' : 'web' },
       },
     });
     this.client.auth.onAuthStateChange((_event, session) => {
@@ -1433,7 +1447,45 @@ export class SupabaseBackend implements TikTokCashPayApi {
         row.declaration_near_limit_pct == null ? undefined : Number(row.declaration_near_limit_pct),
       declaration_period_days:
         row.declaration_period_days == null ? undefined : Number(row.declaration_period_days),
+      official_app_url: (row.official_app_url as string | null | undefined) ?? null,
+      official_app_version: (row.official_app_version as string | undefined) ?? undefined,
+      official_app_enabled:
+        row.official_app_enabled == null ? undefined : Boolean(row.official_app_enabled),
+      official_app_updated_at: (row.official_app_updated_at as string | undefined) ?? undefined,
     };
+  }
+
+  async adminOfficialApp(): Promise<OfficialAppSettings> {
+    const { data, error } = await this.client.rpc('admin_official_app_settings');
+    if (error) fail(error);
+    return mapOfficialApp(data as Row);
+  }
+
+  async adminSaveOfficialApp(input: { url: string; version: string; enabled: boolean }): Promise<OfficialAppSettings> {
+    const { data, error } = await this.client.rpc('admin_save_official_app_settings', {
+      p_url: input.url,
+      p_version: input.version,
+      p_enabled: input.enabled,
+    });
+    if (error) fail(error);
+    return mapOfficialApp(data as Row);
+  }
+
+  async uploadOfficialApp(file: File): Promise<string> {
+    if (!file.name.toLowerCase().endsWith('.apk')) {
+      throw new ApiError('Selecione um ficheiro .apk.', 'invalid_file');
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      throw new ApiError('O APK não pode exceder 100 MB.', 'invalid_file');
+    }
+    const path = `official/tiktok-cashpay-${Date.now()}.apk`;
+    const { error } = await this.client.storage.from('official-app').upload(path, file, {
+      contentType: 'application/vnd.android.package-archive',
+      upsert: false,
+    });
+    if (error) fail(error);
+    const { data } = this.client.storage.from('official-app').getPublicUrl(path);
+    return data.publicUrl;
   }
 
   async adminPlans(): Promise<SubscriptionPlan[]> {

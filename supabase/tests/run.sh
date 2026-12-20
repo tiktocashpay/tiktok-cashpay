@@ -23,6 +23,7 @@ for _ in $(seq 1 30); do
 done
 
 $DOCKER cp "$ROOT/supabase/tests/000_bootstrap.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/000_app_header.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/migrations/." "$CONTAINER":/tmp/migrations/
 $DOCKER cp "$ROOT/supabase/tests/999_smoke.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/027_fluxos_financeiros.sql" "$CONTAINER":/tmp/
@@ -64,8 +65,10 @@ $DOCKER cp "$ROOT/supabase/tests/102_auditoria_fecho_ciclos.sql" "$CONTAINER":/t
 $DOCKER cp "$ROOT/supabase/tests/103_auditoria_funcoes_trigger.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/104_auditoria_pagamento_loja.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/105_auditoria_modelo_armazem.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/111_app_oficial.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
 
 for path in $(find "$ROOT/supabase/migrations" -maxdepth 1 -name '*.sql' | sort); do
   file=$(basename "$path")
@@ -191,3 +194,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/104_aud
 
 echo "→ teste modelo do armazém 105"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/105_auditoria_modelo_armazem.sql
+
+echo "→ teste app oficial 111"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/111_app_oficial.sql

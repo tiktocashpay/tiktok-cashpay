@@ -1331,6 +1331,17 @@ export interface PublicPlatformTerms {
   declaration_bonus_pct?: number;
   declaration_near_limit_pct?: number;
   declaration_period_days?: number;
+  official_app_url?: string | null;
+  official_app_version?: string;
+  official_app_enabled?: boolean;
+  official_app_updated_at?: string;
+}
+
+export interface OfficialAppSettings {
+  url: string | null;
+  version: string;
+  enabled: boolean;
+  updated_at?: string;
 }
 
 export interface WalletSettings {

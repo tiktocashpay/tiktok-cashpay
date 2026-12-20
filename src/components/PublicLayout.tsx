@@ -8,6 +8,7 @@ import { useI18n } from '../lib/i18n';
 import { isAppRuntime } from '../lib/runtime';
 import { Brand } from './Brand';
 import { InstallButton } from './InstallButton';
+import { OfficialAppButton } from './OfficialAppButton';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { PageTransition } from './Motion';
 import { Shell } from './Shell';
@@ -40,7 +41,6 @@ const NAV_SITE = [
   { to: '/tabelas', key: 'nav.tables' },
   { to: '/como-funciona', key: 'nav.how' },
   { to: '/transparencia', key: 'nav.transparency' },
-  { to: '/aplicativo', key: 'nav.app' },
 ];
 
 const NAV_APP = [
@@ -131,6 +131,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
           </nav>
           <div className="hidden shrink-0 items-center gap-2 md:flex">
             <LanguageSwitcher dark />
+            {!isAppRuntime && <OfficialAppButton dark />}
             {!isAppRuntime && <InstallButton dark />}
             <Link
               to="/entrar"
@@ -167,6 +168,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
               ))}
             </nav>
             <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
+              {!isAppRuntime && <OfficialAppButton dark className="justify-center" />}
               {!isAppRuntime && <InstallButton dark className="justify-center" />}
               <Link to="/entrar" onClick={() => setOpen(false)}>
                 <Button variant="secondary" className="w-full">

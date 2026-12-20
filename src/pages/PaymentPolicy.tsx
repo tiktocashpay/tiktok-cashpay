@@ -56,6 +56,11 @@ export function PaymentPolicyPage() {
           levantamentos. Os prazos e limites indicados são referências operacionais e podem ser ajustados conforme o
           país, o método de pagamento e as condições dos parceiros envolvidos.
         </p>
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <strong>Operações apenas na app instalada.</strong> Por segurança, os pedidos de levantamento e o envio de
+          comprovativos de pagamento só estão disponíveis na aplicação TikTok CashPay instalada. No site pode consultar
+          regras, limites, histórico e estado dos pedidos.
+        </p>
 
         <div className="mt-5 flex flex-wrap gap-3">
           <Link

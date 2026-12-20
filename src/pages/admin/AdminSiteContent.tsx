@@ -6,6 +6,7 @@ import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
 import { AdminSiteStats } from '../../components/AdminSiteStats';
 import { AdminSiteVideo } from '../../components/AdminSiteVideo';
+import { AdminOfficialApp } from '../../components/AdminOfficialApp';
 import { Badge, Button, Card, EmptyState, Field, Modal, PageHeader, Select, Spinner, TextArea, TextInput } from '../../components/ui';
 
 const EMPTY = {
@@ -203,6 +204,7 @@ export function AdminSiteContent() {
 
       <AdminSiteStats />
       <AdminSiteVideo />
+      <AdminOfficialApp />
 
       <Modal
         open={open}

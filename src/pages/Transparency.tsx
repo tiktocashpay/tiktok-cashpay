@@ -66,7 +66,7 @@ const pt = {
       'Os comprovativos circulam exclusivamente dentro da plataforma. Por prevenção de fraude, são comprimidos, validados manualmente pelos lojistas e eliminados após 3 dias; permanece apenas o histórico. Regra importante: marcar “pago” não cria dinheiro e o registo só deve ser usado depois da transferência real. Divergências podem ser contestadas e ficam no histórico.',
     withdrawalsTitle: 'Levantamentos da carteira',
     withdrawalsText:
-      'O participante pede o levantamento no site ou na app. O financeiro analisa, aprova e paga para os dados indicados. O prazo e o limite são públicos e aparecem abaixo.',
+      'O participante pede o levantamento apenas na aplicação instalada. O financeiro analisa, aprova e paga para os dados indicados. O prazo e o limite são públicos e aparecem abaixo.',
   },
   exchange: {
     kicker: 'Câmbio e divisão da receita',
@@ -225,7 +225,7 @@ const en = {
       'Proofs circulate only inside the platform. For fraud prevention, they are compressed, manually validated by stores and deleted after 3 days; only the history remains. Important: marking “paid” does not create money and must only be used after the real transfer. Disputes can be raised and remain in the history.',
     withdrawalsTitle: 'Wallet withdrawals',
     withdrawalsText:
-      'The participant requests a withdrawal on the site or app. Finance reviews, approves and pays to the details provided. The deadline and limit are public and shown below.',
+      'The participant requests a withdrawal only in the installed app. Finance reviews, approves and pays to the details provided. The deadline and limit are public and shown below.',
   },
   exchange: {
     ...pt.exchange,

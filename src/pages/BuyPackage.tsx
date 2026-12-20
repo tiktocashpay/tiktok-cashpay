@@ -10,6 +10,8 @@ import { useToast } from '../lib/toast';
 import { useFormExamples } from '../lib/formExamples';
 import { Shell } from '../components/Shell';
 import { BackButton } from '../components/BackButton';
+import { AppOnlyGate } from '../components/AppOnlyGate';
+import { isAppRuntime } from '../lib/runtime';
 import { Alert, Badge, Button, Card, EmptyState, Field, Select, Spinner, TextInput } from '../components/ui';
 
 export function BuyPackage() {
@@ -198,6 +200,15 @@ export function BuyPackage() {
             Se já o usou, escolha outro pacote.
           </Alert>
 
+          {!isAppRuntime ? (
+            <div className="mt-6">
+              <AppOnlyGate
+                title="Pagamentos apenas na app"
+                text="Pode comparar o pacote no site. Para transferir, enviar o comprovativo e ativar as visualizações, use a app TikTok CashPay instalada."
+              />
+            </div>
+          ) : (
+          <>
           <div className="mt-6 rounded-xl border border-line bg-slate-50 p-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
               <Landmark className="h-4 w-4" /> Dados para transferência
@@ -272,6 +283,8 @@ export function BuyPackage() {
               <FileUp className="h-4 w-4" /> {cooldown ? 'Pacote já utilizado' : 'Registar compra'}
             </Button>
           </form>
+          </>
+          )}
         </Card>
 
         <div className="space-y-4">

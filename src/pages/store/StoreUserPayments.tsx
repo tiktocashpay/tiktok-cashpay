@@ -9,6 +9,8 @@ import { PROOF_ACCEPT, validateProofFile } from '../../lib/validation';
 import { useMyStore } from '../../lib/useMyStore';
 import { useToast } from '../../lib/toast';
 import { Shell } from '../../components/Shell';
+import { AppOnlyGate } from '../../components/AppOnlyGate';
+import { isAppRuntime } from '../../lib/runtime';
 import { EmptyState, Spinner } from '../../components/ui';
 import { PaymentFlowShell, PaymentMethodCard, PaymentNextButton, PaymentPanel, PaymentReceipt, PaymentSecurityNote, VerificationList } from '../../components/PaymentFlow';
 
@@ -79,6 +81,16 @@ export function StoreUserPayments() {
 
   if (loading || rows === null) return <Shell><Spinner /></Shell>;
   if (!store) return <Shell><EmptyState title="Sem loja ativa" description="Precisa de uma loja ativa para pagar utilizadores." /></Shell>;
+  if (!isAppRuntime) {
+    return (
+      <Shell>
+        <AppOnlyGate
+          title="Pagamentos apenas na app"
+          text="Pode consultar a lista no site. Para pagar utilizadores e anexar o comprovativo, use a app TikTok CashPay instalada."
+        />
+      </Shell>
+    );
+  }
   if (pending.length === 0 && !receipt) return (<Shell><PaymentFlowShell eyebrow="Pagamento da loja" title="Pagar utilizadores" description="Pagamentos por mobile, apenas a utilizadores do mesmo país da loja." steps={STEPS} current={0}><EmptyState title="Nada a pagar" description="Quando os seus anúncios gerarem visualizações pagas, os utilizadores aparecem aqui com o contacto mobile e o valor." /></PaymentFlowShell></Shell>);
 
   const selectedCountry = selected?.country ?? null;

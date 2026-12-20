@@ -19,6 +19,8 @@ import {
 } from '../../lib/participation';
 import { validateProofFile } from '../../lib/validation';
 import { Shell } from '../../components/Shell';
+import { AppOnlyGate } from '../../components/AppOnlyGate';
+import { isAppRuntime } from '../../lib/runtime';
 import {
   Alert,
   Badge,
@@ -74,6 +76,7 @@ export function ParticipationPage() {
   }, []);
 
   function openPurchase() {
+    if (!isAppRuntime) return;
     const firstOffer = offers[0];
     const firstPlan = plans.find((plan) => plan.is_active);
     setSelection(firstOffer ? `offer:${firstOffer.id}` : firstPlan ? `plan:${firstPlan.id}` : '');
@@ -85,6 +88,7 @@ export function ParticipationPage() {
   }
 
   function openDeclaration(purchase: ParticipationPurchase) {
+    if (!isAppRuntime) return;
     const range = defaultDeclarationRange(summary?.settings.period_days ?? 7);
     setDeclarationPurchaseId(purchase.id);
     setPeriodStart(range.start);
@@ -98,6 +102,7 @@ export function ParticipationPage() {
 
   async function submitPurchase(event: FormEvent) {
     event.preventDefault();
+    if (!isAppRuntime) return setPurchaseError('Pagamentos disponíveis apenas na app instalada.');
     setPurchaseError('');
     if (!selection) return setPurchaseError('Escolha um plano ou uma oferta de loja.');
     if (!purchaseFile) return setPurchaseError('Anexe o comprovativo de pagamento.');
@@ -136,6 +141,7 @@ export function ParticipationPage() {
 
   async function submitDeclaration(event: FormEvent) {
     event.preventDefault();
+    if (!isAppRuntime) return setDeclarationError('Pagamentos disponíveis apenas na app instalada.');
     setDeclarationError('');
     if (!declarationPurchaseId) return setDeclarationError('Escolha a participação.');
     if (!declarationFile) return setDeclarationError('Anexe o comprovativo do pagamento da taxa.');
@@ -192,12 +198,21 @@ export function ParticipationPage() {
         description="Acompanhe o retorno acumulado, o limite de referência e as obrigações de declaração."
         actions={
           summary.participation_enabled ? (
-            <Button onClick={openPurchase} disabled={plans.length === 0}>
+            <Button onClick={openPurchase} disabled={plans.length === 0 || !isAppRuntime}>
               <CircleDollarSign className="h-4 w-4" /> Comprar participação
             </Button>
           ) : undefined
         }
       />
+
+      {!isAppRuntime && (
+        <div className="mt-5">
+          <AppOnlyGate
+            title="Pagamentos apenas na app"
+            text="Pode consultar planos, retornos e declarações no site. Para comprar participação ou pagar a taxa de declaração, use a app TikTok CashPay instalada."
+          />
+        </div>
+      )}
 
       {!summary.participation_enabled && (
         <div className="mt-5">
@@ -241,7 +256,7 @@ export function ParticipationPage() {
                       <p className="text-sm font-semibold text-navy-900">{offer.plan_name} · {offer.store_name}</p>
                       <p className="mt-1 text-xs text-slate-500">{formatMoney(offer.resale_amount, offer.currency)} · retorno-alvo {offer.return_multiplier}x · {offer.duration_days} dias</p>
                     </div>
-                    <Button size="sm" onClick={() => { setSelection(`offer:${offer.id}`); setPurchaseOpen(true); }}>
+                    <Button size="sm" disabled={!isAppRuntime} onClick={() => { setSelection(`offer:${offer.id}`); setPurchaseOpen(true); }}>
                       Comprar à loja
                     </Button>
                   </div>
@@ -264,7 +279,7 @@ export function ParticipationPage() {
                 <EmptyState
                   title="Ainda não tem participação"
                   description="Compre um plano de participação para acompanhar o retorno e as declarações."
-                  action={<Button onClick={openPurchase} disabled={plans.length === 0 && offers.length === 0}>Ver planos</Button>}
+                  action={<Button onClick={openPurchase} disabled={!isAppRuntime || (plans.length === 0 && offers.length === 0)}>Ver planos</Button>}
                 />
               </div>
             ) : (
@@ -318,7 +333,7 @@ export function ParticipationPage() {
                         <Button
                           size="sm"
                           variant={purchase.declaration_status === 'required' ? 'primary' : 'secondary'}
-                          disabled={purchase.declaration_status !== 'required' || !summary.declaration_enabled}
+                          disabled={!isAppRuntime || purchase.declaration_status !== 'required' || !summary.declaration_enabled}
                           onClick={() => openDeclaration(purchase)}
                         >
                           <FileText className="h-4 w-4" />

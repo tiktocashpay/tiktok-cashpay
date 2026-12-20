@@ -35,10 +35,10 @@ values
    'Loja para auditar conformidade e suspensão.', 'Cabo Verde', 'active', 10, 100000, false);
 
 insert into public.ad_packages
-  (id, code, name, description, price_amount, currency, total_views, daily_views, duration_days, is_active)
+  (id, code, name, description, price_amount, currency, total_views, daily_views, duration_days, reward_per_view_usd, is_active)
 values
   ('00000000-0000-0000-0000-0000000007b1', 'pacote-conformidade-101', 'Pacote Conformidade',
-   'Pacote para o teste de conformidade.', 1000, 'CVE', 100, 10, 7, true);
+   'Pacote para o teste de conformidade.', 1000, 'CVE', 100, 10, 7, 0.0001, true);
 
 insert into public.store_financial_obligations
   (id, store_id, kind, amount, currency, status, due_date, description, beneficiary_id)

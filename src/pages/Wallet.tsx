@@ -7,6 +7,8 @@ import { formatDateTime, formatMoney } from '../lib/format';
 import { useToast } from '../lib/toast';
 import { useFormExamples } from '../lib/formExamples';
 import { Shell } from '../components/Shell';
+import { AppOnlyGate } from '../components/AppOnlyGate';
+import { isAppRuntime } from '../lib/runtime';
 import { Alert, Badge, Button, Card, EmptyState, Field, Spinner, TextInput } from '../components/ui';
 
 const WITHDRAWAL_STATUS: Record<UserWithdrawal['status'], { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }> = {
@@ -145,6 +147,12 @@ export function WalletPage() {
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+        {!isAppRuntime ? (
+          <AppOnlyGate
+            title="Levantamentos apenas na app"
+            text="O saldo e o histórico continuam visíveis no site. Para pedir um levantamento, abra a app TikTok CashPay instalada."
+          />
+        ) : (
         <Card className="p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-navy-900">
             <ArrowDownToLine className="h-4 w-4" /> Pedir levantamento
@@ -208,6 +216,7 @@ export function WalletPage() {
             </form>
           )}
         </Card>
+        )}
 
         <Card className="overflow-hidden">
           <div className="border-b border-line px-5 py-4">
