@@ -488,14 +488,36 @@ export class SupabaseBackend implements TikTokCashPayApi {
   }
 
   async uploadSiteImage(file: File): Promise<string> {
-    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const prepared = file.type.startsWith('image/')
+      ? await compressImageFile(file, { maxBytes: 2 * 1024 * 1024, maxDimension: 1600, quality: 0.8 })
+      : file;
+    const extension = prepared.name.split('.').pop()?.toLowerCase() || 'jpg';
     const path = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
-    const { error } = await this.client.storage.from('site-media').upload(path, file, {
-      contentType: file.type,
+    const { error } = await this.client.storage.from('site-media').upload(path, prepared, {
+      contentType: prepared.type,
       upsert: false,
     });
     if (error) fail(error);
     const { data } = this.client.storage.from('site-media').getPublicUrl(path);
+    return data.publicUrl;
+  }
+
+  async uploadSiteVideo(file: File): Promise<string> {
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'mp4';
+    if (!['mp4', 'webm', 'ogv'].includes(extension)) {
+      throw new ApiError('Selecione um ficheiro MP4, WebM ou OGV.', 'invalid_file');
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      throw new ApiError('O vídeo não pode exceder 50 MB.', 'invalid_file');
+    }
+    const path = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const contentType = file.type || (extension === 'ogv' ? 'video/ogg' : `video/${extension}`);
+    const { error } = await this.client.storage.from('site-videos').upload(path, file, {
+      contentType,
+      upsert: false,
+    });
+    if (error) fail(error);
+    const { data } = this.client.storage.from('site-videos').getPublicUrl(path);
     return data.publicUrl;
   }
 

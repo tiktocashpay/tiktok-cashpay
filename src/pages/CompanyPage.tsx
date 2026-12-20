@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, Building2, Globe2, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import type { CompanyPartner, CompanyProfile } from '../types';
 import { api } from '../lib/api';
+import { publicAsset } from '../lib/assets';
 import { PublicLayout } from '../components/PublicLayout';
 
 export function CompanyPage() {
@@ -49,7 +50,7 @@ export function CompanyPage() {
             <div className="flex flex-wrap items-center gap-4">
               {company?.logo_url ? (
                 <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-black/10 bg-white p-2">
-                  <img src={company.logo_url} alt={company.display_name} className="h-full w-full object-contain" />
+                  <img src={publicAsset(company.logo_url)} alt={company.display_name} loading="lazy" decoding="async" className="h-full w-full object-contain" />
                 </span>
               ) : (
                 <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#08080c] text-white">
@@ -119,7 +120,7 @@ export function CompanyPage() {
                   <div className="flex items-center gap-3">
                     {partner.logo_url ? (
                       <span className="flex h-12 w-20 items-center justify-center rounded-lg border border-black/10 bg-white p-1.5">
-                        <img src={partner.logo_url} alt={partner.name} className="h-full w-full object-contain" />
+                        <img src={publicAsset(partner.logo_url)} alt={partner.name} loading="lazy" decoding="async" className="h-full w-full object-contain" />
                       </span>
                     ) : (
                       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#08080c] text-sm font-bold text-white">

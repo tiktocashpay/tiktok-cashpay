@@ -153,7 +153,7 @@ export function AdminSiteContent() {
       <PageHeader
         eyebrow="Conteúdo"
         title="Conteúdo do site"
-        description="Imagem principal, carrossel, números e vídeo do YouTube da página pública. O upload é feito aqui; as imagens ficam no armazenamento público da plataforma."
+        description="Imagem principal, carrossel, números e vídeos da página pública. O upload é feito aqui; os ficheiros ficam no armazenamento público da plataforma."
         actions={
           <Button onClick={() => startCreate('carousel')}>
             <Plus className="h-4 w-4" /> Novo slide
@@ -288,7 +288,7 @@ export function AdminSiteContent() {
                 placeholder="URL da imagem ou /media/..."
               />
               {form.image_url && (
-                <img src={form.image_url} alt="" className="h-32 w-full rounded-md object-cover" />
+                <img src={form.image_url} alt="" loading="lazy" decoding="async" className="h-32 w-full rounded-md object-cover" />
               )}
               {file && <p className="text-xs text-slate-500">{file.name}</p>}
             </div>
@@ -322,7 +322,7 @@ function MediaCard({
     <Card className="overflow-hidden">
       <div className="p-3">
         <div className="flex gap-3">
-          <img src={row.image_url} alt="" className="h-16 w-20 shrink-0 rounded-md object-cover sm:h-20 sm:w-28" />
+          <img src={row.image_url} alt="" loading="lazy" decoding="async" className="h-16 w-20 shrink-0 rounded-md object-cover sm:h-20 sm:w-28" />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <p className="line-clamp-2 min-w-0 text-sm font-semibold text-navy-900">{row.title || 'Sem título'}</p>

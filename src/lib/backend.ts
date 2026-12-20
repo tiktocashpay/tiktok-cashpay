@@ -375,6 +375,7 @@ export interface TikTokCashPayApi {
   listSiteMedia(): Promise<SiteMedia[]>;
   adminSiteMedia(): Promise<SiteMedia[]>;
   uploadSiteImage(file: File): Promise<string>;
+  uploadSiteVideo(file: File): Promise<string>;
   saveSiteMedia(input: {
     id?: string;
     slot: SiteMediaSlot;

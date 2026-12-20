@@ -49,6 +49,16 @@ describe('VideoEmbed', () => {
     expect(video.tagName).toBe('VIDEO');
   });
 
+  it('reproduz MP4 automaticamente, sem som e em loop', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    render(<VideoEmbed url="https://cdn.exemplo.ao/campanha.mp4" title="Campanha direta" autoPlay muted loop />);
+    const video = screen.getByLabelText('Campanha direta') as HTMLVideoElement;
+    expect(video).toHaveAttribute('autoplay');
+    expect(video).toHaveAttribute('loop');
+    expect(video.muted).toBe(true);
+    play.mockRestore();
+  });
+
   it('incorpora TikTok oficial só depois do clique', () => {
     render(<VideoEmbed url="https://www.tiktok.com/@marca/video/7312345678901234567" title="Campanha TikTok" />);
     expect(screen.queryByTitle('Campanha TikTok')).toBeNull();

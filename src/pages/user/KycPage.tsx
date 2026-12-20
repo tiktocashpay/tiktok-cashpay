@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FileCheck2, ImagePlus, ShieldCheck, Upload } from 'lucide-react';
 import { api } from '../../lib/api';
+import { publicAsset } from '../../lib/assets';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { LEGAL_VERSION } from '../../lib/config';
@@ -321,7 +322,7 @@ export function KycPage() {
               <div className="flex items-center gap-3 rounded-xl border border-[#25f4ee]/30 bg-[#25f4ee]/10 p-3">
                 {airtm?.logo_url ? (
                   <span className="flex h-11 w-20 items-center justify-center rounded-lg bg-white p-1.5">
-                    <img src={airtm.logo_url} alt={airtm.name} className="h-full w-full object-contain" />
+                    <img src={publicAsset(airtm.logo_url)} alt={airtm.name} loading="lazy" decoding="async" className="h-full w-full object-contain" />
                   </span>
                 ) : (
                   <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#25f4ee] font-display text-sm font-bold text-[#08080c]">A</span>

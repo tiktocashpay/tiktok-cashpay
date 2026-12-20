@@ -1968,6 +1968,10 @@ export class LocalBackend implements TikTokCashPayApi {
     });
   }
 
+  async uploadSiteVideo(_file: File): Promise<string> {
+    throw new ApiError('No modo local, indique um URL público para o vídeo. O upload requer o armazenamento Supabase.', 'invalid_file');
+  }
+
   async saveSiteMedia(input: {
     id?: string;
     slot: SiteMediaSlot;

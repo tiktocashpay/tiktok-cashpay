@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { SiteVideo } from '../types';
 import { api } from '../lib/api';
-import { youtubeId, youtubeThumbnail } from '../lib/youtube';
+import { youtubeThumbnail } from '../lib/youtube';
+import { parseVideoUrl } from '../lib/validation';
 import { useToast } from '../lib/toast';
 import { Badge, Button, Card, EmptyState, Field, Modal, Spinner, TextArea, TextInput } from './ui';
 
@@ -22,6 +23,8 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [form, setForm] = useState({ ...EMPTY });
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [error, setError] = useState('');
 
   async function reload() {
@@ -35,6 +38,7 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
   function startCreate() {
     setEditingId(undefined);
     setForm({ ...EMPTY, sort_order: (rows?.length ?? 0) + 1 });
+    setVideoFile(null);
     setError('');
     setOpen(true);
   }
@@ -49,22 +53,37 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
       is_active: row.is_active,
       autoplay: row.autoplay,
     });
+    setVideoFile(null);
     setError('');
     setOpen(true);
+  }
+
+  async function uploadVideo(fileToUpload: File) {
+    setUploading(true);
+    setError('');
+    try {
+      const url = await api.uploadSiteVideo(fileToUpload);
+      setForm((value) => ({ ...value, youtube_url: url }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível carregar o vídeo.');
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    if (!youtubeId(form.youtube_url)) {
-      setError('Indique um link válido do YouTube.');
+    const url = form.youtube_url.trim();
+    if (!parseVideoUrl(url)) {
+      setError('Indique um link YouTube ou um ficheiro MP4/WebM/OGV válido.');
       return;
     }
     setSaving(true);
     try {
       await api.saveSiteVideo({
         id: editingId,
-        youtube_url: form.youtube_url.trim(),
+        youtube_url: url,
         title: form.title.trim(),
         subtitle: form.subtitle.trim(),
         sort_order: Number(form.sort_order) || 0,
@@ -107,15 +126,16 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
   if (rows === null) return <Spinner />;
 
   const preview = youtubeThumbnail(form.youtube_url);
+  const previewIsFile = /\.(mp4|webm|ogv)(\?.*)?$/i.test(form.youtube_url);
 
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-navy-900">Vídeo do YouTube</h2>
+          <h2 className="text-lg font-semibold text-navy-900">Vídeos da home</h2>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            O primeiro vídeo ativo aparece na página inicial. O vídeo começa automaticamente sem som quando entra no
-            ecrã; o visitante pode ativar o áudio nos controlos.
+            O primeiro vídeo MP4 ativo aparece no telefone da home e abre a página de entrada ao clicar. O vídeo
+            seguinte aparece no bloco final. Use MP4 para carregar mais depressa; o vídeo começa automaticamente sem som.
           </p>
         </div>
         <Button size="sm" onClick={startCreate}>
@@ -134,11 +154,14 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
         ) : (
           rows.map((row) => {
             const thumb = youtubeThumbnail(row.youtube_url);
+            const isFile = /\.(mp4|webm|ogv)(\?.*)?$/i.test(row.youtube_url);
             return (
               <Card key={row.id} className="overflow-hidden">
                 <div className="flex gap-3 p-3">
-                  {thumb ? (
-                    <img src={thumb} alt="" className="h-20 w-32 shrink-0 rounded-md object-cover" />
+                  {isFile ? (
+                    <video src={row.youtube_url} muted preload="metadata" className="h-20 w-32 shrink-0 rounded-md bg-black object-cover" />
+                  ) : thumb ? (
+                    <img src={thumb} alt="" loading="lazy" decoding="async" className="h-20 w-32 shrink-0 rounded-md object-cover" />
                   ) : (
                     <div className="flex h-20 w-32 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs text-slate-500">
                       Sem pré-visualização
@@ -189,15 +212,36 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
       >
         <form id="site-video-form" className="space-y-4" onSubmit={onSubmit}>
           {error && <p className="text-sm font-medium text-rose-700">{error}</p>}
-          <Field label="Link do YouTube" htmlFor="video-url" hint="Aceita youtube.com/watch, youtu.be, shorts ou embed.">
+          <Field label="URL do vídeo" htmlFor="video-url" hint="Aceita YouTube, MP4, WebM ou OGV.">
             <TextInput
               id="video-url"
               value={form.youtube_url}
               onChange={(event) => setForm({ ...form, youtube_url: event.target.value })}
-              placeholder="https://www.youtube.com/watch?v=..."
+              placeholder="https://.../video.mp4"
             />
           </Field>
-          {preview && <img src={preview} alt="" className="aspect-video w-full rounded-md object-cover" />}
+          <Field label="Carregar vídeo" htmlFor="video-file" hint="MP4, WebM ou OGV até 50 MB. Também pode colar um URL.">
+            <div className="space-y-2">
+              <input
+                id="video-file"
+                type="file"
+                accept="video/mp4,video/webm,video/ogg"
+                className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-navy-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
+                onChange={(event) => {
+                  const selected = event.target.files?.[0] ?? null;
+                  setVideoFile(selected);
+                  if (selected) void uploadVideo(selected);
+                }}
+              />
+              {uploading && <p className="text-xs text-slate-500">A carregar vídeo…</p>}
+              {videoFile && <p className="text-xs text-slate-500">{videoFile.name}</p>}
+            </div>
+          </Field>
+          {previewIsFile ? (
+            <video src={form.youtube_url} controls muted className="aspect-video w-full rounded-md bg-black object-cover" />
+          ) : preview ? (
+            <img src={preview} alt="" loading="lazy" decoding="async" className="aspect-video w-full rounded-md object-cover" />
+          ) : null}
           <Field label="Título" htmlFor="video-title" hint="Opcional.">
             <TextInput
               id="video-title"
@@ -215,7 +259,7 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
               placeholder="Uma frase curta sobre o vídeo."
             />
           </Field>
-          <Field label="Ordem" htmlFor="video-order" hint="O primeiro vídeo ativo é usado no site.">
+          <Field label="Ordem" htmlFor="video-order" hint="A ordem define qual vídeo aparece primeiro na home.">
             <TextInput
               id="video-order"
               type="number"

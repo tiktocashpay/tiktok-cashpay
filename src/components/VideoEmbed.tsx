@@ -256,7 +256,12 @@ export function VideoEmbed({
     if (paused) {
       element.pause();
     } else if (autoPlay || preload) {
-      void element.play().catch(() => undefined);
+      try {
+        const playback = element.play();
+        if (playback && typeof playback.catch === 'function') void playback.catch(() => undefined);
+      } catch {
+        // O browser pode bloquear autoplay; os controlos continuam disponíveis.
+      }
     }
   }, [autoPlay, preload, effectiveMuted, paused]);
 

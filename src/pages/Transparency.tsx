@@ -19,6 +19,7 @@ import type { CompanyPartner, CompanyProfile, PublicPlatformTerms } from '../typ
 import { api } from '../lib/api';
 import { formatMoney, formatUsd } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import { publicAsset } from '../lib/assets';
 import { usePricing } from '../lib/pricing';
 import { PublicLayout } from '../components/PublicLayout';
 import { Alert, Button } from '../components/ui';
@@ -552,7 +553,7 @@ export function Transparency() {
               <div className="flex items-center gap-3">
                 {airtm?.logo_url ? (
                   <span className="flex h-12 w-24 items-center justify-center rounded-lg bg-white p-2">
-                    <img src={airtm.logo_url} alt={airtm.name} className="h-full w-full object-contain" />
+                    <img src={publicAsset(airtm.logo_url)} alt={airtm.name} loading="lazy" decoding="async" className="h-full w-full object-contain" />
                   </span>
                 ) : (
                   <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#25f4ee] font-display text-sm text-[#08080c]">A</span>

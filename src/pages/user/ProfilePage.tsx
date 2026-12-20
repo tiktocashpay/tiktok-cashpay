@@ -315,7 +315,7 @@ export function ProfilePage() {
           <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
             <div className="flex items-end gap-4">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[#050507] bg-[#fe2c55] text-xl font-extrabold text-white shadow-lg">
-                {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}
+                {photoUrl ? <img src={photoUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : initials}
               </div>
               <div className="min-w-0 pb-1">
                 <h1 className="truncate text-2xl font-bold text-white">{displayName}</h1>

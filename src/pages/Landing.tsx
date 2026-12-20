@@ -30,12 +30,15 @@ import { useI18n } from '../lib/i18n';
 import { usePricing } from '../lib/pricing';
 import { isAppRuntime } from '../lib/runtime';
 import { buildPublicPackageOffers } from '../lib/publicOffers';
+import { responsiveImage } from '../lib/images';
+import { publicAsset } from '../lib/assets';
+import { parseVideoUrl } from '../lib/validation';
 import { PublicLayout } from '../components/PublicLayout';
 import { PlanCards } from '../components/PlanCards';
 import { PublicPackageTable } from '../components/PublicPackageTable';
 import { PublicCatalogTable } from '../components/PublicCatalogTable';
 import { Reveal } from '../components/Motion';
-import { YouTubeVideo } from '../components/YouTubeVideo';
+import { VideoEmbed } from '../components/VideoEmbed';
 import { OfficialAppButton } from '../components/OfficialAppButton';
 import { Button, Spinner } from '../components/ui';
 
@@ -105,10 +108,11 @@ export function Landing() {
   const [offerRows, setOfferRows] = useState<StorePackageOffer[]>([]);
   const [terms, setTerms] = useState<PublicPlatformTerms | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(true);
-  const [video, setVideo] = useState<SiteVideo | null>(null);
+  const [videos, setVideos] = useState<SiteVideo[]>([]);
   const [partners, setPartners] = useState<CompanyPartner[]>([]);
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
+  const [heroVideoFailed, setHeroVideoFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -137,7 +141,7 @@ export function Landing() {
       });
     api.listSiteVideos()
       .then((videoRows) => {
-        if (active) setVideo(videoRows[0] ?? null);
+        if (active) setVideos(videoRows);
       })
       .catch(() => undefined);
     api.companyPartners()
@@ -167,6 +171,14 @@ export function Landing() {
     return rows.length > 0 ? rows : FALLBACK_MEDIA.filter((row) => row.slot === 'carousel');
   }, [media]);
   const current = slides[slide % slides.length];
+  const heroVideo = videos.find((row) => parseVideoUrl(row.youtube_url)?.provider === 'file') ?? null;
+  const heroVideoUrl = heroVideo?.youtube_url ?? null;
+  const sectionVideo = videos.find((row) => row.id !== heroVideo?.id) ?? videos[0] ?? null;
+  const heroImage = responsiveImage(hero.image_url, '(min-width: 1024px) 336px, 300px');
+
+  useEffect(() => {
+    setHeroVideoFailed(false);
+  }, [heroVideoUrl]);
 
   useEffect(() => {
     if (slides.length < 2) return;
@@ -269,7 +281,7 @@ export function Landing() {
                   <Globe2 className="h-3.5 w-3.5 text-white/40" /> Multi-país
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <Video className="h-3.5 w-3.5 text-white/40" /> Vídeos: TikTok e YouTube
+                  <Video className="h-3.5 w-3.5 text-white/40" /> Vídeos: MP4 e TikTok
                 </span>
               </div>
             </div>
@@ -279,26 +291,45 @@ export function Landing() {
               <div className="pointer-events-none absolute left-10 top-16 h-[260px] w-[260px] rounded-full bg-[#25f4ee]/20 blur-[90px]" />
 
               <div className="absolute left-2 top-16 hidden h-[410px] w-[205px] -rotate-[10deg] overflow-hidden rounded-[2rem] border border-white/10 opacity-45 blur-[1px] sm:block">
-                <img src={slides[1]?.image_url ?? hero.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img {...responsiveImage(slides[1]?.image_url ?? hero.image_url, '205px')} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-black/50" />
               </div>
               <div className="absolute right-1 bottom-14 hidden h-[430px] w-[215px] rotate-[9deg] overflow-hidden rounded-[2rem] border border-white/10 opacity-35 blur-[1px] sm:block">
-                <img src={slides[2]?.image_url ?? hero.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img {...responsiveImage(slides[2]?.image_url ?? hero.image_url, '215px')} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-black/55" />
               </div>
 
               <div className="relative z-10 w-[300px] sm:w-[336px]">
                 <div className="site-phone-frame rounded-[2.5rem] p-2">
-                  <div className="site-phone-screen relative aspect-[9/16] overflow-hidden rounded-[2rem]">
-                    <img
-                      src={hero.image_url}
-                      alt=""
-                      loading="eager"
-                      fetchPriority="high"
-                      decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/10 to-[#050507]/30" />
+                  <Link
+                    to="/entrar"
+                    aria-label="Entrar na TikTok CashPay"
+                    className="site-phone-screen relative block aspect-[9/16] overflow-hidden rounded-[2rem]"
+                  >
+                    {heroVideoUrl && !heroVideoFailed ? (
+                      <video
+                        src={heroVideoUrl}
+                        poster={publicAsset(hero.image_url)}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="auto"
+                        onError={() => setHeroVideoFailed(true)}
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <img
+                        {...heroImage}
+                        alt=""
+                        loading="eager"
+                        fetchPriority="high"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    )}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/10 to-[#050507]/30" />
 
                     <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/85 backdrop-blur">
@@ -343,7 +374,7 @@ export function Landing() {
                         <span className="block h-full w-2/3 rounded-full bg-gradient-to-r from-[#25f4ee] to-[#fe2c55]" />
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 </div>
 
               </div>
@@ -483,32 +514,32 @@ export function Landing() {
         </section>
       </Reveal>
 
-      {video && (
+      {sectionVideo && (
         <section className="bg-[#08080c] py-14 text-white sm:py-20">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <div className="grid gap-7 border-t border-white/10 pt-7 lg:grid-cols-[0.72fr_1.28fr] lg:gap-12">
               <div>
                 <Kicker light>{t('landing.video.label')}</Kicker>
                 <h2 className="mt-4 font-display text-[2rem] font-normal leading-tight tracking-[-0.02em] sm:text-[2.5rem]">
-                  {video.title || t('landing.video.title')}
+                  {sectionVideo.title || t('landing.video.title')}
                 </h2>
                 <p className="mt-3 max-w-sm text-[13px] leading-6 text-white/60">
-                  {video.subtitle || t('landing.video.subtitle')}
+                  {sectionVideo.subtitle || t('landing.video.subtitle')}
                 </p>
-                <a
-                  href={video.youtube_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-6 inline-flex items-center gap-2 border-b border-[#fe2c55]/50 pb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#25f4ee] transition hover:border-[#25f4ee] hover:text-[#25f4ee]"
-                >
-                  {t('landing.video.open')} <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
               </div>
               <div className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
-                <YouTubeVideo video={video} />
+                <VideoEmbed
+                  url={sectionVideo.youtube_url}
+                  title={sectionVideo.title || t('landing.video.title')}
+                  autoPlay={sectionVideo.autoplay}
+                  muted
+                  loop
+                  controls
+                  aspect="video"
+                />
               </div>
             </div>
-            {video.autoplay && <p className="mt-3 text-[11px] text-white/30">{t('landing.video.note')}</p>}
+            {sectionVideo.autoplay && <p className="mt-3 text-[11px] text-white/30">{t('landing.video.note')}</p>}
           </div>
         </section>
       )}
@@ -565,7 +596,7 @@ export function Landing() {
             >
               <Link to={current.link_url || '/mercado'} className="group relative block min-h-[360px] overflow-hidden rounded-[1.5rem] bg-navy-900">
                 <img
-                  src={current.image_url}
+                  {...responsiveImage(current.image_url, '(min-width: 1024px) 70vw, 100vw')}
                   alt={current.title}
                   loading="lazy"
                   decoding="async"
@@ -591,7 +622,7 @@ export function Landing() {
                       index === slide ? 'ring-[#fe2c55]' : 'ring-black/10 hover:ring-black/25'
                     }`}
                   >
-                    <img src={item.image_url} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />
+                    <img {...responsiveImage(item.image_url, '(min-width: 1024px) 180px, 30vw')} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />
                     <div className="absolute inset-0 bg-black/40" />
                     <div className="relative flex h-full min-h-[96px] flex-col justify-between p-3">
                       <span className="font-display text-sm text-[#25f4ee]">0{index + 1}</span>
@@ -677,9 +708,10 @@ export function Landing() {
                     <div className="flex items-center gap-3">
                       {partner.logo_url ? (
                         <img
-                          src={partner.logo_url}
+                          src={publicAsset(partner.logo_url)}
                           alt={partner.name}
                           loading="lazy"
+                          decoding="async"
                           className="h-8 w-auto max-w-[120px] object-contain"
                         />
                       ) : (
