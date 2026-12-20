@@ -57,6 +57,8 @@ export interface Profile {
   bank_name?: string | null;
   viewer_ref?: string | null;
   viewer_ref_rebound_at?: string | null;
+  referral_code?: string | null;
+  referred_by?: string | null;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
   age_confirmed_at?: string | null;

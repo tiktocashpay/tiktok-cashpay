@@ -258,6 +258,10 @@ function uid() {
   return `id-${Math.random().toString(36).slice(2)}-${Date.now()}`;
 }
 
+function affiliateCodeFor(userId: string) {
+  return userId.replace(/-/g, '').slice(0, 6).toUpperCase() + '01';
+}
+
 function emptyMetrics(): AdMetrics {
   return {
     impressions: 0,
@@ -1586,8 +1590,17 @@ export class LocalBackend implements TikTokCashPayApi {
       throw new ApiError('Já existe uma conta com este email.', 'email_taken');
     }
     if (password.length < 10) throw new ApiError('A palavra-passe deve ter pelo menos 10 caracteres.', 'weak_password');
+    const id = uid();
+    const referralCode = details?.referral_code?.trim().toUpperCase();
+    const affiliate = referralCode
+      ? db.profiles.find((row) => affiliateCodeFor(row.id) === referralCode)
+      : undefined;
+    const referredBy = affiliate
+      && db.profiles.filter((row) => row.referred_by === affiliate.id).length < 30
+      ? affiliate.id
+      : null;
     const profile: Profile = {
-      id: uid(),
+      id,
       full_name: fullName.trim(),
       email: normalized,
       country,
@@ -1596,6 +1609,8 @@ export class LocalBackend implements TikTokCashPayApi {
       iban: details?.iban?.trim() || null,
       bank_name: details?.bank_name?.trim() || null,
       iban_holder: details?.iban_holder?.trim() || null,
+      referral_code: affiliateCodeFor(id),
+      referred_by: referredBy,
       terms_accepted_at: details?.terms_accepted ? new Date().toISOString() : null,
       terms_version: details?.terms_accepted ? details.terms_version : null,
       age_confirmed_at: details?.age_confirmed ? new Date().toISOString() : null,
@@ -5259,17 +5274,27 @@ export class LocalBackend implements TikTokCashPayApi {
   async myAffiliate(): Promise<AffiliateSummary> {
     const db = readDb();
     const user = requireUser(db);
-    const code = user.id.replace(/-/g, '').slice(0, 6).toUpperCase() + '01';
+    const code = affiliateCodeFor(user.id);
+    const referrals = db.profiles
+      .filter((row) => row.referred_by === user.id)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((row) => ({
+        id: row.id,
+        name: row.full_name,
+        email: row.email,
+        created_at: row.created_at,
+        status: 'active' as const,
+      }));
     return {
       code,
       invite_url: `${publicUrl}/registar?ref=${code}`,
       max_referrals: 30,
-      referral_count: 0,
-      remaining: 30,
+      referral_count: referrals.length,
+      remaining: Math.max(0, 30 - referrals.length),
       commission_pct: 5,
       commission_total: 0,
       commission_total_usd: 0,
-      referrals: [],
+      referrals,
       commissions: [],
     };
   }
