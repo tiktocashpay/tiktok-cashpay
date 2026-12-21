@@ -1,10 +1,18 @@
+import {
+  MAX_HTML_BYTES,
+  MAX_REDIRECTS,
+  assertPublicHost,
+  isRedirectStatus,
+  redirectTarget,
+  validateSourceUrl,
+} from './security.ts';
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-app-runtime',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const MAX_HTML_BYTES = 1_000_000;
 const MAX_TEXT_CHARS = 14_000;
 const FETCH_TIMEOUT_MS = 12_000;
 const DEFAULT_MODEL = 'openrouter/free';
@@ -78,42 +86,15 @@ async function rest(path: string, init: RequestInit = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-function validateSourceUrl(raw: string): URL {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw new Error('URL inválido.');
-  }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new Error('Use um URL http(s).');
-  }
-  if (url.username || url.password) {
-    throw new Error('O URL não pode conter credenciais.');
-  }
-  if (url.port && url.port !== '80' && url.port !== '443') {
-    throw new Error('Porta não permitida.');
-  }
-  const host = url.hostname.toLowerCase();
-  const blocked =
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local') ||
-    host === '0.0.0.0' ||
-    host === '::1' ||
-    /^127\./.test(host) ||
-    /^10\./.test(host) ||
-    /^192\.168\./.test(host) ||
-    /^169\.254\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-    /^fc[0-9a-f]{2}:/i.test(host) ||
-    /^fd[0-9a-f]{2}:/i.test(host) ||
-    /^fe80:/i.test(host);
-  if (blocked) throw new Error('Este endereço não é público.');
-  return url;
+function publicSiteUrl(): string {
+  return env('PUBLIC_SITE_URL') || 'https://tiktocashpay.github.io/tiktok-cashpay';
 }
 
 async function readLimited(response: Response): Promise<string> {
+  const declared = Number(response.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > MAX_HTML_BYTES) {
+    throw new HttpError('A página excede 1 MB.', 413);
+  }
   if (!response.body) return '';
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -126,7 +107,7 @@ async function readLimited(response: Response): Promise<string> {
     bytes += value.byteLength;
     if (bytes > MAX_HTML_BYTES) {
       await reader.cancel();
-      break;
+      throw new HttpError('A página excede 1 MB.', 413);
     }
     text += decoder.decode(value, { stream: true });
   }
@@ -149,6 +130,38 @@ function htmlToText(html: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_TEXT_CHARS);
+}
+
+async function resolveDns(host: string, type: 'A' | 'AAAA'): Promise<string[]> {
+  try {
+    return await Deno.resolveDns(host, type);
+  } catch {
+    return [];
+  }
+}
+
+async function fetchPage(rawUrl: string): Promise<{ response: Response; finalUrl: string }> {
+  let current = validateSourceUrl(rawUrl);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    await assertPublicHost(current, resolveDns);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    let response: Response;
+    try {
+      response = await fetch(current, {
+        signal: controller.signal,
+        redirect: 'manual',
+        headers: { 'User-Agent': `TikTokCashPayBot/1.0 (+${publicSiteUrl()})` },
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!isRedirectStatus(response.status)) {
+      return { response, finalUrl: current.toString() };
+    }
+    current = redirectTarget(current, response.headers.get('location'));
+  }
+  throw new Error('Demasiados redirecionamentos.');
 }
 
 function cleanText(value: unknown, max: number): string {
@@ -215,7 +228,7 @@ async function callOpenRouter(model: string, sourceUrl: string, text: string): P
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': env('PUBLIC_SITE_URL') || 'https://adxmoney-v3.vercel.app',
+      'HTTP-Referer': publicSiteUrl(),
       'X-Title': 'TikTok CashPay AI Ad Importer',
     },
     body: JSON.stringify({
@@ -286,17 +299,17 @@ async function authenticate(req: Request): Promise<{ id: string }> {
   return { id: user.id };
 }
 
-async function createJob(sourceUrl: string, accessToken: string): Promise<Job> {
+async function rpc<T>(name: string, payload: Record<string, unknown>, accessToken: string): Promise<T> {
   const anonKey = env('SUPABASE_ANON_KEY') || env('SUPABASE_PUBLISHABLE_KEY');
   if (!anonKey) throw new Error('SUPABASE_ANON_KEY não configurado.');
-  const response = await fetch(`${supabaseUrl()}/rest/v1/rpc/create_ad_import_job`, {
+  const response = await fetch(`${supabaseUrl()}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: {
       apikey: anonKey,
       Authorization: accessToken,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ p_source_url: sourceUrl }),
+    body: JSON.stringify(payload),
   });
   if (!response.ok) {
     const detail = await response.text();
@@ -309,65 +322,59 @@ async function createJob(sourceUrl: string, accessToken: string): Promise<Job> {
     }
     throw new HttpError(message, response.status);
   }
-  return await response.json() as Job;
+  return await response.json() as T;
 }
 
-async function loadJob(jobId: string, userId: string): Promise<Job> {
-  const rows = await rest(
-    `ad_import_jobs?id=eq.${encodeURIComponent(jobId)}&select=*`,
-  ) as Job[];
-  const job = rows[0];
-  if (!job) throw new Error('Importação não encontrada.');
-  if (job.created_by !== userId) throw new Error('Sem permissão para esta importação.');
-  return job;
+async function createJob(sourceUrl: string, accessToken: string): Promise<Job> {
+  return rpc<Job>('create_ad_import_job', { p_source_url: sourceUrl }, accessToken);
 }
 
-async function updateJob(jobId: string, patch: Record<string, unknown>) {
-  await rest(`ad_import_jobs?id=eq.${encodeURIComponent(jobId)}`, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify(patch),
-  });
+async function claimJob(jobId: string, accessToken: string): Promise<Job & { processing_token: string }> {
+  return rpc<Job & { processing_token: string }>('claim_ad_import_job', { p_job_id: jobId }, accessToken);
+}
+
+async function finishJob(jobId: string, token: string, patch: Record<string, unknown>) {
+  await rest(
+    `ad_import_jobs?id=eq.${encodeURIComponent(jobId)}&processing_token=eq.${encodeURIComponent(token)}&status=eq.processing`,
+    {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify(patch),
+    },
+  );
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405);
 
-  let jobId = '';
+  let job: (Job & { processing_token: string }) | null = null;
   try {
-    const user = await authenticate(req);
+    await authenticate(req);
+    const accessToken = req.headers.get('Authorization') ?? '';
     const body = await req.json() as { source_url?: string; job_id?: string };
-    jobId = cleanText(body.job_id, 64);
-    const job = jobId
-      ? await loadJob(jobId, user.id)
-      : await createJob(cleanText(body.source_url, 2000), req.headers.get('Authorization') ?? '');
-    jobId = job.id;
+    const requestedId = cleanText(body.job_id, 64);
+    const created = requestedId
+      ? { id: requestedId }
+      : await createJob(cleanText(body.source_url, 2000), accessToken);
+    job = await claimJob(created.id, accessToken);
 
-    await updateJob(job.id, { status: 'processing', error: null });
     const sourceUrl = validateSourceUrl(job.source_url).toString();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    let page: Response;
-    try {
-      page = await fetch(sourceUrl, {
-        signal: controller.signal,
-        redirect: 'follow',
-        headers: { 'User-Agent': 'TikTokCashPayBot/1.0 (+https://adxmoney-v3.vercel.app)' },
-      });
-    } finally {
-      clearTimeout(timer);
-    }
+    const { response: page, finalUrl } = await fetchPage(sourceUrl);
     if (!page.ok) throw new Error(`A página respondeu ${page.status}.`);
     const contentType = page.headers.get('content-type') ?? '';
-    if (!contentType.includes('text/html') && !contentType.includes('text/plain')) {
+    if (
+      !contentType.includes('text/html') &&
+      !contentType.includes('application/xhtml+xml') &&
+      !contentType.includes('text/plain')
+    ) {
       throw new Error('A página não é HTML/texto.');
     }
     const text = htmlToText(await readLimited(page));
     if (text.length < 80) throw new Error('A página não tem texto suficiente.');
 
-    const result = await extractWithOpenRouter(sourceUrl, text);
-    await updateJob(job.id, {
+    const result = await extractWithOpenRouter(finalUrl, text);
+    await finishJob(job.id, job.processing_token, {
       status: 'completed',
       provider: 'openrouter',
       model: result.model,
@@ -377,9 +384,9 @@ Deno.serve(async (req) => {
     return json({ job_id: job.id, status: 'completed', model: result.model, extracted: result.extracted });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Falha na importação.';
-    if (jobId) {
+    if (job) {
       try {
-        await updateJob(jobId, { status: 'failed', error: message.slice(0, 500) });
+        await finishJob(job.id, job.processing_token, { status: 'failed', error: message.slice(0, 500) });
       } catch {
         // A resposta original continua a ser o erro relevante.
       }
