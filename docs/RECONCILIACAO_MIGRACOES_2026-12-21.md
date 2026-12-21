@@ -36,9 +36,16 @@ Não inserir linhas manualmente em `supabase_migrations.schema_migrations`.
 3. `124_importador_ia_seguranca.sql`.
 4. `125_protecao_margem_pacotes.sql`.
 5. `126_preco_assistido_custo_bruto.sql`.
+6. `127_fuso_declaracao_pagamento.sql`.
 
 As migrações `124`, `125`, `126` e `127` usam `create or replace`, `if not exists` ou `drop trigger if exists`,
 por isso podem ser reaplicadas sem duplicar objetos. A `123` também é idempotente.
+
+## Estado em produção (2026-12-21)
+
+As versões `123` a `127` foram aplicadas em produção. `deactivate_unsafe_ad_packages()` devolveu 0
+e a consulta de pacotes ativos abaixo do custo devolveu vazio. A Edge Function `ai-ad-import`
+foi publicada na versão 10 com `verify_jwt=true`.
 
 ## Verificação depois de aplicar
 
