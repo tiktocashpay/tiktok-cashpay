@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Copy, ExternalLink, FileText, Link2, Plus, Trash2, Wallet } from 'lucide-react';
+import { Copy, ExternalLink, FileText, Link2, Plus, Sparkles, Trash2, Wallet } from 'lucide-react';
 import type {
+  AdImportResult,
   ExternalAdRequest,
   ExternalManagerData,
   ExternalPayoutMethod,
   ExternalPayoutMethodType,
 } from '../../types';
 import { api } from '../../lib/api';
-import { DEFAULT_CURRENCY, publicUrl as siteUrl } from '../../lib/config';
+import { DEFAULT_CURRENCY, publicUrl as siteUrl, supabaseConfig } from '../../lib/config';
 import { formatDate, formatMoney } from '../../lib/format';
 import { useMyStore } from '../../lib/useMyStore';
 import { isProofPurged, proofStatusLabel } from '../../lib/proofs';
@@ -98,6 +99,20 @@ export function ExternalAdsManager() {
     payment_instructions: '',
     is_active: false,
   });
+  const [importOpen, setImportOpen] = useState(false);
+  const [importUrl, setImportUrl] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<AdImportResult | null>(null);
+  const [importError, setImportError] = useState('');
+  const aiImportEnabled = Boolean(supabaseConfig.url && supabaseConfig.key);
+  const importData = importResult?.extracted;
+  const hasImportData = Boolean(
+    importData &&
+      (importData.company_name ||
+        importData.company_description ||
+        importData.products_description ||
+        importData.benefits.length),
+  );
 
   async function reload(storeId = store?.id) {
     if (!storeId) return;
@@ -158,6 +173,46 @@ export function ExternalAdsManager() {
     } catch {
       push('Não foi possível copiar. Selecione o link manualmente.', 'error');
     }
+  }
+
+  function openImport() {
+    setImportUrl('');
+    setImportResult(null);
+    setImportError('');
+    setImportOpen(true);
+  }
+
+  async function runImport() {
+    setImportError('');
+    setImportResult(null);
+    if (!importUrl.trim()) {
+      setImportError('Indique o URL da página da empresa.');
+      return;
+    }
+    setImporting(true);
+    try {
+      const result = await api.importAdFromUrl(importUrl.trim());
+      setImportResult(result);
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Não foi possível analisar a página.');
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function applyImport() {
+    if (!importData) return;
+    const description = [importData.company_description, importData.products_description]
+      .filter(Boolean)
+      .join('\n\n');
+    setForm((current) => ({
+      ...current,
+      headline: importData.company_name || current.headline,
+      description: description || current.description,
+      benefits: importData.benefits.length ? importData.benefits.join('\n') : current.benefits,
+    }));
+    setImportOpen(false);
+    push('Dados importados. Reveja e guarde a oferta.', 'success');
   }
 
   async function saveSettings() {
@@ -381,7 +436,14 @@ export function ExternalAdsManager() {
               <h2 className="font-semibold text-navy-900">Oferta pública</h2>
               <p className="text-sm text-slate-600">É isto que a empresa vê antes de preencher o formulário.</p>
             </div>
-            <Badge label={form.is_active ? 'Ativa' : 'Inativa'} tone={form.is_active ? 'success' : 'neutral'} />
+            <div className="flex flex-wrap items-center gap-2">
+              {aiImportEnabled && (
+                <Button size="sm" variant="secondary" onClick={openImport}>
+                  <Sparkles className="h-4 w-4" /> Importar com IA
+                </Button>
+              )}
+              <Badge label={form.is_active ? 'Ativa' : 'Inativa'} tone={form.is_active ? 'success' : 'neutral'} />
+            </div>
           </div>
           <div className="mt-4 space-y-4">
             <Field label="Título" htmlFor="external-headline">
@@ -701,6 +763,80 @@ export function ExternalAdsManager() {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={importOpen}
+        onClose={() => {
+          if (!importing) setImportOpen(false);
+        }}
+        title="Importar dados com IA"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Cole o URL do site da empresa. A IA lê a página e propõe título, descrição e benefícios. Confirme sempre
+            os dados antes de guardar.
+          </p>
+          <Field label="URL da página" htmlFor="import-url" hint="Página pública com informação sobre a empresa.">
+            <TextInput
+              id="import-url"
+              type="url"
+              placeholder="https://..."
+              value={importUrl}
+              onChange={(event) => setImportUrl(event.target.value)}
+              disabled={importing}
+            />
+          </Field>
+          {importError && <Alert tone="danger">{importError}</Alert>}
+          {importResult && (
+            <div className="rounded-xl border border-line bg-slate-50 p-4 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pré-visualização</p>
+              <p className="mt-1 font-semibold text-navy-900">
+                {importResult.extracted.company_name || 'Sem nome identificado'}
+              </p>
+              {importResult.extracted.company_description && (
+                <p className="mt-1 text-slate-600">{importResult.extracted.company_description}</p>
+              )}
+              {importResult.extracted.products_description && (
+                <p className="mt-2 text-slate-600">{importResult.extracted.products_description}</p>
+              )}
+              {importResult.extracted.benefits.length > 0 && (
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-600">
+                  {importResult.extracted.benefits.map((benefit) => (
+                    <li key={benefit}>{benefit}</li>
+                  ))}
+                </ul>
+              )}
+              {importResult.extracted.location && (
+                <p className="mt-2 text-xs text-slate-500">Localização: {importResult.extracted.location}</p>
+              )}
+              {importResult.extracted.risk_flags.length > 0 && (
+                <p className="mt-2 text-xs font-semibold text-amber-700">
+                  Sinais a rever: {importResult.extracted.risk_flags.join(', ')}
+                </p>
+              )}
+              {!hasImportData && (
+                <p className="mt-2 text-xs font-semibold text-amber-700">
+                  A IA não encontrou dados suficientes. Tente outro URL ou preencha manualmente.
+                </p>
+              )}
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setImportOpen(false)} disabled={importing}>
+              Cancelar
+            </Button>
+            {importResult ? (
+              <Button onClick={applyImport} disabled={!hasImportData}>
+                Usar estes dados
+              </Button>
+            ) : (
+              <Button onClick={runImport} loading={importing}>
+                Analisar página
+              </Button>
+            )}
+          </div>
+        </div>
       </Modal>
 
       <Modal

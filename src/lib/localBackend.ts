@@ -79,6 +79,7 @@ import type {
   ExternalManagerSettings,
   ExternalPayoutMethod,
   AdminExternalAds,
+  AdImportResult,
   ValidationSettings,
   UserSuspension,
   KycStatus,
@@ -5683,6 +5684,13 @@ export class LocalBackend implements TikTokCashPayApi {
       suspended: Boolean(activeSuspension(db, store.owner_id)),
       link_path: `/publicidade/${store.slug}`,
     };
+  }
+
+  async importAdFromUrl(sourceUrl: string): Promise<AdImportResult> {
+    if (!/^https?:\/\//i.test(sourceUrl.trim())) {
+      throw new ApiError('Indique um URL http(s) válido.', 'invalid_input');
+    }
+    throw new ApiError('O importador IA está disponível apenas na versão online com Supabase.', 'not_supported');
   }
 
   async saveExternalManagerSettings(input: ExternalManagerSettingsInput): Promise<ExternalManagerSettings> {

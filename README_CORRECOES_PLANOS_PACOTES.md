@@ -3,8 +3,8 @@
 **Data da auditoria:** 2026-12-15  
 **Projeto:** TikTok CashPay (`ojlnkhtclzqmgdhlrmhq`)  
 **Regra deste documento:** um ponto só é riscado depois de testado e validado.  
-**Estado:** P0-4 a P0-6, P1-1, P1-2, P2-4 e o backend do importador IA concluídos; P0-1 a P0-3 são
-configuração do admin; P1-4 tem `priority` implementado; restantes P1/P2 e UI do importador pendentes.
+**Estado:** P0-4 a P0-6, P1-1, P1-2, P2-4, o backend e a UI do importador IA concluídos; P0-1 a P0-3 são
+configuração do admin; P1-4 tem `priority` implementado; restantes P1/P2 pendentes.
 
 ---
 
@@ -324,11 +324,11 @@ P0-3 continua dependente da loja ou de um ecrã de admin.
 
 P1-4 ficou implementado no backend para `priority`; `retention_pct` continua sem uso e precisa de decisão.
 
-Depois seguem P1-3 (modelo de empresa), P1-5 (comissão no preço assistido) e a UI do importador IA.
+Depois seguem P1-3 (modelo de empresa) e P1-5 (comissão no preço assistido).
 
 ## 8. Implementação backend (2026-12-15)
 
-**Sem alterações em `src/` ou em qualquer componente frontend.**
+Esta fase não alterou `src/`; a UI do importador foi feita na fase seguinte (secção 9).
 
 ### Migrações aplicadas em produção
 
@@ -381,3 +381,21 @@ Planos sem anúncios externos recebem `403` com uma mensagem explicativa.
 - **P2-3:** o pacote `starter` já se chama “Starter”; nomes dos planos, capacidade dos pacotes inativos e
   câmbios continuam a precisar de decisão de produto.
 - **P0-2/P0-3:** o admin já pode submeter a conta por API, mas não existe ecrã de admin para escolher a loja.
+
+## 9. UI do importador IA (2026-12-15)
+
+- `ExternalAdsManager` passou a ter o botão **Importar com IA** na oferta pública. O botão só aparece quando
+  o frontend tem `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`, porque a Edge Function exige sessão.
+- O modal pede um URL, mostra pré-visualização com empresa, descrição, produtos, benefícios, localização e
+  sinais de risco, e só preenche o formulário depois de o gestor clicar em **Usar estes dados**.
+- O preenchimento é uma sugestão: título, descrição e benefícios continuam editáveis e só são gravados quando
+  o gestor clica em **Guardar oferta**. Nada é publicado automaticamente.
+- `TikTokCashPayApi.importAdFromUrl()` cria o job com `create_ad_import_job` e invoca `ai-ad-import` com o
+  `job_id`; o resultado é normalizado antes de chegar à UI. O `LocalBackend` devolve uma mensagem clara por o
+  importador só existir na versão online.
+- A Edge Function devolve também `model` e aceita o cabeçalho `x-app-runtime`, enviado pelo cliente Supabase.
+  Sem esse cabeçalho no CORS, o browser bloqueava a chamada com “Failed to send a request to the Edge Function”.
+- QA de UI em produção com loja temporária `plano_3`: botão visível, `https://www.mozilla.org/en-US/` devolveu
+  pré-visualização e o formulário ficou preenchido com Mozilla, descrição e benefícios. Utilizador, loja e jobs
+  de QA foram apagados no fim.
+- `npm run typecheck`, 64 testes unitários, 120 testes de componentes e `npm run build` passaram.

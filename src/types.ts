@@ -677,6 +677,23 @@ export interface ExternalManagerData {
   link_path: string;
 }
 
+export interface AdImportExtracted {
+  company_name: string;
+  company_description: string;
+  products_description: string;
+  benefits: string[];
+  location: string;
+  video_url: string | null;
+  risk_flags: string[];
+}
+
+export interface AdImportResult {
+  job_id: string;
+  status: 'completed';
+  model: string | null;
+  extracted: AdImportExtracted;
+}
+
 export interface ValidationSettings {
   store_request_hours: number;
   external_ad_review_hours: number;

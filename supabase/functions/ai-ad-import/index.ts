@@ -1,6 +1,6 @@
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-app-runtime',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -374,7 +374,7 @@ Deno.serve(async (req) => {
       extracted: result.extracted,
       error: null,
     });
-    return json({ job_id: job.id, status: 'completed', extracted: result.extracted });
+    return json({ job_id: job.id, status: 'completed', model: result.model, extracted: result.extracted });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Falha na importação.';
     if (jobId) {

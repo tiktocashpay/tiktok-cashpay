@@ -64,6 +64,8 @@ import type {
   ExternalManagerSettings,
   ExternalPayoutMethod,
   AdminExternalAds,
+  AdImportExtracted,
+  AdImportResult,
   ValidationSettings,
   KycStatus,
   KycSubmission,
@@ -2035,6 +2037,54 @@ export class SupabaseBackend implements TikTokCashPayApi {
     const { data, error } = await this.client.rpc('my_external_ads', { p_store_id: storeId });
     if (error) fail(error);
     return data as ExternalManagerData;
+  }
+
+  async importAdFromUrl(sourceUrl: string): Promise<AdImportResult> {
+    const { data: job, error: createError } = await this.client.rpc('create_ad_import_job', {
+      p_source_url: sourceUrl.trim(),
+    });
+    if (createError) fail(createError);
+    const { data, error } = await this.client.functions.invoke('ai-ad-import', {
+      body: { job_id: (job as { id: string }).id },
+    });
+    if (error) {
+      let message = error.message || 'Não foi possível importar a página.';
+      const context = (error as { context?: Response }).context;
+      if (context) {
+        try {
+          const body = await context.json() as { error?: string };
+          if (body?.error) message = body.error;
+        } catch {
+          // Mantém a mensagem original quando o corpo não é JSON.
+        }
+      }
+      throw new ApiError(message);
+    }
+    const payload = data as {
+      job_id?: string;
+      status?: string;
+      model?: string | null;
+      extracted?: AdImportExtracted;
+      error?: string;
+    } | null;
+    if (!payload?.extracted || payload.status !== 'completed') {
+      throw new ApiError(payload?.error || 'A IA não devolveu dados suficientes.');
+    }
+    const extracted = payload.extracted;
+    return {
+      job_id: payload.job_id ?? (job as { id: string }).id,
+      status: 'completed',
+      model: payload.model ?? null,
+      extracted: {
+        company_name: extracted.company_name ?? '',
+        company_description: extracted.company_description ?? '',
+        products_description: extracted.products_description ?? '',
+        benefits: Array.isArray(extracted.benefits) ? extracted.benefits.filter(Boolean) : [],
+        location: extracted.location ?? '',
+        video_url: extracted.video_url ?? null,
+        risk_flags: Array.isArray(extracted.risk_flags) ? extracted.risk_flags.filter(Boolean) : [],
+      },
+    };
   }
 
   async saveExternalManagerSettings(input: ExternalManagerSettingsInput): Promise<ExternalManagerSettings> {

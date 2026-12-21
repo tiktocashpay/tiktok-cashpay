@@ -64,6 +64,7 @@ import type {
   ExternalManagerSettings,
   ExternalPayoutMethod,
   AdminExternalAds,
+  AdImportResult,
   ValidationSettings,
   KycStatus,
   KycSubmission,
@@ -590,6 +591,7 @@ export interface TikTokCashPayApi {
   ): Promise<void>;
   externalAdProofUrl(path: string): Promise<string | null>;
   myExternalAds(storeId: string): Promise<ExternalManagerData>;
+  importAdFromUrl(sourceUrl: string): Promise<AdImportResult>;
   saveExternalManagerSettings(input: ExternalManagerSettingsInput): Promise<ExternalManagerSettings>;
   saveExternalPayoutMethod(input: ExternalPayoutMethodInput): Promise<ExternalPayoutMethod>;
   deleteExternalPayoutMethod(id: string): Promise<void>;
