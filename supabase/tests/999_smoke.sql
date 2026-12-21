@@ -99,7 +99,8 @@ begin
 
   select * into v_payment from public.store_join_payments where id = current_setting('test.payment_id')::uuid;
   assert v_payment.status = 'confirmed', 'pagamento confirmado';
-  assert v_payment.period_end = (current_date + interval '6 months')::date, 'fim do período semestral';
+  assert v_payment.period_end = (((now() at time zone 'Africa/Luanda')::date) + interval '6 months')::date,
+    'fim do período semestral';
 
   select subscription_expires_at into v_expiry from public.stores where id = current_setting('test.store_id')::uuid;
   assert v_expiry is not null and v_expiry > now(), 'assinatura com validade';

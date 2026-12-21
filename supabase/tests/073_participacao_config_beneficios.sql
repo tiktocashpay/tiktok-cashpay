@@ -93,7 +93,10 @@ select public.admin_credit_participation_return(
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000014', false);
 select public.submit_participation_declaration(
   (select id from public.participation_purchases where user_id = '00000000-0000-0000-0000-000000000014'),
-  current_date - 6, current_date, 'DECL-073', current_date,
+  (now() at time zone 'Africa/Luanda')::date - 6,
+  (now() at time zone 'Africa/Luanda')::date,
+  'DECL-073',
+  (now() at time zone 'Africa/Luanda')::date,
   'declaration-proofs/p073/proof.pdf'
 );
 

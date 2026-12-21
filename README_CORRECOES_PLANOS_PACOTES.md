@@ -343,6 +343,7 @@ Esta fase não alterou `src/`; a UI do importador foi feita na fase seguinte (se
 | `124_importador_ia_seguranca.sql` | Endurecimento do importador IA (antes numerado como 122; renumerado para eliminar a colisão). Token de processamento, reivindicação atómica, bloqueio consultivo e revogação de INSERT/UPDATE diretos. |
 | `125_protecao_margem_pacotes.sql` | Trigger `trg_validate_ad_package_margin`: bloqueia criar, ativar ou atualizar um pacote ativo abaixo do custo bruto, mesmo via `admin_save_package` com o assistente desligado. Corre depois da sincronização da recompensa. |
 | `126_preco_assistido_custo_bruto.sql` | `admin_save_package` passa a calcular o mínimo com `total_views * reward_per_view_usd`; a cobrança à loja já não reduz o mínimo. |
+| `127_fuso_declaracao_pagamento.sql` | A data de pagamento da declaração é comparada com o dia local de Angola, não com a data UTC. |
 
 ### Edge Function
 
@@ -367,9 +368,9 @@ Planos sem anúncios externos recebem `403` com uma mensagem explicativa.
 
 ### Testes
 
-- `bash supabase/tests/run.sh`: suite completa passou (migrações 001–122 + testes 027–121).
+- `bash supabase/tests/run.sh`: suite completa passou (migrações 001–127 + testes 027–125).
 - `npm run typecheck`: passou.
-- `npm test`: 64 unitários + 120 componentes, todos passaram.
+- `npm test`: 70 unitários + 120 componentes, todos passaram.
 - QA do importador: `https://www.mozilla.org/en-US/` devolveu empresa, descrição, produtos, benefícios e
   localização; `https://example.com` devolveu dados após fallback.
 - QA de acesso: sem loja → `403`; plano `loja_semestral` (`external_ad_limit = 0`) → `403`; `plano_3` → job
@@ -403,4 +404,4 @@ Planos sem anúncios externos recebem `403` com uma mensagem explicativa.
 - QA de UI em produção com loja temporária `plano_3`: botão visível, `https://www.mozilla.org/en-US/` devolveu
   pré-visualização e o formulário ficou preenchido com Mozilla, descrição e benefícios. Utilizador, loja e jobs
   de QA foram apagados no fim.
-- `npm run typecheck`, 64 testes unitários, 120 testes de componentes e `npm run build` passaram.
+- `npm run typecheck`, 70 testes unitários, 120 testes de componentes e `npm run build` passaram.

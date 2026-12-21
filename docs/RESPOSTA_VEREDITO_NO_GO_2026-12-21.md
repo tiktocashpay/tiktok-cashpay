@@ -26,7 +26,7 @@
 | Identidade legal | `company_profile` continua com `legal_name`, `tax_id`, `address`, `email` e `phone` vazios. | Fornecer os dados e validar Termos/Privacidade com apoio jurídico. |
 | Conta de recebimento e pagamentos | `platform_bank_accounts=0`, `store_payout_accounts=0`, `package_purchases=0`, `user_withdrawals=0`. | Configurar a conta oficial e testar pagamento → confirmação → entrega → levantamento. |
 | Preço do `starter` | O pacote está inativo; a regra absoluta impede ativá-lo abaixo de 8 740 AOA (9,50 USD). | Decidir o preço comercial (≥ 8 740 AOA) ou manter inativo. |
-| Migrações 123–126 em produção | O workspace já tem a numeração corrigida e a regra financeira, mas o histórico de produção não foi alterado nesta sessão. | Seguir `docs/RECONCILIACAO_MIGRACOES_2026-12-21.md`: confirmar `schema_migrations`, aplicar 123–126 e verificar que não há pacotes ativos abaixo do custo. |
+| Migrações 123–127 em produção | O workspace já tem a numeração corrigida e a regra financeira, mas o histórico de produção não foi alterado nesta sessão. | Seguir `docs/RECONCILIACAO_MIGRACOES_2026-12-21.md`: confirmar `schema_migrations`, aplicar 123–127 e verificar que não há pacotes ativos abaixo do custo. |
 | SMTP e confirmação de email | `mailer_autoconfirm=true`, sem SMTP. | Configurar SMTP e ativar confirmação. |
 | Vercel atualizado | O domínio live ainda serve build antigo, sem CSP e com `/downloads/` no fallback. | Fazer deploy do build atual; o `vercel.json` do repositório já tem CSP e a exclusão de `/downloads/`. |
 | GitHub | O token disponível continua sem `Contents: write` (403). | Fornecer token com escrita ou aplicar o bundle `TikTok_CashPay_7_commits.bundle`. |
@@ -37,8 +37,8 @@
 - `npm run test:unit`: **70/70**.
 - `npm run test:component`: **120/120** (37 ficheiros).
 - `npm run build`: OK; 21 rotas pré-renderizadas.
-- Suite SQL completa em Docker: **OK**, incluindo 085, 123, 124 e 125.
-- `npm run check:migrations`: **120 migrações, 120 versões únicas**.
+- Suite SQL completa em Docker: **OK**, incluindo 085, 123, 124, 125 e 127.
+- `npm run check:migrations`: **121 migrações, 121 versões únicas**.
 - `npx deno check supabase/functions/ai-ad-import/index.ts`: **OK**.
 - `pinned_fetch` com Deno: HTTP, chunked, redirecionamento e HTTPS reais **OK**; IPv6 coberto por testes unitários.
 - Teste SSRF real no Edge Function de produção: **OK** (IP direto e redirecionamento bloqueados).

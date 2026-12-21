@@ -9,7 +9,7 @@ O workspace tinha dois ficheiros com a versão `122`:
 
 O segundo foi aplicado manualmente em produção, mas a versão local colidia com a primeira.
 O endurecimento do importador passou a ser `124_importador_ia_seguranca.sql`.
-As migrações `125` e `126` fecham a regra financeira absoluta.
+As migrações `125` e `126` fecham a regra financeira absoluta; a `127` corrige a validação da data de pagamento da declaração no fuso de Angola.
 
 ## Antes de aplicar
 
@@ -23,7 +23,7 @@ order by version;
 
 Interpretação:
 
-- Se `122` for `nome_pacote_starter`, então `123`, `124`, `125` e `126` estão por registar.
+- Se `122` for `nome_pacote_starter`, então `123`, `124`, `125`, `126` e `127` estão por registar.
 - Se `122` for o endurecimento do importador, então `122_nome_pacote_starter.sql` está por registar;
   `124` pode ser reaplicada porque é idempotente.
 
@@ -37,7 +37,7 @@ Não inserir linhas manualmente em `supabase_migrations.schema_migrations`.
 4. `125_protecao_margem_pacotes.sql`.
 5. `126_preco_assistido_custo_bruto.sql`.
 
-As migrações `124`, `125` e `126` usam `create or replace`, `if not exists` ou `drop trigger if exists`,
+As migrações `124`, `125`, `126` e `127` usam `create or replace`, `if not exists` ou `drop trigger if exists`,
 por isso podem ser reaplicadas sem duplicar objetos. A `123` também é idempotente.
 
 ## Verificação depois de aplicar
