@@ -197,8 +197,127 @@ As migrações 115, 116 e 117 foram aplicadas em produção e registadas em `sup
 
 ---
 
-## 6. Próximo passo
+## 6. Respostas da auditoria de pendentes (2026-12-15)
+
+Fotografia de produção no momento desta auditoria: `platform_bank_accounts` = 0, `store_payout_accounts` = 0,
+`store_package_offers` = 0, pacotes ativos = 1 (`starter`), lojas = 1, anúncios = 1.
+
+### P0-1 — Contas bancárias da plataforma
+
+**Resposta:** o código existe e está operacional. O admin cria/edita em `AdminBanks`
+(`src/pages/admin/AdminBanks.tsx`), que chama `admin_save_bank_account` e `admin_set_bank_status`
+(migração `038_requisitos_plataforma.sql`). O trigger `enforce_platform_bank_limit` limita a 20 contas ativas
+por país e método.
+
+**O que falta:** apenas configurar uma conta real. Não é bloqueio de código.
+
+**Risco encontrado:** o índice `platform_bank_preferred_idx` é único em `(country, currency)` para contas
+preferenciais ativas, mas o RPC limpa o preferencial por `(country, method)`. Com IBAN e Multicaixa na mesma
+moeda/país, marcar o segundo como preferencial pode violar o índice. Corrigir o índice para `(country, method)`
+antes de usar os dois métodos no mesmo país.
+
+### P0-2 — Contas de recebimento das lojas
+
+**Resposta:** o fluxo é: a loja submete em `/app/loja/recebimentos` (`StorePayouts`) e o admin verifica em
+`/admin/recebimentos` (`AdminPayouts`). `admin_review_payout_account` só decide contas já submetidas.
+
+**O que falta:** a loja ainda não submeteu nenhuma conta (produção = 0). Sem conta `verified`, a compra de
+pacotes falha com “A loja ainda não tem conta de recebimento verificada” quando o modelo de empresa está
+desligado.
+
+**Limitação:** `store_submit_payout_account` exige `is_store_member`; o admin não consegue criar/submeter a
+conta por uma loja. Se o requisito for “o admin configura tudo”, é necessário permitir `can_finance` no RPC e
+adicionar um formulário de admin com seletor de loja. Caso contrário, o processo correto é a loja submeter.
+
+### P0-3 — Oferta ativa de pacote
+
+**Resposta:** a oferta é por loja, criada em `/app/loja/pacotes` (`StorePackages`), com preço de revenda,
+moeda e comissão. `store_save_package_offer` aceita `is_store_member` ou `can_finance`, e o trigger
+`trg_validate_package_offer_margin` (migração 108) rejeita ofertas com margem negativa.
+
+**O que falta:** nenhuma loja criou oferta (produção = 0). A loja `Tik Tok CashPay` é `house`; o admin
+consegue configurar pela própria conta, mas não existe ecrã de admin para escolher outra loja. Se for
+necessário configurar por loja, adicionar seletor de loja em `AdminPlansPackages` ou uma página de ofertas.
+
+### P1-3 — Modelo de empresa
+
+**Resposta:** `company_model_enabled = false` em produção. Quando ligado, `purchase_package_v2` usa
+`platform_bank_accounts` (conta da empresa), mas `BuyPackage` mostra sempre `api.storePaymentAccount(...)`
+(conta da loja). O API `companyPaymentAccount(country)` já existe, mas não é usado no checkout.
+
+**Conclusão:** não ligar ainda. Primeiro:
+1. criar as contas da plataforma (P0-1);
+2. no `BuyPackage`, escolher `companyPaymentAccount` quando `terms.company_model_enabled` for verdadeiro;
+3. alinhar a comissão: o modelo de empresa usa `store_partner_commission_pct` (10%), enquanto a tabela e os
+   relatórios usam `store_package_offers.commission_pct`.
+
+### P1-4 — `retention_pct` e `priority`
+
+**Resposta:** `priority` é guardado em `subscription_plans` mas não é lido por `next_ad`; `retention_pct` é
+copiado para `stores` e mostrado no admin, mas não entra em nenhum cálculo. Em produção todos os planos têm
+`retention_pct = 50`.
+
+**Decisão recomendada:**
+- **Prioridade:** implementar em `next_ad` como desempate depois de pacote pago, externo e qualidade, com
+  `left join subscription_plans sp on sp.code = s.plan_code` e `coalesce(sp.priority, 0) desc`.
+- **Retenção:** remover do formulário/tabela de planos e do texto público, ou documentar que é apenas
+  histórico. A comissão real é `store_package_offers.commission_pct`; manter duas percentagens é ambíguo.
+
+### P1-5 — Comissão no assistente de preços
+
+**Resposta:** `pricingFor` em `AdminPlansPackages` não passa `platformSharePct`; o cálculo assume 100% para a
+plataforma. A receita real é `preço × (1 − comissão)`. O trigger 108 já usa a fórmula correta, por isso o
+assistente pode mostrar “seguro” e o servidor rejeitar a oferta.
+
+**Correção:** acrescentar `commissionPct` ao `PackagePricingInput` e passar
+`platformSharePct: 100 - commissionPct`. Para cenário conservador, usar a maior comissão entre ofertas ativas
+do pacote; sem ofertas, 0%. Fórmula de break-even:
+`(views × recompensa − views × encargo) / (1 − comissão/100)`.
+
+### P2-1 — Cartões de planos
+
+**Resposta:** `PlanCards` mostra `ad_limit` e `daily_start_cap`, mas não mostra `max_stores` nem
+`external_ad_limit`. Acrescentar os dois indicadores, ocultando `external_ad_limit` quando for 0.
+
+### P2-2 — CTA dos planos
+
+**Resposta:** o CTA aponta para `/registar` ou `/entrar` sem indicar o plano. `CreateStore` escolhe o plano
+`is_featured` por omissão e não lê query string. Para pré-selecionar: `/registar?plan=<code>`, guardar o
+parâmetro no registo e encaminhar para `/app/criar-loja?plan=<code>`; `CreateStore` lê `plan`.
+
+### P2-3 — Seeds e nomes
+
+**Resposta:** em produção o `starter` chama-se “Tik Tok 1”; no seed local chama-se “Starter”. Os outros seis
+pacotes estão inativos com 0 views. Os planos têm nomes genéricos (“Plano 2/3/4”) e todos os `retention_pct`
+estão em 50. Alinhar seed e produção numa migração 118: nome comercial do `starter`, capacidade dos pacotes
+que forem ativados e nomes comerciais dos planos.
+
+### P2-4 — CI SQL
+
+**Resposta:** só existe `.github/workflows/pages.yml` (build e deploy). Não há workflow de testes. Adicionar
+`ci.yml` com `npm ci`, `npm test` e `npm run test:sql`; o runner SQL usa Docker e aplica todas as migrações.
+Criar testes específicos para 115, 116 e 117.
+
+### Importador IA de anúncios
+
+**Resposta:** não existe código de IA no projeto. O fluxo externo é manual (`ExternalAdPortal` preenche os
+campos e `create_external_ad_request` grava o pedido). Desenho recomendado:
+
+1. **Tabela** `ad_import_jobs` (`id`, `created_by`, `source_url`, `status`, `provider`, `extracted jsonb`,
+   `error`, `created_at`, `approved_request_id`), com RLS por autor/admin.
+2. **Edge Function** `ai-ad-import`: valida URL (https, sem IP privado/SSRF), descarrega e limpa HTML,
+   envia texto a um fornecedor LLM com JSON Schema, devolve `company_name`, `company_description`,
+   `products_description`, `benefits`, `location`, `video_url` sugerido e `risk_flags`.
+3. **UI** em `ExternalAdPortal`/`ExternalAdsManager`: “Importar com IA”, pré-visualização editável e
+   “Criar rascunho”. Nunca publicar automaticamente.
+4. **Segurança:** limite por utilizador, timeout, tamanho máximo, auditoria, remoção de PII, revisão humana e
+   fallback para preenchimento manual.
+5. **MVP:** importar texto e pré-preencher o pedido externo; geração de vídeo fica para fase 2.
+
+## 7. Próximo passo
 
 P0-4, P0-5, P0-6, P1-1 e P1-2 estão concluídos e validados.  
-P0-1, P0-2 e P0-3 são configuração do admin (bancos, recebimentos e ofertas), não alterações de código.  
-Depois seguem P1-3 (modelo de empresa), P1-4 (`retention_pct`/`priority`) e P1-5 (comissão no preço assistido).
+P0-1 é configuração do admin; P0-2 e P0-3 dependem da loja submeter a conta e a oferta (ou de criar um ecrã
+de admin com seletor de loja).  
+Depois seguem P1-3 (modelo de empresa), P1-4 (`retention_pct`/`priority`), P1-5 (comissão no preço assistido)
+e o importador IA.
