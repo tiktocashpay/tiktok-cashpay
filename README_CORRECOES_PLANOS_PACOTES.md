@@ -3,7 +3,8 @@
 **Data da auditoria:** 2026-12-15  
 **Projeto:** TikTok CashPay (`ojlnkhtclzqmgdhlrmhq`)  
 **Regra deste documento:** um ponto só é riscado depois de testado e validado.  
-**Estado:** P0-4 a P0-6, P1-1 e P1-2 concluídos; P0-1 a P0-3 são configuração do admin; restantes P1/P2 pendentes.
+**Estado:** P0-4 a P0-6, P1-1, P1-2, P2-4 e o backend do importador IA concluídos; P0-1 a P0-3 são
+configuração do admin; P1-4 tem `priority` implementado; restantes P1/P2 e UI do importador pendentes.
 
 ---
 
@@ -336,36 +337,47 @@ Depois seguem P1-3 (modelo de empresa), P1-5 (comissão no preço assistido) e a
 | `118_correcoes_backend_pendentes.sql` | Índice preferencial por `(country, method)`; admin financeiro pode submeter conta de recebimento por loja; `public_company_bank_account` usa o mesmo fallback da compra; `next_ad` desempata por `subscription_plans.priority`; revoga `EXECUTE` de funções de trigger das migrações 115/117. |
 | `119_importador_ia_backend.sql` | Tabela `ad_import_jobs`, RLS, RPCs `create_ad_import_job`, `my_ad_import_jobs` e `admin_ad_import_jobs`. |
 | `120_grants_importador_ia.sql` | `GRANT SELECT, INSERT, UPDATE` em `ad_import_jobs` para `service_role`, necessário à Edge Function. |
+| `121_acesso_importador_ia.sql` | `can_use_ad_importer` e restrição de `create_ad_import_job` à administração, lojas house e planos com `external_ad_limit > 0`. |
+| `122_nome_pacote_starter.sql` | Nome do pacote `starter` alinhado com o seed: “Tik Tok 1” → “Starter”. |
 
 ### Edge Function
 
 `supabase/functions/ai-ad-import/index.ts` foi criada e publicada no projeto `ojlnkhtclzqmgdhlrmhq`
 (`verify_jwt = true`). A função:
 
-- autentica o utilizador e cria/retoma um job;
+- autentica o utilizador e cria/retoma um job pelo RPC `create_ad_import_job`, com limite de 10/hora e auditoria;
 - valida URL, bloqueia localhost/IP privado e portas não permitidas;
 - limita a resposta a 1 MB e 12 s;
 - limpa HTML e chama OpenRouter com `OPENROUTER_MODEL`;
+- usa `openrouter/free` por omissão e tenta modelos gratuitos alternativos quando a resposta vem vazia;
 - normaliza o JSON para `company_name`, `company_description`, `products_description`, `benefits`,
   `location`, `video_url` e `risk_flags`;
 - grava `completed`/`failed` no job.
 
-**Credencial OpenRouter:** a chave fornecida foi guardada no secret `OPENROUTER_API_KEY`, mas o OpenRouter
-responde `401 User not found`. A função está publicada e o fluxo de base de dados foi testado; a chamada à IA
-só funciona depois de substituir a chave por uma válida.
+**Acesso:** administração, lojas house e lojas ativas cujo plano tenha `external_ad_limit > 0`.
+Planos sem anúncios externos recebem `403` com uma mensagem explicativa.
+
+**Credencial OpenRouter:** a nova chave foi validada (`/api/v1/key` → 200, free tier) e guardada no secret
+`OPENROUTER_API_KEY`. `OPENROUTER_MODEL` está em `openrouter/free`.
 
 ### Testes
 
-- `bash supabase/tests/run.sh`: suite completa passou (migrações 001–120 + testes 027–114).
+- `bash supabase/tests/run.sh`: suite completa passou (migrações 001–122 + testes 027–121).
 - `npm run typecheck`: passou.
 - `npm test`: 64 unitários + 120 componentes, todos passaram.
-- QA da Edge Function: chamada sem JWT → 401; chamada autenticada → job `failed` com o erro 401 do
-  OpenRouter; job e utilizador temporário removidos (`ad_import_jobs = 0`, `qa users = 0`).
+- QA do importador: `https://www.mozilla.org/en-US/` devolveu empresa, descrição, produtos, benefícios e
+  localização; `https://example.com` devolveu dados após fallback.
+- QA de acesso: sem loja → `403`; plano `loja_semestral` (`external_ad_limit = 0`) → `403`; `plano_3` → job
+  criado e concluído.
+- QA de RPCs: URL inválido → `400`; `my_ad_import_jobs` devolve o job do autor; `admin_ad_import_jobs` como
+  utilizador normal → `403`.
+- Limpeza: `ad_import_jobs = 0`, utilizadores QA = 0, lojas QA = 0.
 
 ### Ainda depende de frontend ou de decisão
 
 - **P1-3:** `BuyPackage` continua a mostrar a conta da loja; não foi alterado por instrução.
 - **P1-5:** o assistente de preços continua a assumir 100% da plataforma; o backend já tem a regra correta.
 - **P2-1/P2-2:** cartões e CTA de planos continuam sem `max_stores`/`external_ad_limit` e sem pré-seleção.
-- **P2-3:** nomes comerciais e capacidade dos pacotes não foram alterados; precisa de decisão de produto.
+- **P2-3:** o pacote `starter` já se chama “Starter”; nomes dos planos, capacidade dos pacotes inativos e
+  câmbios continuam a precisar de decisão de produto.
 - **P0-2/P0-3:** o admin já pode submeter a conta por API, mas não existe ecrã de admin para escolher a loja.

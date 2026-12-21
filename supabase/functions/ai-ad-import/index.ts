@@ -7,7 +7,11 @@ const CORS = {
 const MAX_HTML_BYTES = 1_000_000;
 const MAX_TEXT_CHARS = 14_000;
 const FETCH_TIMEOUT_MS = 12_000;
-const DEFAULT_MODEL = 'openai/gpt-4o-mini';
+const DEFAULT_MODEL = 'openrouter/free';
+const FALLBACK_MODELS = [
+  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+  'nvidia/nemotron-3.5-lightning:free',
+];
 
 type Extracted = {
   company_name: string;
@@ -25,6 +29,12 @@ type Job = {
   source_url: string;
   status: string;
 };
+
+class HttpError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -186,10 +196,20 @@ function parseJsonObject(text: string): unknown {
   }
 }
 
-async function extractWithOpenRouter(sourceUrl: string, text: string): Promise<{ extracted: Extracted; model: string }> {
+function hasExtractedData(extracted: Extracted): boolean {
+  return Boolean(
+    extracted.company_name ||
+    extracted.company_description ||
+    extracted.products_description ||
+    extracted.location ||
+    extracted.benefits.length ||
+    extracted.risk_flags.length,
+  );
+}
+
+async function callOpenRouter(model: string, sourceUrl: string, text: string): Promise<Extracted> {
   const apiKey = env('OPENROUTER_API_KEY');
   if (!apiKey) throw new Error('OPENROUTER_API_KEY não configurado.');
-  const model = env('OPENROUTER_MODEL') || DEFAULT_MODEL;
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -229,7 +249,27 @@ async function extractWithOpenRouter(sourceUrl: string, text: string): Promise<{
   };
   const content = payload.choices?.[0]?.message?.content;
   if (!content) throw new Error('A IA não devolveu conteúdo.');
-  return { extracted: normalizeExtracted(parseJsonObject(content)), model };
+  return normalizeExtracted(parseJsonObject(content));
+}
+
+async function extractWithOpenRouter(sourceUrl: string, text: string): Promise<{ extracted: Extracted; model: string }> {
+  const primary = env('OPENROUTER_MODEL') || DEFAULT_MODEL;
+  const models = [...new Set([primary, ...FALLBACK_MODELS])];
+  let best: { extracted: Extracted; model: string } | null = null;
+  let lastError: unknown = null;
+
+  for (const model of models) {
+    try {
+      const extracted = await callOpenRouter(model, sourceUrl, text);
+      if (hasExtractedData(extracted)) return { extracted, model };
+      best ??= { extracted, model };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  if (best) return best;
+  throw lastError instanceof Error ? lastError : new Error('A IA não conseguiu extrair dados.');
 }
 
 async function authenticate(req: Request): Promise<{ id: string }> {
@@ -246,18 +286,30 @@ async function authenticate(req: Request): Promise<{ id: string }> {
   return { id: user.id };
 }
 
-async function createJob(userId: string, sourceUrl: string): Promise<Job> {
-  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const recent = await rest(
-    `ad_import_jobs?created_by=eq.${encodeURIComponent(userId)}&created_at=gte.${encodeURIComponent(since)}&select=id`,
-  ) as Array<{ id: string }>;
-  if (recent.length >= 10) throw new Error('Limite de importações por hora atingido.');
-  const rows = await rest('ad_import_jobs?select=*', {
+async function createJob(sourceUrl: string, accessToken: string): Promise<Job> {
+  const anonKey = env('SUPABASE_ANON_KEY') || env('SUPABASE_PUBLISHABLE_KEY');
+  if (!anonKey) throw new Error('SUPABASE_ANON_KEY não configurado.');
+  const response = await fetch(`${supabaseUrl()}/rest/v1/rpc/create_ad_import_job`, {
     method: 'POST',
-    headers: { Prefer: 'return=representation' },
-    body: JSON.stringify({ created_by: userId, source_url: sourceUrl }),
-  }) as Job[];
-  return rows[0];
+    headers: {
+      apikey: anonKey,
+      Authorization: accessToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_source_url: sourceUrl }),
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    let message = detail.slice(0, 500);
+    try {
+      const parsed = JSON.parse(detail) as { message?: string };
+      if (parsed.message) message = parsed.message;
+    } catch {
+      // Mantém o corpo original quando não é JSON.
+    }
+    throw new HttpError(message, response.status);
+  }
+  return await response.json() as Job;
 }
 
 async function loadJob(jobId: string, userId: string): Promise<Job> {
@@ -289,7 +341,7 @@ Deno.serve(async (req) => {
     jobId = cleanText(body.job_id, 64);
     const job = jobId
       ? await loadJob(jobId, user.id)
-      : await createJob(user.id, cleanText(body.source_url, 2000));
+      : await createJob(cleanText(body.source_url, 2000), req.headers.get('Authorization') ?? '');
     jobId = job.id;
 
     await updateJob(job.id, { status: 'processing', error: null });
@@ -332,6 +384,6 @@ Deno.serve(async (req) => {
         // A resposta original continua a ser o erro relevante.
       }
     }
-    return json({ error: message }, 400);
+    return json({ error: message }, error instanceof HttpError ? error.status : 400);
   }
 });

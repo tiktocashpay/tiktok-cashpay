@@ -69,6 +69,7 @@ $DOCKER cp "$ROOT/supabase/tests/111_app_oficial.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/112_videos_home.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/113_modelo_empresa_cofres.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/114_validacao_video_youtube.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/121_auditoria_importador_ia.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -209,3 +210,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/113_mod
 
 echo "→ teste validação YouTube ampliada 114"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/114_validacao_video_youtube.sql
+
+echo "→ teste acesso ao importador IA 121"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/121_auditoria_importador_ia.sql
