@@ -16,31 +16,31 @@ test('calcula o preço mínimo seguro e o preço recomendado', () => {
 
   assert.equal(result.rewardCostUsd, 9.5);
   assert.equal(result.storeChargeUsd, 2);
-  assert.equal(result.breakEvenPriceUsd, 7.5);
-  assert.equal(result.breakEvenPriceLocal, 6900);
-  assert.equal(result.recommendedPriceUsd, 8.25);
-  assert.equal(result.recommendedPriceLocal, 7590);
+  assert.equal(result.breakEvenPriceUsd, 9.5);
+  assert.equal(result.breakEvenPriceLocal, 8740);
+  assert.equal(result.recommendedPriceUsd, 10.45);
+  assert.equal(result.recommendedPriceLocal, 9614);
   assert.equal(result.safe, false);
   assert.equal(result.netUsd, -6.96);
 });
 
-test('considera seguro o preço que cobre recompensa e cobrança', () => {
-  const result = calculatePackagePricing({ ...STARTER, priceAmount: 6900 });
+test('considera seguro o preço que cobre o custo bruto das recompensas', () => {
+  const result = calculatePackagePricing({ ...STARTER, priceAmount: 8740 });
 
   assert.equal(result.safe, true);
-  assert.equal(result.netUsd, 0);
+  assert.equal(result.netUsd, 2);
 });
 
-test('quando a cobrança cobre a recompensa, qualquer preço é seguro', () => {
+test('a cobrança à loja não substitui a cobertura do custo bruto', () => {
   const result = calculatePackagePricing({
     ...STARTER,
     priceAmount: 0,
     storeChargePerViewUsd: 0.1,
   });
 
-  assert.equal(result.breakEvenPriceUsd, 0);
-  assert.equal(result.breakEvenPriceLocal, 0);
-  assert.equal(result.safe, true);
+  assert.equal(result.breakEvenPriceUsd, 9.5);
+  assert.equal(result.breakEvenPriceLocal, 8740);
+  assert.equal(result.safe, false);
   assert.equal(result.netUsd, 0.5);
 });
 

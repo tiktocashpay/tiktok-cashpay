@@ -7,7 +7,11 @@ const BLOCKED_HOSTS = new Set(['localhost', '0.0.0.0', '::', '::1']);
 const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.home', '.lan', '.test', '.invalid', '.example'];
 
 function normalizeHost(host: string): string {
-  return host.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  return host
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/%.*$/, '')
+    .replace(/\.$/, '');
 }
 
 function isIpv4(value: string): boolean {
@@ -15,8 +19,42 @@ function isIpv4(value: string): boolean {
   return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
 }
 
+function parseIpv6(value: string): number[] | null {
+  let ip = normalizeHost(value);
+  if (!ip.includes(':')) return null;
+
+  const embedded: number[] = [];
+  const lastColon = ip.lastIndexOf(':');
+  const tail = ip.slice(lastColon + 1);
+  if (tail.includes('.')) {
+    if (!isIpv4(tail)) return null;
+    const parts = tail.split('.').map(Number);
+    embedded.push((parts[0] << 8) | parts[1], (parts[2] << 8) | parts[3]);
+    ip = `${ip.slice(0, lastColon + 1)}0:0`;
+  }
+
+  const halves = ip.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tailGroups = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - head.length - tailGroups.length;
+  if (halves.length === 2 ? missing < 1 : missing !== 0) return null;
+
+  const groups = [...head, ...Array<string>(missing).fill('0'), ...tailGroups];
+  if (groups.length !== 8) return null;
+  const numbers = groups.map((group) => (
+    /^[0-9a-f]{1,4}$/.test(group) ? Number.parseInt(group, 16) : Number.NaN
+  ));
+  if (numbers.some((number) => Number.isNaN(number))) return null;
+  if (embedded.length === 2) {
+    numbers[6] = embedded[0];
+    numbers[7] = embedded[1];
+  }
+  return numbers;
+}
+
 function isIpLiteral(value: string): boolean {
-  return isIpv4(value) || value.includes(':');
+  return isIpv4(value) || parseIpv6(value) !== null;
 }
 
 function isPrivateIpv4(value: string): boolean {
@@ -38,9 +76,37 @@ function isPrivateIpv4(value: string): boolean {
   );
 }
 
-function mappedIpv4(value: string): string | null {
-  const match = value.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
-  return match ? match[1] : null;
+function ipv4FromGroups(groups: number[], offset: number): string {
+  return `${groups[offset] >> 8}.${groups[offset] & 255}.${groups[offset + 1] >> 8}.${groups[offset + 1] & 255}`;
+}
+
+function isPrivateIpv6(groups: number[]): boolean {
+  const zero = (count: number) => groups.slice(0, count).every((group) => group === 0);
+
+  if (zero(8)) return true;
+  if (zero(7) && groups[7] === 1) return true;
+  if (zero(6)) return true;
+
+  if (zero(5) && groups[5] === 0xffff) return isPrivateIpv4(ipv4FromGroups(groups, 6));
+  if (zero(4) && groups[4] === 0xffff && groups[5] === 0) {
+    return isPrivateIpv4(ipv4FromGroups(groups, 6));
+  }
+
+  if (groups[0] === 0x0064 && groups[1] === 0xff9b) return true;
+  if (groups[0] === 0x2002) return true;
+  if (groups[0] === 0x2001 && groups[1] === 0x0000) return true;
+  if (
+    groups[0] === 0x2001 &&
+    (groups[1] === 0x0db8 || groups[1] === 0x0010 || groups[1] === 0x0020 || groups[1] === 0x0002)
+  ) return true;
+  if (groups[0] === 0x3fff && (groups[1] & 0xf000) === 0) return true;
+  if (groups[0] === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0) return true;
+
+  if ((groups[0] & 0xfe00) === 0xfc00) return true;
+  if ((groups[0] & 0xffc0) === 0xfe80) return true;
+  if ((groups[0] & 0xff00) === 0xff00) return true;
+
+  return false;
 }
 
 export function isPrivateIp(value: string): boolean {
@@ -48,20 +114,9 @@ export function isPrivateIp(value: string): boolean {
   if (isIpv4(ip)) return isPrivateIpv4(ip);
   if (!ip.includes(':')) return false;
 
-  const mapped = mappedIpv4(ip);
-  if (mapped) return isPrivateIpv4(mapped);
-
-  const first = ip.split(':')[0];
-  return (
-    ip === '::' ||
-    ip === '::1' ||
-    /^f[cd][0-9a-f]{2}$/i.test(first) ||
-    /^fe[89ab][0-9a-f]$/i.test(first) ||
-    /^ff[0-9a-f]{2}$/i.test(first) ||
-    ip.startsWith('2001:db8') ||
-    ip.startsWith('2001:10') ||
-    ip.startsWith('64:ff9b')
-  );
+  const groups = parseIpv6(ip);
+  if (!groups) return true;
+  return isPrivateIpv6(groups);
 }
 
 function isBlockedHost(host: string): boolean {
@@ -110,18 +165,18 @@ export function redirectTarget(current: URL, location: string | null): URL {
   return validateSourceUrl(next.toString());
 }
 
-export async function assertPublicHost(url: URL, resolve: DnsResolver): Promise<void> {
+export async function assertPublicHost(url: URL, resolve: DnsResolver): Promise<string[]> {
   const host = normalizeHost(url.hostname);
   if (isIpLiteral(host)) {
     if (isPrivateIp(host)) throw new Error('Este endereço não é público.');
-    return;
+    return [host];
   }
   if (isBlockedHost(host)) throw new Error('Este endereço não é público.');
 
   let addresses: string[];
   try {
     const [ipv4, ipv6] = await Promise.all([resolve(host, 'A'), resolve(host, 'AAAA')]);
-    addresses = [...ipv4, ...ipv6];
+    addresses = [...new Set([...ipv4, ...ipv6])];
   } catch {
     throw new Error('Não foi possível validar o domínio.');
   }
@@ -129,4 +184,5 @@ export async function assertPublicHost(url: URL, resolve: DnsResolver): Promise<
   if (addresses.some((address) => isPrivateIp(address))) {
     throw new Error('O domínio resolve para um endereço não público.');
   }
+  return addresses;
 }

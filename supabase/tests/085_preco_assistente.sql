@@ -41,17 +41,18 @@ begin
     end if;
   end;
 
-  -- Com o assistente desativado, o admin pode guardar o mesmo preço.
-  select (public.admin_save_package(
-    null, 'assist-off', 'Pacote livre', 'Teste 085', 500, 'AOA', 100, 20, 7, 0.095, true, 0, false
-  ))->>'id' into v_id;
-  if v_id is null then
-    raise exception 'O pacote com o assistente desativado não foi criado.';
-  end if;
+  -- Mesmo com o assistente desativado, a tabela bloqueia o pacote ativo inseguro.
+  begin
+    perform public.admin_save_package(
+      null, 'assist-off', 'Pacote livre', 'Teste 085', 500, 'AOA', 100, 20, 7, 0.095, true, 0, false
+    );
+    raise exception 'O pacote inseguro foi aceite com o assistente desativado.';
+  exception when sqlstate '23514' then null;
+  end;
 
-  -- O preço mínimo calculado para o Starter é 6 900 AOA.
+  -- O preço mínimo bruto para o Starter é 8 740 AOA (100 * 0.095 * 920).
   select (public.admin_save_package(
-    null, 'assist-safe', 'Pacote seguro', 'Teste 085', 6900, 'AOA', 100, 20, 7, 0.095, true, 0, true
+    null, 'assist-safe', 'Pacote seguro', 'Teste 085', 8740, 'AOA', 100, 20, 7, 0.095, true, 0, true
   ))->>'id' into v_id;
   if v_id is null then
     raise exception 'O pacote com o preço mínimo seguro não foi criado.';
@@ -69,19 +70,24 @@ begin
     end if;
   end;
 
-  -- Sem recompensa automática, não há custo de recompensa a proteger.
-  update public.finance_settings set auto_reward_enabled = false where id = 1;
+  -- Sem recompensa configurada, não há custo de recompensa a proteger.
+  update public.finance_settings
+  set auto_reward_enabled = false, reward_per_complete_usd = 0
+  where id = 1;
   select (public.admin_save_package(
     null, 'assist-no-rate', 'Sem recompensa', 'Teste 085', 500, 'AOA', 100, 20, 7, 0.095, true, 0, true
   ))->>'id' into v_id;
   if v_id is null then
     raise exception 'O pacote sem recompensa automática não foi criado.';
   end if;
-  update public.finance_settings set auto_reward_enabled = true where id = 1;
+  delete from public.ad_packages where code = 'assist-no-rate';
+  update public.finance_settings
+  set auto_reward_enabled = true, reward_per_complete_usd = 0.095
+  where id = 1;
 
-  select ceil((100 * (0.095 - 0.02)) * 920 * 100) / 100 into v_min;
-  if v_min <> 6900 then
-    raise exception 'O mínimo esperado era 6900, mas o cálculo deu %.', v_min;
+  select ceil((100 * 0.095) * 920 * 100) / 100 into v_min;
+  if v_min <> 8740 then
+    raise exception 'O mínimo esperado era 8740, mas o cálculo deu %.', v_min;
   end if;
 end
 $$;

@@ -1,3 +1,4 @@
+import { fetchPinned } from './pinned_fetch.ts';
 import {
   MAX_HTML_BYTES,
   MAX_REDIRECTS,
@@ -14,7 +15,7 @@ const CORS = {
 };
 
 const MAX_TEXT_CHARS = 14_000;
-const FETCH_TIMEOUT_MS = 12_000;
+const READ_TIMEOUT_MS = 5_000;
 const DEFAULT_MODEL = 'openrouter/free';
 const FALLBACK_MODELS = [
   'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
@@ -101,7 +102,18 @@ async function readLimited(response: Response): Promise<string> {
   let bytes = 0;
   let text = '';
   while (true) {
-    const { done, value } = await reader.read();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const { done, value } = await Promise.race([
+      reader.read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new HttpError('A leitura da página demorou demasiado.', 504)),
+          READ_TIMEOUT_MS,
+        );
+      }),
+    ]).finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    });
     if (done) break;
     if (!value) continue;
     bytes += value.byteLength;
@@ -143,19 +155,12 @@ async function resolveDns(host: string, type: 'A' | 'AAAA'): Promise<string[]> {
 async function fetchPage(rawUrl: string): Promise<{ response: Response; finalUrl: string }> {
   let current = validateSourceUrl(rawUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    await assertPublicHost(current, resolveDns);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    let response: Response;
-    try {
-      response = await fetch(current, {
-        signal: controller.signal,
-        redirect: 'manual',
-        headers: { 'User-Agent': `TikTokCashPayBot/1.0 (+${publicSiteUrl()})` },
-      });
-    } finally {
-      clearTimeout(timer);
-    }
+    const addresses = await assertPublicHost(current, resolveDns);
+    const response = await fetchPinned(
+      current,
+      addresses,
+      `TikTokCashPayBot/1.0 (+${publicSiteUrl()})`,
+    );
     if (!isRedirectStatus(response.status)) {
       return { response, finalUrl: current.toString() };
     }

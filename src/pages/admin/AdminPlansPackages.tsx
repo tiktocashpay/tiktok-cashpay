@@ -132,11 +132,7 @@ export function AdminPlansPackages() {
       priceAmount,
       unitsPerUsd: rate,
       totalViews,
-      rewardPerViewUsd: rewardSettings
-        ? rewardSettings.auto_reward_enabled
-          ? rewardSettings.reward_per_complete_usd
-          : 0
-        : fallbackReward,
+      rewardPerViewUsd: rewardSettings ? rewardSettings.reward_per_complete_usd : fallbackReward,
       storeChargePerViewUsd: rewardSettings?.store_charge_per_complete_usd ?? 0,
     };
     return calculatePackagePricing(input);
@@ -204,29 +200,24 @@ export function AdminPlansPackages() {
   async function savePackage(event: FormEvent) {
     event.preventDefault();
     setError('');
-    if (pricingAssistant) {
-      if (!rewardSettings) {
-        setError('O assistente não conseguiu ler a configuração de remuneração. Desative-o para guardar sem ajuda.');
-        return;
-      }
-      if (!packagePricing.safe) {
-        setError(
-          packagePricing.breakEvenPriceLocal === null
-            ? 'Falta o câmbio desta moeda. Corrija o câmbio ou desative o assistente para guardar sem ajuda.'
-            : `Preço abaixo do mínimo seguro de ${formatMoney(
-                packagePricing.breakEvenPriceLocal,
-                packageForm.currency,
-              )}. Desative o assistente para guardar mesmo assim.`,
-        );
-        return;
-      }
+    const priceAmount = Number(packageForm.price_text.replace(',', '.'));
+    if (packageForm.is_active && !packagePricing.safe) {
+      setError(
+        packagePricing.breakEvenPriceLocal === null
+          ? 'Falta o câmbio desta moeda. Não é possível ativar o pacote sem câmbio.'
+          : `Preço abaixo do mínimo seguro de ${formatMoney(
+              packagePricing.breakEvenPriceLocal,
+              packageForm.currency,
+            )}. Para pacotes ativos, aumente o preço ou guarde o pacote como inativo.`,
+      );
+      return;
     }
     setSaving(true);
     try {
       await api.savePackage({
         ...packageForm,
         id: editingPackage ?? undefined,
-        price_amount: Number(packageForm.price_text.replace(',', '.')),
+        price_amount: priceAmount,
         reward_per_view_usd: rewardSettings?.reward_per_complete_usd
           ?? Number(packageForm.reward_text.replace(',', '.')),
         price_assistant: pricingAssistant,
@@ -740,7 +731,7 @@ export function AdminPlansPackages() {
 
             {!pricingAssistant && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                <span>Assistente desativado: o preço é guardado sem cálculo de segurança.</span>
+                <span>Assistente oculto: o preço continua sujeito ao mínimo seguro para pacotes ativos.</span>
                 <button
                   type="button"
                   onClick={() => setPricingAssistant(true)}
@@ -780,7 +771,7 @@ export function AdminPlansPackages() {
                       Usar preço recomendado
                     </Button>
                     <Button type="button" size="sm" variant="ghost" onClick={() => setPricingAssistant(false)}>
-                      Desativar
+                      Ocultar assistente
                     </Button>
                   </div>
                 </div>
@@ -788,8 +779,7 @@ export function AdminPlansPackages() {
                 {!rewardSettings ? (
                   <div className="mt-3">
                     <Alert tone="warning">
-                      Não foi possível ler a recompensa e a cobrança atuais. Desative o assistente para guardar sem
-                      esta verificação.
+                      Não foi possível ler a recompensa e a cobrança atuais. Guarde o pacote como inativo se ainda não tiver o câmbio.
                     </Alert>
                   </div>
                 ) : (
@@ -838,8 +828,8 @@ export function AdminPlansPackages() {
                         </Alert>
                       ) : (
                         <Alert tone="danger">
-                          Este preço fica abaixo do custo. Use o preço recomendado, aumente o preço ou desative o
-                          assistente para guardar mesmo assim.
+                          Este preço fica abaixo do custo bruto das recompensas. Use o preço recomendado, aumente o
+                          preço ou guarde o pacote como inativo.
                         </Alert>
                       )}
                     </div>

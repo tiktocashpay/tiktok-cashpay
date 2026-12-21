@@ -42,22 +42,27 @@ describe('preço assistido e câmbio manual no backend local', () => {
     resetDemoData();
   });
 
-  it('bloqueia abaixo do custo, liberta com o assistente desligado e aceita o mínimo', async () => {
+  it('bloqueia abaixo do custo mesmo com o assistente desligado e aceita o mínimo', async () => {
     await signInAsFinance(backend);
 
     await expect(backend.savePackage(packagePayload())).rejects.toThrow(/Preço abaixo do mínimo seguro/);
+    await expect(
+      backend.savePackage(packagePayload({ code: 'starter-livre', price_assistant: false })),
+    ).rejects.toThrow(/Preço abaixo do mínimo seguro/);
 
-    const free = await backend.savePackage(packagePayload({ code: 'starter-livre', price_assistant: false }));
-    expect(free.price_amount).toBe(500);
+    const inactive = await backend.savePackage(
+      packagePayload({ code: 'starter-inativo', price_assistant: false, is_active: false }),
+    );
+    expect(inactive.price_amount).toBe(500);
 
-    const safe = await backend.savePackage(packagePayload({ code: 'starter-seguro', price_amount: 6900 }));
-    expect(safe.price_amount).toBe(6900);
+    const safe = await backend.savePackage(packagePayload({ code: 'starter-seguro', price_amount: 8740 }));
+    expect(safe.price_amount).toBe(8740);
   });
 
   it('sincroniza a recompensa do pacote com a configuração global', async () => {
     await signInAsFinance(backend);
     const pack = await backend.savePackage(
-      packagePayload({ code: 'starter-sync', price_amount: 7500, reward_per_view_usd: 0.5 }),
+      packagePayload({ code: 'starter-sync', price_amount: 9000, reward_per_view_usd: 0.5 }),
     );
     expect(pack.reward_per_view_usd).toBe(0.095);
   });
@@ -73,8 +78,8 @@ describe('preço assistido e câmbio manual no backend local', () => {
       backend.savePackage(packagePayload({ code: 'starter-cambio-baixo', price_amount: 7000 })),
     ).rejects.toThrow(/Preço abaixo do mínimo seguro/);
 
-    const safe = await backend.savePackage(packagePayload({ code: 'starter-cambio-seguro', price_amount: 7500 }));
-    expect(safe.price_amount).toBe(7500);
+    const safe = await backend.savePackage(packagePayload({ code: 'starter-cambio-seguro', price_amount: 9500 }));
+    expect(safe.price_amount).toBe(9500);
   });
 
   it('não deixa alterar o câmbio sem permissão financeira', async () => {

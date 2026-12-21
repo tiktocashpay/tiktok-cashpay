@@ -339,6 +339,10 @@ Esta fase não alterou `src/`; a UI do importador foi feita na fase seguinte (se
 | `120_grants_importador_ia.sql` | `GRANT SELECT, INSERT, UPDATE` em `ad_import_jobs` para `service_role`, necessário à Edge Function. |
 | `121_acesso_importador_ia.sql` | `can_use_ad_importer` e restrição de `create_ad_import_job` à administração, lojas house e planos com `external_ad_limit > 0`. |
 | `122_nome_pacote_starter.sql` | Nome do pacote `starter` alinhado com o seed: “Tik Tok 1” → “Starter”. |
+| `123_preco_minimo_pacotes.sql` | `deactivate_unsafe_ad_packages()`: desativa pacotes cujo preço não cobre o custo bruto das recompensas. |
+| `124_importador_ia_seguranca.sql` | Endurecimento do importador IA (antes numerado como 122; renumerado para eliminar a colisão). Token de processamento, reivindicação atómica, bloqueio consultivo e revogação de INSERT/UPDATE diretos. |
+| `125_protecao_margem_pacotes.sql` | Trigger `trg_validate_ad_package_margin`: bloqueia criar, ativar ou atualizar um pacote ativo abaixo do custo bruto, mesmo via `admin_save_package` com o assistente desligado. Corre depois da sincronização da recompensa. |
+| `126_preco_assistido_custo_bruto.sql` | `admin_save_package` passa a calcular o mínimo com `total_views * reward_per_view_usd`; a cobrança à loja já não reduz o mínimo. |
 
 ### Edge Function
 
@@ -346,8 +350,9 @@ Esta fase não alterou `src/`; a UI do importador foi feita na fase seguinte (se
 (`verify_jwt = true`). A função:
 
 - autentica o utilizador e cria/retoma um job pelo RPC `create_ad_import_job`, com limite de 10/hora e auditoria;
-- valida URL, bloqueia localhost/IP privado e portas não permitidas;
-- limita a resposta a 1 MB e 12 s;
+- valida URL, resolve DNS A/AAAA, bloqueia IPv4/IPv6 privados (incluindo IPv4 mapeado em IPv6) e portas não permitidas;
+- fixa a ligação ao IP validado, impede DNS rebinding e repete a validação em cada redirecionamento;
+- limita a resposta a 1 MB e aplica tempo máximo à ligação, ao TLS e à leitura do corpo;
 - limpa HTML e chama OpenRouter com `OPENROUTER_MODEL`;
 - usa `openrouter/free` por omissão e tenta modelos gratuitos alternativos quando a resposta vem vazia;
 - normaliza o JSON para `company_name`, `company_description`, `products_description`, `benefits`,

@@ -1,4 +1,4 @@
--- 122: auditoria do endurecimento do importador IA.
+-- 124: auditoria do endurecimento do importador IA.
 \set ON_ERROR_STOP on
 
 begin;

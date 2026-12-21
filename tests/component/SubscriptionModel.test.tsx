@@ -199,6 +199,12 @@ describe('Modelo de assinatura e distribuição', () => {
 
   it('admin cria pacote e a loja define a sua revenda', async () => {
     const { store } = await createActiveStore(backend, 'loja.pacotes@example.com');
+    await backend.updateRewardSettings({
+      auto_reward_enabled: true,
+      reward_per_complete_usd: 0.001,
+      store_charge_per_complete_usd: 0.02,
+      store_obligation_due_days: 7,
+    });
     const pack = await backend.savePackage({
       code: 'pacote-teste',
       name: 'Pacote Teste',
@@ -233,6 +239,12 @@ describe('Modelo de assinatura e distribuição', () => {
 
   it('utilizador compra pacote e a loja confirma as visualizações', async () => {
     const { store } = await createActiveStore(backend, 'loja.venda@example.com');
+    await backend.updateRewardSettings({
+      auto_reward_enabled: true,
+      reward_per_complete_usd: 0.001,
+      store_charge_per_complete_usd: 0.02,
+      store_obligation_due_days: 7,
+    });
     const pack = await backend.savePackage({
       code: 'pacote-compra',
       name: 'Pacote Compra',
@@ -416,6 +428,12 @@ describe('Consumo de visualizações de pacotes', () => {
 
   it('desconta uma visualização quando o anúncio associado é servido', async () => {
     const { store: sellerStore } = await createActiveStore(backend, 'loja.vendedora@example.com');
+    await backend.updateRewardSettings({
+      auto_reward_enabled: true,
+      reward_per_complete_usd: 0.001,
+      store_charge_per_complete_usd: 0.02,
+      store_obligation_due_days: 7,
+    });
     const pack = await backend.savePackage({
       code: 'pacote-consumo',
       name: 'Pacote Consumo',

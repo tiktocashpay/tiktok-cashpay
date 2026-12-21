@@ -33,6 +33,15 @@ test('rejeita destinos internos e reservados', () => {
     'http://[::1]/',
     'http://[fc00::1]/',
     'http://[fe80::1]/',
+    'http://[::ffff:7f00:1]/',
+    'http://[::ffff:0:7f00:1]/',
+    'http://[0:0:0:0:0:ffff:7f00:1]/',
+    'http://[64:ff9b::7f00:1]/',
+    'http://[2002:7f00:1::]/',
+    'http://[2001:db8::1]/',
+    'http://[100::1]/',
+    'http://[3fff::1]/',
+    'http://[ff02::1]/',
     'http://2130706433/',
   ]) {
     assert.throws(() => validateSourceUrl(value), /não é público/, value);
@@ -51,10 +60,26 @@ test('classifica IPs privados e públicos', () => {
     'fc00::1',
     'fe80::1',
     '::ffff:127.0.0.1',
+    '::ffff:7f00:1',
+    '::ffff:0:7f00:1',
+    '0:0:0:0:0:ffff:7f00:1',
+    '64:ff9b::7f00:1',
+    '2002:7f00:1::',
+    '2001:db8::1',
+    '100::1',
+    '3fff::1',
+    'ff02::1',
+    '::gggg',
   ]) {
     assert.equal(isPrivateIp(value), true, value);
   }
-  for (const value of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111']) {
+  for (const value of [
+    '8.8.8.8',
+    '1.1.1.1',
+    '2606:4700:4700::1111',
+    '2001:4860:4860::8888',
+    '::ffff:8.8.8.8',
+  ]) {
     assert.equal(isPrivateIp(value), false, value);
   }
 });
@@ -69,7 +94,10 @@ test('resolve redirecionamentos relativos e valida o destino', () => {
 });
 
 test('valida DNS antes de permitir o pedido', async () => {
-  await assertPublicHost(new URL('https://example.com'), async () => ['93.184.216.34']);
+  assert.deepEqual(
+    await assertPublicHost(new URL('https://example.com'), async () => ['93.184.216.34']),
+    ['93.184.216.34'],
+  );
   await assert.rejects(
     assertPublicHost(new URL('https://example.com'), async () => ['10.0.0.1']),
     /não público/,

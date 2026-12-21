@@ -4056,15 +4056,13 @@ export class LocalBackend implements TikTokCashPayApi {
       throw new ApiError('Recompensa inválida.', 'invalid_input');
     }
     const currency = payload.currency.trim().toUpperCase() || DEFAULT_CURRENCY;
-    if (payload.price_assistant !== false) {
+    if (payload.is_active) {
       const rate = db.currencyRates.find((row) => row.currency === currency)?.units_per_usd ?? null;
       const pricing = calculatePackagePricing({
         priceAmount: payload.price_amount,
         unitsPerUsd: rate,
         totalViews: payload.total_views,
-        rewardPerViewUsd: db.financeSettings.auto_reward_enabled
-          ? db.financeSettings.reward_per_complete_usd
-          : 0,
+        rewardPerViewUsd: db.financeSettings.reward_per_complete_usd,
         storeChargePerViewUsd: db.financeSettings.store_charge_per_complete_usd,
       });
       if (pricing.breakEvenPriceLocal === null) {

@@ -8,6 +8,8 @@ DOCKER=${DOCKER:-docker}
 CONTAINER=${CONTAINER:-tiktok-cashpay-sql-test}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
+node "$ROOT/scripts/check_migrations.mjs"
+
 cleanup() {
   $DOCKER rm -f "$CONTAINER" >/dev/null 2>&1 || true
 }
@@ -70,8 +72,9 @@ $DOCKER cp "$ROOT/supabase/tests/112_videos_home.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/113_modelo_empresa_cofres.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/114_validacao_video_youtube.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/121_auditoria_importador_ia.sql" "$CONTAINER":/tmp/
-$DOCKER cp "$ROOT/supabase/tests/122_auditoria_importador_ia_seguranca.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/124_auditoria_importador_ia_seguranca.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/123_auditoria_preco_minimo_pacotes.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/125_auditoria_margem_pacotes.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -216,8 +219,11 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/114_val
 echo "→ teste acesso ao importador IA 121"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/121_auditoria_importador_ia.sql
 
-echo "→ teste segurança do importador IA 122"
-$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/122_auditoria_importador_ia_seguranca.sql
+echo "→ teste segurança do importador IA 124"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/124_auditoria_importador_ia_seguranca.sql
 
 echo "→ teste preço mínimo dos pacotes 123"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/123_auditoria_preco_minimo_pacotes.sql
+
+echo "→ teste proteção de margem 125"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/125_auditoria_margem_pacotes.sql

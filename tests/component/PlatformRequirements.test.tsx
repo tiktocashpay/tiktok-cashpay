@@ -182,6 +182,12 @@ describe('Requisitos da plataforma', () => {
   it('bloqueia a reutilização do mesmo pacote nos 30 dias seguintes', async () => {
     const { store } = await createActiveStore(backend, 'loja.cooldown@example.com');
     const admin = await backend.signIn('admin.loja.cooldown@example.com', PASSWORD);
+    await backend.updateRewardSettings({
+      auto_reward_enabled: true,
+      reward_per_complete_usd: 0.001,
+      store_charge_per_complete_usd: 0.02,
+      store_obligation_due_days: 7,
+    });
     const pack = await backend.savePackage({
       code: 'pacote-cooldown',
       name: 'Pacote Cooldown',

@@ -160,6 +160,12 @@ describe('Simulador completo da plataforma', () => {
     // 7. Administração cria pacote e loja configura revenda e conta de receção.
     await backend.signOut();
     await backend.signIn(ADMIN_EMAIL, PASSWORD);
+    await backend.updateRewardSettings({
+      auto_reward_enabled: true,
+      reward_per_complete_usd: 0.001,
+      store_charge_per_complete_usd: 0.02,
+      store_obligation_due_days: 7,
+    });
     const pack = await backend.savePackage({
       code: 'pacote-simulador',
       name: 'Pacote Simulador',

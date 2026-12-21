@@ -120,7 +120,7 @@ describe('assistente de preços do admin', () => {
     fireEvent.click(screen.getByRole('button', { name: /editar/i }));
 
     expect(await screen.findByText('Cálculo de segurança')).toBeInTheDocument();
-    expect(screen.getByText(/6\s*900/)).toBeInTheDocument();
+    expect(screen.getByText(/8\s*740/)).toBeInTheDocument();
     expect(screen.getAllByText(/abaixo do custo/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -128,14 +128,21 @@ describe('assistente de preços do admin', () => {
     expect(await screen.findByText(/Preço abaixo do mínimo seguro/)).toBeInTheDocument();
     expect(mocks.savePackage).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Desativar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar assistente' }));
     expect(screen.queryByText('Cálculo de segurança')).not.toBeInTheDocument();
-    expect(screen.getByText(/Assistente desativado/)).toBeInTheDocument();
+    expect(screen.getByText(/Assistente oculto/)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText(/Preço abaixo do mínimo seguro/)).toBeInTheDocument();
+    expect(mocks.savePackage).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '8740' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(mocks.savePackage).toHaveBeenCalledTimes(1));
-    expect(mocks.savePackage).toHaveBeenCalledWith(expect.objectContaining({ price_assistant: false }));
+    expect(mocks.savePackage).toHaveBeenCalledWith(
+      expect.objectContaining({ price_amount: 8740, price_assistant: false }),
+    );
   });
 
   it('guarda o câmbio manual e mostra o valor atualizado', async () => {
@@ -163,12 +170,12 @@ describe('assistente de preços do admin', () => {
     fireEvent.click(await screen.findByRole('button', { name: /editar/i }));
     expect(await screen.findByText('Cálculo de segurança')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '6900' } });
+    fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '8740' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(mocks.savePackage).toHaveBeenCalledTimes(1));
     expect(mocks.savePackage).toHaveBeenCalledWith(
-      expect.objectContaining({ price_amount: 6900, price_assistant: true }),
+      expect.objectContaining({ price_amount: 8740, price_assistant: true }),
     );
   });
 });

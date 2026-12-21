@@ -1,4 +1,4 @@
--- 122: endurece o importador IA.
+-- 124: endurece o importador IA.
 -- - utilizadores deixam de poder inserir/atualizar jobs diretamente;
 -- - o limite por hora passa a ser atómico por utilizador;
 -- - cada execução reivindica o job com um token e um bloqueio temporal.

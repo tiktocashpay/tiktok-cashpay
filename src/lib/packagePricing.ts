@@ -22,7 +22,6 @@ export interface PackagePricingResult {
   marginPct: number | null;
 }
 
-const MONEY_EPSILON = 0.005;
 
 function finiteNonNegative(value: number): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
@@ -43,15 +42,16 @@ export function calculatePackagePricing(input: PackagePricingInput): PackagePric
 
   const rewardCostUsd = Math.round(views * reward * 100) / 100;
   const storeChargeUsd = Math.round(views * charge * 100) / 100;
-  const breakEvenRevenueUsd = Math.max(0, rewardCostUsd - storeChargeUsd);
+  const breakEvenRevenueUsd = platformShare > 0 ? rewardCostUsd / platformShare : Number.POSITIVE_INFINITY;
   const breakEvenPriceUsd =
-    platformShare > 0 ? ceilMoney(breakEvenRevenueUsd / platformShare) : Number.POSITIVE_INFINITY;
+    platformShare > 0 ? ceilMoney(breakEvenRevenueUsd) : Number.POSITIVE_INFINITY;
   const recommendedPriceUsd =
     platformShare > 0 ? ceilMoney(breakEvenPriceUsd * (1 + targetMargin / 100)) : Number.POSITIVE_INFINITY;
 
   const rate = input.unitsPerUsd;
   const hasRate = Number.isFinite(rate) && (rate ?? 0) > 0;
-  const priceUsd = hasRate ? Math.round((price / (rate as number)) * 100) / 100 : null;
+  const rawPriceUsd = hasRate ? price / (rate as number) : null;
+  const priceUsd = rawPriceUsd === null ? null : Math.round(rawPriceUsd * 100) / 100;
   const platformRevenueUsd = priceUsd === null ? null : Math.round(priceUsd * platformShare * 100) / 100;
   const netUsd =
     platformRevenueUsd === null
@@ -74,7 +74,7 @@ export function calculatePackagePricing(input: PackagePricingInput): PackagePric
     recommendedPriceUsd,
     recommendedPriceLocal:
       hasRate && Number.isFinite(recommendedPriceUsd) ? ceilMoney(recommendedPriceUsd * (rate as number)) : null,
-    safe: netUsd !== null && netUsd >= -MONEY_EPSILON,
+    safe: rawPriceUsd !== null && rawPriceUsd + 1e-9 >= breakEvenPriceUsd,
     marginPct,
   };
 }

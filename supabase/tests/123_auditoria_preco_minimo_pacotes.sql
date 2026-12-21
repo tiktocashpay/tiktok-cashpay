@@ -9,6 +9,10 @@ on conflict (currency) do update set units_per_usd = excluded.units_per_usd;
 
 delete from public.ad_packages where code in ('qa_below_cost', 'qa_valid_cost', 'qa_no_rate');
 
+-- A migração 125 impede criar pacotes ativos abaixo do custo. Para testar a
+-- função de limpeza de linhas legadas, o trigger é desativado só neste teste.
+alter table public.ad_packages disable trigger trg_validate_ad_package_margin;
+
 insert into public.ad_packages
   (code, name, price_amount, currency, total_views, duration_days, reward_per_view_usd, is_active)
 values
