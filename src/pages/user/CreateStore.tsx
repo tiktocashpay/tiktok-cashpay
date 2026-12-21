@@ -179,16 +179,20 @@ export function CreateStore() {
 
   const selectedPlan = plans.find((plan) => plan.code === planCode) ?? null;
   const canSubmit = Boolean(selectedPlan) && (couponApplied || hasBanks);
-  const existing = stores.find((store) => store.status !== 'closed');
+  const openStores = stores.filter((store) => store.status !== 'closed');
+  const maxStores = selectedPlan?.max_stores ?? 1;
 
-  if (existing) {
+  if (openStores.length >= maxStores) {
+    const existing = openStores[0];
     return (
       <Shell>
         <h1 className="text-2xl font-bold text-navy-900">Criar loja</h1>
         <Card className="mt-6 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm text-slate-600">Já tem uma loja em processo.</p>
+              <p className="text-sm text-slate-600">
+                Já atingiu o limite de lojas do plano selecionado ({openStores.length} de {maxStores}).
+              </p>
               <p className="mt-1 text-lg font-bold text-navy-900">{existing.name}</p>
               <p className="mt-1 text-sm text-slate-500">
                 Estado: <Badge label={STORE_STATUS[existing.status].label} tone={STORE_STATUS[existing.status].tone} />
@@ -222,6 +226,12 @@ export function CreateStore() {
             ? 'Escolha o plano, preencha os dados da loja e envie o comprovativo da assinatura no passo seguinte.'
             : 'A assinatura está temporariamente indisponível até a equipa configurar uma conta bancária para o país escolhido.'}
       </p>
+
+      {openStores.length > 0 && (
+        <Alert tone="info">
+          Já tem {openStores.length} loja(s) em processo. O plano selecionado permite até {maxStores}.
+        </Alert>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card className="p-5 sm:p-6">

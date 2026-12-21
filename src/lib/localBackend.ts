@@ -3253,14 +3253,18 @@ export class LocalBackend implements TikTokCashPayApi {
     if (db.stores.some((s) => s.slug === slug)) {
       throw new ApiError('Já existe uma loja com este nome. Escolha outro.', 'duplicate_slug');
     }
-    if (db.stores.some((s) => s.owner_id === user.id && s.status !== 'closed')) {
-      throw new ApiError('Já tem uma loja em processo. Acompanhe o pedido na área de utilizador.', 'store_exists');
-    }
     const plan = db.plans.find(
       (row) => row.code === (input.plan_code || 'loja_semestral') && row.is_active,
     );
     if (!plan) {
       throw new ApiError('O plano de assinatura escolhido não está disponível.', 'plan_unavailable');
+    }
+    const openStores = db.stores.filter((s) => s.owner_id === user.id && s.status !== 'closed');
+    if (openStores.length >= (plan.max_stores || 1)) {
+      throw new ApiError(
+        `O plano ${plan.name} permite no máximo ${plan.max_stores || 1} loja(s).`,
+        'store_limit',
+      );
     }
 
     const communityType = input.community_type ?? null;
@@ -4087,7 +4091,7 @@ export class LocalBackend implements TikTokCashPayApi {
       total_views: payload.total_views,
       daily_views: payload.daily_views,
       duration_days: payload.duration_days,
-      reward_per_view_usd: payload.reward_per_view_usd,
+      reward_per_view_usd: db.financeSettings.reward_per_complete_usd,
       is_active: payload.is_active,
       sort_order: Math.round(payload.sort_order || 0),
       created_at: existing?.created_at ?? now,

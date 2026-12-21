@@ -151,6 +151,52 @@ describe('Modelo de assinatura e distribuição', () => {
     expect(publicRows.some((row) => row.code === 'loja_oculta')).toBe(false);
   });
 
+  it('respeita o limite de lojas definido no plano', async () => {
+    const admin = await backend.signUp('Admin Limite Lojas', 'admin.limite.lojas@example.com', PASSWORD, 'Reino Unido');
+    promoteToAdmin(admin.id);
+    await backend.savePlan({
+      code: 'loja_dupla',
+      name: 'Loja Dupla',
+      description: 'Plano para validar o limite de duas lojas.',
+      price_usd: 60,
+      period_months: 6,
+      daily_start_cap: 100,
+      ad_limit: 10,
+      retention_pct: 40,
+      priority: 10,
+      max_stores: 2,
+      features: ['Duas lojas'],
+      is_active: true,
+      is_featured: false,
+    });
+    await backend.signOut();
+
+    await backend.signUp('Lojista Duplo', 'loja.dupla@example.com', PASSWORD, 'Angola');
+    const first = await backend.requestStore({
+      name: 'Loja Dupla Um',
+      description: 'Primeira loja do plano com limite de duas lojas.',
+      country: 'Angola',
+      plan_code: 'loja_dupla',
+    });
+    const second = await backend.requestStore({
+      name: 'Loja Dupla Dois',
+      description: 'Segunda loja do plano com limite de duas lojas.',
+      country: 'Angola',
+      plan_code: 'loja_dupla',
+    });
+
+    expect(first.plan_code).toBe('loja_dupla');
+    expect(second.plan_code).toBe('loja_dupla');
+    await expect(
+      backend.requestStore({
+        name: 'Loja Dupla Três',
+        description: 'Terceira loja que deve exceder o limite do plano.',
+        country: 'Angola',
+        plan_code: 'loja_dupla',
+      }),
+    ).rejects.toThrow(/máximo 2 loja/);
+  });
+
   it('admin cria pacote e a loja define a sua revenda', async () => {
     const { store } = await createActiveStore(backend, 'loja.pacotes@example.com');
     const pack = await backend.savePackage({

@@ -227,7 +227,8 @@ export function AdminPlansPackages() {
         ...packageForm,
         id: editingPackage ?? undefined,
         price_amount: Number(packageForm.price_text.replace(',', '.')),
-        reward_per_view_usd: Number(packageForm.reward_text.replace(',', '.')),
+        reward_per_view_usd: rewardSettings?.reward_per_complete_usd
+          ?? Number(packageForm.reward_text.replace(',', '.')),
         price_assistant: pricingAssistant,
       });
       push(editingPackage ? 'Pacote atualizado.' : 'Pacote criado.', 'success');
@@ -720,13 +721,18 @@ export function AdminPlansPackages() {
                   onChange={(event) => setPackageForm({ ...packageForm, daily_views: Number(event.target.value) })}
                 />
               </Field>
-              <Field label="Recompensa (USD)" htmlFor="package-reward">
+              <Field
+                label="Recompensa (USD)"
+                htmlFor="package-reward"
+                hint={rewardSettings ? 'Sincronizada com Distribuição.' : undefined}
+              >
                 <TextInput
                   id="package-reward"
                   type="number"
                   min="0"
                   step="0.0001"
-                  value={packageForm.reward_text}
+                  value={rewardSettings ? String(rewardSettings.reward_per_complete_usd) : packageForm.reward_text}
+                  readOnly={Boolean(rewardSettings)}
                   onChange={(event) => setPackageForm({ ...packageForm, reward_text: event.target.value })}
                 />
               </Field>
@@ -820,15 +826,10 @@ export function AdminPlansPackages() {
                         </dd>
                       </div>
                     </dl>
-                    {Math.abs(
-                      (Number(packageForm.reward_text.replace(',', '.')) || 0) -
-                        rewardSettings.reward_per_complete_usd,
-                    ) > 0.0001 && (
-                      <p className="mt-3 text-[11px] leading-relaxed text-[#be123c]">
-                        O campo Recompensa do pacote é de catálogo. O pagamento efetivo usa{' '}
-                        {formatUsd(rewardSettings.reward_per_complete_usd)} por conclusão, definido em Distribuição.
-                      </p>
-                    )}
+                    <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                      Recompensa sincronizada com Distribuição: {formatUsd(rewardSettings.reward_per_complete_usd)} por
+                      conclusão.
+                    </p>
                     <div className="mt-3">
                       {packagePricing.safe ? (
                         <Alert tone="success">

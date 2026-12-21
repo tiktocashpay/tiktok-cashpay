@@ -54,6 +54,14 @@ describe('preço assistido e câmbio manual no backend local', () => {
     expect(safe.price_amount).toBe(6900);
   });
 
+  it('sincroniza a recompensa do pacote com a configuração global', async () => {
+    await signInAsFinance(backend);
+    const pack = await backend.savePackage(
+      packagePayload({ code: 'starter-sync', price_amount: 7500, reward_per_view_usd: 0.5 }),
+    );
+    expect(pack.reward_per_view_usd).toBe(0.095);
+  });
+
   it('a alteração manual do câmbio muda o mínimo seguro imediatamente', async () => {
     await signInAsFinance(backend);
 
