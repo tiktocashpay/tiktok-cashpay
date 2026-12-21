@@ -44,7 +44,9 @@ insert into public.stores
   (id, owner_id, name, slug, description, country, status, ad_limit, daily_start_cap, is_house)
 values
   ('00000000-0000-0000-0000-0000000013a1', '00000000-0000-0000-0000-000000001301',
-   'Loja Parceira 113', 'loja-parceira-113', 'Loja de teste do modelo empresa.', 'Angola', 'active', 10, 1000, false);
+   'Loja Parceira 113', 'loja-parceira-113', 'Loja de teste do modelo empresa.', 'Angola', 'active', 10, 1000, false),
+  ('00000000-0000-0000-0000-0000000013a2', '00000000-0000-0000-0000-000000001303',
+   'Loja Comprador 113', 'loja-comprador-113', 'Loja do comprador do modelo empresa.', 'Angola', 'active', 10, 1000, false);
 
 insert into public.store_payout_accounts
   (store_id, bank_name, account_holder, country, currency, account_number, status)
@@ -68,6 +70,9 @@ insert into public.ads
 values
   ('00000000-0000-0000-0000-0000000013c1', '00000000-0000-0000-0000-0000000013a1',
    'Anúncio Empresa 113', 'Descrição suficientemente longa para o teste.',
+   'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 1000, 'AOA', 'active', 'share', 0.12),
+  ('00000000-0000-0000-0000-0000000013c2', '00000000-0000-0000-0000-0000000013a2',
+   'Anúncio Comprador 113', 'Descrição suficientemente longa para o teste.',
    'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 1000, 'AOA', 'active', 'share', 0.12);
 
 -- Financia o cofre de participantes, como faria a receita do anunciante.
@@ -90,7 +95,7 @@ insert into public.package_purchases
    views_total, views_remaining, duration_days, starts_at, expires_at)
 values
   ('00000000-0000-0000-0000-000000001303', '00000000-0000-0000-0000-0000000013a1',
-   '00000000-0000-0000-0000-0000000013b1', '00000000-0000-0000-0000-0000000013c1',
+   '00000000-0000-0000-0000-0000000013b1', '00000000-0000-0000-0000-0000000013c2',
    'Company Buyer', 'Loja Parceira 113', 'loja-parceira-113',
    'Pacote Empresa 113', 'empresa-113', 1000, 'AOA', 'proof_submitted', 'purged:113',
    100, 100, 7, null, null)

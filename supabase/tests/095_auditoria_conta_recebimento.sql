@@ -4,6 +4,9 @@
 
 begin;
 
+-- Fixtures usam recompensa de 0,0001 USD; alinhar com o trigger 117.
+update public.finance_settings set reward_per_complete_usd = 0.0001 where id = 1;
+
 select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -51,7 +54,7 @@ values
 insert into public.ad_packages
   (code, name, description, price_amount, currency, total_views, daily_views, duration_days, reward_per_view_usd, is_active)
 values
-  ('audit-recebimentos-095', 'Auditoria', 'Pacote de teste.', 1000, 'AOA', 100, 10, 7, 0.0001, true);
+  ('audit-recebimentos-095', 'Auditoria', 'Pacote de teste.', 1000, 'AOA', 100, 15, 7, 0.0001, true);
 
 insert into public.store_package_offers
   (store_id, package_id, resale_amount, currency, commission_pct, is_active)

@@ -4,6 +4,9 @@
 
 begin;
 
+-- Fixtures usam recompensa de 0,0001 USD; alinhar com o trigger 117.
+update public.finance_settings set reward_per_complete_usd = 0.0001 where id = 1;
+
 select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -61,7 +64,7 @@ insert into public.ad_packages
   (id, code, name, description, price_amount, currency, total_views, daily_views, duration_days, reward_per_view_usd, is_active)
 values
   ('00000000-0000-0000-0000-0000000003b1', 'audit-pacotes-096', 'Pacote Auditoria',
-   'Pacote de teste.', 1000, 'AOA', 100, 10, 7, 0.0001, true);
+   'Pacote de teste.', 1000, 'AOA', 100, 15, 7, 0.0001, true);
 
 insert into public.store_package_offers
   (store_id, package_id, resale_amount, currency, commission_pct, is_active)
@@ -220,14 +223,14 @@ end $$;
 -- 5. Confirmação sem comprovativo submetido é bloqueada ----------------------
 
 insert into public.package_purchases
-  (buyer_id, store_id, package_id, buyer_name, store_name, store_slug,
+  (buyer_id, store_id, package_id, ad_id, buyer_name, store_name, store_slug,
    package_name, package_code, amount, currency, status, reference, paid_on,
    views_total, views_daily, duration_days, commission_pct)
 values
   ('00000000-0000-0000-0000-000000000303', '00000000-0000-0000-0000-0000000003a1',
-   '00000000-0000-0000-0000-0000000003b1', 'Pack Buyer', 'Loja Pacotes', 'loja-pacotes-096',
+   '00000000-0000-0000-0000-0000000003b1', '00000000-0000-0000-0000-0000000003b2', 'Pack Buyer', 'Loja Pacotes', 'loja-pacotes-096',
    'Pacote Auditoria', 'audit-pacotes-096', 1200, 'AOA', 'requested', 'REF-SEM-PROVA',
-   current_date, 100, 10, 7, 20);
+   current_date, 100, 15, 7, 20);
 
 do $$
 declare
@@ -251,14 +254,14 @@ end $$;
 -- 5.1. Comprovativo em falta no Storage também bloqueia a confirmação --------
 
 insert into public.package_purchases
-  (buyer_id, store_id, package_id, buyer_name, store_name, store_slug,
+  (buyer_id, store_id, package_id, ad_id, buyer_name, store_name, store_slug,
    package_name, package_code, amount, currency, status, reference, paid_on,
    proof_path, views_total, views_daily, duration_days, commission_pct)
 values
   ('00000000-0000-0000-0000-000000000303', '00000000-0000-0000-0000-0000000003a1',
-   '00000000-0000-0000-0000-0000000003b1', 'Pack Buyer', 'Loja Pacotes', 'loja-pacotes-096',
+   '00000000-0000-0000-0000-0000000003b1', '00000000-0000-0000-0000-0000000003b2', 'Pack Buyer', 'Loja Pacotes', 'loja-pacotes-096',
    'Pacote Auditoria', 'audit-pacotes-096', 1200, 'AOA', 'proof_submitted', 'REF-FICHEIRO-EM-FALTA',
-   current_date, '00000000-0000-0000-0000-000000000303/em-falta.pdf', 100, 10, 7, 20);
+   current_date, '00000000-0000-0000-0000-000000000303/em-falta.pdf', 100, 15, 7, 20);
 
 do $$
 declare
@@ -279,14 +282,14 @@ end $$;
 -- 6. Comprovativo já purgado pode ser decidido pelo histórico ----------------
 
 insert into public.package_purchases
-  (buyer_id, store_id, package_id, buyer_name, store_name, store_slug,
+  (buyer_id, store_id, package_id, ad_id, buyer_name, store_name, store_slug,
    package_name, package_code, amount, currency, status, reference, paid_on,
    proof_path, views_total, views_daily, duration_days, commission_pct)
 values
   ('00000000-0000-0000-0000-000000000303', '00000000-0000-0000-0000-0000000003a1',
-   '00000000-0000-0000-0000-0000000003b1', 'Pack Buyer', 'Loja Pacotes', 'loja-pacotes-096',
+   '00000000-0000-0000-0000-0000000003b1', '00000000-0000-0000-0000-0000000003b2', 'Pack Buyer', 'Loja Pacotes', 'loja-pacotes-096',
    'Pacote Auditoria', 'audit-pacotes-096', 1200, 'AOA', 'proof_submitted', 'REF-PURGADA',
-   current_date, 'purged:303/old.pdf', 100, 10, 7, 20);
+   current_date, 'purged:303/old.pdf', 100, 15, 7, 20);
 
 do $$
 declare

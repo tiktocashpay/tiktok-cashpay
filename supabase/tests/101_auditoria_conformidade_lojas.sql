@@ -3,6 +3,9 @@
 
 begin;
 
+-- Fixtures usam recompensa de 0,0001 USD; alinhar com o trigger 117.
+update public.finance_settings set reward_per_complete_usd = 0.0001 where id = 1;
+
 select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -32,13 +35,23 @@ insert into public.stores
 values
   ('00000000-0000-0000-0000-0000000007a1', '00000000-0000-0000-0000-000000000701',
    'Loja Conformidade', 'loja-conformidade-101',
-   'Loja para auditar conformidade e suspensão.', 'Cabo Verde', 'active', 10, 100000, false);
+   'Loja para auditar conformidade e suspensão.', 'Cabo Verde', 'active', 10, 100000, false),
+  ('00000000-0000-0000-0000-0000000007a2', '00000000-0000-0000-0000-000000000703',
+   'Loja Comprador Conformidade', 'loja-comprador-conformidade-101',
+   'Loja do comprador para o pacote de conformidade.', 'Cabo Verde', 'active', 10, 100000, false);
 
 insert into public.ad_packages
   (id, code, name, description, price_amount, currency, total_views, daily_views, duration_days, reward_per_view_usd, is_active)
 values
   ('00000000-0000-0000-0000-0000000007b1', 'pacote-conformidade-101', 'Pacote Conformidade',
-   'Pacote para o teste de conformidade.', 1000, 'CVE', 100, 10, 7, 0.0001, true);
+   'Pacote para o teste de conformidade.', 1000, 'CVE', 100, 15, 7, 0.0001, true);
+
+insert into public.ads
+  (id, store_id, title, description, video_url, category, price, currency, status)
+values
+  ('00000000-0000-0000-0000-0000000007b2', '00000000-0000-0000-0000-0000000007a2',
+   'Anúncio do comprador conformidade', 'Descrição suficientemente longa para o teste.',
+   'https://youtu.be/aqz-KE-bpKQ', 'Tecnologia', 100, 'CVE', 'active');
 
 insert into public.store_financial_obligations
   (id, store_id, kind, amount, currency, status, due_date, description, beneficiary_id)
@@ -95,11 +108,12 @@ begin
 
   begin
     insert into public.package_purchases
-      (buyer_id, store_id, package_id, amount, currency, status, reference)
+      (buyer_id, store_id, package_id, ad_id, amount, currency, status, reference)
     values
       ('00000000-0000-0000-0000-000000000703',
        '00000000-0000-0000-0000-0000000007a1',
        '00000000-0000-0000-0000-0000000007b1',
+       '00000000-0000-0000-0000-0000000007b2',
        100, 'CVE', 'proof_submitted', 'CONF-101-PACOTE');
   exception when others then
     v_blocked := true;
@@ -141,11 +155,12 @@ begin
   if (v_compliance ->> 'status') <> 'reinstated' then raise exception 'regularização não guardada'; end if;
 
   insert into public.package_purchases
-    (buyer_id, store_id, package_id, amount, currency, status, reference)
+    (buyer_id, store_id, package_id, ad_id, amount, currency, status, reference)
   values
     ('00000000-0000-0000-0000-000000000703',
      '00000000-0000-0000-0000-0000000007a1',
      '00000000-0000-0000-0000-0000000007b1',
+     '00000000-0000-0000-0000-0000000007b2',
      100, 'CVE', 'proof_submitted', 'CONF-101-PACOTE-OK');
 end $$;
 

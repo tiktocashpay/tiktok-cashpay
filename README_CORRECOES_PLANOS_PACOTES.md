@@ -316,8 +316,56 @@ campos e `create_external_ad_request` grava o pedido). Desenho recomendado:
 
 ## 7. Próximo passo
 
-P0-4, P0-5, P0-6, P1-1 e P1-2 estão concluídos e validados.  
-P0-1 é configuração do admin; P0-2 e P0-3 dependem da loja submeter a conta e a oferta (ou de criar um ecrã
-de admin com seletor de loja).  
-Depois seguem P1-3 (modelo de empresa), P1-4 (`retention_pct`/`priority`), P1-5 (comissão no preço assistido)
-e o importador IA.
+P0-4, P0-5, P0-6, P1-1 e P1-2 estão concluídos e validados.
+
+P0-1 é configuração do admin; P0-2 já permite submissão pelo admin por API, mas continua sem ecrã de loja;
+P0-3 continua dependente da loja ou de um ecrã de admin.
+
+P1-4 ficou implementado no backend para `priority`; `retention_pct` continua sem uso e precisa de decisão.
+
+Depois seguem P1-3 (modelo de empresa), P1-5 (comissão no preço assistido) e a UI do importador IA.
+
+## 8. Implementação backend (2026-12-15)
+
+**Sem alterações em `src/` ou em qualquer componente frontend.**
+
+### Migrações aplicadas em produção
+
+| Versão | Conteúdo |
+|---|---|
+| `118_correcoes_backend_pendentes.sql` | Índice preferencial por `(country, method)`; admin financeiro pode submeter conta de recebimento por loja; `public_company_bank_account` usa o mesmo fallback da compra; `next_ad` desempata por `subscription_plans.priority`; revoga `EXECUTE` de funções de trigger das migrações 115/117. |
+| `119_importador_ia_backend.sql` | Tabela `ad_import_jobs`, RLS, RPCs `create_ad_import_job`, `my_ad_import_jobs` e `admin_ad_import_jobs`. |
+| `120_grants_importador_ia.sql` | `GRANT SELECT, INSERT, UPDATE` em `ad_import_jobs` para `service_role`, necessário à Edge Function. |
+
+### Edge Function
+
+`supabase/functions/ai-ad-import/index.ts` foi criada e publicada no projeto `ojlnkhtclzqmgdhlrmhq`
+(`verify_jwt = true`). A função:
+
+- autentica o utilizador e cria/retoma um job;
+- valida URL, bloqueia localhost/IP privado e portas não permitidas;
+- limita a resposta a 1 MB e 12 s;
+- limpa HTML e chama OpenRouter com `OPENROUTER_MODEL`;
+- normaliza o JSON para `company_name`, `company_description`, `products_description`, `benefits`,
+  `location`, `video_url` e `risk_flags`;
+- grava `completed`/`failed` no job.
+
+**Credencial OpenRouter:** a chave fornecida foi guardada no secret `OPENROUTER_API_KEY`, mas o OpenRouter
+responde `401 User not found`. A função está publicada e o fluxo de base de dados foi testado; a chamada à IA
+só funciona depois de substituir a chave por uma válida.
+
+### Testes
+
+- `bash supabase/tests/run.sh`: suite completa passou (migrações 001–120 + testes 027–114).
+- `npm run typecheck`: passou.
+- `npm test`: 64 unitários + 120 componentes, todos passaram.
+- QA da Edge Function: chamada sem JWT → 401; chamada autenticada → job `failed` com o erro 401 do
+  OpenRouter; job e utilizador temporário removidos (`ad_import_jobs = 0`, `qa users = 0`).
+
+### Ainda depende de frontend ou de decisão
+
+- **P1-3:** `BuyPackage` continua a mostrar a conta da loja; não foi alterado por instrução.
+- **P1-5:** o assistente de preços continua a assumir 100% da plataforma; o backend já tem a regra correta.
+- **P2-1/P2-2:** cartões e CTA de planos continuam sem `max_stores`/`external_ad_limit` e sem pré-seleção.
+- **P2-3:** nomes comerciais e capacidade dos pacotes não foram alterados; precisa de decisão de produto.
+- **P0-2/P0-3:** o admin já pode submeter a conta por API, mas não existe ecrã de admin para escolher a loja.

@@ -1,0 +1,337 @@
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const MAX_HTML_BYTES = 1_000_000;
+const MAX_TEXT_CHARS = 14_000;
+const FETCH_TIMEOUT_MS = 12_000;
+const DEFAULT_MODEL = 'openai/gpt-4o-mini';
+
+type Extracted = {
+  company_name: string;
+  company_description: string;
+  products_description: string;
+  benefits: string[];
+  location: string;
+  video_url: string | null;
+  risk_flags: string[];
+};
+
+type Job = {
+  id: string;
+  created_by: string;
+  source_url: string;
+  status: string;
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' },
+  });
+}
+
+function env(name: string): string {
+  return Deno.env.get(name)?.trim() ?? '';
+}
+
+function supabaseUrl(): string {
+  const value = env('SUPABASE_URL');
+  if (!value) throw new Error('SUPABASE_URL não configurado.');
+  return value.replace(/\/+$/, '');
+}
+
+function serviceHeaders(extra: Record<string, string> = {}) {
+  const key = env('SUPABASE_SERVICE_ROLE_KEY');
+  if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY não configurado.');
+  return {
+    apikey: key,
+    Authorization: `Bearer ${key}`,
+    'Content-Type': 'application/json',
+    ...extra,
+  };
+}
+
+async function rest(path: string, init: RequestInit = {}) {
+  const response = await fetch(`${supabaseUrl()}/rest/v1/${path}`, {
+    ...init,
+    headers: serviceHeaders(init.headers as Record<string, string> | undefined),
+  });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    throw new Error(`Supabase REST ${response.status}: ${detail}`);
+  }
+  if (response.status === 204) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+function validateSourceUrl(raw: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error('URL inválido.');
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new Error('Use um URL http(s).');
+  }
+  if (url.username || url.password) {
+    throw new Error('O URL não pode conter credenciais.');
+  }
+  if (url.port && url.port !== '80' && url.port !== '443') {
+    throw new Error('Porta não permitida.');
+  }
+  const host = url.hostname.toLowerCase();
+  const blocked =
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^fc[0-9a-f]{2}:/i.test(host) ||
+    /^fd[0-9a-f]{2}:/i.test(host) ||
+    /^fe80:/i.test(host);
+  if (blocked) throw new Error('Este endereço não é público.');
+  return url;
+}
+
+async function readLimited(response: Response): Promise<string> {
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    bytes += value.byteLength;
+    if (bytes > MAX_HTML_BYTES) {
+      await reader.cancel();
+      break;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
+function htmlToText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_TEXT_CHARS);
+}
+
+function cleanText(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+}
+
+function cleanUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeExtracted(value: unknown): Extracted {
+  const row = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const benefits = Array.isArray(row.benefits)
+    ? row.benefits.map((item) => cleanText(item, 160)).filter(Boolean).slice(0, 8)
+    : [];
+  const riskFlags = Array.isArray(row.risk_flags)
+    ? row.risk_flags.map((item) => cleanText(item, 80)).filter(Boolean).slice(0, 8)
+    : [];
+  return {
+    company_name: cleanText(row.company_name, 120),
+    company_description: cleanText(row.company_description, 700),
+    products_description: cleanText(row.products_description, 700),
+    benefits,
+    location: cleanText(row.location, 160),
+    video_url: cleanUrl(row.video_url),
+    risk_flags: riskFlags,
+  };
+}
+
+function parseJsonObject(text: string): unknown {
+  const trimmed = text.trim().replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const start = trimmed.indexOf('{');
+    const end = trimmed.lastIndexOf('}');
+    if (start >= 0 && end > start) return JSON.parse(trimmed.slice(start, end + 1));
+    throw new Error('A IA não devolveu JSON válido.');
+  }
+}
+
+async function extractWithOpenRouter(sourceUrl: string, text: string): Promise<{ extracted: Extracted; model: string }> {
+  const apiKey = env('OPENROUTER_API_KEY');
+  if (!apiKey) throw new Error('OPENROUTER_API_KEY não configurado.');
+  const model = env('OPENROUTER_MODEL') || DEFAULT_MODEL;
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': env('PUBLIC_SITE_URL') || 'https://adxmoney-v3.vercel.app',
+      'X-Title': 'TikTok CashPay AI Ad Importer',
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.2,
+      messages: [
+        {
+          role: 'system',
+          content:
+            'Extract advertising data from a public web page. Return only a JSON object. ' +
+            'Use only facts present in the text; do not invent names, contacts, prices or claims. ' +
+            'Keys: company_name (string), company_description (string, max 600 chars), ' +
+            'products_description (string, max 600 chars), benefits (array of max 6 short strings), ' +
+            'location (string), video_url (string or null), risk_flags (array of short policy flags). ' +
+            'Risk flags include alcohol, gambling, adult, weapons, medical_claim, financial_promise, ' +
+            'misleading_claim or unknown. Empty string/array when the page does not say it.',
+        },
+        {
+          role: 'user',
+          content: `URL: ${sourceUrl}\n\nPAGE TEXT:\n${text}`,
+        },
+      ],
+    }),
+  });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    throw new Error(`OpenRouter ${response.status}: ${detail}`);
+  }
+  const payload = await response.json() as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const content = payload.choices?.[0]?.message?.content;
+  if (!content) throw new Error('A IA não devolveu conteúdo.');
+  return { extracted: normalizeExtracted(parseJsonObject(content)), model };
+}
+
+async function authenticate(req: Request): Promise<{ id: string }> {
+  const auth = req.headers.get('Authorization') ?? '';
+  if (!auth.startsWith('Bearer ')) throw new Error('Sessão necessária.');
+  const anonKey = env('SUPABASE_ANON_KEY') || env('SUPABASE_PUBLISHABLE_KEY');
+  if (!anonKey) throw new Error('SUPABASE_ANON_KEY não configurado.');
+  const response = await fetch(`${supabaseUrl()}/auth/v1/user`, {
+    headers: { Authorization: auth, apikey: anonKey },
+  });
+  if (!response.ok) throw new Error('Sessão inválida.');
+  const user = await response.json() as { id?: string };
+  if (!user.id) throw new Error('Sessão inválida.');
+  return { id: user.id };
+}
+
+async function createJob(userId: string, sourceUrl: string): Promise<Job> {
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const recent = await rest(
+    `ad_import_jobs?created_by=eq.${encodeURIComponent(userId)}&created_at=gte.${encodeURIComponent(since)}&select=id`,
+  ) as Array<{ id: string }>;
+  if (recent.length >= 10) throw new Error('Limite de importações por hora atingido.');
+  const rows = await rest('ad_import_jobs?select=*', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ created_by: userId, source_url: sourceUrl }),
+  }) as Job[];
+  return rows[0];
+}
+
+async function loadJob(jobId: string, userId: string): Promise<Job> {
+  const rows = await rest(
+    `ad_import_jobs?id=eq.${encodeURIComponent(jobId)}&select=*`,
+  ) as Job[];
+  const job = rows[0];
+  if (!job) throw new Error('Importação não encontrada.');
+  if (job.created_by !== userId) throw new Error('Sem permissão para esta importação.');
+  return job;
+}
+
+async function updateJob(jobId: string, patch: Record<string, unknown>) {
+  await rest(`ad_import_jobs?id=eq.${encodeURIComponent(jobId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify(patch),
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405);
+
+  let jobId = '';
+  try {
+    const user = await authenticate(req);
+    const body = await req.json() as { source_url?: string; job_id?: string };
+    jobId = cleanText(body.job_id, 64);
+    const job = jobId
+      ? await loadJob(jobId, user.id)
+      : await createJob(user.id, cleanText(body.source_url, 2000));
+    jobId = job.id;
+
+    await updateJob(job.id, { status: 'processing', error: null });
+    const sourceUrl = validateSourceUrl(job.source_url).toString();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    let page: Response;
+    try {
+      page = await fetch(sourceUrl, {
+        signal: controller.signal,
+        redirect: 'follow',
+        headers: { 'User-Agent': 'TikTokCashPayBot/1.0 (+https://adxmoney-v3.vercel.app)' },
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!page.ok) throw new Error(`A página respondeu ${page.status}.`);
+    const contentType = page.headers.get('content-type') ?? '';
+    if (!contentType.includes('text/html') && !contentType.includes('text/plain')) {
+      throw new Error('A página não é HTML/texto.');
+    }
+    const text = htmlToText(await readLimited(page));
+    if (text.length < 80) throw new Error('A página não tem texto suficiente.');
+
+    const result = await extractWithOpenRouter(sourceUrl, text);
+    await updateJob(job.id, {
+      status: 'completed',
+      provider: 'openrouter',
+      model: result.model,
+      extracted: result.extracted,
+      error: null,
+    });
+    return json({ job_id: job.id, status: 'completed', extracted: result.extracted });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Falha na importação.';
+    if (jobId) {
+      try {
+        await updateJob(jobId, { status: 'failed', error: message.slice(0, 500) });
+      } catch {
+        // A resposta original continua a ser o erro relevante.
+      }
+    }
+    return json({ error: message }, 400);
+  }
+});
