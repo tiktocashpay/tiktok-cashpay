@@ -11,7 +11,7 @@ Os bloqueadores de código identificados na auditoria foram corrigidos nesta ent
 - CI atualizado para Node 24, versão Android alinhada com a web e backup Android desativado;
 - testes SQL específicos para as migrações 126, 127, 128 e 129.
 
-As migrações `128` e `129` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público.
+As migrações `128` e `129` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
 
 ## Correções
 
@@ -90,9 +90,9 @@ Aplicado no projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`):
 A configuração atual não cumpre o nível de segurança exigido para lançamento:
 
 - `mailer_autoconfirm=true` — contas ficam ativas sem confirmar o email;
-- `password_hibp_enabled=false` — palavras-passe comprometidas não são verificadas;
-- `security_update_password_require_current_password=false`;
-- `security_update_password_require_reauthentication=false`;
+- `password_hibp_enabled=false` — a API devolve `402 entitlement_required`; a proteção HIBP exige plano Pro ou superior;
+- `security_update_password_require_current_password=true` — ativado;
+- `security_update_password_require_reauthentication=true` — ativado;
 - `security_captcha_enabled=false`;
 - `site_url=https://tiktocashpay.github.io/tiktok-cashpay` — o domínio de produção ainda é o GitHub Pages.
 
