@@ -374,7 +374,7 @@ As permissões usadas são `email` e `public_profile`, que não exigem App Revie
 
 ## Base de dados e migrações
 
-As migrações estão em `supabase/migrations/` e devem ser aplicadas por ordem. A mais recente é `086_indices_distribuicao_escala.sql`.
+As migrações estão em `supabase/migrations/` e devem ser aplicadas por ordem. A mais recente é `130_serializacao_concorrencia.sql`.
 
 Com Supabase CLI ligado ao projeto:
 
