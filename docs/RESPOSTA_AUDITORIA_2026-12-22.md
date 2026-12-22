@@ -114,7 +114,7 @@ Os DOC-02, DOC-03, DOC-05, DOC-07 e DOC-08 foram regenerados a partir de `script
 | `npm run test:unit` | 70/70 |
 | `npm run test:component` | 120/120 |
 | `npm run build` | passou |
-| `DOCKER="sudo docker" bash supabase/tests/run.sh` | passou, incluindo 126–135, concorrência real, ciclo financeiro e atribuição de recompensa por UID |
+| `DOCKER="sudo docker" bash supabase/tests/run.sh` | suite completa não reproduzida nesta sessão (Docker indisponível); o teste 135 foi executado com rollback contra as funções de produção |
 | `node scripts/check_migrations.mjs` | 128 migrações, 128 versões únicas |
 
 ## Produção — verificação executada
