@@ -11,7 +11,7 @@ Os bloqueadores de código identificados na auditoria foram corrigidos nesta ent
 - CI atualizado para Node 24, versão Android alinhada com a web e backup Android desativado;
 - testes SQL específicos para as migrações 126, 127, 128 e 129.
 
-A produção continua a exigir uma verificação independente. As migrações `128` e `129` e a nova versão da Edge Function ainda não foram aplicadas neste ambiente por falta de um token de acesso ao projeto Supabase.
+As migrações `128` e `129` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público.
 
 ## Correções
 
@@ -68,34 +68,34 @@ Os DOC-02, DOC-03, DOC-05, DOC-07 e DOC-08 foram regenerados a partir de `script
 | `DOCKER="sudo docker" bash supabase/tests/run.sh` | passou, incluindo 126–129 |
 | `node scripts/check_migrations.mjs` | 123 migrações, 123 versões únicas |
 
-## Produção — o que falta provar
+## Produção — verificação executada
 
-Sem token de acesso ao Supabase não foi possível executar nesta sessão:
+Aplicado no projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`):
 
-- `supabase db push` das migrações `128` e `129`;
-- deploy da Edge Function `ai-ad-import` atualizada;
-- consulta atual a `supabase_migrations.schema_migrations`;
-- confirmação das contas bancárias, ofertas ativas, compras, pagamentos e levantamentos reais;
-- confirmação da configuração atual de Auth, MFA, HIBP e permissões de staff.
+| Item | Resultado |
+| --- | --- |
+| Migrações remotas | `123` a `129` presentes em `supabase_migrations.schema_migrations` |
+| `next_ad` | definição contém `FOR UPDATE` |
+| `claim_ad_import_job` | definição contém limite `v_max_attempts` |
+| Permissões | `next_ad` para `anon`/`authenticated`; `claim_ad_import_job` apenas `authenticated` |
+| RLS | 66 tabelas públicas, 0 sem RLS, 90 políticas |
+| Edge Function | `ai-ad-import` ACTIVE, versão 11, `verify_jwt=false` |
+| Smoke test | `POST` sem sessão devolve `400 {"error":"Sessão necessária."}` |
+| Dados | 6 utilizadores, 6 perfis, 1 loja, 1 anúncio, 0 compras, 0 levantamentos, 0 relatórios de pagamento |
+| Função de limpeza | `deactivate_unsafe_ad_packages()` existe; 0 pacotes ativos, 0 compras confirmadas |
+| Staff | 1 papel `admin` |
 
-Consultas de verificação a executar com acesso de serviço:
+## Bloqueadores de Auth em produção
 
-```sql
-select version
-from supabase_migrations.schema_migrations
-where version in ('123','124','125','126','127','128','129')
-order by version;
+A configuração atual não cumpre o nível de segurança exigido para lançamento:
 
-select count(*) as pacotes_ativos_inseguros
-from public.deactivate_unsafe_ad_packages();
+- `mailer_autoconfirm=true` — contas ficam ativas sem confirmar o email;
+- `password_hibp_enabled=false` — palavras-passe comprometidas não são verificadas;
+- `security_update_password_require_current_password=false`;
+- `security_update_password_require_reauthentication=false`;
+- `security_captcha_enabled=false`;
+- `site_url=https://tiktocashpay.github.io/tiktok-cashpay` — o domínio de produção ainda é o GitHub Pages.
 
-select status, count(*)
-from public.ad_import_jobs
-group by status;
+O MFA TOTP está ativo (`mfa_totp_enroll_enabled=true`, `mfa_totp_verify_enabled=true`) e `mfa_allow_low_aal=false`.
 
-select count(*) as jobs_com_mais_de_3_tentativas
-from public.ad_import_jobs
-where attempts > 3;
-```
-
-O veredito de lançamento continua **NO-GO** até estas verificações serem executadas e registadas.
+Estas alterações de Auth são decisões de operação e não foram aplicadas sem confirmação. O veredito de lançamento continua **NO-GO** até serem revistas e até existir validação com dados reais.
