@@ -195,6 +195,13 @@ const routes = [
     description: 'Área de administração da TikTok CashPay.',
     indexable: false,
   },
+  {
+    path: '/admin/bancos',
+    name: 'Bancos',
+    title: 'Bancos · TikTok CashPay',
+    description: 'Contas bancárias da plataforma para pagamentos e levantamentos.',
+    indexable: false,
+  },
 ];
 
 function absolute(path) {
