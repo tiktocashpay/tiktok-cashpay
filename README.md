@@ -1,5 +1,7 @@
 # TikTok CashPay
 
+> **Nome oficial: TikTok CashPay.** "PUBLYX" é o nome antigo do projeto. Não é um produto, módulo ou projeto separado. O nome pode existir apenas em registos históricos da base de dados; não deve ser usado em código, interface, documentação, novos ficheiros, issues ou comunicação.
+
 Marketplace de publicidade com lojas independentes, inventário central e distribuição auditada. A venda é fechada e paga **diretamente à loja**; o lojista paga **diretamente aos utilizadores do seu país** pelas visualizações concluídas, por mobile. A plataforma cobra a **taxa de manutenção/declaração de 15% por ciclo de 10 dias** e a assinatura de loja prevista no plano, e coordena a distribuição dos anúncios aprovados.
 
 O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar conta e gerir a loja. A aplicação Android/PWA é opcional e usa a mesma conta, as mesmas rotas e as mesmas operações.
