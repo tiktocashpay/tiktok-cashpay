@@ -75,6 +75,10 @@ $DOCKER cp "$ROOT/supabase/tests/121_auditoria_importador_ia.sql" "$CONTAINER":/
 $DOCKER cp "$ROOT/supabase/tests/124_auditoria_importador_ia_seguranca.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/123_auditoria_preco_minimo_pacotes.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/125_auditoria_margem_pacotes.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/126_auditoria_preco_assistido_custo_bruto.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/127_auditoria_fuso_declaracao.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/128_auditoria_reserva_atomica.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/129_auditoria_limite_reprocessamento.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -227,3 +231,15 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/123_aud
 
 echo "→ teste proteção de margem 125"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/125_auditoria_margem_pacotes.sql
+
+echo "→ teste preço assistido 126"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/126_auditoria_preco_assistido_custo_bruto.sql
+
+echo "→ teste fuso da declaração 127"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/127_auditoria_fuso_declaracao.sql
+
+echo "→ teste reserva atómica 128"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/128_auditoria_reserva_atomica.sql
+
+echo "→ teste limite de reprocessamento 129"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/129_auditoria_limite_reprocessamento.sql

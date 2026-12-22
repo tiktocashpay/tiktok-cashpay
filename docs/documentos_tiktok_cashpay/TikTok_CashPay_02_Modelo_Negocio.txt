@@ -77,7 +77,7 @@ Os valores de referência são definidos em USD e convertidos para a moeda da co
 
 7. Ciclo de validação e pagamento
 ---------------------------------
-As atividades são registadas ao longo do ciclo. No 5.º dia, o mecanismo ARTM consolida os dados; entre o 5.º e o 7.º dia, a equipa valida e reconcilia; entre o 7.º e o 10.º dia, os valores aprovados são processados. O prazo é uma estimativa operacional, não uma garantia de liquidação numa data exata.
+O relatório de pagamentos aos utilizadores é submetido pela loja a cada 5 dias: a loja paga por mobile e entrega o relatório, e o admin aprova. A taxa de manutenção/declaração é de 15% sobre o total aprovado no ciclo de 10 dias; a confirmação emite o Certificado de Manutenção e aplica o bónus de 18% de capacidade de anúncios durante 10 dias. Os prazos são operacionais, não uma garantia de liquidação numa data exata.
 
 Os limites de referência publicados são £2 de mínimo, £85 por operação, £85 por dia, £425 por mês e uma solicitação a cada 24 horas. Podem ser ajustados por país, método de pagamento, parceiro e requisitos de segurança.
 

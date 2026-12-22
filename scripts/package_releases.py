@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'entrega'
-RELEASE_DATE = os.environ.get('RELEASE_DATE', '2026-12-19')
+RELEASE_DATE = os.environ.get('RELEASE_DATE', '2026-12-22')
 SOURCE_PREFIX = 'TikTok_CashPay/'
 
 HTML_README = """TikTok CashPay — pacote para HTML to App
@@ -22,7 +22,7 @@ HTML_README = """TikTok CashPay — pacote para HTML to App
 3. Definições sugeridas:
    - Nome: TikTok CashPay
    - Package/Application ID: uk.tiktokcashpay.app
-   - Versão: 1.0.0
+   - Versão: 1.1.0
    - Orientação: retrato no telemóvel; qualquer no desktop
 4. Ative JavaScript, armazenamento local e acesso à Internet.
 5. Ícone: icons/icon-512.png (ou icons/maskable-512.png).
@@ -201,6 +201,7 @@ def main() -> None:
     complete = OUT / 'TikTok_CashPay_Completo.zip'
     extras = [
         ROOT / 'docs' / 'AUDITORIA_ENTREGA_2026-12-19.md',
+        ROOT / 'docs' / 'RESPOSTA_AUDITORIA_2026-12-22.md',
         ROOT / 'docs' / 'RELATORIO_SEGURANCA_2026-12-18.md',
         ROOT / 'docs' / 'RELATORIO_DESEMPENHO_2026-12-18.md',
         ROOT / 'docs' / 'CHECKLIST_PRODUCAO_2026-12-18.md',

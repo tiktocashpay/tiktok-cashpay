@@ -16,6 +16,7 @@ const CORS = {
 
 const MAX_TEXT_CHARS = 14_000;
 const READ_TIMEOUT_MS = 5_000;
+const OPENROUTER_TIMEOUT_MS = 30_000;
 const DEFAULT_MODEL = 'openrouter/free';
 const FALLBACK_MODELS = [
   'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
@@ -257,6 +258,7 @@ async function callOpenRouter(model: string, sourceUrl: string, text: string): P
         },
       ],
     }),
+    signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS),
   });
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 500);
@@ -339,14 +341,17 @@ async function claimJob(jobId: string, accessToken: string): Promise<Job & { pro
 }
 
 async function finishJob(jobId: string, token: string, patch: Record<string, unknown>) {
-  await rest(
+  const updated = await rest(
     `ad_import_jobs?id=eq.${encodeURIComponent(jobId)}&processing_token=eq.${encodeURIComponent(token)}&status=eq.processing`,
     {
       method: 'PATCH',
-      headers: { Prefer: 'return=minimal' },
+      headers: { Prefer: 'return=representation' },
       body: JSON.stringify(patch),
     },
   );
+  if (!Array.isArray(updated) || updated.length === 0) {
+    throw new HttpError('A reivindicação da importação expirou.', 409);
+  }
 }
 
 Deno.serve(async (req) => {

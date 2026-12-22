@@ -4,9 +4,9 @@ Marketplace de publicidade com lojas independentes, inventário central e distri
 
 O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar conta e gerir a loja. A aplicação Android/PWA é opcional e usa a mesma conta, as mesmas rotas e as mesmas operações.
 
-> **Nota de alinhamento documental (2026-12-19).** Os DOC-02, DOC-03, DOC-07 e DOC-08 ainda descrevem o ciclo anterior de 7–10 dias. O modelo aprovado é o deste README: relatório de 5 dias, declaração de 15% em ciclo de 10 dias e Certificado de Manutenção. Os documentos oficiais serão atualizados na próxima revisão documental.
+> **Nota de alinhamento documental (2026-12-22).** Os DOC-02, DOC-03, DOC-07 e DOC-08 foram alinhados com o modelo deste README: relatório de pagamentos de 5 dias, declaração de 15% em ciclo de 10 dias e Certificado de Manutenção.
 >
-> **Estado de implementação.** O ciclo de pagamentos está na migração `091_pagamentos_mobile_e_ciclos.sql`. O armazém, a revenda de participações, o retorno-alvo 2x e os três cofres por loja estão na migração `105_modelo_armazem_cofres.sql`, com UI em `/app/participacao` e `/app/loja/pacotes`. Os documentos oficiais ainda precisam de ser alinhados.
+> **Estado de implementação.** O ciclo de pagamentos está na migração `091_pagamentos_mobile_e_ciclos.sql`. O armazém, a revenda de participações, o retorno-alvo 2x e os três cofres por loja estão na migração `105_modelo_armazem_cofres.sql`, com UI em `/app/participacao` e `/app/loja/pacotes`. Os documentos oficiais foram alinhados em 2026-12-22.
 
 ## Estado atual
 
