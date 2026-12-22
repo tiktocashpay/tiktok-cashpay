@@ -9,9 +9,9 @@ Os bloqueadores de código identificados na auditoria foram corrigidos nesta ent
 - chamada ao OpenRouter com timeout e confirmação de que o PATCH do trabalho atualizou uma linha;
 - documentos oficiais alinhados com o ciclo de 5 dias do relatório de pagamentos e o ciclo de 10 dias da declaração;
 - CI atualizado para Node 24, versão Android alinhada com a web e backup Android desativado;
-- testes SQL específicos para as migrações 126 a 136, incluindo concorrência real em duas sessões, atribuição de recompensa por UID e aportes de capital.
+- testes SQL específicos para as migrações 126 a 137, incluindo concorrência real em duas sessões, atribuição de recompensa por UID e aportes de capital.
 
-As migrações `128` a `136` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
+As migrações `128` a `137` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
 
 ## Correções
 
@@ -185,11 +185,29 @@ Referência usada: `Aporte inicial 2026-12-22 — declaração do operador`. Os 
 
 O teste `136_aportes_capital_reserva.sql` passou em produção com rollback (`TikTok CashPay 136 APORTES DE CAPITAL: OK`).
 
+## Dados societários registados
+
+A migração `137_perfil_legal_empresa.sql` acrescentou ao `company_profile` os campos `company_type`, `registered_office`, `sic_code` e `director_name`, e atualizou o formulário administrativo.
+
+A 22/12/2026 foi gravado:
+
+| Campo | Valor |
+|---|---|
+| Razão social | TITIK CASHPAY LTD |
+| Tipo | Private company limited by shares |
+| Sede registada | Terrace, London, ZZ1 1ZZ, England |
+| SIC | 73110 — Advertising agencies |
+| Diretor | Michael Kim |
+
+O teste `137_perfil_legal_empresa.sql` passou em produção com rollback (`TikTok CashPay 137 PERFIL LEGAL: OK`).
+
+`company_legal_complete` continua `false` porque faltam o número de registo/identificação fiscal, o email e o telefone da empresa no `company_profile`.
+
 ## Pendentes operacionais após a conta bancária
 
 A conta bancária ativa resolve a adesão de lojas, mas não fecha sozinha o lançamento:
 
-- **Dados legais da empresa** — `company_profile` continua vazio (nome legal, NIF, email, telefone e endereço). Sem estes dados os termos não identificam o operador e `company_legal_complete=false`.
+- **Dados legais da empresa** — razão social, tipo, sede, SIC e diretor já estão preenchidos; faltam o número de registo/identificação fiscal, email e telefone. Confirmar também se “Terrace, London, ZZ1 1ZZ” é a morada completa da sede registada.
 - **Contas bancárias por moeda** — só existe registo ativo da conta AOA em `platform_bank_accounts`; as contas USD, BRL, GBP e MZN ainda não estão registadas para adesão de lojas nessas moedas.
 - **Titular da conta** — o titular atual é um nome de utilizador e a etiqueta é “Conta secundária AIRTM”; confirmar se é a conta da empresa, o IBAN/telemóvel correto e marcar `is_preferred` quando aplicável.
 - **Email e captcha** — o operador decidiu adiar SMTP, captcha e HIBP nesta fase. `mailer_autoconfirm` continua ativo; fica como risco aceite e documentado. HIBP exige plano Pro.
