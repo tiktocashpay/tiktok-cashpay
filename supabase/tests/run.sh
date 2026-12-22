@@ -85,6 +85,7 @@ $DOCKER cp "$ROOT/supabase/tests/132_auditoria_configuracao_margem.sql" "$CONTAI
 $DOCKER cp "$ROOT/supabase/tests/133_auditoria_perfis_staff.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/134_ciclo_financeiro_completo.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/135_auditoria_recompensa_uid.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/136_aportes_capital_reserva.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -267,3 +268,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/134_cic
 
 echo "→ teste recompensa UID 135"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/135_auditoria_recompensa_uid.sql
+
+echo "→ teste aportes de capital 136"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/136_aportes_capital_reserva.sql
