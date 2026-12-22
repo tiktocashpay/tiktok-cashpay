@@ -134,7 +134,7 @@ Aplicado no projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`):
 | Edge Function | `ai-ad-import` ACTIVE, versão 11, `verify_jwt=false` |
 | Smoke test | `POST` sem sessão devolve `400 {"error":"Sessão necessária."}` |
 | Conta bancária | 1 conta ativa (Angola/AOA, Multicaixa); `public_join_bank_availability('Angola')=true`; `ready_for_store_adhesion=true` |
-| Prontidão | `ready_for_store_adhesion=true`, `ready_for_withdrawals=false`, `company_legal_complete=false`, `pending_kyc=0`, `admins_without_mfa=0` |
+| Prontidão | `ready_for_store_adhesion=true`, `ready_for_withdrawals=true`, `company_legal_complete=false`, `pending_kyc=0`, `admins_without_mfa=0` |
 | Ciclo 134 | executado em produção com rollback; `TikTok CashPay 134 CICLO FINANCEIRO: OK` |
 | Fronteira de IP | `x-forwarded-for`/`x-real-ip` não alteraram `audience_ref`; `cf-connecting-ip` devolveu 403 |
 | Modelo de cofres | `company_model_enabled=true`; empresa 20/60/20, comissão de parceiro 10%, loja 15/60/25 |
@@ -193,21 +193,23 @@ A 22/12/2026 foi gravado:
 
 | Campo | Valor |
 |---|---|
-| Razão social | TITIK CASHPAY LTD |
+| Razão social | TIK TOK CASHPAY LTD |
 | Tipo | Private company limited by shares |
 | Sede registada | Terrace, London, ZZ1 1ZZ, England |
 | SIC | 73110 — Advertising agencies |
 | Diretor | Michael Kim |
+| Email | info@cashpay.uk |
+| Telefone | +44 20 7946 0018 |
 
 O teste `137_perfil_legal_empresa.sql` passou em produção com rollback (`TikTok CashPay 137 PERFIL LEGAL: OK`).
 
-`company_legal_complete` continua `false` porque faltam o número de registo/identificação fiscal, o email e o telefone da empresa no `company_profile`.
+`company_legal_complete` continua `false` porque falta o número de registo/identificação fiscal da empresa no `company_profile`. A pesquisa pública da Companies House por `TIK TOK CASHPAY LTD` e `TITIK CASHPAY LTD` não devolveu correspondência exata a 22/12/2026; o nome e o número de registo têm de ser confirmados antes do lançamento.
 
 ## Pendentes operacionais após a conta bancária
 
 A conta bancária ativa resolve a adesão de lojas, mas não fecha sozinha o lançamento:
 
-- **Dados legais da empresa** — razão social, tipo, sede, SIC e diretor já estão preenchidos; faltam o número de registo/identificação fiscal, email e telefone. Confirmar também se “Terrace, London, ZZ1 1ZZ” é a morada completa da sede registada.
+- **Dados legais da empresa** — razão social, tipo, sede, SIC, diretor, email e telefone já estão preenchidos; falta o número de registo/identificação fiscal. Confirmar também se “Terrace, London, ZZ1 1ZZ” é a morada completa da sede registada e se o nome registado é `TIK TOK CASHPAY LTD`.
 - **Contas bancárias por moeda** — só existe registo ativo da conta AOA em `platform_bank_accounts`; as contas USD, BRL, GBP e MZN ainda não estão registadas para adesão de lojas nessas moedas.
 - **Titular da conta** — o titular atual é um nome de utilizador e a etiqueta é “Conta secundária AIRTM”; confirmar se é a conta da empresa, o IBAN/telemóvel correto e marcar `is_preferred` quando aplicável.
 - **Email e captcha** — o operador decidiu adiar SMTP, captcha e HIBP nesta fase. `mailer_autoconfirm` continua ativo; fica como risco aceite e documentado. HIBP exige plano Pro.
