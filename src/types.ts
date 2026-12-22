@@ -728,6 +728,10 @@ export interface CompanyProfile {
   email: string;
   phone: string;
   address: string;
+  company_type: string;
+  registered_office: string;
+  sic_code: string;
+  director_name: string;
   website: string;
   description: string;
   logo_url: string;

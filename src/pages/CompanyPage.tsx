@@ -63,6 +63,9 @@ export function CompanyPage() {
               </div>
             </div>
             {company?.tax_id && <p className="mt-5 text-xs text-[#71717a]">Identificação fiscal: {company.tax_id}</p>}
+            {company?.company_type && <p className="mt-1 text-xs text-[#71717a]">{company.company_type}</p>}
+            {company?.sic_code && <p className="mt-1 text-xs text-[#71717a]">Atividade (SIC): {company.sic_code}</p>}
+            {company?.director_name && <p className="mt-1 text-xs text-[#71717a]">Diretor: {company.director_name}</p>}
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {company?.email && (
                 <a className="flex items-center gap-2 text-sm text-[#52525b] hover:text-[#fe2c55]" href={`mailto:${company.email}`}>

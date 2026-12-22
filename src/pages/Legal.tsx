@@ -35,6 +35,10 @@ function Operator({ company }: { company: CompanyProfile | null }) {
       ) : (
         <p className="mt-1">A informação societária completa é publicada antes do lançamento comercial.</p>
       )}
+      {company?.company_type && <p className="mt-1">{company.company_type}</p>}
+      {company?.registered_office && <p className="mt-1">Sede registada: {company.registered_office}</p>}
+      {company?.sic_code && <p className="mt-1">Atividade (SIC): {company.sic_code}</p>}
+      {company?.director_name && <p className="mt-1">Diretor: {company.director_name}</p>}
       {company?.email && <p className="mt-1">Contacto: {company.email}</p>}
     </div>
   );

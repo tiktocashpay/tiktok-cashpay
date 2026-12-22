@@ -25,6 +25,10 @@ const EMPTY_COMPANY: Omit<CompanyProfile, 'id' | 'updated_at'> = {
   email: '',
   phone: '',
   address: '',
+  company_type: '',
+  registered_office: '',
+  sic_code: '',
+  director_name: '',
   website: '',
   description: '',
   logo_url: '',
@@ -60,6 +64,10 @@ export function AdminCompany() {
       email: profile.email,
       phone: profile.phone,
       address: profile.address,
+      company_type: profile.company_type,
+      registered_office: profile.registered_office,
+      sic_code: profile.sic_code,
+      director_name: profile.director_name,
       website: profile.website,
       description: profile.description,
       logo_url: profile.logo_url,
@@ -199,6 +207,22 @@ export function AdminCompany() {
                   onChange={(event) => setForm({ ...form, tax_id: event.target.value })}
                 />
               </Field>
+              <Field label="Tipo de sociedade" htmlFor="company-type">
+                <TextInput
+                  id="company-type"
+                  value={form.company_type}
+                  maxLength={80}
+                  onChange={(event) => setForm({ ...form, company_type: event.target.value })}
+                />
+              </Field>
+              <Field label="SIC / atividade" htmlFor="company-sic">
+                <TextInput
+                  id="company-sic"
+                  value={form.sic_code}
+                  maxLength={40}
+                  onChange={(event) => setForm({ ...form, sic_code: event.target.value })}
+                />
+              </Field>
               <Field label="Email" htmlFor="company-email">
                 <TextInput
                   id="company-email"
@@ -233,6 +257,24 @@ export function AdminCompany() {
                 onChange={(event) => setForm({ ...form, address: event.target.value })}
               />
             </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Sede registada" htmlFor="company-registered-office">
+                <TextInput
+                  id="company-registered-office"
+                  value={form.registered_office}
+                  maxLength={160}
+                  onChange={(event) => setForm({ ...form, registered_office: event.target.value })}
+                />
+              </Field>
+              <Field label="Diretor" htmlFor="company-director">
+                <TextInput
+                  id="company-director"
+                  value={form.director_name}
+                  maxLength={120}
+                  onChange={(event) => setForm({ ...form, director_name: event.target.value })}
+                />
+              </Field>
+            </div>
             <Field label="Logótipo (URL)" htmlFor="company-logo">
               <TextInput
                 id="company-logo"

@@ -86,6 +86,7 @@ $DOCKER cp "$ROOT/supabase/tests/133_auditoria_perfis_staff.sql" "$CONTAINER":/t
 $DOCKER cp "$ROOT/supabase/tests/134_ciclo_financeiro_completo.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/135_auditoria_recompensa_uid.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/136_aportes_capital_reserva.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/137_perfil_legal_empresa.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -271,3 +272,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/135_aud
 
 echo "→ teste aportes de capital 136"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/136_aportes_capital_reserva.sql
+
+echo "→ teste perfil legal 137"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/137_perfil_legal_empresa.sql
