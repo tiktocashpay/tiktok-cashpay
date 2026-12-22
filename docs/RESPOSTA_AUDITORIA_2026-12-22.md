@@ -137,6 +137,7 @@ Aplicado no projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`):
 | Prontidão | `ready_for_store_adhesion=true`, `ready_for_withdrawals=false`, `company_legal_complete=false`, `pending_kyc=0`, `admins_without_mfa=0` |
 | Ciclo 134 | executado em produção com rollback; `TikTok CashPay 134 CICLO FINANCEIRO: OK` |
 | Fronteira de IP | `x-forwarded-for`/`x-real-ip` não alteraram `audience_ref`; `cf-connecting-ip` devolveu 403 |
+| Modelo de cofres | `company_model_enabled=true`; empresa 20/60/20, comissão de parceiro 10%, loja 15/60/25 |
 | Dados | 6 utilizadores, 6 perfis, 1 loja, 1 anúncio, 0 compras, 0 levantamentos, 17 distribuições históricas, 0 dados QA |
 | Função de limpeza | `deactivate_unsafe_ad_packages()` existe; 0 pacotes ativos, 0 compras confirmadas |
 | Staff | 1 papel `admin` |
@@ -155,6 +156,16 @@ A configuração atual não cumpre o nível de segurança exigido para lançamen
 O MFA TOTP está ativo (`mfa_totp_enroll_enabled=true`, `mfa_totp_verify_enabled=true`) e `mfa_allow_low_aal=false`.
 
 Estas alterações de Auth são decisões de operação e não foram aplicadas sem confirmação. O veredito de lançamento continua **NO-GO** até serem revistas e até existir validação com dados reais.
+
+## Modelo de cofres ativado
+
+A 22/12/2026 o modelo empresa → cofres foi ativado em produção com os valores já configurados:
+
+- empresa: 20% imposto, 60% participantes, 20% lucro;
+- comissão de parceiro: 10% do valor da compra, debitada ao lucro da empresa e creditada ao lucro da loja;
+- loja: 15% declaração, 60% clientes, 25% lucro.
+
+O teste `134_ciclo_financeiro_completo.sql` foi atualizado para o modelo empresa e voltou a passar em produção com rollback (`TikTok CashPay 134 CICLO FINANCEIRO: OK`). O teste confirma imposto de 12.000 AOA, participantes de 36.000 AOA, lucro da empresa de 6.000 AOA e comissão de parceiro de 6.000 AOA numa compra de 60.000 AOA.
 
 ## Pendentes operacionais após a conta bancária
 

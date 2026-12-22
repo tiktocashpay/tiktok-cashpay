@@ -14,7 +14,8 @@ values ('AOA', 920)
 on conflict (currency) do update set units_per_usd = excluded.units_per_usd;
 
 update public.finance_settings
-set reward_per_complete_usd = 0.5,
+set company_model_enabled = true,
+    reward_per_complete_usd = 0.5,
     store_charge_per_complete_usd = 0.02,
     package_margin_enforced = true
 where id = 1;
@@ -120,7 +121,11 @@ begin
   assert v_purchase.views_remaining = 100, 'pacote não ativado com 100 visualizações';
   select amount into v_revenue from public.company_revenues
   where source_type = 'package_purchase' and source_id = v_purchase.id;
-  assert v_revenue = 48000, 'receita da plataforma devia ser 48000, foi ' || v_revenue;
+  assert v_revenue = 60000, 'receita da empresa devia ser 60000, foi ' || v_revenue;
+  assert public._company_vault_balance('company_tax', 'AOA') = 12000, 'cofre de imposto errado';
+  assert public._company_vault_balance('company_participants', 'AOA') = 36000, 'cofre de participantes errado';
+  assert public._company_vault_balance('company_profit', 'AOA') = 6000, 'cofre de lucro da empresa errado';
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'profit', 'AOA') = 6000, 'comissão de parceiro errada';
 end $$;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000013403', false);
@@ -151,6 +156,7 @@ begin
     and source_type = 'distribution'
   order by created_at desc limit 1;
   assert v_earning = 460, 'recompensa devia ser 460 AOA, foi ' || v_earning;
+  assert public._company_vault_balance('company_participants', 'AOA') = 35540, 'cofre de participantes não pagou a recompensa';
   v_balance := public._user_wallet_balance('00000000-0000-0000-0000-000000013403');
   assert coalesce((v_balance ->> 'available')::numeric, 0) >= 460, 'carteira não refletiu a recompensa';
   select * into v_purchase from public.package_purchases where reference = 'REF-CICLO-134';
