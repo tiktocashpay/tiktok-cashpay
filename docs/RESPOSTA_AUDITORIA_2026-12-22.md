@@ -9,9 +9,9 @@ Os bloqueadores de código identificados na auditoria foram corrigidos nesta ent
 - chamada ao OpenRouter com timeout e confirmação de que o PATCH do trabalho atualizou uma linha;
 - documentos oficiais alinhados com o ciclo de 5 dias do relatório de pagamentos e o ciclo de 10 dias da declaração;
 - CI atualizado para Node 24, versão Android alinhada com a web e backup Android desativado;
-- testes SQL específicos para as migrações 126 a 133, incluindo concorrência real em duas sessões.
+- testes SQL específicos para as migrações 126 a 135, incluindo concorrência real em duas sessões e atribuição de recompensa por UID.
 
-As migrações `128` a `133` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
+As migrações `128` a `135` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
 
 ## Correções
 
@@ -62,6 +62,8 @@ Migração `131_identidade_audiencia_servidor.sql`.
 - Anónimos usam `anon:<hash(IP + user-agent)>`.
 - O `viewer_ref` do browser fica apenas como referência de dispositivo/reconciliação.
 - O `record_ad_event` usa a mesma identidade de servidor para localizar o início e contar conclusões.
+
+Risco residual: a identidade anónima depende do IP e do user-agent recebidos nos cabeçalhos. A confiança em `x-forwarded-for`/`x-real-ip` na fronteira do Supabase não foi validada nesta sessão; deve ser confirmada antes de considerar o antiabuso anónimo encerrado.
 
 ### P0 — ciclo financeiro completo
 
