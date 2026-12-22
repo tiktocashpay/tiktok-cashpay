@@ -18,7 +18,7 @@ Classificação: documento operacional
 ------------------------------------------
 Na TikTok CashPay, a confiança, a integridade das operações e a segurança dos participantes são prioridades.
 
-Por esse motivo, os pagamentos não são processados imediatamente após a realização de uma atividade. A plataforma estabelece um prazo estimado de 7 a 10 dias para validação, reconciliação e processamento dos valores elegíveis.
+Por esse motivo, os pagamentos não são processados imediatamente após a realização de uma atividade. A plataforma separa dois ciclos: o relatório de pagamentos aos utilizadores, de 5 dias, e a declaração de manutenção, de 10 dias.
 
 Este procedimento permite verificar os registos de atividade, confirmar as visualizações qualificadas e conciliar as operações financeiras relacionadas com as campanhas e os serviços disponibilizados.
 
@@ -30,8 +30,8 @@ Primeiros dias — Registo e acompanhamento
 Durante o período inicial, o sistema regista e organiza as atividades realizadas, incluindo visualizações, conclusões de anúncios, operações elegíveis e movimentos associados às campanhas.
 
 
-5.º dia — Recolha e consolidação de dados
-Através do mecanismo ARTM, o sistema inicia a recolha e consolidação dos dados necessários à validação do ciclo.
+5.º dia — Pagamento aos utilizadores e relatório
+A loja paga aos utilizadores do seu país por mobile e entrega o relatório de pagamentos com os comprovativos. O admin valida e aprova o relatório.
 
 São reunidas informações sobre visualizações, atividades dos participantes e registos financeiros disponibilizados pelas entidades e pelos parceiros envolvidos nas operações.
 
@@ -42,10 +42,10 @@ Os dados recolhidos passam por verificações destinadas a identificar duplicaç
 Quando aplicável, são considerados os dados de confirmação disponibilizados pelas entidades participantes no processamento das transações.
 
 
-Entre o 7.º e o 10.º dia — Processamento e disponibilização
-Após a conclusão das verificações necessárias, os valores aprovados são encaminhados para processamento.
+10.º dia — Declaração, certificado e bónus
+No ciclo de 10 dias, a taxa de manutenção/declaração de 15% é calculada sobre o total aprovado. Depois da confirmação, é emitido o Certificado de Manutenção e aplicado o bónus de 18% de capacidade de anúncios durante 10 dias.
 
-O prazo de 7 a 10 dias representa uma estimativa operacional, não uma garantia de liquidação numa data exata. A disponibilização efetiva também depende dos prazos do método de pagamento e da entidade financeira responsável pela operação.
+Os prazos de 5 e 10 dias são operacionais, não uma garantia de liquidação numa data exata. A disponibilização efetiva também depende dos prazos do método de pagamento e da entidade financeira responsável pela operação.
 
 Caso seja necessária uma verificação adicional, determinadas operações poderão permanecer pendentes até à sua resolução, sendo o utilizador informado sobre o respetivo estado.
 

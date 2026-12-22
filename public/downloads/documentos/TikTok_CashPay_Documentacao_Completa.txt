@@ -175,7 +175,7 @@ Os valores de referência são definidos em USD e convertidos para a moeda da co
 
 7. Ciclo de validação e pagamento
 ---------------------------------
-As atividades são registadas ao longo do ciclo. No 5.º dia, o mecanismo ARTM consolida os dados; entre o 5.º e o 7.º dia, a equipa valida e reconcilia; entre o 7.º e o 10.º dia, os valores aprovados são processados. O prazo é uma estimativa operacional, não uma garantia de liquidação numa data exata.
+O relatório de pagamentos aos utilizadores é submetido pela loja a cada 5 dias: a loja paga por mobile e entrega o relatório, e o admin aprova. A taxa de manutenção/declaração é de 15% sobre o total aprovado no ciclo de 10 dias; a confirmação emite o Certificado de Manutenção e aplica o bónus de 18% de capacidade de anúncios durante 10 dias. Os prazos são operacionais, não uma garantia de liquidação numa data exata.
 
 Os limites de referência publicados são £2 de mínimo, £85 por operação, £85 por dia, £425 por mês e uma solicitação a cada 24 horas. Podem ser ajustados por país, método de pagamento, parceiro e requisitos de segurança.
 
@@ -281,7 +281,7 @@ Conta | Email único, palavra-passe forte, sessão revogável e alteração de p
 KYC | Obrigatório para recompensas e levantamentos; documentos em bucket privado.
 Loja | Só fica ativa após confirmação da assinatura; limite de anúncios aplicado no servidor.
 Anúncio | Só entra na distribuição se estiver aprovado, ativo, elegível e com assinatura válida.
-Vídeo | Aceita TikTok, YouTube e ficheiros MP4/WebM/OGV; rejeita URLs inválidos ou não reproduzíveis.
+Vídeo | Aceita YouTube, Vimeo, TikTok e ficheiros MP4/WebM/OGV; rejeita URLs inválidos ou não reproduzíveis.
 Distribuição | Controla frequência, limite diário, prioridade por qualidade e quota de inventário próprio.
 Recompensa | Só conta conclusão validada; abandono, repetição excessiva e automação não são pagos.
 Venda | Tem estados próprios; o pagamento é direto à loja e a plataforma mantém o registo.
@@ -562,7 +562,7 @@ Indicador | Referência operacional
 Adesões pendentes | Tratar em até 24 horas úteis.
 Anúncios pendentes | Rever em até 24 horas úteis.
 KYC pendente | Rever em até 24 horas úteis.
-Levantamento aprovado | Processar dentro do prazo publicado de 7 a 10 dias.
+Levantamento aprovado | Processar conforme o ciclo de 5 dias do relatório de pagamentos e o ciclo de 10 dias da declaração.
 Resposta de suporte | Primeira resposta em até 24 horas úteis.
 Incidente crítico | Resposta imediata e comunicação em até 2 horas.
 
@@ -731,7 +731,7 @@ Documento autónomo sobre o funcionamento da plataforma, o cronograma de valida�
 --------------------
 A TikTok CashPay funciona como uma plataforma de publicidade com participação. O participante cria conta, conclui anúncios aprovados e recebe por conclusões validadas. A loja adere, publica anúncios e acompanha vendas. A equipa valida, reconcilia, paga e audita.
 
-O ciclo financeiro não termina no momento da atividade. As atividades são registadas, consolidadas e verificadas antes de o valor ficar disponível. O prazo publicado é de 7 a 10 dias, com marcos no 5.º e no 7.º dia. O pagamento efetivo depende do método e da entidade financeira.
+O ciclo financeiro não termina no momento da atividade. As atividades são registadas, consolidadas e verificadas antes de o valor ficar disponível. O relatório de pagamentos aos utilizadores é de 5 dias; a declaração de manutenção é de 10 dias. O pagamento efetivo depende do método e da entidade financeira.
 
 [NOTA] Regra operacional
 Nenhum valor é pago apenas porque aparece no ecrã. O pagamento exige saldo aprovado, KYC, conta de destino válida, limites e reconciliação.
@@ -823,13 +823,13 @@ Marco | O que acontece | Saída
 --- | --- | ---
 D0 | Atividade registada e organizada. | Eventos pendentes.
 D1–D4 | Acompanhamento, qualidade e sinais de fraude. | Casos sinalizados.
-D5 | ARTM inicia recolha e consolidação. | Dados consolidados.
-D5–D7 | Validação e reconciliação. | Elegíveis e exclusões.
-D7–D10 | Processamento dos valores aprovados. | Ordem de pagamento.
+D5 | Loja paga aos utilizadores por mobile e submete o relatório de pagamentos. | Relatório submetido.
+D5–D6 | Admin valida o relatório e reconcilia os comprovativos. | Relatório aprovado ou corrigido.
+D10 | Fecha o ciclo de declaração de 10 dias; taxa de 15% e Certificado de Manutenção. | Certificado e bónus de 18%.
 D+1 | Confirmação e conciliação. | Comprovativo e registo.
 
-[NOTA] Prazo
-O prazo de 7 a 10 dias é uma estimativa operacional. Não é uma garantia de liquidação numa data exata. Operações com verificação adicional podem permanecer pendentes até resolução.
+[NOTA] Prazos
+O relatório de pagamentos é de 5 dias e a declaração é de 10 dias. São prazos operacionais, não uma garantia de liquidação numa data exata. Operações com verificação adicional podem permanecer pendentes até resolução.
 
 
 9. Levantamentos e limites
@@ -919,7 +919,7 @@ Indicador | Meta operacional
 Adesões tratadas em 24h | ≥ 95%
 Anúncios moderados em 24h | ≥ 95%
 KYC decidido em 24h | ≥ 95%
-Levantamentos dentro de 7–10 dias | ≥ 95%
+Relatórios de pagamentos submetidos no prazo de 5 dias | ≥ 95%
 Disponibilidade do site | ≥ 99,5%
 p95 da distribuição | < 100 ms
 Erros 5xx | < 0,5%
@@ -1007,7 +1007,7 @@ Documento oficial da política de validação, pagamentos e levantamentos da Tik
 ------------------------------------------
 Na TikTok CashPay, a confiança, a integridade das operações e a segurança dos participantes são prioridades.
 
-Por esse motivo, os pagamentos não são processados imediatamente após a realização de uma atividade. A plataforma estabelece um prazo estimado de 7 a 10 dias para validação, reconciliação e processamento dos valores elegíveis.
+Por esse motivo, os pagamentos não são processados imediatamente após a realização de uma atividade. A plataforma separa dois ciclos: o relatório de pagamentos aos utilizadores, de 5 dias, e a declaração de manutenção, de 10 dias.
 
 Este procedimento permite verificar os registos de atividade, confirmar as visualizações qualificadas e conciliar as operações financeiras relacionadas com as campanhas e os serviços disponibilizados.
 
@@ -1019,8 +1019,8 @@ Primeiros dias — Registo e acompanhamento
 Durante o período inicial, o sistema regista e organiza as atividades realizadas, incluindo visualizações, conclusões de anúncios, operações elegíveis e movimentos associados às campanhas.
 
 
-5.º dia — Recolha e consolidação de dados
-Através do mecanismo ARTM, o sistema inicia a recolha e consolidação dos dados necessários à validação do ciclo.
+5.º dia — Pagamento aos utilizadores e relatório
+A loja paga aos utilizadores do seu país por mobile e entrega o relatório de pagamentos com os comprovativos. O admin valida e aprova o relatório.
 
 São reunidas informações sobre visualizações, atividades dos participantes e registos financeiros disponibilizados pelas entidades e pelos parceiros envolvidos nas operações.
 
@@ -1031,10 +1031,10 @@ Os dados recolhidos passam por verificações destinadas a identificar duplicaç
 Quando aplicável, são considerados os dados de confirmação disponibilizados pelas entidades participantes no processamento das transações.
 
 
-Entre o 7.º e o 10.º dia — Processamento e disponibilização
-Após a conclusão das verificações necessárias, os valores aprovados são encaminhados para processamento.
+10.º dia — Declaração, certificado e bónus
+No ciclo de 10 dias, a taxa de manutenção/declaração de 15% é calculada sobre o total aprovado. Depois da confirmação, é emitido o Certificado de Manutenção e aplicado o bónus de 18% de capacidade de anúncios durante 10 dias.
 
-O prazo de 7 a 10 dias representa uma estimativa operacional, não uma garantia de liquidação numa data exata. A disponibilização efetiva também depende dos prazos do método de pagamento e da entidade financeira responsável pela operação.
+Os prazos de 5 e 10 dias são operacionais, não uma garantia de liquidação numa data exata. A disponibilização efetiva também depende dos prazos do método de pagamento e da entidade financeira responsável pela operação.
 
 Caso seja necessária uma verificação adicional, determinadas operações poderão permanecer pendentes até à sua resolução, sendo o utilizador informado sobre o respetivo estado.
 

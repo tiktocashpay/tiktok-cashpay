@@ -124,7 +124,7 @@ Indicador | Referência operacional
 Adesões pendentes | Tratar em até 24 horas úteis.
 Anúncios pendentes | Rever em até 24 horas úteis.
 KYC pendente | Rever em até 24 horas úteis.
-Levantamento aprovado | Processar dentro do prazo publicado de 7 a 10 dias.
+Levantamento aprovado | Processar conforme o ciclo de 5 dias do relatório de pagamentos e o ciclo de 10 dias da declaração.
 Resposta de suporte | Primeira resposta em até 24 horas úteis.
 Incidente crítico | Resposta imediata e comunicação em até 2 horas.
 
