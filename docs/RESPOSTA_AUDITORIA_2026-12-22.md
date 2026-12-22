@@ -63,11 +63,11 @@ Migração `131_identidade_audiencia_servidor.sql`.
 - O `viewer_ref` do browser fica apenas como referência de dispositivo/reconciliação.
 - O `record_ad_event` usa a mesma identidade de servidor para localizar o início e contar conclusões.
 
-Risco residual: a identidade anónima depende do IP e do user-agent recebidos nos cabeçalhos. A confiança em `x-forwarded-for`/`x-real-ip` na fronteira do Supabase não foi validada nesta sessão; deve ser confirmada antes de considerar o antiabuso anónimo encerrado.
+Validação de fronteira (22/12/2026): três chamadas reais ao RPC `next_ad` com `x-forwarded-for` `203.0.113.10`/`.11` e `x-real-ip` `203.0.113.20` devolveram o mesmo `audience_ref`; `cf-connecting-ip` foi rejeitado pelo Cloudflare com HTTP 403. O gateway normaliza ou ignora os cabeçalhos do cliente, pelo que o P1 fica fechado. Os dados temporários foram removidos.
 
 ### P0 — ciclo financeiro completo
 
-O teste `134_ciclo_financeiro_completo.sql` executa, numa transação com rollback: compra de pacote, confirmação, distribuição, recompensa, carteira, pedido de levantamento, aprovação, financiamento da reserva, pagamento e histórico. Passou na suite local. A demonstração em staging com dados operacionais continua pendente.
+O teste `134_ciclo_financeiro_completo.sql` executa, numa transação com rollback: compra de pacote, confirmação, distribuição, recompensa, carteira, pedido de levantamento, aprovação, financiamento da reserva, pagamento e histórico. Passou na suite local e foi executado contra a produção a 22/12/2026, com rollback e resultado `TikTok CashPay 134 CICLO FINANCEIRO: OK`; não deixou dados. A demonstração em staging com dados operacionais reais continua pendente.
 
 ### P1 — recompensa ligada ao UID autenticado (migração 135)
 
@@ -133,7 +133,11 @@ Aplicado no projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`):
 | RLS | 66 tabelas públicas, 0 sem RLS, 90 políticas |
 | Edge Function | `ai-ad-import` ACTIVE, versão 11, `verify_jwt=false` |
 | Smoke test | `POST` sem sessão devolve `400 {"error":"Sessão necessária."}` |
-| Dados | 6 utilizadores, 6 perfis, 1 loja, 1 anúncio, 0 compras, 0 levantamentos, 0 relatórios de pagamento |
+| Conta bancária | 1 conta ativa (Angola/AOA, Multicaixa); `public_join_bank_availability('Angola')=true`; `ready_for_store_adhesion=true` |
+| Prontidão | `ready_for_store_adhesion=true`, `ready_for_withdrawals=false`, `company_legal_complete=false`, `pending_kyc=0`, `admins_without_mfa=0` |
+| Ciclo 134 | executado em produção com rollback; `TikTok CashPay 134 CICLO FINANCEIRO: OK` |
+| Fronteira de IP | `x-forwarded-for`/`x-real-ip` não alteraram `audience_ref`; `cf-connecting-ip` devolveu 403 |
+| Dados | 6 utilizadores, 6 perfis, 1 loja, 1 anúncio, 0 compras, 0 levantamentos, 17 distribuições históricas, 0 dados QA |
 | Função de limpeza | `deactivate_unsafe_ad_packages()` existe; 0 pacotes ativos, 0 compras confirmadas |
 | Staff | 1 papel `admin` |
 
@@ -151,3 +155,14 @@ A configuração atual não cumpre o nível de segurança exigido para lançamen
 O MFA TOTP está ativo (`mfa_totp_enroll_enabled=true`, `mfa_totp_verify_enabled=true`) e `mfa_allow_low_aal=false`.
 
 Estas alterações de Auth são decisões de operação e não foram aplicadas sem confirmação. O veredito de lançamento continua **NO-GO** até serem revistas e até existir validação com dados reais.
+
+## Pendentes operacionais após a conta bancária
+
+A conta bancária ativa resolve a adesão de lojas, mas não fecha sozinha o lançamento:
+
+- **Dados legais da empresa** — `company_profile` continua vazio (nome legal, NIF, email, telefone e endereço). Sem estes dados os termos não identificam o operador e `company_legal_complete=false`.
+- **Reserva de pagamento** — `reserve_funded_currencies=0`; os levantamentos continuam bloqueados até existir saldo real na conta de reserva.
+- **Titular da conta** — o titular atual é um nome de utilizador e a etiqueta é “Conta secundária AIRTM”; confirmar se é a conta da empresa, o IBAN/telemóvel correto e marcar `is_preferred` quando aplicável.
+- **Email e captcha** — não há SMTP personalizado nem chave de captcha. Ativar `mailer_autoconfirm=false` sem SMTP quebraria o registo; HIBP exige plano Pro.
+- **Domínio** — `site_url` ainda aponta para GitHub Pages; migrar para o domínio final antes de produção.
+- **Staging** — o ciclo 134 passou em produção com rollback, mas falta a demonstração com dados operacionais reais em staging.
