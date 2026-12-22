@@ -84,11 +84,11 @@ SQL
 
 # Duas chamadas next_ad do mesmo espectador. A primeira mantém a transação
 # aberta; a segunda tem de esperar pelo advisory lock e receber null.
-$PSQL -At -c "begin; select public.next_ad('$VIEWER'); select pg_sleep(1.5); commit;" \
+$PSQL -At -c "select set_config('request.jwt.claim.sub', '$USER_ID', false); select set_config('request.jwt.claims', '{\"aal\":\"aal2\"}', false); begin; select public.next_ad('$VIEWER'); select pg_sleep(1.5); commit;" \
   > /tmp/qa_130_next_a.out 2> /tmp/qa_130_next_a.err &
 A_PID=$!
 sleep 0.4
-$PSQL -At -c "select public.next_ad('$VIEWER');" \
+$PSQL -At -c "select set_config('request.jwt.claim.sub', '$USER_ID', false); select set_config('request.jwt.claims', '{\"aal\":\"aal2\"}', false); select public.next_ad('$VIEWER');" \
   > /tmp/qa_130_next_b.out 2> /tmp/qa_130_next_b.err
 wait "$A_PID"
 

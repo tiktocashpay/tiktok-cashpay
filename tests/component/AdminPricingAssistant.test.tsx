@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   adminPackages: vi.fn(),
   publicCurrencyRates: vi.fn(),
   rewardSettings: vi.fn(),
+  packageMarginPolicy: vi.fn(),
+  setPackageMarginPolicy: vi.fn(),
   savePackage: vi.fn(),
   setCurrencyRate: vi.fn(),
   myStores: vi.fn(),
@@ -25,6 +27,8 @@ vi.mock('../../src/lib/api', () => ({
     adminPackages: mocks.adminPackages,
     publicCurrencyRates: mocks.publicCurrencyRates,
     rewardSettings: mocks.rewardSettings,
+    packageMarginPolicy: mocks.packageMarginPolicy,
+    setPackageMarginPolicy: mocks.setPackageMarginPolicy,
     savePackage: mocks.savePackage,
     setCurrencyRate: mocks.setCurrencyRate,
     myStores: mocks.myStores,
@@ -101,6 +105,8 @@ describe('assistente de preços do admin', () => {
       store_charge_per_complete_usd: 0.02,
       store_obligation_due_days: 7,
     });
+    mocks.packageMarginPolicy.mockResolvedValue(true);
+    mocks.setPackageMarginPolicy.mockResolvedValue(undefined);
     mocks.savePackage.mockResolvedValue(PACK);
     mocks.setCurrencyRate.mockResolvedValue(undefined);
     mocks.myStores.mockResolvedValue([]);
@@ -108,7 +114,7 @@ describe('assistente de preços do admin', () => {
     mocks.onAuthStateChange.mockReturnValue(() => undefined);
   });
 
-  it('bloqueia um preço abaixo do custo quando está ativo e liberta-o quando é desativado', async () => {
+  it('bloqueia um preço abaixo do custo e liberta-o quando a política é desativada', async () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pacotes de anúncios' }));
@@ -136,12 +142,13 @@ describe('assistente de preços do admin', () => {
     expect(await screen.findByText(/Preço abaixo do mínimo seguro/)).toBeInTheDocument();
     expect(mocks.savePackage).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '8740' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Política de margem dos pacotes' }));
+    await waitFor(() => expect(mocks.setPackageMarginPolicy).toHaveBeenCalledWith(false));
 
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(mocks.savePackage).toHaveBeenCalledTimes(1));
     expect(mocks.savePackage).toHaveBeenCalledWith(
-      expect.objectContaining({ price_amount: 8740, price_assistant: false }),
+      expect.objectContaining({ price_amount: 500, price_assistant: false }),
     );
   });
 

@@ -649,6 +649,8 @@ export interface TikTokCashPayApi {
   declareUserEarning(userId: string, amount: number, currency: string, description: string): Promise<void>;
   rewardSettings(): Promise<RewardSettings>;
   updateRewardSettings(input: RewardSettings): Promise<void>;
+  packageMarginPolicy(): Promise<boolean>;
+  setPackageMarginPolicy(enforced: boolean): Promise<void>;
   companyModelSettings(): Promise<CompanyModelSettings>;
   updateCompanyModelSettings(input: CompanyModelSettings): Promise<void>;
   companyVaultSummary(): Promise<CompanyVaultBalance[]>;

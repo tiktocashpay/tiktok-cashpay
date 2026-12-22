@@ -374,7 +374,7 @@ As permissões usadas são `email` e `public_profile`, que não exigem App Revie
 
 ## Base de dados e migrações
 
-As migrações estão em `supabase/migrations/` e devem ser aplicadas por ordem. A mais recente é `130_serializacao_concorrencia.sql`.
+As migrações estão em `supabase/migrations/` e devem ser aplicadas por ordem. A mais recente é `133_restringe_perfis_staff.sql`.
 
 Com Supabase CLI ligado ao projeto:
 
@@ -398,9 +398,13 @@ Pontos importantes:
 - `082_remover_verificacao_5min.sql` remove a verificação temporizada; a conta fica utilizável imediatamente.
 - `083_modulo_risco_fraude.sql` cria `fraud_watch_accounts`, as RPCs de risco e a vista de retrato usada por `/admin/risco`.
 - `084_endurecimento_auditoria.sql` revoga a leitura direta de `audit_logs`; a auditoria passa apenas pelo RPC `admin_audit_logs`, que esconde entradas financeiras de quem não tem `can_finance`.
-- `085_preco_assistido_backend.sql` acrescenta `p_price_assistant` ao RPC `admin_save_package`; com o assistente ativo, o backend rejeita pacotes abaixo do custo real de recompensas. O assistente desativado apenas esconde o cálculo e o aviso: a proteção de margem da migração 125 continua a impedir ativar um pacote abaixo do custo.
+- `085_preco_assistido_backend.sql` acrescenta `p_price_assistant` ao RPC `admin_save_package`; com o assistente ativo, o backend avisa e a política de margem decide se o pacote pode ficar ativo. O assistente desativado apenas esconde o cálculo e o aviso: a proteção de margem continua a ser aplicada enquanto a política estiver ativa.
 - `086_indices_distribuicao_escala.sql` acrescenta índices para o fluxo de distribuição, um contador diário por loja e otimiza `next_ad` para não varrer as distribuições do dia em cada pedido. O relatório está em `docs/RELATORIO_DESEMPENHO_2026-12-18.md`.
-- Em `/admin/planos`, o interruptor **Assistente de preços** calcula o mínimo seguro dos pacotes a partir da recompensa e da cobrança por visualização. Ativo, impede guardar um pacote abaixo do custo; desativado, esconde o cálculo e o aviso, mas a proteção mínima do servidor continua ativa.
+- `131_identidade_audiencia_servidor.sql` calcula a identidade de audiência no servidor: utilizadores autenticados usam o `uid`; anónimos usam IP + user-agent. O `viewer_ref` do browser continua guardado para reconciliação, mas já não controla os limites de frequência.
+- `132_configuracao_margem_pacotes.sql` torna a proteção de margem uma política administrativa explícita (`finance_settings.package_margin_enforced`, ativa por omissão).
+- `133_restringe_perfis_staff.sql` remove a leitura direta de todos os perfis por staff; as RPCs administrativas continuam a aceder apenas ao necessário.
+- Em `/admin/planos`, o interruptor **Assistente de preços** calcula o mínimo seguro dos pacotes a partir da recompensa e da cobrança por visualização. O interruptor **Política de margem dos pacotes** decide se o servidor bloqueia pacotes ativos abaixo do custo; a alteração fica na auditoria.
+- O teste `134_ciclo_financeiro_completo.sql` percorre compra, confirmação, distribuição, recompensa, carteira e levantamento numa transação com rollback.
 - O KYC e os comprovativos usam buckets privados. Nunca coloque a `service_role` no frontend.
 
 ### Conta de administração

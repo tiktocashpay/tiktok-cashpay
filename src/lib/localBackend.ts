@@ -393,6 +393,7 @@ function defaultFinanceSettings(): WalletSettings {
     reward_per_complete_usd: 0.095,
     store_charge_per_complete_usd: 0.02,
     store_obligation_due_days: 5,
+    package_margin_enforced: true,
   };
 }
 
@@ -722,6 +723,7 @@ function readDb(): DemoDb {
         reward_per_complete_usd: db.financeSettings?.reward_per_complete_usd ?? 0.095,
         store_charge_per_complete_usd: db.financeSettings?.store_charge_per_complete_usd ?? 0.02,
         store_obligation_due_days: db.financeSettings?.store_obligation_due_days ?? 5,
+        package_margin_enforced: db.financeSettings?.package_margin_enforced ?? true,
       };
       db.earnings ??= [];
       db.withdrawals ??= [];
@@ -4056,7 +4058,7 @@ export class LocalBackend implements TikTokCashPayApi {
       throw new ApiError('Recompensa inválida.', 'invalid_input');
     }
     const currency = payload.currency.trim().toUpperCase() || DEFAULT_CURRENCY;
-    if (payload.is_active) {
+    if (payload.is_active && db.financeSettings.package_margin_enforced !== false) {
       const rate = db.currencyRates.find((row) => row.currency === currency)?.units_per_usd ?? null;
       const pricing = calculatePackagePricing({
         priceAmount: payload.price_amount,
@@ -6428,6 +6430,26 @@ export class LocalBackend implements TikTokCashPayApi {
     audit(db, admin.full_name, 'wallet.reward_settings', 'finance_settings', null, 'Configuração de remuneração atualizada', null, {
       ...input,
     });
+    writeDb(db);
+  }
+
+  async packageMarginPolicy(): Promise<boolean> {
+    const db = readDb();
+    requireFinance(db);
+    return db.financeSettings.package_margin_enforced !== false;
+  }
+
+  async setPackageMarginPolicy(enforced: boolean): Promise<void> {
+    const db = readDb();
+    const admin = requireFinance(db);
+    if (typeof enforced !== 'boolean') {
+      throw new ApiError('Indique se a proteção de margem fica ativa.', 'invalid_input');
+    }
+    const before = db.financeSettings.package_margin_enforced ?? true;
+    db.financeSettings.package_margin_enforced = enforced;
+    audit(db, admin.full_name, 'finance.package_margin_policy', 'finance_settings', null,
+      'Política de margem dos pacotes', { package_margin_enforced: before },
+      { package_margin_enforced: enforced });
     writeDb(db);
   }
 

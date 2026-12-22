@@ -1388,6 +1388,7 @@ export interface WalletSettings {
   reward_per_complete_usd: number;
   store_charge_per_complete_usd: number;
   store_obligation_due_days: number;
+  package_margin_enforced?: boolean;
   company_model_enabled?: boolean;
   company_vault_tax_pct?: number;
   company_vault_participants_pct?: number;

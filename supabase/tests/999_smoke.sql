@@ -274,6 +274,9 @@ declare
   v_result jsonb;
   v_metrics public.ad_metrics;
 begin
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claims', '{}', false);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.40","user-agent":"QA-999","x-app-runtime":"installed"}', false);
   v_result := public.next_ad('viewer-teste');
   assert jsonb_typeof(v_result -> 'ad') = 'object', 'deve devolver um anúncio elegível';
   assert v_result -> 'ad' ->> 'id' = current_setting('test.ad_id'), 'anúncio correto';
@@ -299,6 +302,9 @@ declare
   v_result jsonb;
   i integer;
 begin
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claims', '{}', false);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.50","user-agent":"QA-999","x-app-runtime":"installed"}', false);
   for i in 1..3 loop
     v_result := public.next_ad('viewer-limite');
     assert jsonb_typeof(v_result -> 'ad') = 'object', 'início dentro do limite';
@@ -501,6 +507,9 @@ begin
 
   select id into v_partner from public.ads where id = current_setting('test.ad_id')::uuid;
 
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claims', '{}', false);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.60","user-agent":"QA-999","x-app-runtime":"installed"}', false);
   v_result := public.next_ad('viewer-house-1');
   assert (v_result -> 'ad' ->> 'store_id')::uuid = v_house_store, 'inventário próprio entra primeiro';
 

@@ -68,6 +68,7 @@ export function AdminPlansPackages() {
   const [rates, setRates] = useState<CurrencyRate[] | null>(null);
   const [rewardSettings, setRewardSettings] = useState<RewardSettings | null>(null);
   const [pricingAssistant, setPricingAssistant] = useState(true);
+  const [marginPolicy, setMarginPolicy] = useState(true);
   const [rateDrafts, setRateDrafts] = useState<Record<string, string>>({});
   const [savingRate, setSavingRate] = useState<string | null>(null);
   const [rateError, setRateError] = useState('');
@@ -80,16 +81,18 @@ export function AdminPlansPackages() {
   const [saving, setSaving] = useState(false);
 
   async function reload() {
-    const [planRows, packageRows, rateRows, rewardRow] = await Promise.all([
+    const [planRows, packageRows, rateRows, rewardRow, marginEnforced] = await Promise.all([
       api.adminPlans(),
       api.adminPackages(),
       api.publicCurrencyRates(),
       api.rewardSettings().catch(() => null),
+      api.packageMarginPolicy().catch(() => true),
     ]);
     setPlans(planRows);
     setPackages(packageRows);
     setRates(rateRows);
     setRewardSettings(rewardRow);
+    setMarginPolicy(marginEnforced);
     setRateDrafts(Object.fromEntries(rateRows.map((row) => [row.currency, String(row.units_per_usd)])));
   }
 
@@ -99,8 +102,20 @@ export function AdminPlansPackages() {
       setPackages([]);
       setRates([]);
       setRewardSettings(null);
+      setMarginPolicy(true);
     });
   }, []);
+
+  async function toggleMarginPolicy() {
+    const next = !marginPolicy;
+    try {
+      await api.setPackageMarginPolicy(next);
+      setMarginPolicy(next);
+      push(next ? 'Proteção de margem ativada.' : 'Proteção de margem desativada (auditado).', 'success');
+    } catch (err) {
+      push(err instanceof Error ? err.message : 'Não foi possível alterar a política de margem.', 'error');
+    }
+  }
 
   async function saveRate(currency: string) {
     const value = Number((rateDrafts[currency] ?? '').replace(',', '.'));
@@ -201,7 +216,7 @@ export function AdminPlansPackages() {
     event.preventDefault();
     setError('');
     const priceAmount = Number(packageForm.price_text.replace(',', '.'));
-    if (packageForm.is_active && !packagePricing.safe) {
+    if (packageForm.is_active && marginPolicy && !packagePricing.safe) {
       setError(
         packagePricing.breakEvenPriceLocal === null
           ? 'Falta o câmbio desta moeda. Não é possível ativar o pacote sem câmbio.'
@@ -220,7 +235,7 @@ export function AdminPlansPackages() {
         price_amount: priceAmount,
         reward_per_view_usd: rewardSettings?.reward_per_complete_usd
           ?? Number(packageForm.reward_text.replace(',', '.')),
-        price_assistant: pricingAssistant,
+        price_assistant: marginPolicy ? pricingAssistant : false,
       });
       push(editingPackage ? 'Pacote atualizado.' : 'Pacote criado.', 'success');
       setOpen(false);
@@ -294,8 +309,8 @@ export function AdminPlansPackages() {
             </p>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
               Ativo: calcula o preço mínimo que cobre recompensas e cobranças e avisa antes de guardar um pacote
-              abaixo do custo. Desativado: esconde o cálculo e o aviso; o servidor continua a impedir ativar um
-              pacote abaixo do custo.
+              abaixo do custo. Desativado: esconde o cálculo e o aviso; a política de margem, se ativa, continua a
+              impedir ativar um pacote abaixo do custo.
             </p>
           </div>
           <button
@@ -322,6 +337,46 @@ export function AdminPlansPackages() {
               />
             </span>
             {pricingAssistant ? 'Ativo' : 'Desativado'}
+          </button>
+        </div>
+      )}
+
+      {tab === 'packages' && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              Política de margem dos pacotes
+            </p>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
+              Ativa: o servidor impede ativar pacotes abaixo do custo bruto das recompensas. Desativada: o admin pode
+              ativar qualquer preço; a alteração fica registada na auditoria.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={marginPolicy}
+            aria-label="Política de margem dos pacotes"
+            onClick={() => void toggleMarginPolicy()}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition ${
+              marginPolicy
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-amber-200 bg-amber-50 text-amber-700'
+            }`}
+          >
+            <span
+              className={`relative h-5 w-9 rounded-full transition ${
+                marginPolicy ? 'bg-emerald-500' : 'bg-amber-500'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${
+                  marginPolicy ? 'translate-x-4' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+            {marginPolicy ? 'Ativa' : 'Desativada'}
           </button>
         </div>
       )}

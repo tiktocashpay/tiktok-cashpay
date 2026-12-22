@@ -2461,6 +2461,17 @@ export class SupabaseBackend implements TikTokCashPayApi {
     if (error) fail(error);
   }
 
+  async packageMarginPolicy(): Promise<boolean> {
+    const { data, error } = await this.client.rpc('admin_package_margin_policy');
+    if (error) fail(error);
+    return Boolean(data);
+  }
+
+  async setPackageMarginPolicy(enforced: boolean): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_package_margin_policy', { p_enforced: enforced });
+    if (error) fail(error);
+  }
+
   async companyModelSettings(): Promise<CompanyModelSettings> {
     const { data, error } = await this.client.rpc('admin_company_model_settings');
     if (error) fail(error);

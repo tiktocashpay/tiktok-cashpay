@@ -9,9 +9,9 @@ Os bloqueadores de código identificados na auditoria foram corrigidos nesta ent
 - chamada ao OpenRouter com timeout e confirmação de que o PATCH do trabalho atualizou uma linha;
 - documentos oficiais alinhados com o ciclo de 5 dias do relatório de pagamentos e o ciclo de 10 dias da declaração;
 - CI atualizado para Node 24, versão Android alinhada com a web e backup Android desativado;
-- testes SQL específicos para as migrações 126 a 130, incluindo concorrência real em duas sessões.
+- testes SQL específicos para as migrações 126 a 133, incluindo concorrência real em duas sessões.
 
-As migrações `128`, `129` e `130` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
+As migrações `128` a `133` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
 
 ## Correções
 
@@ -49,9 +49,29 @@ O teste `130_concorrencia.sh` abre duas sessões `psql` verdadeiramente concorre
 
 ### P1 — política de preços coerente
 
-A proteção de margem da migração `125` é obrigatória para pacotes ativos. O assistente de preços apenas calcula o mínimo e mostra o aviso; desativá-lo esconde o cálculo, mas não remove o trigger `trg_validate_ad_package_margin`.
+A proteção de margem passou a ser uma política administrativa explícita na migração `132`. O assistente de preços apenas calcula o mínimo e mostra o aviso. A política `finance_settings.package_margin_enforced` decide se o trigger bloqueia pacotes ativos abaixo do custo; começa ativa e cada alteração é registada na auditoria.
 
-O texto da interface em `/admin/planos`, o README e o relatório de segurança foram corrigidos para deixar de afirmar que o assistente desativado permite qualquer preço. Um pacote inseguro pode ser guardado como inativo; a ativação continua bloqueada.
+Em `/admin/planos` existem dois interruptores separados: **Assistente de preços** e **Política de margem dos pacotes**. Um pacote inseguro pode ser guardado como inativo; com a política ativa, a ativação continua bloqueada.
+
+### P1 — identidade de audiência
+
+Migração `131_identidade_audiencia_servidor.sql`.
+
+- `ad_distributions.audience_ref` passa a ser a chave de frequência.
+- Utilizadores autenticados usam `user:<uid>`.
+- Anónimos usam `anon:<hash(IP + user-agent)>`.
+- O `viewer_ref` do browser fica apenas como referência de dispositivo/reconciliação.
+- O `record_ad_event` usa a mesma identidade de servidor para localizar o início e contar conclusões.
+
+### P0 — ciclo financeiro completo
+
+O teste `134_ciclo_financeiro_completo.sql` executa, numa transação com rollback: compra de pacote, confirmação, distribuição, recompensa, carteira, pedido de levantamento, aprovação, financiamento da reserva, pagamento e histórico. Passou na suite local. A demonstração em staging com dados operacionais continua pendente.
+
+### P1 — perfis e staff
+
+Migração `133_restringe_perfis_staff.sql`.
+
+A política `profiles_select_staff` foi removida. Cada utilizador lê o próprio perfil; as funções administrativas continuam a aceder aos dados através de RPCs `security definer` com verificações próprias. Staff deixou de conseguir ler IBAN/KYC de todos os perfis por `select` direto.
 
 ### P1 — reprocessamento do importador IA
 
@@ -88,8 +108,8 @@ Os DOC-02, DOC-03, DOC-05, DOC-07 e DOC-08 foram regenerados a partir de `script
 | `npm run test:unit` | 70/70 |
 | `npm run test:component` | 120/120 |
 | `npm run build` | passou |
-| `DOCKER="sudo docker" bash supabase/tests/run.sh` | passou, incluindo 126–130 e o teste de concorrência real |
-| `node scripts/check_migrations.mjs` | 124 migrações, 124 versões únicas |
+| `DOCKER="sudo docker" bash supabase/tests/run.sh` | passou, incluindo 126–134, concorrência real e ciclo financeiro completo |
+| `node scripts/check_migrations.mjs` | 127 migrações, 127 versões únicas |
 
 ## Produção — verificação executada
 
@@ -97,10 +117,10 @@ Aplicado no projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`):
 
 | Item | Resultado |
 | --- | --- |
-| Migrações remotas | `123` a `130` presentes em `supabase_migrations.schema_migrations` |
-| `next_ad` | definição contém `FOR UPDATE`, advisory lock por espectador e revalidação de frequência |
+| Migrações remotas | `086` confirmada; `123` a `133` presentes em `supabase_migrations.schema_migrations` |
+| `next_ad` | `FOR UPDATE`, advisory lock por `audience_ref` e revalidação de frequência |
 | `claim_ad_import_job` | definição contém limite `v_max_attempts` e advisory lock por utilizador |
-| Permissões | `next_ad` para `anon`/`authenticated`; `claim_ad_import_job` apenas `authenticated` |
+| Permissões | `next_ad` para `anon`/`authenticated`; `claim_ad_import_job`, política de margem e perfis staff apenas `authenticated` |
 | RLS | 66 tabelas públicas, 0 sem RLS, 90 políticas |
 | Edge Function | `ai-ad-import` ACTIVE, versão 11, `verify_jwt=false` |
 | Smoke test | `POST` sem sessão devolve `400 {"error":"Sessão necessária."}` |

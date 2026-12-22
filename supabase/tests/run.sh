@@ -80,6 +80,10 @@ $DOCKER cp "$ROOT/supabase/tests/127_auditoria_fuso_declaracao.sql" "$CONTAINER"
 $DOCKER cp "$ROOT/supabase/tests/128_auditoria_reserva_atomica.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/129_auditoria_limite_reprocessamento.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/130_concorrencia.sh" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/131_auditoria_identidade_audiencia.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/132_auditoria_configuracao_margem.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/133_auditoria_perfis_staff.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/134_ciclo_financeiro_completo.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -247,3 +251,15 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/129_aud
 
 echo "→ teste de concorrência 130"
 $DOCKER exec "$CONTAINER" sh /tmp/130_concorrencia.sh
+
+echo "→ teste identidade de audiência 131"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/131_auditoria_identidade_audiencia.sql
+
+echo "→ teste política de margem 132"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/132_auditoria_configuracao_margem.sql
+
+echo "→ teste perfis staff 133"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/133_auditoria_perfis_staff.sql
+
+echo "→ teste ciclo financeiro 134"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/134_ciclo_financeiro_completo.sql
