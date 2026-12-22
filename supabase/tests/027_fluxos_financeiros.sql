@@ -63,6 +63,9 @@ select
 from public.ad_packages p
 where p.code = 'basic';
 
+-- A recompensa é atribuída ao UID autenticado; o teste representa o viewer.
+select set_config('request.jwt.claim.sub', 'a0270270-0000-0000-0000-000000000001', false);
+
 do $$
 declare
   v_next jsonb;
