@@ -9,9 +9,9 @@ Os bloqueadores de código identificados na auditoria foram corrigidos nesta ent
 - chamada ao OpenRouter com timeout e confirmação de que o PATCH do trabalho atualizou uma linha;
 - documentos oficiais alinhados com o ciclo de 5 dias do relatório de pagamentos e o ciclo de 10 dias da declaração;
 - CI atualizado para Node 24, versão Android alinhada com a web e backup Android desativado;
-- testes SQL específicos para as migrações 126 a 135, incluindo concorrência real em duas sessões e atribuição de recompensa por UID.
+- testes SQL específicos para as migrações 126 a 136, incluindo concorrência real em duas sessões, atribuição de recompensa por UID e aportes de capital.
 
-As migrações `128` a `135` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
+As migrações `128` a `136` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
 
 ## Correções
 
@@ -167,13 +167,31 @@ A 22/12/2026 o modelo empresa → cofres foi ativado em produção com os valore
 
 O teste `134_ciclo_financeiro_completo.sql` foi atualizado para o modelo empresa e voltou a passar em produção com rollback (`TikTok CashPay 134 CICLO FINANCEIRO: OK`). O teste confirma imposto de 12.000 AOA, participantes de 36.000 AOA, lucro da empresa de 6.000 AOA e comissão de parceiro de 6.000 AOA numa compra de 60.000 AOA.
 
+## Reserva inicial financiada
+
+A migração `136_aportes_capital_reserva.sql` separa capital de receita: cria a conta `owner_capital`, a tabela `capital_contributions` e a RPC `admin_record_capital_contribution`. O capital entra no lucro da plataforma com contrapartida de capital e só depois é transferido para a reserva.
+
+A 22/12/2026 foram registados os aportes declarados pelo operador e transferidos para a reserva:
+
+| Moeda | Aporte | Reserva |
+|---|---:|---:|
+| AOA | 5.000.000,00 | 5.000.000,00 |
+| USD | 6.000,00 | 6.000,00 |
+| BRL | 1.000.000,00 | 1.000.000,00 |
+| GBP | 1.000.000,00 | 1.000.000,00 |
+| MZN | 3.000.000,00 | 3.000.000,00 |
+
+Referência usada: `Aporte inicial 2026-12-22 — declaração do operador`. Os extratos bancários devem ser conciliados com estes valores. `platform_launch_readiness()` passou a devolver `reserve_funded_currencies=5` e `ready_for_withdrawals=true`.
+
+O teste `136_aportes_capital_reserva.sql` passou em produção com rollback (`TikTok CashPay 136 APORTES DE CAPITAL: OK`).
+
 ## Pendentes operacionais após a conta bancária
 
 A conta bancária ativa resolve a adesão de lojas, mas não fecha sozinha o lançamento:
 
 - **Dados legais da empresa** — `company_profile` continua vazio (nome legal, NIF, email, telefone e endereço). Sem estes dados os termos não identificam o operador e `company_legal_complete=false`.
-- **Reserva de pagamento** — `reserve_funded_currencies=0`; os levantamentos continuam bloqueados até existir saldo real na conta de reserva.
+- **Contas bancárias por moeda** — só existe registo ativo da conta AOA em `platform_bank_accounts`; as contas USD, BRL, GBP e MZN ainda não estão registadas para adesão de lojas nessas moedas.
 - **Titular da conta** — o titular atual é um nome de utilizador e a etiqueta é “Conta secundária AIRTM”; confirmar se é a conta da empresa, o IBAN/telemóvel correto e marcar `is_preferred` quando aplicável.
-- **Email e captcha** — não há SMTP personalizado nem chave de captcha. Ativar `mailer_autoconfirm=false` sem SMTP quebraria o registo; HIBP exige plano Pro.
+- **Email e captcha** — o operador decidiu adiar SMTP, captcha e HIBP nesta fase. `mailer_autoconfirm` continua ativo; fica como risco aceite e documentado. HIBP exige plano Pro.
 - **Domínio** — `site_url` ainda aponta para GitHub Pages; migrar para o domínio final antes de produção.
 - **Staging** — o ciclo 134 passou em produção com rollback, mas falta a demonstração com dados operacionais reais em staging.
