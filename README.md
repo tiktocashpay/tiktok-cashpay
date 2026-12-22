@@ -403,8 +403,10 @@ Pontos importantes:
 - `131_identidade_audiencia_servidor.sql` calcula a identidade de audiência no servidor: utilizadores autenticados usam o `uid`; anónimos usam IP + user-agent. O `viewer_ref` do browser continua guardado para reconciliação, mas já não controla os limites de frequência.
 - `132_configuracao_margem_pacotes.sql` torna a proteção de margem uma política administrativa explícita (`finance_settings.package_margin_enforced`, ativa por omissão).
 - `133_restringe_perfis_staff.sql` remove a leitura direta de todos os perfis por staff; as RPCs administrativas continuam a aceder apenas ao necessário.
+- `135_recompensa_uid_autenticado.sql` liga cada distribuição ao `auth.uid()` e liquida a recompensa pelo perfil desse UID. O `viewer_ref` deixa de escolher o beneficiário; distribuições anónimas não geram recompensa.
 - Em `/admin/planos`, o interruptor **Assistente de preços** calcula o mínimo seguro dos pacotes a partir da recompensa e da cobrança por visualização. O interruptor **Política de margem dos pacotes** decide se o servidor bloqueia pacotes ativos abaixo do custo; a alteração fica na auditoria.
 - O teste `134_ciclo_financeiro_completo.sql` percorre compra, confirmação, distribuição, recompensa, carteira e levantamento numa transação com rollback.
+- O teste `135_auditoria_recompensa_uid.sql` confirma que uma conta autenticada que use a referência de outra recebe a recompensa no próprio UID e que uma distribuição anónima não gera recompensa.
 - O KYC e os comprovativos usam buckets privados. Nunca coloque a `service_role` no frontend.
 
 ### Conta de administração

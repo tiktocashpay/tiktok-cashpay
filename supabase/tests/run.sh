@@ -84,6 +84,7 @@ $DOCKER cp "$ROOT/supabase/tests/131_auditoria_identidade_audiencia.sql" "$CONTA
 $DOCKER cp "$ROOT/supabase/tests/132_auditoria_configuracao_margem.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/133_auditoria_perfis_staff.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/134_ciclo_financeiro_completo.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/135_auditoria_recompensa_uid.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -263,3 +264,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/133_aud
 
 echo "→ teste ciclo financeiro 134"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/134_ciclo_financeiro_completo.sql
+
+echo "→ teste recompensa UID 135"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/135_auditoria_recompensa_uid.sql

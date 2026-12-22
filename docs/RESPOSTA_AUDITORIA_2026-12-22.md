@@ -67,6 +67,12 @@ Migração `131_identidade_audiencia_servidor.sql`.
 
 O teste `134_ciclo_financeiro_completo.sql` executa, numa transação com rollback: compra de pacote, confirmação, distribuição, recompensa, carteira, pedido de levantamento, aprovação, financiamento da reserva, pagamento e histórico. Passou na suite local. A demonstração em staging com dados operacionais continua pendente.
 
+### P1 — recompensa ligada ao UID autenticado (migração 135)
+
+A migração `135_recompensa_uid_autenticado.sql` acrescenta `ad_distributions.user_id` e um trigger que o preenche com `auth.uid()` no servidor. A liquidação passou a procurar o perfil por esse UID, nunca por `viewer_ref`. O `viewer_ref` continua guardado para reconciliação de dispositivo, mas já não escolhe quem recebe. Distribuições anónimas ficam registadas para métricas e não geram recompensa.
+
+O teste `135_auditoria_recompensa_uid.sql` cobre o caso de uma conta autenticada que inicia uma visualização com a referência de outra conta: a recompensa fica na conta autenticada e a outra conta não recebe nada. Cobre também uma distribuição anónima sem recompensa. O teste foi executado com rollback contra as funções publicadas em produção.
+
 ### P1 — perfis e staff
 
 Migração `133_restringe_perfis_staff.sql`.
@@ -108,8 +114,8 @@ Os DOC-02, DOC-03, DOC-05, DOC-07 e DOC-08 foram regenerados a partir de `script
 | `npm run test:unit` | 70/70 |
 | `npm run test:component` | 120/120 |
 | `npm run build` | passou |
-| `DOCKER="sudo docker" bash supabase/tests/run.sh` | passou, incluindo 126–134, concorrência real e ciclo financeiro completo |
-| `node scripts/check_migrations.mjs` | 127 migrações, 127 versões únicas |
+| `DOCKER="sudo docker" bash supabase/tests/run.sh` | passou, incluindo 126–135, concorrência real, ciclo financeiro e atribuição de recompensa por UID |
+| `node scripts/check_migrations.mjs` | 128 migrações, 128 versões únicas |
 
 ## Produção — verificação executada
 
@@ -117,7 +123,8 @@ Aplicado no projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`):
 
 | Item | Resultado |
 | --- | --- |
-| Migrações remotas | `086` confirmada; `123` a `133` presentes em `supabase_migrations.schema_migrations` |
+| Migrações remotas | `086` confirmada; `123` a `135` presentes em `supabase_migrations.schema_migrations` |
+| Recompensa por UID | `ad_distributions.user_id`, trigger `trg_set_ad_distribution_user_id` e liquidação por `auth.uid()` publicados; teste 135 executado com rollback |
 | `next_ad` | `FOR UPDATE`, advisory lock por `audience_ref` e revalidação de frequência |
 | `claim_ad_import_job` | definição contém limite `v_max_attempts` e advisory lock por utilizador |
 | Permissões | `next_ad` para `anon`/`authenticated`; `claim_ad_import_job`, política de margem e perfis staff apenas `authenticated` |
