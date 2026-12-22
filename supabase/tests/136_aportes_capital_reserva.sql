@@ -3,7 +3,21 @@
 
 begin;
 
-select set_config('request.jwt.claim.sub', '5c4c0bf4-2fce-4af9-abd0-ca0865789b2a', false);
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+values (
+  '00000000-0000-0000-0000-000000001360',
+  'capital-finance@example.test',
+  now(),
+  '{"full_name":"Capital Finance","country":"Angola","currency":"AOA","terms_accepted":true,"age_confirmed":true}'::jsonb
+)
+on conflict (id) do nothing;
+
+insert into public.user_roles (user_id, role)
+values ('00000000-0000-0000-0000-000000001360', 'finance')
+on conflict (user_id, role) do nothing;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000001360', false);
+select set_config('request.jwt.claims', '{"aal":"aal2","sub":"00000000-0000-0000-0000-000000001360"}', false);
 
 do $$
 declare
