@@ -19,7 +19,7 @@ O projeto está tecnicamente pronto para lançamento, com **um ponto de atençã
 - **Headers de segurança configurados** no Vercel; CSP e `Referrer-Policy` também no `index.html` para GitHub Pages. O build local está pronto; o envio para o GitHub ficou bloqueado pelo token desta sessão (ver “Estado de deploy”).
 - **Preço do Starter:** o pacote ativo custa 500 AOA por 100 visualizações e paga 9,50 USD em recompensas. O preço é editável em `/admin/planos`; o novo **Assistente de preços** calcula o mínimo seguro (6 900 AOA) e o recomendado com 10% de margem (7 590 AOA). O pacote continua abaixo do custo até o admin aplicar um destes valores.
 
-**Decisão recomendada:** usar o assistente para aplicar o preço seguro ao Starter (ou desativar o pacote) antes de aceitar o primeiro pagamento. O assistente pode ser desligado quando o admin quiser definir um preço fora do cálculo, sem bloqueios.
+**Decisão recomendada:** usar o assistente para aplicar o preço seguro ao Starter (ou desativar o pacote) antes de aceitar o primeiro pagamento. O assistente pode ser desligado para esconder o cálculo, mas a proteção mínima do servidor continua a impedir ativar um pacote abaixo do custo bruto.
 
 ## Checklist de 22 pontos
 
@@ -45,7 +45,7 @@ O projeto está tecnicamente pronto para lançamento, com **um ponto de atençã
 | 18 | Atualizar dependências vulneráveis | Corrigido | `npm audit` passou de 10 para 0. Vite 6.4.6, Vitest 5.1.2, plugin-react 4.7.0. |
 | 19 | Remover pacotes sem uso | Corrigido | `@capacitor/assets` e `scripts.icons` removidos. |
 | 20 | Verificar arquivos expostos | Corrigido | Bucket `downloads` limpo; PDFs, ZIP de PDFs e APK antigo removidos; índice e hashes atualizados. Bucket público `site` (vazio) eliminado. |
-| 21 | Preços editáveis e proteção da margem | OK, com assistente | O admin edita preços em `/admin/planos`. O Assistente de preços calcula mínimo/recomendado, bloqueia abaixo do custo quando ativo e permite qualquer preço quando desativado. |
+| 21 | Preços editáveis e proteção da margem | OK, com assistente | O admin edita preços em `/admin/planos`. O Assistente de preços calcula mínimo/recomendado. A proteção de margem é obrigatória para pacotes ativos; desativar o assistente esconde o cálculo, mas não remove o bloqueio do servidor. |
 | 22 | Revisão de segurança completa | Este relatório | Ver secções seguintes. |
 
 ## O que foi corrigido nesta passagem
@@ -103,7 +103,7 @@ mínimo seguro = 7,50 × 920 = 6 900 AOA
 recomendado (+10%) = 7,50 × 1,10 × 920 = 7 590 AOA
 ```
 
-Com o assistente **ativo**, o admin vê o mínimo e o recomendado, pode aplicar o recomendado com um clique e não consegue guardar um pacote abaixo do custo. Com o assistente **desativado**, o admin escolhe qualquer preço, sem cálculos nem bloqueios. A comissão da loja e o preço de revenda podem reduzir a margem; o cálculo usa o cenário base e deve ser revisto se a loja aplicar comissão.
+Com o assistente **ativo**, o admin vê o mínimo e o recomendado, pode aplicar o recomendado com um clique e não consegue guardar um pacote abaixo do custo. Com o assistente **desativado**, o admin deixa de ver o cálculo e o aviso, mas o trigger `trg_validate_ad_package_margin` continua a bloquear pacotes ativos abaixo do custo bruto. A comissão da loja e o preço de revenda podem reduzir a margem; o cálculo usa o cenário base e deve ser revisto se a loja aplicar comissão.
 
 ## Riscos residuais e ações recomendadas
 
@@ -197,8 +197,8 @@ Executada em 2026-12-15, depois da alteração do frontend:
 - Base de produção: **0 tabelas sem RLS**, **0 funções `security definer` sem `search_path` fixo**, **0 vistas sem `security_invoker`**.
 - `anon` continua limitado a `SELECT` no catálogo público e nas vistas públicas; não ganhou acesso a tabelas financeiras.
 - Produção: 0 compras, 0 receitas, 0 ganhos e 0 ofertas de loja; o Starter continua ativo a 500 AOA, pelo que ainda não houve prejuízo.
-- A migração **085** foi aplicada em produção. O RPC `admin_save_package` passou a receber `p_price_assistant` e, com o assistente ativo, rejeita preços abaixo do custo real. Com o assistente desativado, o admin pode guardar qualquer preço.
-- Teste em produção dentro de uma transação com rollback: preço 500 AOA / 100 views rejeitado com assistente ativo; aceite com assistente desativado; 6 900 AOA aceite; alteração manual do câmbio para 921 mudou o mínimo e 6 900 AOA passou a ser rejeitado; 6 908 AOA aceite. Rollback confirmado: AOA voltou a 920 e não ficaram pacotes `qa-085-*`.
+- A migração **085** foi aplicada em produção. O RPC `admin_save_package` passou a receber `p_price_assistant` e, com o assistente ativo, rejeita preços abaixo do custo real. Com o assistente desativado, o admin pode guardar qualquer preço **inativo**; a ativação continua sujeita à proteção de margem da migração 125.
+- Teste em produção dentro de uma transação com rollback, anterior à migração 125: preço 500 AOA / 100 views rejeitado com assistente ativo; aceite com assistente desativado; 6 900 AOA aceite; alteração manual do câmbio para 921 mudou o mínimo e 6 900 AOA passou a ser rejeitado; 6 908 AOA aceite. Rollback confirmado: AOA voltou a 920 e não ficaram pacotes `qa-085-*`.
 - O câmbio manual (`admin_set_currency_rate`) foi executado no mesmo teste e atualizou a taxa imediatamente. O frontend também tem teste de componente que grava o câmbio e mostra o valor atualizado.
 - O smoke SQL completo (`npm run test:sql`) passou com Docker, incluindo a migração 086 e o teste de índices/`next_ad`.
 

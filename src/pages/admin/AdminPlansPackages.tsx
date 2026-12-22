@@ -294,7 +294,8 @@ export function AdminPlansPackages() {
             </p>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
               Ativo: calcula o preço mínimo que cobre recompensas e cobranças e avisa antes de guardar um pacote
-              abaixo do custo. Desativado: o admin escolhe qualquer preço, sem cálculos nem bloqueios.
+              abaixo do custo. Desativado: esconde o cálculo e o aviso; o servidor continua a impedir ativar um
+              pacote abaixo do custo.
             </p>
           </div>
           <button

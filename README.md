@@ -398,9 +398,9 @@ Pontos importantes:
 - `082_remover_verificacao_5min.sql` remove a verificação temporizada; a conta fica utilizável imediatamente.
 - `083_modulo_risco_fraude.sql` cria `fraud_watch_accounts`, as RPCs de risco e a vista de retrato usada por `/admin/risco`.
 - `084_endurecimento_auditoria.sql` revoga a leitura direta de `audit_logs`; a auditoria passa apenas pelo RPC `admin_audit_logs`, que esconde entradas financeiras de quem não tem `can_finance`.
-- `085_preco_assistido_backend.sql` acrescenta `p_price_assistant` ao RPC `admin_save_package`; com o assistente ativo, o backend rejeita pacotes abaixo do custo real de recompensas. Com o assistente desativado, o admin pode guardar qualquer preço.
+- `085_preco_assistido_backend.sql` acrescenta `p_price_assistant` ao RPC `admin_save_package`; com o assistente ativo, o backend rejeita pacotes abaixo do custo real de recompensas. O assistente desativado apenas esconde o cálculo e o aviso: a proteção de margem da migração 125 continua a impedir ativar um pacote abaixo do custo.
 - `086_indices_distribuicao_escala.sql` acrescenta índices para o fluxo de distribuição, um contador diário por loja e otimiza `next_ad` para não varrer as distribuições do dia em cada pedido. O relatório está em `docs/RELATORIO_DESEMPENHO_2026-12-18.md`.
-- Em `/admin/planos`, o interruptor **Assistente de preços** calcula o mínimo seguro dos pacotes a partir da recompensa e da cobrança por visualização. Ativo, impede guardar um pacote abaixo do custo; desativado, o admin escolhe qualquer preço sem cálculos nem bloqueios.
+- Em `/admin/planos`, o interruptor **Assistente de preços** calcula o mínimo seguro dos pacotes a partir da recompensa e da cobrança por visualização. Ativo, impede guardar um pacote abaixo do custo; desativado, esconde o cálculo e o aviso, mas a proteção mínima do servidor continua ativa.
 - O KYC e os comprovativos usam buckets privados. Nunca coloque a `service_role` no frontend.
 
 ### Conta de administração

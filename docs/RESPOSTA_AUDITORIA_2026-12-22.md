@@ -9,9 +9,9 @@ Os bloqueadores de código identificados na auditoria foram corrigidos nesta ent
 - chamada ao OpenRouter com timeout e confirmação de que o PATCH do trabalho atualizou uma linha;
 - documentos oficiais alinhados com o ciclo de 5 dias do relatório de pagamentos e o ciclo de 10 dias da declaração;
 - CI atualizado para Node 24, versão Android alinhada com a web e backup Android desativado;
-- testes SQL específicos para as migrações 126, 127, 128 e 129.
+- testes SQL específicos para as migrações 126 a 130, incluindo concorrência real em duas sessões.
 
-As migrações `128` e `129` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
+As migrações `128`, `129` e `130` foram aplicadas no projeto de produção e a Edge Function `ai-ad-import` foi publicada como versão 11. A verificação de produção encontrou, no entanto, configurações de Auth que mantêm o veredito **NO-GO** para lançamento público. As exigências de palavra-passe atual e reautenticação foram ativadas; a proteção HIBP foi recusada pela API por exigir plano Pro.
 
 ## Correções
 
@@ -29,6 +29,29 @@ O `next_ad` passou a:
 6. só depois inserir a distribuição e decrementar o saldo.
 
 Se outra transação consumiu o saldo ou o limite, o candidato é excluído e a seleção repete. O teste `128_auditoria_reserva_atomica.sql` verifica que uma compra com uma visualização não é servida duas vezes e que o limite diário da loja não é ultrapassado.
+
+### P1 — concorrência residual no `next_ad` e no importador
+
+Migração `130_serializacao_concorrencia.sql`.
+
+A auditoria seguinte encontrou duas corridas residuais que os testes sequenciais não detetavam:
+
+- o `next_ad` verificava a frequência antes de bloquear loja/pacote e não a revalidava depois; dois pedidos do mesmo espectador podiam ultrapassar `frequency_cap_per_hour`;
+- o `claim_ad_import_job` contava trabalhos ativos antes de bloquear o trabalho pedido; duas chamadas do mesmo utilizador podiam contar zero e reivindicar jobs diferentes.
+
+A migração 130 adiciona:
+
+1. `pg_advisory_xact_lock(hashtextextended('next_ad:' || p_viewer_ref, 0))` no início do `next_ad`, serializando todos os pedidos do mesmo espectador;
+2. revalidação da frequência depois dos bloqueios de loja e pacote, imediatamente antes do `INSERT`;
+3. `pg_advisory_xact_lock(hashtextextended(v_user::text, 0))` no `claim_ad_import_job`, antes da contagem de trabalhos ativos.
+
+O teste `130_concorrencia.sh` abre duas sessões `psql` verdadeiramente concorrentes. A primeira mantém a transação aberta; a segunda tem de esperar pelo lock. O teste confirma uma única distribuição para o mesmo espectador e um único job em processamento para o mesmo utilizador.
+
+### P1 — política de preços coerente
+
+A proteção de margem da migração `125` é obrigatória para pacotes ativos. O assistente de preços apenas calcula o mínimo e mostra o aviso; desativá-lo esconde o cálculo, mas não remove o trigger `trg_validate_ad_package_margin`.
+
+O texto da interface em `/admin/planos`, o README e o relatório de segurança foram corrigidos para deixar de afirmar que o assistente desativado permite qualquer preço. Um pacote inseguro pode ser guardado como inativo; a ativação continua bloqueada.
 
 ### P1 — reprocessamento do importador IA
 
@@ -65,8 +88,8 @@ Os DOC-02, DOC-03, DOC-05, DOC-07 e DOC-08 foram regenerados a partir de `script
 | `npm run test:unit` | 70/70 |
 | `npm run test:component` | 120/120 |
 | `npm run build` | passou |
-| `DOCKER="sudo docker" bash supabase/tests/run.sh` | passou, incluindo 126–129 |
-| `node scripts/check_migrations.mjs` | 123 migrações, 123 versões únicas |
+| `DOCKER="sudo docker" bash supabase/tests/run.sh` | passou, incluindo 126–130 e o teste de concorrência real |
+| `node scripts/check_migrations.mjs` | 124 migrações, 124 versões únicas |
 
 ## Produção — verificação executada
 
@@ -74,9 +97,9 @@ Aplicado no projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`):
 
 | Item | Resultado |
 | --- | --- |
-| Migrações remotas | `123` a `129` presentes em `supabase_migrations.schema_migrations` |
-| `next_ad` | definição contém `FOR UPDATE` |
-| `claim_ad_import_job` | definição contém limite `v_max_attempts` |
+| Migrações remotas | `123` a `130` presentes em `supabase_migrations.schema_migrations` |
+| `next_ad` | definição contém `FOR UPDATE`, advisory lock por espectador e revalidação de frequência |
+| `claim_ad_import_job` | definição contém limite `v_max_attempts` e advisory lock por utilizador |
 | Permissões | `next_ad` para `anon`/`authenticated`; `claim_ad_import_job` apenas `authenticated` |
 | RLS | 66 tabelas públicas, 0 sem RLS, 90 políticas |
 | Edge Function | `ai-ad-import` ACTIVE, versão 11, `verify_jwt=false` |

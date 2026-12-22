@@ -79,6 +79,7 @@ $DOCKER cp "$ROOT/supabase/tests/126_auditoria_preco_assistido_custo_bruto.sql" 
 $DOCKER cp "$ROOT/supabase/tests/127_auditoria_fuso_declaracao.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/128_auditoria_reserva_atomica.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/129_auditoria_limite_reprocessamento.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/130_concorrencia.sh" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -243,3 +244,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/128_aud
 
 echo "→ teste limite de reprocessamento 129"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/129_auditoria_limite_reprocessamento.sql
+
+echo "→ teste de concorrência 130"
+$DOCKER exec "$CONTAINER" sh /tmp/130_concorrencia.sh
