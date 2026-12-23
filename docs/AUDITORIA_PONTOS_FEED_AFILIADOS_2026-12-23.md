@@ -2,7 +2,7 @@
 
 ## Veredito
 
-**Implementação local aprovada; produção não aplicada.** A migração `138` foi validada numa base PostgreSQL 16 limpa, mas a auditoria de produção ficou bloqueada porque o token Supabase fornecido (`sbp_...`) devolve `401 Invalid access token` na API de gestão. Não houve alteração de esquema em produção.
+**Migração `138` aplicada em produção e auditada.** A migração foi validada primeiro numa base PostgreSQL 16 limpa e depois aplicada ao projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`). O teste 138 foi executado em produção dentro de uma transação e terminou com `rollback`; as contagens de dados ficaram iguais às iniciais.
 
 ## O que foi implementado
 
@@ -41,24 +41,28 @@
 4. **`points_model_enabled` fica `true` por omissão.** Ao aplicar em produção, o pagamento legado por visualização deixa de ser criado e os utilizadores autenticados passam a receber pontos. Confirmar esta decisão antes do deploy.
 5. **`paid_feed_enabled` fica `false` por omissão.** O feed pago não deve ser ativado antes de existir catálogo, preço, valor por visualização e auditoria de produção.
 
-## Bloqueio de produção
+## Aplicação e auditoria de produção
 
-Tentativas efetuadas com o token recebido:
+- Migração `138` aplicada ao projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`).
+- Registo inserido em `supabase_migrations.schema_migrations` (`version=138`, `name=pontos_feed_pago_afiliados`); histórico com 131 versões únicas.
+- Tabelas novas: `point_ledger`, `point_bonus_requests`, `viewer_packages`, `viewer_package_purchases`, `paid_feed_daily_statements`, `paid_feed_earnings`, `affiliate_referral_terms`.
+- RLS ativa nas 7 tabelas, com 1 política por tabela e 2 em `viewer_packages`.
+- RPCs `my_points`, `my_point_ledger`, `request_point_bonus`, `my_viewer_package`, `purchase_viewer_package`, `my_paid_feed_summary`, `my_affiliate` e `admin_review_viewer_package_purchase`:
+  - `security definer` com `search_path=public`;
+  - execução revogada para `public` e `anon`;
+  - execução concedida apenas a `authenticated`.
+- Flags de produção: `points_model_enabled=true`, `affiliate_program_v2_enabled=true`, `paid_feed_enabled=false`.
+- Teste 138 executado em produção dentro de uma transação e terminado com `rollback`: **OK**.
+- Contagens depois do teste: 6 perfis, 1 loja, 1 anúncio, 0 pontos, 0 pacotes de espectador, 0 compras, 0 pedidos de bónus, 0 extratos pagos, 0 comissões e 0 utilizadores de QA. Nenhum dado fictício ficou em produção.
+- O catálogo `viewer_packages` continua vazio; não foram inventados preços.
 
-```text
-GET https://api.supabase.com/v1/profile
-GET https://api.supabase.com/v1/organizations
-GET https://api.supabase.com/v1/projects
-→ HTTP 401 {"message":"Invalid access token"}
-```
+## Próximos passos
 
-Não existe `SUPABASE_ACCESS_TOKEN` válido nem password de base de dados no ambiente. Para concluir:
-
-1. Enviar um token Supabase válido com acesso ao projeto (ou `DATABASE_URL`/password).
-2. Aplicar `supabase/migrations/138_pontos_feed_pago_afiliados.sql`.
-3. Confirmar o histórico de migrações e as contagens de `point_ledger`, `viewer_packages`, `point_bonus_requests`.
-4. Criar o catálogo de pacotes e decidir `paid_feed_enabled`.
-5. Repetir a auditoria de produção e só depois publicar o frontend.
+1. Criar o catálogo de pacotes de espectador com preço, duração e limite diário.
+2. Implementar `next_paid_ad`, entrega do feed pago e registo de `paid_reward_amount`.
+3. Adicionar o ecrã de compra do pacote com comprovativo.
+4. Decidir quando ativar `paid_feed_enabled`.
+5. Publicar o frontend e repetir o smoke test de produção.
 
 ## Ficheiros principais
 

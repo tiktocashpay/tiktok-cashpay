@@ -3,6 +3,8 @@
 
 begin;
 
+select set_config('request.headers', '{"x-app-runtime":"installed"}', false);
+
 update public.finance_settings set points_model_enabled = true, package_margin_enforced = false where id = 1;
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -207,6 +209,22 @@ begin
   v_points := public.my_points();
   assert (v_points -> 'balance' ->> 'available')::int >= 10000, 'rejeição devia devolver os pontos';
   assert (v_points -> 'balance' ->> 'locked')::int = 0, 'rejeição devia libertar a reserva';
+end $$;
+
+do $$
+begin
+  if has_function_privilege('anon', 'public.my_points()', 'execute') then
+    raise exception 'my_points não pode ser executável por anon';
+  end if;
+  if has_function_privilege('anon', 'public.request_point_bonus(text,text)', 'execute') then
+    raise exception 'request_point_bonus não pode ser executável por anon';
+  end if;
+  if has_function_privilege('anon', 'public.purchase_viewer_package(uuid,text,date,text)', 'execute') then
+    raise exception 'purchase_viewer_package não pode ser executável por anon';
+  end if;
+  if not has_function_privilege('authenticated', 'public.my_points()', 'execute') then
+    raise exception 'my_points deve ser executável por authenticated';
+  end if;
 end $$;
 
 rollback;

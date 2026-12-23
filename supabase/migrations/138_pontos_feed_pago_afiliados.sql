@@ -1327,6 +1327,15 @@ revoke all on function public._inherit_paid_feed_distribution() from public, ano
 revoke all on function public._ensure_affiliate_referral_term() from public, anon, authenticated;
 revoke all on function public._close_paid_feed_day(uuid, date) from public, anon, authenticated;
 
+revoke all on function public.my_points() from public, anon;
+revoke all on function public.my_point_ledger(integer) from public, anon;
+revoke all on function public.request_point_bonus(text, text) from public, anon;
+revoke all on function public.my_viewer_package() from public, anon;
+revoke all on function public.purchase_viewer_package(uuid, text, date, text) from public, anon;
+revoke all on function public.my_paid_feed_summary() from public, anon;
+revoke all on function public.admin_review_viewer_package_purchase(uuid, text, text) from public, anon;
+revoke all on function public.my_affiliate() from public, anon;
+
 grant execute on function public.my_points() to authenticated;
 grant execute on function public.my_point_ledger(integer) to authenticated;
 grant execute on function public.request_point_bonus(text, text) to authenticated;
@@ -1334,5 +1343,6 @@ grant execute on function public.my_viewer_package() to authenticated;
 grant execute on function public.purchase_viewer_package(uuid, text, date, text) to authenticated;
 grant execute on function public.my_paid_feed_summary() to authenticated;
 grant execute on function public.admin_review_viewer_package_purchase(uuid, text, text) to authenticated;
+grant execute on function public.my_affiliate() to authenticated;
 
 notify pgrst, 'reload schema';
