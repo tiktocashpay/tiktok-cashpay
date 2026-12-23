@@ -103,6 +103,7 @@ function FeedSlide({
   const { ad } = session;
   const parsed = parseVideoUrl(ad.video_url);
   const advertiser = ad.external_company_name ?? ad.store_name;
+  const paid = session.feed_type === 'paid';
   const canPause = parsed?.provider === 'file' || parsed?.provider === 'tiktok';
   const unplayable = !parsed;
 
@@ -154,10 +155,16 @@ function FeedSlide({
         <span className="h-1.5 w-1.5 rounded-full bg-[#fe2c55]" />
         TikTok CashPay
         <span className="text-white/50">·</span>
-        Publicidade
+        {paid ? 'Feed pago' : 'Publicidade'}
         <span className="text-white/50">·</span>
         <span className="text-[#25f4ee]">{ad.category}</span>
       </div>
+      {paid && (
+        <div className="absolute right-3 rounded-full bg-emerald-500/90 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-lg backdrop-blur" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}>
+          +{formatMoney(session.paid_reward_amount ?? 0, session.paid_reward_currency ?? 'AOA')}
+          {session.remaining_today != null && <span className="ml-1 font-semibold text-white/80">· {session.remaining_today} hoje</span>}
+        </div>
+      )}
 
       <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 px-4 pb-24 sm:px-6 lg:px-10">
         <div className="min-w-0 max-w-xl space-y-2 pb-1">
@@ -250,6 +257,7 @@ export function AdFeed() {
   const seenRef = useRef(new Set<string>());
   const watchedRef = useRef(new Map<string, number>());
   const finishedRef = useRef(new Set<string>());
+  const paidModeRef = useRef(false);
 
   const recordTerminal = useCallback((session: AdSession | undefined, event: 'complete' | 'abandon' | 'complaint') => {
     if (!session || finishedRef.current.has(session.ad.id)) return;
@@ -264,7 +272,13 @@ export function AdFeed() {
     setLoading(true);
     setLoadError('');
     try {
-      const session = await api.nextAd(getViewerRef());
+      let session: AdSession | null = null;
+      if (paidModeRef.current && typeof api.nextPaidAd === 'function') {
+        session = await api.nextPaidAd(getViewerRef());
+        if (!session) session = await api.nextAd(getViewerRef());
+      } else {
+        session = await api.nextAd(getViewerRef());
+      }
       if (!session || seenRef.current.has(session.ad.id)) {
         endRef.current = true;
         setEnd(true);
@@ -285,8 +299,24 @@ export function AdFeed() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     void api.linkViewerRef(getViewerRef()).catch(() => undefined);
-    void loadNext();
+    void (async () => {
+      try {
+        if (typeof api.myViewerPackage === 'function') {
+          const state = await api.myViewerPackage();
+          if (active && state?.active && state.feed_enabled) {
+            paidModeRef.current = true;
+          }
+        }
+      } catch {
+        // Sem sessão ou sem pacote, o feed grátis continua disponível.
+      }
+      if (active) await loadNext();
+    })();
+    return () => {
+      active = false;
+    };
   }, [loadNext]);
 
   useEffect(() => {

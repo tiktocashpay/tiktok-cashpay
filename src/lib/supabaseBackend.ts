@@ -39,9 +39,13 @@ import type {
   PointSummary,
   PointLedgerEntry,
   PointBonusResult,
+  ViewerPackage,
   ViewerPackageState,
   ViewerPackagePurchase,
+  ViewerPackageInput,
+  ViewerPackageAdminPurchase,
   PaidFeedSummary,
+  PaidFeedSettings,
   AdminWalletOverview,
   SiteMedia,
   SiteMediaSlot,
@@ -2280,6 +2284,16 @@ export class SupabaseBackend implements TikTokCashPayApi {
     return data as PointBonusResult;
   }
 
+  async viewerPackages(): Promise<ViewerPackage[]> {
+    const { data, error } = await this.client
+      .from('viewer_packages')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order');
+    if (error) fail(error);
+    return (data ?? []) as ViewerPackage[];
+  }
+
   async myViewerPackage(): Promise<ViewerPackageState> {
     const { data, error } = await this.client.rpc('my_viewer_package');
     if (error) fail(error);
@@ -2290,15 +2304,27 @@ export class SupabaseBackend implements TikTokCashPayApi {
     packageId: string,
     reference: string,
     paidOn: string,
-    proofPath: string,
+    proofName: string,
+    proofFile: File,
   ): Promise<ViewerPackagePurchase> {
+    const { data: userData, error: userError } = await this.client.auth.getUser();
+    if (userError || !userData.user) throw new ApiError('Sessão necessária.', 'auth_required');
+    const path = `${userData.user.id}/viewer-${Date.now()}-${proofName.replace(/[^\w.-]+/g, '_')}`;
+    const prepared = await compressProofFile(proofFile);
+    const { error: uploadError } = await this.client.storage
+      .from('package-proofs')
+      .upload(path, prepared, { upsert: false });
+    if (uploadError) fail(uploadError);
     const { data, error } = await this.client.rpc('purchase_viewer_package', {
       p_package_id: packageId,
       p_reference: reference,
       p_paid_on: paidOn,
-      p_proof_path: proofPath,
+      p_proof_path: path,
     });
-    if (error) fail(error);
+    if (error) {
+      await this.client.storage.from('package-proofs').remove([path]);
+      fail(error);
+    }
     return data as ViewerPackagePurchase;
   }
 
@@ -2306,6 +2332,70 @@ export class SupabaseBackend implements TikTokCashPayApi {
     const { data, error } = await this.client.rpc('my_paid_feed_summary');
     if (error) fail(error);
     return data as PaidFeedSummary;
+  }
+
+  async nextPaidAd(viewerRef: string): Promise<AdSession | null> {
+    const { data, error } = await this.client.rpc('next_paid_ad', { p_viewer_ref: viewerRef });
+    if (error) fail(error);
+    if (!data) return null;
+    const payload = data as Row;
+    if (!payload.ad) return null;
+    return {
+      ad: mapAd(payload.ad as Row),
+      token: String(payload.distribution_token ?? ''),
+      feed_type: 'paid',
+      paid_reward_amount: payload.paid_reward_amount == null ? undefined : Number(payload.paid_reward_amount),
+      paid_reward_currency: payload.paid_reward_currency == null ? undefined : String(payload.paid_reward_currency),
+      remaining_today: payload.remaining_today == null ? undefined : Number(payload.remaining_today),
+    };
+  }
+
+  async adminViewerPackages(): Promise<ViewerPackage[]> {
+    const { data, error } = await this.client.rpc('admin_viewer_packages');
+    if (error) fail(error);
+    return (data ?? []) as ViewerPackage[];
+  }
+
+  async adminViewerPackagePurchases(): Promise<ViewerPackageAdminPurchase[]> {
+    const { data, error } = await this.client.rpc('admin_viewer_package_purchases');
+    if (error) fail(error);
+    return (data ?? []) as ViewerPackageAdminPurchase[];
+  }
+
+  async adminSaveViewerPackage(input: ViewerPackageInput): Promise<ViewerPackage> {
+    const { data, error } = await this.client.rpc('admin_save_viewer_package', { p_payload: input });
+    if (error) fail(error);
+    return data as ViewerPackage;
+  }
+
+  async adminReviewViewerPackagePurchase(
+    id: string,
+    decision: 'active' | 'rejected',
+    reason: string,
+  ): Promise<ViewerPackagePurchase> {
+    const { data, error } = await this.client.rpc('admin_review_viewer_package_purchase', {
+      p_id: id,
+      p_decision: decision,
+      p_reason: reason,
+    });
+    if (error) fail(error);
+    return data as ViewerPackagePurchase;
+  }
+
+  async adminPaidFeedSettings(): Promise<PaidFeedSettings> {
+    const { data, error } = await this.client.rpc('admin_paid_feed_settings');
+    if (error) fail(error);
+    return data as PaidFeedSettings;
+  }
+
+  async adminSavePaidFeedSettings(input: PaidFeedSettings): Promise<PaidFeedSettings> {
+    const { data, error } = await this.client.rpc('admin_save_paid_feed_settings', {
+      p_enabled: input.paid_feed_enabled,
+      p_reward_aoa: input.paid_feed_reward_per_view_aoa,
+      p_daily_limit: input.paid_feed_daily_limit,
+    });
+    if (error) fail(error);
+    return data as PaidFeedSettings;
   }
 
   async requestWithdrawal(amount: number, method: string, details: string): Promise<void> {

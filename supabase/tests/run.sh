@@ -88,6 +88,7 @@ $DOCKER cp "$ROOT/supabase/tests/135_auditoria_recompensa_uid.sql" "$CONTAINER":
 $DOCKER cp "$ROOT/supabase/tests/136_aportes_capital_reserva.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/137_perfil_legal_empresa.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/138_auditoria_pontos_feed_afiliados.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/139_auditoria_feed_pago.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -283,3 +284,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/137_per
 
 echo "→ teste pontos/feed/afiliados 138"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/138_auditoria_pontos_feed_afiliados.sql
+
+echo "→ teste feed pago 139"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/139_auditoria_feed_pago.sql

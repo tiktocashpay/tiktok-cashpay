@@ -64,6 +64,7 @@ const AdminStores = lazyPage(appPageLoaders['/admin/lojas'], 'AdminStores');
 const AdminPayments = lazyPage(appPageLoaders['/admin/pagamentos'], 'AdminPayments');
 const AdminBanks = lazyPage(appPageLoaders['/admin/bancos'], 'AdminBanks');
 const AdminPlansPackages = lazyPage(appPageLoaders['/admin/planos'], 'AdminPlansPackages');
+const AdminViewerFeed = lazyPage(appPageLoaders['/admin/feed-pago'], 'AdminViewerFeed');
 const AdminCommunityCoupons = lazyPage(appPageLoaders['/admin/comunidade-cupoes'], 'AdminCommunityCoupons');
 const AdminParticipation = lazyPage(appPageLoaders['/admin/participacao'], 'AdminParticipation');
 const AdminModeration = lazyPage(appPageLoaders['/admin/moderacao'], 'AdminModeration');
@@ -445,6 +446,14 @@ export default function App() {
               element={
                 <RequireFinance>
                   <AdminPlansPackages />
+                </RequireFinance>
+              }
+            />
+            <Route
+              path="/admin/feed-pago"
+              element={
+                <RequireFinance>
+                  <AdminViewerFeed />
                 </RequireFinance>
               }
             />

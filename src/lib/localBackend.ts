@@ -44,9 +44,13 @@ import type {
   PointSummary,
   PointLedgerEntry,
   PointBonusResult,
+  ViewerPackage,
   ViewerPackageState,
   ViewerPackagePurchase,
+  ViewerPackageInput,
+  ViewerPackageAdminPurchase,
   PaidFeedSummary,
+  PaidFeedSettings,
   AdminWalletOverview,
   WalletEarning,
   UserWithdrawal,
@@ -6237,15 +6241,20 @@ export class LocalBackend implements TikTokCashPayApi {
     throw new ApiError('O bónus de pontos está disponível apenas no ambiente real.', 'not_available');
   }
 
+  async viewerPackages(): Promise<ViewerPackage[]> {
+    return [];
+  }
+
   async myViewerPackage(): Promise<ViewerPackageState> {
-    return { active: false, purchase: null, package: null };
+    return { active: false, purchase: null, package: null, pending_purchase: null, feed_enabled: false };
   }
 
   async purchaseViewerPackage(
     _packageId: string,
     _reference: string,
     _paidOn: string,
-    _proofPath: string,
+    _proofName: string,
+    _proofFile: File,
   ): Promise<ViewerPackagePurchase> {
     throw new ApiError('A compra de pacotes de espectador está disponível apenas no ambiente real.', 'not_available');
   }
@@ -6256,6 +6265,42 @@ export class LocalBackend implements TikTokCashPayApi {
       statements: [],
       earnings: [],
     };
+  }
+
+  async nextPaidAd(_viewerRef: string): Promise<AdSession | null> {
+    return null;
+  }
+
+  async adminViewerPackages(): Promise<ViewerPackage[]> {
+    return [];
+  }
+
+  async adminViewerPackagePurchases(): Promise<ViewerPackageAdminPurchase[]> {
+    return [];
+  }
+
+  async adminSaveViewerPackage(_input: ViewerPackageInput): Promise<ViewerPackage> {
+    throw new ApiError('O catálogo do feed pago está disponível apenas no ambiente real.', 'not_available');
+  }
+
+  async adminReviewViewerPackagePurchase(
+    _id: string,
+    _decision: 'active' | 'rejected',
+    _reason: string,
+  ): Promise<ViewerPackagePurchase> {
+    throw new ApiError('A revisão do feed pago está disponível apenas no ambiente real.', 'not_available');
+  }
+
+  async adminPaidFeedSettings(): Promise<PaidFeedSettings> {
+    return {
+      paid_feed_enabled: false,
+      paid_feed_reward_per_view_aoa: 0,
+      paid_feed_daily_limit: 10,
+    };
+  }
+
+  async adminSavePaidFeedSettings(_input: PaidFeedSettings): Promise<PaidFeedSettings> {
+    throw new ApiError('A configuração do feed pago está disponível apenas no ambiente real.', 'not_available');
   }
 
   async requestWithdrawal(amount: number, method: string, details: string): Promise<void> {

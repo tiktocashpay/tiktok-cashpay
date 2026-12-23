@@ -16,7 +16,7 @@ O **site no browser** apresenta a plataforma, o catálogo público e permite ent
 - Área do utilizador com feed, atividade, perfil, carteira, compras, afiliados, KYC e segurança.
 - Área da loja com anúncios de empresas, vendas, recebimentos, relatórios, pacotes, finanças e pagamentos a utilizadores.
 - Ciclo do utilizador com no máximo 2 pacotes ativos, bloqueio de 30 dias para repetir o mesmo pacote e relatório de pagamentos da loja a cada 5 dias.
-- Painel administrativo com lojas, banco de anúncios, assinaturas, bancos, moderação, distribuição, qualidade, participação, comunidade/cupões, KYC, recebimentos, carteira, obrigações, relatórios e auditoria.
+- Painel administrativo com lojas, banco de anúncios, assinaturas, bancos, moderação, distribuição, qualidade, participação, feed pago, comunidade/cupões, KYC, recebimentos, carteira, obrigações, relatórios e auditoria.
 - **Módulo de risco e fraude** em `/admin/risco`, com pontuação, liquidez, runway, série diária e contas sob vigilância guardadas apenas por hash SHA-256.
 - Backend Supabase com RLS, funções `security definer`, auditoria e migrações versionadas.
 - Modo demo local (`VITE_DEMO_MODE=true`) para desenvolvimento sem Supabase.
@@ -27,9 +27,9 @@ O **site no browser** apresenta a plataforma, o catálogo público e permite ent
 | --- | --- | --- |
 | Site público | `/`, `/mercado`, `/lojas`, `/loja/:slug`, `/anuncio/:id`, `/publicidade/:slug`, `/tabelas`, `/transparencia`, `/como-funciona`, `/planos`, `/participacao`, `/aplicativo`, `/politica-pagamentos` | Qualquer visitante |
 | Autenticação | `/entrar`, `/registar`, `/recuperar-password`, `/redefinir-password`, `/termos`, `/privacidade` | Visitantes e contas |
-| Área do utilizador | `/app`, `/app/visao-geral`, `/app/atividade`, `/app/compras`, `/app/participacao`, `/app/carteira`, `/app/afiliados`, `/app/perfil`, `/app/seguranca`, `/app/verificacao`, `/app/publicidade-externa` | Conta autenticada |
+| Área do utilizador | `/app`, `/app/visao-geral`, `/app/atividade`, `/app/compras`, `/app/participacao`, `/app/carteira`, `/app/pontos`, `/app/afiliados`, `/app/perfil`, `/app/seguranca`, `/app/verificacao`, `/app/publicidade-externa` | Conta autenticada |
 | Área da loja | `/app/criar-loja`, `/app/assinatura`, `/app/loja`, `/app/loja/anuncios`, `/app/loja/vendas`, `/app/loja/recebimentos`, `/app/loja/pagar-utilizadores`, `/app/loja/relatorios`, `/app/loja/pacotes`, `/app/loja/compras`, `/app/loja/financas` | Proprietário ou membro da loja |
-| Administração | `/admin`, `/admin/lojas`, `/admin/banco-anuncios`, `/admin/pagamentos`, `/admin/bancos`, `/admin/planos`, `/admin/comunidade-cupoes`, `/admin/participacao`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/carteira`, `/admin/obrigacoes`, `/admin/relatorios-financeiros`, `/admin/relatorios`, `/admin/kyc`, `/admin/risco`, `/admin/seguranca`, `/admin/site`, `/admin/videos`, `/admin/empresa`, `/admin/publicidade-externa` | `admin`, `finance`, `moderator` ou `support`, conforme a rota |
+| Administração | `/admin`, `/admin/lojas`, `/admin/banco-anuncios`, `/admin/pagamentos`, `/admin/bancos`, `/admin/planos`, `/admin/feed-pago`, `/admin/comunidade-cupoes`, `/admin/participacao`, `/admin/moderacao`, `/admin/distribuicao`, `/admin/qualidade`, `/admin/auditoria`, `/admin/recebimentos`, `/admin/carteira`, `/admin/obrigacoes`, `/admin/relatorios-financeiros`, `/admin/relatorios`, `/admin/kyc`, `/admin/risco`, `/admin/seguranca`, `/admin/site`, `/admin/videos`, `/admin/empresa`, `/admin/publicidade-externa` | `admin`, `finance`, `moderator` ou `support`, conforme a rota |
 | Gestão de acessos | `/admin/utilizadores` | Apenas `admin` |
 | Audiência | `/ver` | Público que consome anúncios |
 

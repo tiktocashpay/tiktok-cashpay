@@ -47,6 +47,7 @@ export const appPageLoaders: Record<string, PageLoader> = {
   '/admin/pagamentos': () => import('../pages/admin/AdminPayments'),
   '/admin/bancos': () => import('../pages/admin/AdminBanks'),
   '/admin/planos': () => import('../pages/admin/AdminPlansPackages'),
+  '/admin/feed-pago': () => import('../pages/admin/AdminViewerFeed'),
   '/admin/comunidade-cupoes': () => import('../pages/admin/AdminCommunityCoupons'),
   '/admin/participacao': () => import('../pages/admin/AdminParticipation'),
   '/admin/moderacao': () => import('../pages/admin/AdminModeration'),

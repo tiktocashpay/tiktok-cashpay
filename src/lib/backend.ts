@@ -39,9 +39,13 @@ import type {
   PointSummary,
   PointLedgerEntry,
   PointBonusResult,
+  ViewerPackage,
   ViewerPackageState,
   ViewerPackagePurchase,
+  ViewerPackageInput,
+  ViewerPackageAdminPurchase,
   PaidFeedSummary,
+  PaidFeedSettings,
   AdminWalletOverview,
   SiteMedia,
   SiteMediaSlot,
@@ -628,14 +632,27 @@ export interface TikTokCashPayApi {
   myPoints(): Promise<PointSummary>;
   myPointLedger(limit?: number): Promise<PointLedgerEntry[]>;
   requestPointBonus(method: string, details: string): Promise<PointBonusResult>;
+  viewerPackages(): Promise<ViewerPackage[]>;
   myViewerPackage(): Promise<ViewerPackageState>;
   purchaseViewerPackage(
     packageId: string,
     reference: string,
     paidOn: string,
-    proofPath: string,
+    proofName: string,
+    proofFile: File,
   ): Promise<ViewerPackagePurchase>;
   myPaidFeedSummary(): Promise<PaidFeedSummary>;
+  nextPaidAd(viewerRef: string): Promise<AdSession | null>;
+  adminViewerPackages(): Promise<ViewerPackage[]>;
+  adminViewerPackagePurchases(): Promise<ViewerPackageAdminPurchase[]>;
+  adminSaveViewerPackage(input: ViewerPackageInput): Promise<ViewerPackage>;
+  adminReviewViewerPackagePurchase(
+    id: string,
+    decision: 'active' | 'rejected',
+    reason: string,
+  ): Promise<ViewerPackagePurchase>;
+  adminPaidFeedSettings(): Promise<PaidFeedSettings>;
+  adminSavePaidFeedSettings(input: PaidFeedSettings): Promise<PaidFeedSettings>;
   requestWithdrawal(amount: number, method: string, details: string): Promise<void>;
   myKycStatus(): Promise<KycStatus>;
   submitKyc(payload: KycSubmission): Promise<void>;

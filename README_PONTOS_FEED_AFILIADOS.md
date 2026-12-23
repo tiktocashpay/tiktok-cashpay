@@ -1,6 +1,6 @@
 # TikTok CashPay — Pontos, Feed Pago e Afiliados
 
-**Estado:** implementação inicial em 2026-12-23. Migração `138` e frontend publicados em produção; `points_model_enabled=true`. A página `/app/pontos` e o bónus de afiliados estão ativos. O feed pago tem tabelas e fecho diário, mas a seleção/entrega de anúncios pagos e o catálogo de pacotes ainda não estão ligados ao frontend.
+**Estado:** implementação inicial em 2026-12-23, fechada na migração `139`. A página `/app/pontos` mostra o catálogo de pacotes de espectador e o comprovativo; o feed `/app` entra em modo pago quando o pacote está ativo e a flag `paid_feed_enabled` está ligada. O fecho diário corre por `pg_cron` às 23:59 de `Africa/Luanda` e também de forma preguiçosa quando o utilizador consulta o resumo. O administrador gere catálogo, compras e limites em `/admin/feed-pago`.
 
 Este documento junta as regras do feed grátis, do feed pago com pacote de espectador, dos pontos, do programa de afiliados e dos levantamentos. O objetivo é evitar misturar dinheiro real, pontos promocionais e comissões, e fechar as proteções antifraude antes de qualquer migração.
 
@@ -129,6 +129,14 @@ Recomendação:
 - eventos tardios são rejeitados ou passam para o dia seguinte;
 - o valor bruto é creditado ao utilizador; o custo do pacote é mostrado à parte, porque já foi pago na compra;
 - o saldo do feed pago fica pendente até ao fecho e só depois fica disponível.
+
+### 4.5. Implementação (migração 139)
+
+- `next_paid_ad` escolhe inventário pago com pacote de anunciante confirmado, aplica o limite diário do pacote e o limite global, regista a linha `start` e reserva uma visualização.
+- `record_ad_event` conclui a linha; o trigger de pontos ignora-a e o pagamento legado por visualização fica bloqueado.
+- `_close_paid_feed_day` cria o extrato, o `paid_feed_earnings` e o `user_earnings` com chave de idempotência; o valor é pago pelo cofre de participantes quando o modelo de empresa está ativo.
+- `close_paid_feed_days` é agendado por `pg_cron`; sem `pg_cron`, o resumo do utilizador fecha os dias anteriores quando consultado.
+- O catálogo inicial (`viewer_week` a 500 Kz e `viewer_month` a 2.000 Kz) e a recompensa de 4 Kz por visualização são configuráveis em `/admin/feed-pago`.
 
 ---
 

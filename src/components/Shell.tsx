@@ -438,6 +438,7 @@ export function Shell({
           { to: '/admin/comunidade-cupoes', label: 'Comunidade e cupões', icon: <Users className="h-4 w-4" /> },
           { to: '/admin/participacao', label: 'Participação', icon: <PieChart className="h-4 w-4" /> },
           { to: '/admin/planos', label: 'Planos, pacotes e câmbios', icon: <Package className="h-4 w-4" /> },
+          { to: '/admin/feed-pago', label: 'Feed pago', icon: <Wallet className="h-4 w-4" /> },
           { to: '/admin/bancos', label: 'Bancos', icon: <Landmark className="h-4 w-4" /> },
           { to: '/admin/risco', label: 'Risco e fraude', icon: <ShieldAlert className="h-4 w-4" /> },
           { to: '/admin/kyc', label: 'KYC', icon: <ShieldCheck className="h-4 w-4" /> },

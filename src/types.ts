@@ -880,6 +880,10 @@ export interface AdSession {
   token: string;
   reward_usd?: number;
   task_type?: AdTaskType;
+  feed_type?: 'free' | 'paid';
+  paid_reward_amount?: number;
+  paid_reward_currency?: string;
+  remaining_today?: number;
 }
 
 export interface AdMetrics {
@@ -1358,6 +1362,32 @@ export interface ViewerPackage {
   sort_order: number;
 }
 
+export interface ViewerPackageInput {
+  id?: string;
+  code: string;
+  name: string;
+  description: string;
+  price_amount: number;
+  currency: string;
+  duration_days: number;
+  daily_paid_views: number;
+  reward_mode: 'cash';
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface ViewerPackageAdminPurchase extends ViewerPackagePurchase {
+  user_id: string;
+  user_name: string;
+  user_email: string;
+}
+
+export interface PaidFeedSettings {
+  paid_feed_enabled: boolean;
+  paid_feed_reward_per_view_aoa: number;
+  paid_feed_daily_limit: number;
+}
+
 export type ViewerPackagePurchaseStatus =
   | 'requested'
   | 'proof_submitted'
@@ -1392,6 +1422,9 @@ export interface ViewerPackageState {
   package: ViewerPackage | null;
   used_today?: number;
   remaining_today?: number;
+  pending_purchase?: ViewerPackagePurchase | null;
+  feed_enabled?: boolean;
+  reward_per_view?: number;
 }
 
 export interface PaidFeedStatement {
@@ -1417,6 +1450,8 @@ export interface PaidFeedEarning {
 
 export interface PaidFeedSummary {
   viewer_package: ViewerPackageState;
+  paid_feed_enabled?: boolean;
+  reward_per_view?: number;
   statements: PaidFeedStatement[];
   earnings: PaidFeedEarning[];
 }

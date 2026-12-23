@@ -8,7 +8,9 @@ import type { Ad, AdSession } from '../../src/types';
 vi.mock('../../src/lib/api', () => ({
   api: {
     linkViewerRef: vi.fn().mockResolvedValue(undefined),
+    myViewerPackage: vi.fn(),
     nextAd: vi.fn(),
+    nextPaidAd: vi.fn(),
     recordAdEvent: vi.fn().mockResolvedValue(undefined),
   },
 }));
@@ -56,6 +58,9 @@ function renderFeed() {
 describe('AdFeed', () => {
   beforeEach(() => {
     vi.mocked(api.nextAd).mockReset();
+    vi.mocked(api.nextPaidAd).mockReset();
+    vi.mocked(api.myViewerPackage).mockReset();
+    vi.mocked(api.myViewerPackage).mockResolvedValue({ active: false, purchase: null, package: null } as never);
     vi.mocked(api.recordAdEvent).mockClear();
   });
 
@@ -64,6 +69,31 @@ describe('AdFeed', () => {
     renderFeed();
     expect(await screen.findByText('Ainda não há anúncios pagos elegíveis')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explorar Marketplace' })).toHaveAttribute('href', '/mercado');
+  });
+
+  it('usa o feed pago quando existe pacote de espectador ativo', async () => {
+    vi.mocked(api.myViewerPackage).mockResolvedValue({
+      active: true,
+      purchase: { currency: 'AOA' },
+      package: { name: 'Pacote semanal' },
+      feed_enabled: true,
+    } as never);
+    vi.mocked(api.nextPaidAd)
+      .mockResolvedValueOnce({
+        ...session,
+        feed_type: 'paid',
+        paid_reward_amount: 4,
+        paid_reward_currency: 'AOA',
+        remaining_today: 9,
+      })
+      .mockResolvedValue(null);
+    vi.mocked(api.nextAd).mockResolvedValue(null);
+
+    renderFeed();
+    expect(await screen.findByText('Campanha vertical')).toBeInTheDocument();
+    expect(screen.getByText(/Feed pago/)).toBeInTheDocument();
+    expect(screen.getByText(/\+\s*4/)).toBeInTheDocument();
+    await waitFor(() => expect(api.nextPaidAd).toHaveBeenCalled());
   });
 
   it('apresenta o anúncio devolvido pela distribuição existente', async () => {

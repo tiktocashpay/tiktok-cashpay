@@ -83,6 +83,15 @@ values
   ('00000000-0000-0000-0000-000000001384', 'TESTE138', 'Pacote 138', 'Teste', 1000, 'AOA', 7, 10, true)
 on conflict (id) do nothing;
 
+insert into storage.buckets (id, name, public)
+values ('package-proofs', 'package-proofs', false)
+on conflict (id) do nothing;
+
+insert into storage.objects (bucket_id, name, owner)
+values ('package-proofs', 'proof/teste-138.pdf',
+        '00000000-0000-0000-0000-000000001380')
+on conflict do nothing;
+
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000001380', false);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000001380"}', false);
 

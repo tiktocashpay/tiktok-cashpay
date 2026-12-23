@@ -24,22 +24,19 @@
 |---|---|
 | `npm run typecheck` | OK |
 | `npm run test:unit` | 70/70 |
-| `npm run test:component` | 120/120 |
+| `npm run test:component` | 121/121 |
 | `npm run build` | OK |
-| Suite SQL completa (`supabase/tests/run.sh`) | OK, incluindo `138` |
+| Suite SQL completa (`supabase/tests/run.sh`) | OK, incluindo `138` e `139` |
 | Teste 138: pontos, aviso, pacote, bónus, comissão, rejeição e devolução de pontos | OK |
+| Teste 139: catálogo, compra, aprovação, entrega paga, limite diário, fecho e idempotência | OK |
 
 ## Limitações conhecidas
 
-1. **Feed pago não está ligado ao frontend.** Existem tabelas e fecho diário, mas ainda falta:
-   - catálogo de pacotes de espectador no marketplace;
-   - RPC `next_paid_ad` / seleção de anúncios pagos;
-   - entrega do feed pago e registo de `paid_reward_amount`;
-   - ecrã de compra com upload de comprovativo.
-2. **Pacotes de espectador não têm preços seed.** Não foram inventados preços; o catálogo fica vazio até o administrador criar linhas em `viewer_packages`.
+1. **Fecho local da migração 139, sem aplicação em produção.** A migração `139` implementa catálogo, compra, `next_paid_ad`, entrega no feed e fecho diário, mas não foi aplicada ao projeto Supabase neste ambiente por falta de credenciais de gestão.
+2. **Pacotes de espectador dependem do catálogo de produção.** A migração cria `viewer_week` a 500 AOA e `viewer_month` a 2.000 AOA apenas se a tabela estiver vazia. O administrador pode ajustar em `/admin/feed-pago`.
 3. **Aviso dos três vídeos é local por sessão.** O crédito de pontos é server-side; o contador do aviso usa `sessionStorage` para não bloquear o visitante. Se for exigido contador server-side para anónimos, falta uma RPC pública por `viewer_ref`.
-4. **`points_model_enabled` foi ativado depois do deploy do frontend.** A rota `/app/pontos` já está no bundle publicado; sem sessão, redireciona para `/entrar?next=%2Fapp%2Fpontos` com o título `Pontos`. Monitorizar os primeiros créditos e o aviso dos três vídeos.
-5. **`paid_feed_enabled` fica `false` por omissão.** O feed pago não deve ser ativado antes de existir catálogo, preço, valor por visualização e auditoria de produção.
+4. **`paid_feed_enabled` continua `false` por omissão.** Ativar apenas depois de aplicar a migração 139, publicar o frontend e executar o smoke test de produção.
+5. **O modo `points_cash` não foi ativado.** O catálogo aceita apenas `cash`; o modo misto fica para uma fase posterior.
 
 ## Aplicação e auditoria de produção
 
@@ -63,15 +60,18 @@
 
 ## Próximos passos
 
-1. Criar o catálogo de pacotes de espectador com preço, duração e limite diário.
-2. Implementar `next_paid_ad`, entrega do feed pago e registo de `paid_reward_amount`.
-3. Adicionar o ecrã de compra do pacote com comprovativo.
-4. Decidir quando ativar `paid_feed_enabled` e repetir o smoke test de produção.
+1. Aplicar `139_feed_pago_catalogo_entrega_fecho.sql` em produção.
+2. Publicar o frontend com `/app/pontos`, modo pago no feed e `/admin/feed-pago`.
+3. Confirmar catálogo, conta bancária e valor por visualização.
+4. Ativar `paid_feed_enabled` e executar smoke test com um utilizador e um pacote de teste.
 5. Monitorizar os primeiros créditos de pontos e o bónus de afiliados.
 
 ## Ficheiros principais
 
 - `supabase/migrations/138_pontos_feed_pago_afiliados.sql`
+- `supabase/migrations/139_feed_pago_catalogo_entrega_fecho.sql`
+- `supabase/tests/139_auditoria_feed_pago.sql`
+- `src/pages/admin/AdminViewerFeed.tsx`
 - `supabase/tests/138_auditoria_pontos_feed_afiliados.sql`
 - `src/pages/Points.tsx`
 - `src/pages/Audience.tsx`

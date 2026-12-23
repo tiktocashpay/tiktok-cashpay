@@ -57,6 +57,7 @@ const TITLES: Record<string, string> = {
   '/admin/lojas': 'Lojas · TikTok CashPay',
   '/admin/pagamentos': 'Assinaturas · TikTok CashPay',
   '/admin/planos': 'Planos, pacotes e câmbios · TikTok CashPay',
+  '/admin/feed-pago': 'Feed pago · TikTok CashPay',
   '/admin/bancos': 'Bancos · TikTok CashPay',
   '/admin/comunidade-cupoes': 'Comunidade e cupões · TikTok CashPay',
   '/admin/participacao': 'Participação · TikTok CashPay',
