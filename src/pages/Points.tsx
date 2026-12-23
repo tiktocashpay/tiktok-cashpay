@@ -270,7 +270,13 @@ export function PointsPage() {
             Ainda não há pacotes publicados. Volte mais tarde ou contacte o suporte.
           </Alert>
         ) : (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <>
+            {viewerPackage?.feed_enabled === false && (
+              <Alert tone="warning" className="mt-4">
+                O feed pago está temporariamente desativado. As compras ficam disponíveis quando a equipa ativar o serviço.
+              </Alert>
+            )}
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {packages.map((pack) => (
               <div key={pack.id} className="rounded-2xl border border-line p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -284,12 +290,18 @@ export function PointsPage() {
                 <p className="mt-1 text-xs text-slate-500">
                   {pack.daily_paid_views} anúncios pagos por dia · {pack.description}
                 </p>
-                <Button className="mt-3 w-full" variant="secondary" onClick={() => openPurchase(pack)}>
+                <Button
+                  className="mt-3 w-full"
+                  variant="secondary"
+                  onClick={() => openPurchase(pack)}
+                  disabled={viewerPackage?.feed_enabled === false}
+                >
                   <FileUp className="h-4 w-4" /> Comprar pacote
                 </Button>
               </div>
             ))}
-          </div>
+            </div>
+          </>
         )}
       </Card>
 

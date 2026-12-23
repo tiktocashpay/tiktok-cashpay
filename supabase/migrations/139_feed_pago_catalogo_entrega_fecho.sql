@@ -172,6 +172,9 @@ begin
   if v_uid is null then
     raise exception 'Sessão necessária.' using errcode = '42501';
   end if;
+  if not coalesce((select paid_feed_enabled from public.finance_settings where id = 1), false) then
+    raise exception 'O feed pago está temporariamente indisponível.' using errcode = 'P0001';
+  end if;
   select * into v_package from public.viewer_packages where id = p_package_id and is_active;
   if v_package.id is null then
     raise exception 'Pacote de espectador indisponível.' using errcode = 'P0001';

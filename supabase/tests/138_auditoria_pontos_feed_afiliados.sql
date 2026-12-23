@@ -5,7 +5,7 @@ begin;
 
 select set_config('request.headers', '{"x-app-runtime":"installed"}', false);
 
-update public.finance_settings set points_model_enabled = true, package_margin_enforced = false where id = 1;
+update public.finance_settings set points_model_enabled = true, paid_feed_enabled = true, package_margin_enforced = false where id = 1;
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
 values
