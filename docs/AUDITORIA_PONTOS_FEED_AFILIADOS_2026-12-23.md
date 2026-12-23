@@ -32,10 +32,10 @@
 
 ## Limitações conhecidas
 
-1. **Fecho local da migração 139, sem aplicação em produção.** A migração `139` implementa catálogo, compra, `next_paid_ad`, entrega no feed e fecho diário, mas não foi aplicada ao projeto Supabase neste ambiente por falta de credenciais de gestão.
+1. **Migração 139 aplicada em produção; frontend publicado.** O catálogo, a compra, `next_paid_ad`, a entrega no feed e o fecho diário estão ativos no código e na base. O que falta é a ativação controlada da flag.
 2. **Pacotes de espectador dependem do catálogo de produção.** A migração cria `viewer_week` a 500 AOA e `viewer_month` a 2.000 AOA apenas se a tabela estiver vazia. O administrador pode ajustar em `/admin/feed-pago`.
 3. **Aviso dos três vídeos é local por sessão.** O crédito de pontos é server-side; o contador do aviso usa `sessionStorage` para não bloquear o visitante. Se for exigido contador server-side para anónimos, falta uma RPC pública por `viewer_ref`.
-4. **`paid_feed_enabled` continua `false` por omissão.** Ativar apenas depois de aplicar a migração 139, publicar o frontend e executar o smoke test de produção.
+4. **`paid_feed_enabled` continua `false`.** A RPC de compra e o botão de compra recusam novos pacotes enquanto a flag estiver desligada. Ativar apenas depois do smoke test e da confirmação da conta bancária.
 5. **O modo `points_cash` não foi ativado.** O catálogo aceita apenas `cash`; o modo misto fica para uma fase posterior.
 
 ## Aplicação e auditoria de produção
@@ -48,23 +48,22 @@
   - `security definer` com `search_path=public`;
   - execução revogada para `public` e `anon`;
   - execução concedida apenas a `authenticated`.
-- Frontend publicado no GitHub Pages a partir do commit `4b43828`:
-  - workflow **Deploy GitHub Pages** `51390645892`: sucesso;
-  - workflow **CI** `51390646180`: sucesso;
+- Migração `139` aplicada ao projeto `TikTok CashPay` (`ojlnkhtclzqmgdhlrmhq`) numa transação. Registo inserido em `supabase_migrations.schema_migrations` (`version=139`, `name=feed_pago_catalogo_entrega_fecho`); histórico com 132 versões únicas.
+- Coluna `finance_settings.paid_feed_reward_per_view_aoa=4`, pacotes `viewer_week` (500 AOA/7 dias) e `viewer_month` (2.000 AOA/30 dias), RPCs de catálogo/compra/entrega e job `close-paid-feed-daily` (`59 22 * * *`) criados.
+- Teste `139` executado em produção dentro de uma transação e terminado com `rollback`: **OK**. Contagens depois: 6 perfis, 2 pacotes, 0 compras, 0 extratos, 0 ganhos pagos e 0 utilizadores de QA. Nenhum dado fictício ficou em produção.
+- Frontend publicado no GitHub Pages a partir do commit `e49d54a`:
+  - workflow **Deploy GitHub Pages** `51428763959`: sucesso;
+  - workflow **CI** `51428764048`: sucesso;
   - URL: `https://tiktocashpay.github.io/tiktok-cashpay/`.
-- Rota `/app/pontos` publicada; sem sessão, redireciona para o login com `next=/app/pontos`.
-- Flags de produção: `points_model_enabled=true` (ativado após o deploy), `affiliate_program_v2_enabled=true`, `paid_feed_enabled=false`.
-- Teste 138 executado em produção dentro de uma transação e terminado com `rollback`: **OK**.
-- Contagens depois do teste: 6 perfis, 1 loja, 1 anúncio, 0 pontos, 0 pacotes de espectador, 0 compras, 0 pedidos de bónus, 0 extratos pagos, 0 comissões e 0 utilizadores de QA. Nenhum dado fictício ficou em produção.
-- O catálogo `viewer_packages` continua vazio; não foram inventados preços.
+- Rota `/app/pontos` publicada; sem sessão, redireciona para o login com `next=/app/pontos`. A rota `/admin/feed-pago` está no bundle publicado.
+- Flags de produção: `points_model_enabled=true`, `affiliate_program_v2_enabled=true`, `paid_feed_enabled=false`.
 
 ## Próximos passos
 
-1. Aplicar `139_feed_pago_catalogo_entrega_fecho.sql` em produção.
-2. Publicar o frontend com `/app/pontos`, modo pago no feed e `/admin/feed-pago`.
-3. Confirmar catálogo, conta bancária e valor por visualização.
-4. Ativar `paid_feed_enabled` e executar smoke test com um utilizador e um pacote de teste.
-5. Monitorizar os primeiros créditos de pontos e o bónus de afiliados.
+1. Confirmar catálogo, conta bancária e valor por visualização.
+2. Ativar `paid_feed_enabled` em `/admin/feed-pago`.
+3. Executar smoke test com um utilizador e um pacote de teste.
+4. Monitorizar os primeiros créditos de pontos, o feed pago e o bónus de afiliados.
 
 ## Ficheiros principais
 
