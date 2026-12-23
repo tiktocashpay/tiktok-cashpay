@@ -1,6 +1,6 @@
 # TikTok CashPay — Pontos, Feed Pago e Afiliados
 
-**Estado:** implementação inicial em 2026-12-23. Migração `138` aplicada em produção; o modelo de pontos está preparado mas a flag `points_model_enabled` ficou desligada até o frontend novo ser publicado. A página `/app/pontos` e o bónus de afiliados estão implementados localmente. O feed pago tem tabelas e fecho diário, mas a seleção/entrega de anúncios pagos e o catálogo de pacotes ainda não estão ligados ao frontend.
+**Estado:** implementação inicial em 2026-12-23. Migração `138` e frontend publicados em produção; `points_model_enabled=true`. A página `/app/pontos` e o bónus de afiliados estão ativos. O feed pago tem tabelas e fecho diário, mas a seleção/entrega de anúncios pagos e o catálogo de pacotes ainda não estão ligados ao frontend.
 
 Este documento junta as regras do feed grátis, do feed pago com pacote de espectador, dos pontos, do programa de afiliados e dos levantamentos. O objetivo é evitar misturar dinheiro real, pontos promocionais e comissões, e fechar as proteções antifraude antes de qualquer migração.
 

@@ -38,7 +38,7 @@
    - ecrã de compra com upload de comprovativo.
 2. **Pacotes de espectador não têm preços seed.** Não foram inventados preços; o catálogo fica vazio até o administrador criar linhas em `viewer_packages`.
 3. **Aviso dos três vídeos é local por sessão.** O crédito de pontos é server-side; o contador do aviso usa `sessionStorage` para não bloquear o visitante. Se for exigido contador server-side para anónimos, falta uma RPC pública por `viewer_ref`.
-4. **`points_model_enabled` fica `true` por omissão na migração, mas foi deixado `false` em produção.** O frontend publicado ainda não tem a página de pontos; ativar agora faria os utilizadores perderem o pagamento antigo sem verem o novo saldo. Ativar depois de publicar o frontend e validar o fluxo.
+4. **`points_model_enabled` foi ativado depois do deploy do frontend.** A rota `/app/pontos` já está no bundle publicado; sem sessão, redireciona para `/entrar?next=%2Fapp%2Fpontos` com o título `Pontos`. Monitorizar os primeiros créditos e o aviso dos três vídeos.
 5. **`paid_feed_enabled` fica `false` por omissão.** O feed pago não deve ser ativado antes de existir catálogo, preço, valor por visualização e auditoria de produção.
 
 ## Aplicação e auditoria de produção
@@ -51,18 +51,23 @@
   - `security definer` com `search_path=public`;
   - execução revogada para `public` e `anon`;
   - execução concedida apenas a `authenticated`.
-- Flags de produção: `points_model_enabled=false` (modelo preparado, desligado até o frontend novo ser publicado), `affiliate_program_v2_enabled=true`, `paid_feed_enabled=false`.
+- Frontend publicado no GitHub Pages a partir do commit `4b43828`:
+  - workflow **Deploy GitHub Pages** `51390645892`: sucesso;
+  - workflow **CI** `51390646180`: sucesso;
+  - URL: `https://tiktocashpay.github.io/tiktok-cashpay/`.
+- Rota `/app/pontos` publicada; sem sessão, redireciona para o login com `next=/app/pontos`.
+- Flags de produção: `points_model_enabled=true` (ativado após o deploy), `affiliate_program_v2_enabled=true`, `paid_feed_enabled=false`.
 - Teste 138 executado em produção dentro de uma transação e terminado com `rollback`: **OK**.
 - Contagens depois do teste: 6 perfis, 1 loja, 1 anúncio, 0 pontos, 0 pacotes de espectador, 0 compras, 0 pedidos de bónus, 0 extratos pagos, 0 comissões e 0 utilizadores de QA. Nenhum dado fictício ficou em produção.
 - O catálogo `viewer_packages` continua vazio; não foram inventados preços.
 
 ## Próximos passos
 
-1. Publicar o frontend com a página de pontos e ativar `points_model_enabled`.
-2. Criar o catálogo de pacotes de espectador com preço, duração e limite diário.
-3. Implementar `next_paid_ad`, entrega do feed pago e registo de `paid_reward_amount`.
-4. Adicionar o ecrã de compra do pacote com comprovativo.
-5. Decidir quando ativar `paid_feed_enabled` e repetir o smoke test de produção.
+1. Criar o catálogo de pacotes de espectador com preço, duração e limite diário.
+2. Implementar `next_paid_ad`, entrega do feed pago e registo de `paid_reward_amount`.
+3. Adicionar o ecrã de compra do pacote com comprovativo.
+4. Decidir quando ativar `paid_feed_enabled` e repetir o smoke test de produção.
+5. Monitorizar os primeiros créditos de pontos e o bónus de afiliados.
 
 ## Ficheiros principais
 
