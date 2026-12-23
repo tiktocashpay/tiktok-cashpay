@@ -244,9 +244,9 @@ export interface BankAccountPayload {
 
 export interface SignUpProfile {
   currency?: string;
-  iban: string;
-  bank_name: string;
-  iban_holder: string;
+  iban?: string;
+  bank_name?: string;
+  iban_holder?: string;
   referral_code?: string;
   terms_accepted: boolean;
   age_confirmed: boolean;
@@ -384,9 +384,9 @@ export interface TikTokCashPayApi {
     full_name: string;
     country: string;
     phone: string | null;
-    iban?: string;
-    bank_name?: string;
-    iban_holder?: string;
+    iban?: string | null;
+    bank_name?: string | null;
+    iban_holder?: string | null;
   }): Promise<SessionUser>;
 
   listSiteMedia(): Promise<SiteMedia[]>;

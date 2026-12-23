@@ -33,4 +33,23 @@ describe('Moeda do perfil', () => {
     });
     expect(user.currency).toBe('USD');
   });
+
+  it('permite criar conta e atualizar o perfil sem dados bancários', async () => {
+    const user = await backend.signUp('Utilizador Sem Banco', 'sem-banco@example.com', PASSWORD, 'Angola');
+    expect(user.iban).toBeFalsy();
+    expect(user.bank_name).toBeFalsy();
+    expect(user.iban_holder).toBeFalsy();
+
+    const updated = await backend.updateProfile({
+      full_name: 'Utilizador Sem Banco',
+      country: 'Angola',
+      phone: null,
+      iban: null,
+      bank_name: null,
+      iban_holder: null,
+    });
+    expect(updated.iban).toBeNull();
+    expect(updated.bank_name).toBeNull();
+    expect(updated.iban_holder).toBeNull();
+  });
 });

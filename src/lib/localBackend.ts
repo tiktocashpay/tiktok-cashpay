@@ -1719,9 +1719,9 @@ export class LocalBackend implements TikTokCashPayApi {
     full_name: string;
     country: string;
     phone: string | null;
-    iban?: string;
-    bank_name?: string;
-    iban_holder?: string;
+    iban?: string | null;
+    bank_name?: string | null;
+    iban_holder?: string | null;
   }): Promise<SessionUser> {
     const db = readDb();
     const user = requireUser(db);
@@ -1729,9 +1729,9 @@ export class LocalBackend implements TikTokCashPayApi {
     profile.full_name = patch.full_name.trim();
     profile.country = patch.country;
     profile.phone = patch.phone?.trim() || null;
-    if (patch.iban !== undefined) profile.iban = patch.iban.trim() || null;
-    if (patch.bank_name !== undefined) profile.bank_name = patch.bank_name.trim() || null;
-    if (patch.iban_holder !== undefined) profile.iban_holder = patch.iban_holder.trim() || null;
+    if (patch.iban !== undefined) profile.iban = patch.iban?.trim() || null;
+    if (patch.bank_name !== undefined) profile.bank_name = patch.bank_name?.trim() || null;
+    if (patch.iban_holder !== undefined) profile.iban_holder = patch.iban_holder?.trim() || null;
     writeDb(db);
     return toSession(db, profile);
   }

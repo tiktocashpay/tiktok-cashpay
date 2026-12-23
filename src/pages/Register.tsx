@@ -65,14 +65,12 @@ export function Register() {
     event.preventDefault();
     setError('');
     const normalizedIban = normalizeBankNumber(iban);
-    const bank = validateBankIdentifier(normalizedIban, country);
-    if (!bank.valid) {
-      setError(bankErrorMessage(lang, bank.reason, country));
-      return;
-    }
-    if (bankName.trim().length < 2 || ibanHolder.trim().length < 3) {
-      setError(t('auth.register.bankMissing'));
-      return;
+    if (normalizedIban) {
+      const bank = validateBankIdentifier(normalizedIban, country);
+      if (!bank.valid) {
+        setError(bankErrorMessage(lang, bank.reason, country));
+        return;
+      }
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(`${t('auth.register.passwordMin')} ${MIN_PASSWORD_LENGTH} ${t('auth.register.characters')}`);
@@ -89,9 +87,9 @@ export function Register() {
     setSubmitting(true);
     try {
       await signUp(fullName, email, password, country, {
-        iban: normalizedIban,
-        bank_name: bankName.trim(),
-        iban_holder: ibanHolder.trim(),
+        iban: normalizedIban || undefined,
+        bank_name: bankName.trim() || undefined,
+        iban_holder: ibanHolder.trim() || undefined,
         currency,
         referral_code: referralCode.trim().toUpperCase(),
         terms_accepted: termsAccepted,
@@ -217,7 +215,6 @@ export function Register() {
             >
               <TextInput
                 id="iban"
-                required
                 maxLength={34}
                 autoComplete="off"
                 value={iban}
@@ -229,7 +226,6 @@ export function Register() {
               <Field label={t('auth.register.bank')} htmlFor="bank-name">
                 <TextInput
                   id="bank-name"
-                  required
                   maxLength={60}
                   value={bankName}
                   onChange={(event) => setBankName(event.target.value)}
@@ -239,7 +235,6 @@ export function Register() {
               <Field label={t('auth.register.holder')} htmlFor="iban-holder">
                 <TextInput
                   id="iban-holder"
-                  required
                   maxLength={80}
                   value={ibanHolder}
                   onChange={(event) => setIbanHolder(event.target.value)}
@@ -247,6 +242,7 @@ export function Register() {
                 />
               </Field>
             </div>
+            <p className="text-xs leading-5 text-slate-500">{t('auth.register.bankOptional')}</p>
             <Field label={t('auth.register.password')} htmlFor="password" hint={t('auth.register.hint')}>
               <TextInput
                 id="password"

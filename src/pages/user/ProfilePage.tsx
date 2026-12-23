@@ -244,10 +244,12 @@ export function ProfilePage() {
     setError('');
     if (hasErrors(found)) return;
     const normalizedIban = normalizeBankNumber(iban);
-    const bank = validateBankIdentifier(normalizedIban, country);
-    if (!bank.valid) {
-      setError(bankErrorMessage(lang, bank.reason, country));
-      return;
+    if (normalizedIban) {
+      const bank = validateBankIdentifier(normalizedIban, country);
+      if (!bank.valid) {
+        setErrors((current) => ({ ...current, iban: bankErrorMessage(lang, bank.reason, country) }));
+        return;
+      }
     }
     setSaving(true);
     try {
@@ -255,9 +257,9 @@ export function ProfilePage() {
         full_name: fullName,
         country,
         phone: phone || null,
-        iban: normalizedIban,
-        bank_name: bankName,
-        iban_holder: ibanHolder,
+        iban: normalizedIban || null,
+        bank_name: bankName.trim() || null,
+        iban_holder: ibanHolder.trim() || null,
       });
       push('Perfil atualizado.', 'success');
       setEditing(false);
@@ -529,7 +531,12 @@ export function ProfilePage() {
                     ))}
                   </Select>
                 </Field>
-                <Field label={examples.bankNumberLabel} htmlFor="profile-iban" hint={examples.bankNumberHint}>
+                <Field
+                  label={examples.bankNumberLabel}
+                  htmlFor="profile-iban"
+                  hint={`${examples.bankNumberHint} Opcional: pode guardar o perfil agora e preencher mais tarde.`}
+                  error={errors.iban}
+                >
                   <TextInput
                     id="profile-iban"
                     value={iban}
@@ -539,7 +546,7 @@ export function ProfilePage() {
                   />
                 </Field>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Banco / operador" htmlFor="profile-bank">
+                  <Field label="Banco / operador (opcional)" htmlFor="profile-bank">
                     <TextInput
                       id="profile-bank"
                       value={bankName}
@@ -548,7 +555,7 @@ export function ProfilePage() {
                       placeholder={examples.bank}
                     />
                   </Field>
-                  <Field label="Titular" htmlFor="profile-iban-holder">
+                  <Field label="Titular (opcional)" htmlFor="profile-iban-holder">
                     <TextInput
                       id="profile-iban-holder"
                       value={ibanHolder}

@@ -116,6 +116,7 @@ export function Landing() {
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
+  const [heroVideoContained, setHeroVideoContained] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -185,6 +186,7 @@ export function Landing() {
 
   useEffect(() => {
     setHeroVideoFailed(false);
+    setHeroVideoContained(false);
   }, [heroVideoUrl]);
 
   useEffect(() => {
@@ -297,15 +299,6 @@ export function Landing() {
               <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#fe2c55]/20 blur-[100px]" />
               <div className="pointer-events-none absolute left-10 top-16 h-[260px] w-[260px] rounded-full bg-[#25f4ee]/20 blur-[90px]" />
 
-              <div className="absolute left-2 top-16 hidden h-[410px] w-[205px] -rotate-[10deg] overflow-hidden rounded-[2rem] border border-white/10 opacity-45 blur-[1px] sm:block">
-                <img {...responsiveImage(slides[1]?.image_url ?? hero.image_url, '205px')} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-black/50" />
-              </div>
-              <div className="absolute right-1 bottom-14 hidden h-[430px] w-[215px] rotate-[9deg] overflow-hidden rounded-[2rem] border border-white/10 opacity-35 blur-[1px] sm:block">
-                <img {...responsiveImage(slides[2]?.image_url ?? hero.image_url, '215px')} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-black/55" />
-              </div>
-
               <div className="relative z-10 w-[300px] sm:w-[336px]">
                 <div className="site-phone-frame rounded-[2.5rem] p-2">
                   <Link
@@ -323,7 +316,13 @@ export function Landing() {
                         playsInline
                         preload="auto"
                         onError={() => setHeroVideoFailed(true)}
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                        onLoadedMetadata={(event) => {
+                          const video = event.currentTarget;
+                          setHeroVideoContained(video.videoWidth > video.videoHeight);
+                        }}
+                        className={`pointer-events-none absolute inset-0 h-full w-full bg-black ${
+                          heroVideoContained ? 'object-contain' : 'object-cover'
+                        }`}
                         aria-hidden="true"
                       />
                     ) : (
@@ -636,16 +635,27 @@ export function Landing() {
                 }
               }}
             >
-              <Link to={current.link_url || '/mercado'} className="group relative block min-h-[360px] overflow-hidden rounded-[1.5rem] bg-navy-900">
+              <Link
+                to={current.link_url || '/mercado'}
+                className="group relative block aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-navy-900 sm:aspect-[16/10] lg:aspect-[16/9]"
+              >
+                <img
+                  {...responsiveImage(current.image_url, '(min-width: 1024px) 70vw, 100vw')}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-2xl"
+                />
                 <img
                   {...responsiveImage(current.image_url, '(min-width: 1024px) 70vw, 100vw')}
                   alt={current.title}
                   loading="lazy"
                   decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
+                  className="relative z-10 h-full w-full object-contain transition duration-700 group-hover:scale-[1.01]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8" aria-live="polite">
+                <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 z-30 p-6 sm:p-8" aria-live="polite">
                   <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#25f4ee]">TikTok CashPay / 0{slide + 1}</p>
                   <h3 className="mt-2 max-w-xl font-display text-[1.8rem] font-normal leading-tight text-white sm:text-[2.3rem]">
                     {current.title}

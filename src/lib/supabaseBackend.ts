@@ -478,9 +478,9 @@ export class SupabaseBackend implements TikTokCashPayApi {
     full_name: string;
     country: string;
     phone: string | null;
-    iban?: string;
-    bank_name?: string;
-    iban_holder?: string;
+    iban?: string | null;
+    bank_name?: string | null;
+    iban_holder?: string | null;
   }): Promise<SessionUser> {
     const { data: auth } = await this.client.auth.getUser();
     if (!auth.user) throw new ApiError('Sessão expirada.', 'unauthorized');

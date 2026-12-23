@@ -31,6 +31,18 @@ export function VideoThumbnail({ url, alt }: { url: string; alt: string }) {
       </div>
     );
   }
+  if (parsed?.provider === 'file') {
+    return (
+      <video
+        src={`${parsed.embedUrl}#t=0.1`}
+        muted
+        playsInline
+        preload="metadata"
+        aria-label={alt}
+        className="h-full w-full object-cover"
+      />
+    );
+  }
   return (
     <div className="flex h-full w-full items-center justify-center bg-black text-[#25f4ee]">
       <Play className="h-8 w-8" aria-hidden />

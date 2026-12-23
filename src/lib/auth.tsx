@@ -24,9 +24,9 @@ interface AuthContextValue {
     full_name: string;
     country: string;
     phone: string | null;
-    iban?: string;
-    bank_name?: string;
-    iban_holder?: string;
+    iban?: string | null;
+    bank_name?: string | null;
+    iban_holder?: string | null;
   }): Promise<SessionUser>;
 }
 

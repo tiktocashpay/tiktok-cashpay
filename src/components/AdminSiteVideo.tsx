@@ -63,7 +63,23 @@ export function AdminSiteVideo({ onChange }: { onChange?: () => void }) {
     setError('');
     try {
       const url = await api.uploadSiteVideo(fileToUpload);
+      if (!editingId) {
+        await api.saveSiteVideo({
+          youtube_url: url,
+          title: form.title.trim() || fileToUpload.name.replace(/\.[^.]+$/, ''),
+          subtitle: form.subtitle.trim(),
+          sort_order: Number(form.sort_order) || 0,
+          is_active: form.is_active,
+          autoplay: form.autoplay,
+        });
+        push('Vídeo carregado e publicado na home.', 'success');
+        setOpen(false);
+        await reload();
+        onChange?.();
+        return;
+      }
       setForm((value) => ({ ...value, youtube_url: url }));
+      push('Vídeo carregado. Clique em Guardar para aplicar.', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível carregar o vídeo.');
     } finally {
