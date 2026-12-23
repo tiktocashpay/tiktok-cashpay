@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -14,23 +15,47 @@ OUT = ROOT / 'entrega'
 RELEASE_DATE = os.environ.get('RELEASE_DATE', '2026-12-22')
 SOURCE_PREFIX = 'TikTok_CashPay/'
 
-HTML_README = """TikTok CashPay — pacote para HTML to App
-=================================
+HTML_README = """TikTok CashPay — pacote limpo para HTML to App
+================================================
 
-1. Descompacte este ZIP.
-2. No HTML to App, escolha a pasta que contém o index.html.
-3. Definições sugeridas:
-   - Nome: TikTok CashPay
-   - Package/Application ID: uk.tiktokcashpay.app
-   - Versão: 1.1.0
-   - Orientação: retrato no telemóvel; qualquer no desktop
-4. Ative JavaScript, armazenamento local e acesso à Internet.
-5. Ícone: icons/icon-512.png (ou icons/maskable-512.png).
-6. Este pacote já abre em modo aplicativo e usa rotas com # (ex.: index.html#/entrar).
-   Não precisa de servidor nem de reescrita de rotas.
-7. Login, registo e dados precisam de Internet para chegar ao Supabase.
-8. A sessão fica guardada no armazenamento local do dispositivo e só termina ao usar "Terminar sessão".
-8. Se o serviço pedir um endereço inicial, use: index.html
+Versão: 1.1.0
+Data: 2026-12-22
+
+O que este ZIP contém
+---------------------
+- index.html — build completo do front-end num único ficheiro.
+- icons/ — ícones 192, 512, maskable e Apple Touch.
+- brand/ — logótipos da marca.
+- media/ — imagens usadas pelo site.
+- manifest.webmanifest — metadados da aplicação.
+- sw.js — service worker opcional; pode ser ignorado no WebView.
+- LEIA-ME_HTMLTOAPP.txt — este ficheiro.
+
+O que este ZIP NÃO contém
+-------------------------
+- Pasta supabase/ (migrações, RLS, funções SQL e testes).
+- Edge Functions, API própria, servidor Node, scripts, testes ou Android/Capacitor.
+- Código-fonte React/TypeScript, node_modules, .env, ficheiros de CI ou documentação interna.
+- Chaves secretas. A chave incluída no build é a chave publishable pública do Supabase, própria para uso no browser.
+
+Como importar no HTML to App
+----------------------------
+1. Descompacte o ZIP.
+2. Escolha a pasta que contém o index.html.
+3. Nome: TikTok CashPay
+4. Package/Application ID: uk.tiktokcashpay.app
+5. Versão: 1.1.0
+6. Orientação: retrato no telemóvel; qualquer no desktop.
+7. Ative JavaScript, armazenamento local e acesso à Internet.
+8. Ícone: icons/icon-512.png (ou icons/maskable-512.png).
+9. Endereço inicial, se for pedido: index.html
+
+Notas
+-----
+- As rotas usam # (ex.: index.html#/entrar), por isso não precisa de servidor nem de reescrita de rotas.
+- Login, registo e dados precisam de Internet para chegar ao Supabase alojado.
+- A sessão fica guardada no armazenamento local do dispositivo.
+- Não adicione uma pasta supabase/ nem ficheiros .env a este pacote.
 """
 
 PAGES_README = """TikTok CashPay — site + PWA para GitHub Pages
@@ -146,7 +171,16 @@ def main() -> None:
         ['npx', 'vite', 'build', '--outDir', 'dist-htmltoapp', '--emptyOutDir'],
         env=html_env,
     )
-    shutil.copytree(ROOT / 'dist-htmltoapp', html_stage)
+    shutil.copytree(
+        ROOT / 'dist-htmltoapp',
+        html_stage,
+        ignore=shutil.ignore_patterns('downloads', '_headers', '_redirects', 'robots.txt', 'sitemap.xml', '.nojekyll', 'og'),
+    )
+    manifest_path = html_stage / 'manifest.webmanifest'
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    manifest['start_url'] = './index.html#/app'
+    manifest['orientation'] = 'portrait'
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (html_stage / 'LEIA-ME_HTMLTOAPP.txt').write_text(HTML_README, encoding='utf-8')
 
     full_source = OUT / '_source_full.zip'

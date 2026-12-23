@@ -244,7 +244,9 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
                 <li><Link className="transition hover:text-[#25f4ee]" to="/transparencia">{t('footer.transparencyPage')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/aplicativo">{t('footer.mobile')}</Link></li>
                 <li><Link className="transition hover:text-[#25f4ee]" to="/empresa">{t('footer.company')}</Link></li>
-                <li><a className="transition hover:text-[#25f4ee]" href={`${import.meta.env.BASE_URL}downloads/index.html`}>Downloads</a></li>
+                {!isAppRuntime && (
+                  <li><a className="transition hover:text-[#25f4ee]" href={`${import.meta.env.BASE_URL}downloads/index.html`}>Downloads</a></li>
+                )}
               </ul>
             </div>
             <div>
