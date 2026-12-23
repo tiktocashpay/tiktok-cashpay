@@ -87,6 +87,7 @@ $DOCKER cp "$ROOT/supabase/tests/134_ciclo_financeiro_completo.sql" "$CONTAINER"
 $DOCKER cp "$ROOT/supabase/tests/135_auditoria_recompensa_uid.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/136_aportes_capital_reserva.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/137_perfil_legal_empresa.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/138_auditoria_pontos_feed_afiliados.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -96,6 +97,10 @@ for path in $(find "$ROOT/supabase/migrations" -maxdepth 1 -name '*.sql' | sort)
   echo "→ $file"
   $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f "/tmp/migrations/$file"
 done
+
+# Os testes legados 027/134/135 validam o modo de dinheiro por visualização.
+# O modo novo é testado em 138, que ativa points_model_enabled dentro da transação.
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -c "update public.finance_settings set points_model_enabled = false where id = 1"
 
 echo "→ teste de fumo"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/999_smoke.sql
@@ -275,3 +280,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/136_apo
 
 echo "→ teste perfil legal 137"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/137_perfil_legal_empresa.sql
+
+echo "→ teste pontos/feed/afiliados 138"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/138_auditoria_pontos_feed_afiliados.sql

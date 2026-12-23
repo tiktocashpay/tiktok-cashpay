@@ -9,7 +9,7 @@ import { parseVideoUrl } from '../lib/validation';
 import { getViewerRef } from '../lib/viewer';
 import { PublicLayout } from '../components/PublicLayout';
 import { VideoEmbed } from '../components/VideoEmbed';
-import { Badge, Button, Card, EmptyState } from '../components/ui';
+import { Badge, Button, Card, EmptyState, Modal } from '../components/ui';
 
 type Phase = 'idle' | 'loading' | 'preview' | 'playing' | 'done' | 'empty' | 'unplayable';
 
@@ -23,6 +23,9 @@ export function Audience() {
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofNote, setProofNote] = useState('');
   const [proofBusy, setProofBusy] = useState(false);
+  const [signupPrompt, setSignupPrompt] = useState(false);
+  const anonViews = useRef(0);
+  const promptShown = useRef(false);
   const watched = useRef(0);
   const finished = useRef(false);
   const sessionToken = useRef('');
@@ -30,6 +33,11 @@ export function Audience() {
   useEffect(() => {
     if (user) void api.linkViewerRef(getViewerRef()).catch(() => undefined);
   }, [user]);
+
+  useEffect(() => {
+    const stored = Number(window.sessionStorage.getItem('cashpay_anon_views') ?? '0');
+    anonViews.current = Number.isFinite(stored) ? stored : 0;
+  }, []);
 
   async function load() {
     setPhase('loading');
@@ -107,6 +115,14 @@ export function Audience() {
       await api.recordAdEvent(ad.id, kind, watched.current, getViewerRef(), sessionToken.current);
     } catch {
       /* o evento é melhor esforço */
+    }
+    if (!user && kind === 'complete') {
+      anonViews.current += 1;
+      window.sessionStorage.setItem('cashpay_anon_views', String(anonViews.current));
+      if (anonViews.current >= 3 && !promptShown.current) {
+        promptShown.current = true;
+        setSignupPrompt(true);
+      }
     }
     if (taskType === 'view' || kind !== 'complete') {
       setAd(null);
@@ -312,6 +328,30 @@ export function Audience() {
           )}
         </div>
       </div>
+
+      <Modal
+        open={signupPrompt}
+        onClose={() => setSignupPrompt(false)}
+        title="Queres ganhar com anúncios?"
+        footer={
+          <div className="flex flex-wrap gap-2">
+            <Link to="/registar">
+              <Button>Criar conta</Button>
+            </Link>
+            <Link to="/entrar">
+              <Button variant="secondary">Entrar</Button>
+            </Link>
+            <Button variant="ghost" onClick={() => setSignupPrompt(false)}>
+              Continuar a ver
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-relaxed text-slate-600">
+          Já viste três vídeos. Cria uma conta gratuita para acumular pontos, acompanhar o teu progresso e
+          desbloquear o bónus de afiliados. Podes continuar a ver anúncios sem conta.
+        </p>
+      </Modal>
     </PublicLayout>
   );
 }

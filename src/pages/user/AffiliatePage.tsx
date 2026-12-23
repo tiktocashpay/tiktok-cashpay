@@ -46,7 +46,7 @@ export function AffiliatePage() {
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Afiliados</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Convide novos utilizadores. Recebe {summary.commission_pct}% sobre pacotes de anúncios confirmados, até{' '}
+            Convide novos utilizadores. Recebe {summary.commission_pct}% sobre pacotes de anúncios confirmados ({summary.store_commission_pct ?? 5}% se o afiliado tiver loja), até{' '}
             {summary.max_referrals} convidados.
           </p>
         </div>
@@ -96,7 +96,7 @@ export function AffiliatePage() {
       <Alert tone="info">
         <p className="font-semibold">Como funciona</p>
         <p className="mt-1">
-          Cada conta pode convidar até {summary.max_referrals} utilizadores. A comissão é {summary.commission_pct}%
+          Cada conta pode convidar até {summary.max_referrals} utilizadores. A comissão é {summary.commission_pct}% ({summary.store_commission_pct ?? 5}% para lojas)
           sobre pacotes de anúncios confirmados e fica registada na sua carteira. O link não pode ser usado para criar
           contas duplicadas.
         </p>

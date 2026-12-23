@@ -46,6 +46,7 @@ const Activity = lazyPage(appPageLoaders['/app/atividade'], 'Activity');
 const MyPurchases = lazyPage(appPageLoaders['/app/compras'], 'MyPurchases');
 const ParticipationPage = lazyPage(appPageLoaders['/app/participacao'], 'ParticipationPage');
 const WalletPage = lazyPage(appPageLoaders['/app/carteira'], 'WalletPage');
+const PointsPage = lazyPage(appPageLoaders['/app/pontos'], 'PointsPage');
 const AffiliatePage = lazyPage(appPageLoaders['/app/afiliados'], 'AffiliatePage');
 const BuyPackage = lazyPage(appPageLoaders['/pacotes'], 'BuyPackage');
 const StoreDashboard = lazyPage(appPageLoaders['/app/loja'], 'StoreDashboard');
@@ -243,6 +244,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <WalletPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/pontos"
+              element={
+                <RequireAuth>
+                  <PointsPage />
                 </RequireAuth>
               }
             />

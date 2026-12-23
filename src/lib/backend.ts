@@ -36,6 +36,12 @@ import type {
   FinancialObligationKind,
   FinancialObligationStatus,
   UserWallet,
+  PointSummary,
+  PointLedgerEntry,
+  PointBonusResult,
+  ViewerPackageState,
+  ViewerPackagePurchase,
+  PaidFeedSummary,
   AdminWalletOverview,
   SiteMedia,
   SiteMediaSlot,
@@ -619,6 +625,17 @@ export interface TikTokCashPayApi {
   adminDeleteCompanyPartner(id: string): Promise<void>;
 
   myWallet(): Promise<UserWallet>;
+  myPoints(): Promise<PointSummary>;
+  myPointLedger(limit?: number): Promise<PointLedgerEntry[]>;
+  requestPointBonus(method: string, details: string): Promise<PointBonusResult>;
+  myViewerPackage(): Promise<ViewerPackageState>;
+  purchaseViewerPackage(
+    packageId: string,
+    reference: string,
+    paidOn: string,
+    proofPath: string,
+  ): Promise<ViewerPackagePurchase>;
+  myPaidFeedSummary(): Promise<PaidFeedSummary>;
   requestWithdrawal(amount: number, method: string, details: string): Promise<void>;
   myKycStatus(): Promise<KycStatus>;
   submitKyc(payload: KycSubmission): Promise<void>;

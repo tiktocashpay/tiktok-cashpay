@@ -22,6 +22,7 @@ export const appPageLoaders: Record<string, PageLoader> = {
   '/pacotes': () => import('../pages/BuyPackage'),
   '/app/participacao': () => import('../pages/user/ParticipationPage'),
   '/app/carteira': () => import('../pages/Wallet'),
+  '/app/pontos': () => import('../pages/Points'),
   '/app/afiliados': () => import('../pages/user/AffiliatePage'),
   '/app/perfil': () => import('../pages/user/ProfilePage'),
   '/app/seguranca': () => import('../pages/user/SecurityPage'),

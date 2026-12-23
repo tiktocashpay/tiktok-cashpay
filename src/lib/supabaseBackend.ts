@@ -36,6 +36,12 @@ import type {
   SubscriptionPlan,
   AdPackage,
   UserWallet,
+  PointSummary,
+  PointLedgerEntry,
+  PointBonusResult,
+  ViewerPackageState,
+  ViewerPackagePurchase,
+  PaidFeedSummary,
   AdminWalletOverview,
   SiteMedia,
   SiteMediaSlot,
@@ -2251,6 +2257,55 @@ export class SupabaseBackend implements TikTokCashPayApi {
     const { data, error } = await this.client.rpc('my_wallet');
     if (error) fail(error);
     return data as UserWallet;
+  }
+
+  async myPoints(): Promise<PointSummary> {
+    const { data, error } = await this.client.rpc('my_points');
+    if (error) fail(error);
+    return data as PointSummary;
+  }
+
+  async myPointLedger(limit = 50): Promise<PointLedgerEntry[]> {
+    const { data, error } = await this.client.rpc('my_point_ledger', { p_limit: limit });
+    if (error) fail(error);
+    return (data ?? []) as PointLedgerEntry[];
+  }
+
+  async requestPointBonus(method: string, details: string): Promise<PointBonusResult> {
+    const { data, error } = await this.client.rpc('request_point_bonus', {
+      p_method: method,
+      p_details: details,
+    });
+    if (error) fail(error);
+    return data as PointBonusResult;
+  }
+
+  async myViewerPackage(): Promise<ViewerPackageState> {
+    const { data, error } = await this.client.rpc('my_viewer_package');
+    if (error) fail(error);
+    return data as ViewerPackageState;
+  }
+
+  async purchaseViewerPackage(
+    packageId: string,
+    reference: string,
+    paidOn: string,
+    proofPath: string,
+  ): Promise<ViewerPackagePurchase> {
+    const { data, error } = await this.client.rpc('purchase_viewer_package', {
+      p_package_id: packageId,
+      p_reference: reference,
+      p_paid_on: paidOn,
+      p_proof_path: proofPath,
+    });
+    if (error) fail(error);
+    return data as ViewerPackagePurchase;
+  }
+
+  async myPaidFeedSummary(): Promise<PaidFeedSummary> {
+    const { data, error } = await this.client.rpc('my_paid_feed_summary');
+    if (error) fail(error);
+    return data as PaidFeedSummary;
   }
 
   async requestWithdrawal(amount: number, method: string, details: string): Promise<void> {

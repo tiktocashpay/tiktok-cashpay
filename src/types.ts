@@ -513,6 +513,7 @@ export interface AffiliateSummary {
   referral_count: number;
   remaining: number;
   commission_pct: number;
+  store_commission_pct?: number;
   commission_total: number;
   commission_total_usd: number;
   referrals: AffiliateReferral[];
@@ -1279,6 +1280,145 @@ export interface UserWallet {
   balance: WalletBalance;
   earnings: WalletEarning[];
   withdrawals: UserWithdrawal[];
+}
+
+export interface PointBalance {
+  pending: number;
+  available: number;
+  locked: number;
+  consumed: number;
+}
+
+export type PointBonusStatus = 'requested' | 'under_review' | 'approved' | 'paid' | 'rejected' | 'cancelled';
+
+export interface PointBonusRequest {
+  id: string;
+  points_used: number;
+  base_amount: number;
+  affiliate_bonus: number;
+  total_amount: number;
+  currency: string;
+  status: PointBonusStatus;
+  method: string;
+  details: string;
+  requested_at: string;
+  paid_at: string | null;
+  decision_reason: string | null;
+}
+
+export interface PointSummary {
+  currency: string;
+  balance: PointBalance;
+  threshold: number;
+  base_amount: number;
+  affiliate_bonus: number;
+  qualified_affiliates: number;
+  min_affiliates: number;
+  can_request: boolean;
+  kyc_status: string;
+  cooldown_days: number;
+  last_request: PointBonusRequest | null;
+}
+
+export interface PointLedgerEntry {
+  id: string;
+  points: number;
+  kind: string;
+  status: 'pending' | 'available' | 'locked' | 'consumed' | 'reversed' | 'expired';
+  source_type: string;
+  source_id: string | null;
+  available_at: string | null;
+  expires_at: string | null;
+  description: string;
+  created_at: string;
+}
+
+export interface PointBonusResult {
+  id: string;
+  withdrawal_id: string;
+  points: number;
+  base_amount: number;
+  affiliate_bonus: number;
+  total_amount: number;
+  currency: string;
+  status: PointBonusStatus;
+}
+
+export interface ViewerPackage {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  price_amount: number;
+  currency: string;
+  duration_days: number;
+  daily_paid_views: number;
+  reward_mode: 'cash' | 'points_cash';
+  is_active: boolean;
+  sort_order: number;
+}
+
+export type ViewerPackagePurchaseStatus =
+  | 'requested'
+  | 'proof_submitted'
+  | 'active'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired';
+
+export interface ViewerPackagePurchase {
+  id: string;
+  package_id: string;
+  package_code: string;
+  package_name: string;
+  amount: number;
+  currency: string;
+  status: ViewerPackagePurchaseStatus;
+  reference: string;
+  paid_on: string | null;
+  proof_path: string | null;
+  starts_at: string | null;
+  expires_at: string | null;
+  duration_days: number;
+  daily_paid_views: number;
+  reward_mode: 'cash' | 'points_cash';
+  review_reason: string | null;
+  created_at: string;
+}
+
+export interface ViewerPackageState {
+  active: boolean;
+  purchase: ViewerPackagePurchase | null;
+  package: ViewerPackage | null;
+  used_today?: number;
+  remaining_today?: number;
+}
+
+export interface PaidFeedStatement {
+  id: string;
+  day: string;
+  paid_views: number;
+  gross_amount: number;
+  package_daily_cost: number;
+  adjustments: number;
+  net_amount: number;
+  currency: string;
+  status: 'open' | 'closed' | 'paid' | 'reversed';
+}
+
+export interface PaidFeedEarning {
+  id: string;
+  statement_id: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'available' | 'paid' | 'reversed';
+  created_at: string;
+}
+
+export interface PaidFeedSummary {
+  viewer_package: ViewerPackageState;
+  statements: PaidFeedStatement[];
+  earnings: PaidFeedEarning[];
 }
 
 export interface WalletUser {

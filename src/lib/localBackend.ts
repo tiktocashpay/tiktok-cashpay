@@ -41,6 +41,12 @@ import type {
   SubscriptionPlan,
   AdPackage,
   UserWallet,
+  PointSummary,
+  PointLedgerEntry,
+  PointBonusResult,
+  ViewerPackageState,
+  ViewerPackagePurchase,
+  PaidFeedSummary,
   AdminWalletOverview,
   WalletEarning,
   UserWithdrawal,
@@ -6201,6 +6207,54 @@ export class LocalBackend implements TikTokCashPayApi {
       withdrawals: db.withdrawals
         .filter((row) => row.user_id === profile.id)
         .sort((a, b) => b.requested_at.localeCompare(a.requested_at)),
+    };
+  }
+
+  async myPoints(): Promise<PointSummary> {
+    const db = readDb();
+    const user = requireUser(db);
+    const profile = db.profiles.find((row) => row.id === user.id)!;
+    return {
+      currency: profile.currency,
+      balance: { pending: 0, available: 0, locked: 0, consumed: 0 },
+      threshold: 10000,
+      base_amount: 2000,
+      affiliate_bonus: 0,
+      qualified_affiliates: 0,
+      min_affiliates: 10,
+      can_request: false,
+      kyc_status: profile.kyc_status ?? 'pending',
+      cooldown_days: 30,
+      last_request: null,
+    };
+  }
+
+  async myPointLedger(_limit = 50): Promise<PointLedgerEntry[]> {
+    return [];
+  }
+
+  async requestPointBonus(_method: string, _details: string): Promise<PointBonusResult> {
+    throw new ApiError('O bónus de pontos está disponível apenas no ambiente real.', 'not_available');
+  }
+
+  async myViewerPackage(): Promise<ViewerPackageState> {
+    return { active: false, purchase: null, package: null };
+  }
+
+  async purchaseViewerPackage(
+    _packageId: string,
+    _reference: string,
+    _paidOn: string,
+    _proofPath: string,
+  ): Promise<ViewerPackagePurchase> {
+    throw new ApiError('A compra de pacotes de espectador está disponível apenas no ambiente real.', 'not_available');
+  }
+
+  async myPaidFeedSummary(): Promise<PaidFeedSummary> {
+    return {
+      viewer_package: await this.myViewerPackage(),
+      statements: [],
+      earnings: [],
     };
   }
 
