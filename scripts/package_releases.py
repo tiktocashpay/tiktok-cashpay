@@ -104,7 +104,6 @@ def zip_dir(source: Path, destination: Path, prefix: str | None = None, drop: tu
 
 def filter_source(source: Path, destination: Path, prefix: str) -> None:
     excluded = (
-        'public/downloads/',
         '.openhands/',
         'entrega/',
         'entrega_final/',
@@ -116,7 +115,7 @@ def filter_source(source: Path, destination: Path, prefix: str) -> None:
             if item.is_dir() or not item.filename.startswith(SOURCE_PREFIX):
                 continue
             relative = item.filename[len(SOURCE_PREFIX):]
-            if relative.startswith(excluded):
+            if relative.startswith(excluded) or (relative.startswith('public/downloads/') and relative.endswith('.zip')):
                 continue
             info = zipfile.ZipInfo(prefix + relative, item.date_time)
             info.external_attr = item.external_attr
