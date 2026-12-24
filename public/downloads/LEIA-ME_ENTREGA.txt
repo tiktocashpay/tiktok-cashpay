@@ -1,0 +1,15 @@
+TikTok CashPay - entrega unica
+==============================
+
+Data: 2026-12-24
+Versao: 1.1.0
+
+Conteudo:
+- TikTok_CashPay_Fonte_2026-12-24.zip - codigo-fonte completo, incluindo Android/Capacitor.
+- TikTok_CashPay_Site_2026-12-24.zip - build estatico do site/PWA, pronto a publicar.
+- TikTok_CashPay_HTMLTOAPP_2026-12-24.zip - build de ficheiro unico para HTML to App.
+- TikTok_CashPay_Completo_2026-12-24.zip - todos os pacotes, hashes e auditoria atual.
+- SHA256SUMS.txt - hashes dos pacotes.
+
+Nao existem pacotes antigos nesta pasta. Sempre que a entrega e gerada,
+os ZIPs anteriores sao apagados antes de criar os novos.
