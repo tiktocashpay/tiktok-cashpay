@@ -71,7 +71,9 @@ Versao: 1.1.0
 Data: {RELEASE_DATE}
 
 Este pacote e um build estatico com caminhos na raiz (/assets, /icons, /media).
-Inclui index.html, assets, icones, manifest, service worker, 404.html e a pagina de downloads.
+Inclui index.html, assets, icones, manifest, service worker e 404.html.
+Os ZIPs de downloads ficam em public/downloads e nao sao incluidos neste pacote
+para evitar ficheiros ZIP dentro de outros ZIPs.
 
 1. Envie o conteudo deste ZIP como raiz de um projeto estatico.
 2. Configure VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY apenas se reconstruir.
