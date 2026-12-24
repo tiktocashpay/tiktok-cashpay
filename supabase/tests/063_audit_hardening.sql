@@ -27,7 +27,7 @@ begin
 
   select * into v_profile from public.profiles
   where id = '99999999-9999-9999-9999-999999999999';
-  assert v_profile.iban = 'GB00 0000 0000 0000 0000 00', 'IBAN atualizado pelo próprio';
+  assert v_profile.iban = 'GB00000000000000000000', 'IBAN normalizado e atualizado pelo próprio';
   assert v_profile.bank_name = 'Banco de Auditoria', 'banco atualizado pelo próprio';
   assert v_profile.iban_holder = 'Audit Hardening', 'titular atualizado pelo próprio';
 
