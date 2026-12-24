@@ -361,7 +361,7 @@ const sitemapRoutes = [
     name: 'Downloads',
     title: 'Downloads · TikTok CashPay',
     description:
-      'Downloads oficiais da TikTok CashPay: aplicação web/PWA, pacotes para Vercel e GitHub Pages, código-fonte, documentos e tabela de preços com progressão em 90 dias.',
+      'Entrega atual da TikTok CashPay: código-fonte, site/PWA, HTML to App e pacote completo com hashes e auditoria.',
     indexable: true,
     changefreq: 'monthly',
     priority: '0.4',

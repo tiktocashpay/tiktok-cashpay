@@ -1,14 +1,12 @@
 # TikTok CashPay
 
-> **Nome oficial: TikTok CashPay.** "PUBLYX" é o nome antigo do projeto. Não é um produto, módulo ou projeto separado. O nome pode existir apenas em registos históricos da base de dados; não deve ser usado em código, interface, documentação, novos ficheiros, issues ou comunicação.
+> **TikTok CashPay** é o nome oficial e único do projeto.
 
-Marketplace de publicidade com lojas independentes, inventário central e distribuição auditada. A venda é fechada e paga **diretamente à loja**; o lojista paga **diretamente aos utilizadores do seu país** pelas visualizações concluídas, por mobile. A plataforma cobra a **taxa de manutenção/declaração de 15% por ciclo de 10 dias** e a assinatura de loja prevista no plano, e coordena a distribuição dos anúncios aprovados.
+Marketplace de publicidade com lojas independentes, inventário central e distribuição auditada. No modelo empresa ativo, o comprador paga à **conta da plataforma**; a receita é repartida entre imposto, participantes e lucro, e a loja recebe uma **comissão de parceiro** no cofre de lucro da loja. A plataforma cobra ainda a **taxa de manutenção/declaração de 15% por ciclo de 10 dias** e a assinatura de loja prevista no plano.
 
 O **site no browser** apresenta a plataforma, o catálogo público e permite entrar, criar conta e gerir a loja. A aplicação Android/PWA é opcional e usa a mesma conta, as mesmas rotas e as mesmas operações.
 
-> **Nota de alinhamento documental (2026-12-22).** Os DOC-02, DOC-03, DOC-07 e DOC-08 foram alinhados com o modelo deste README: relatório de pagamentos de 5 dias, declaração de 15% em ciclo de 10 dias e Certificado de Manutenção.
->
-> **Estado de implementação.** O ciclo de pagamentos está na migração `091_pagamentos_mobile_e_ciclos.sql`. O armazém, a revenda de participações, o retorno-alvo 2x e os três cofres por loja estão na migração `105_modelo_armazem_cofres.sql`, com UI em `/app/participacao` e `/app/loja/pacotes`. Os documentos oficiais foram alinhados em 2026-12-22.
+> **Estado de implementação.** O ciclo de pagamentos está na migração `091_pagamentos_mobile_e_ciclos.sql`. O armazém, a revenda de participações, o retorno-alvo 2x e os três cofres por loja estão na migração `105_modelo_armazem_cofres.sql`, com UI em `/app/participacao` e `/app/loja/pacotes`.
 
 ## Estado atual
 
@@ -42,7 +40,7 @@ O catálogo público é só de leitura. As rotas operacionais funcionam no brows
 3. **Anúncios e vídeo.** O admin cria os anúncios iniciais na loja da plataforma. As lojas adicionam anúncios de empresas pelo portal de publicidade externa; a plataforma revê o criativo e a loja confirma o recebimento. Anúncios antigos criados diretamente por lojas ficam apenas para consulta e arquivo. **Plataformas de vídeo suportadas: TikTok e YouTube**; também são aceites ficheiros MP4/WebM/OGV diretos. O Vimeo não é aceite.
 4. **Distribuição e feed pago.** O motor só serve inventário pago: pacotes com compra confirmada, campanhas externas com pagamento/comprovativo confirmado e anúncios da casa (`is_house`). Anúncios legados de loja sem pacote não entram no feed. Há controlo de frequência por espectador, limite diário por loja e prioridade por qualidade/menos exposição. A recompensa por conclusão é 0,095 USD; o encargo à loja é 0,02 USD. A quota de inventário próprio é configurável e nunca é exposta nas vistas públicas.
 5. **Qualidade.** Impressões, conclusões, abandonos e reclamações alimentam o score usado na distribuição e na moderação.
-6. **Vendas.** Registadas pela loja com estado próprio (`created`, `awaiting_payment`, `payment_reported`, `confirmed`, `cancelled`, `disputed`). O pagamento é feito diretamente à loja; a plataforma mantém o registo para auditoria.
+6. **Vendas.** Registadas com estado próprio (`created`, `awaiting_payment`, `payment_reported`, `confirmed`, `cancelled`, `disputed`). No modelo empresa ativo, o comprador paga à plataforma e a loja recebe a comissão de parceiro; a plataforma mantém o registo para auditoria.
 7. **Finanças.** Dois cofres globais (`platform_profit` e `payment_reserve`) e três cofres internos por loja (`declaration`, `clients`, `profit`), razão de lançamentos imutável e obrigações por loja. Os saldos são derivados dos lançamentos, nunca editados manualmente. A loja consulta vendas, assinaturas, obrigações e cofres em `/app/loja/financas` e `/app/loja/pacotes`.
 8. **Conta imediata e KYC.** A conta pode ser usada logo após o registo. O KYC é obrigatório antes do primeiro levantamento e pode ser exigido antes da compra de participação.
 9. **País e moeda.** O país do registo define a moeda sugerida e a bandeira; o utilizador pode ajustar a moeda. O front-end converte planos, taxas e recompensas para essa moeda. Angola/AOA continua disponível, mas o default é Reino Unido/GBP.
@@ -329,12 +327,12 @@ supabase/
   admin/            criação de contas de equipa
   tests/            smoke SQL e testes de migrações
 docs/
-  documentos_tiktok_cashpay/  documentos oficiais em PDF e TXT
+  AUDITORIA_PRODUCAO_2026-12-24.md  auditoria atual e riscos em aberto
 tests/
   unit/             regras puras com node:test
   component/        testes de interface com Vitest
 android/            projeto Capacitor Android
-scripts/            pré-render, empacotamento e geração de documentos
+scripts/            pré-render e empacotamento
 ```
 
 ## Desenvolvimento
@@ -399,7 +397,7 @@ Pontos importantes:
 - `083_modulo_risco_fraude.sql` cria `fraud_watch_accounts`, as RPCs de risco e a vista de retrato usada por `/admin/risco`.
 - `084_endurecimento_auditoria.sql` revoga a leitura direta de `audit_logs`; a auditoria passa apenas pelo RPC `admin_audit_logs`, que esconde entradas financeiras de quem não tem `can_finance`.
 - `085_preco_assistido_backend.sql` acrescenta `p_price_assistant` ao RPC `admin_save_package`; com o assistente ativo, o backend avisa e a política de margem decide se o pacote pode ficar ativo. O assistente desativado apenas esconde o cálculo e o aviso: a proteção de margem continua a ser aplicada enquanto a política estiver ativa.
-- `086_indices_distribuicao_escala.sql` acrescenta índices para o fluxo de distribuição, um contador diário por loja e otimiza `next_ad` para não varrer as distribuições do dia em cada pedido. O relatório está em `docs/RELATORIO_DESEMPENHO_2026-12-18.md`.
+- `086_indices_distribuicao_escala.sql` acrescenta índices para o fluxo de distribuição, um contador diário por loja e otimiza `next_ad` para não varrer as distribuições do dia em cada pedido.
 - `131_identidade_audiencia_servidor.sql` calcula a identidade de audiência no servidor: utilizadores autenticados usam o `uid`; anónimos usam IP + user-agent. O `viewer_ref` do browser continua guardado para reconciliação, mas já não controla os limites de frequência.
 - `132_configuracao_margem_pacotes.sql` torna a proteção de margem uma política administrativa explícita (`finance_settings.package_margin_enforced`, ativa por omissão).
 - `133_restringe_perfis_staff.sql` remove a leitura direta de todos os perfis por staff; as RPCs administrativas continuam a aceder apenas ao necessário.
@@ -460,18 +458,15 @@ Também funciona em Vercel, Netlify (`public/_redirects`) e Nginx (`try_files $u
 npm run package:releases
 ```
 
-Gera em `entrega/` (com `RELEASE_DATE`, por omissão `2026-12-19`):
+Gera em `entrega/` (com `RELEASE_DATE`, por omissão `2026-12-24`) uma entrega única:
 
-- `TikTok_CashPay_1_Fonte.zip` — código-fonte completo, migrações, testes e configuração.
-- `TikTok_CashPay_Fonte_Site_2026-12-19.zip` — fonte sem Android, para entrega web.
-- `TikTok_CashPay_Fonte_APK_2026-12-19.zip` — fonte completa, incluindo Android/Capacitor.
-- `TikTok_CashPay_2_HTMLTOAPP.zip` — build de ficheiro único, com `HashRouter` e modo aplicativo, pronto para HTML to App.
-- `TikTok_CashPay_3_Vercel.zip` — build estático com base `/`, pronto para Vercel.
-- `TikTok_CashPay_3_GitHub_Pages.zip` — build estático com base `/tiktok-cashpay/`, pronto para GitHub Pages/PWA.
-- `TikTok_CashPay_Documentos_Oficiais_2026-12-19.zip` — documentos oficiais em PDF e TXT.
-- `TikTok_CashPay_Completo.zip` — pacotes, documentos, auditoria e hashes.
-- `SHA256SUMS.txt` — hashes dos pacotes individuais.
-- `SHA256SUMS_ENTREGA_2026-12-19.txt` — hashes de todos os pacotes, incluindo o completo.
+- `TikTok_CashPay_Fonte_2026-12-24.zip` — código-fonte completo, incluindo Android/Capacitor.
+- `TikTok_CashPay_Site_2026-12-24.zip` — build estático do site/PWA, pronto a publicar.
+- `TikTok_CashPay_HTMLTOAPP_2026-12-24.zip` — build de ficheiro único, pronto para HTML to App.
+- `TikTok_CashPay_Completo_2026-12-24.zip` — os três pacotes, hashes e auditoria atual.
+- `SHA256SUMS.txt` — hashes dos pacotes.
+
+O script apaga todos os ZIPs antigos de `entrega/` antes de gerar os novos e copia apenas a versão atual para `public/downloads/`.
 
 O pacote HTML-to-app usa um único `index.html` (JS/CSS inline) e rotas `#/...`, sem depender de reescrita de rotas no servidor.
 
@@ -486,7 +481,7 @@ O APK de debug sai em `android/app/build/outputs/apk/debug/app-debug.apk`. Para 
 
 ## Segurança
 
-O relatório de lançamento, com evidências e riscos residuais, está em [`docs/RELATORIO_SEGURANCA_2026-12-18.md`](docs/RELATORIO_SEGURANCA_2026-12-18.md).
+O relatório de lançamento, com evidências e riscos residuais, está em [`docs/AUDITORIA_PRODUCAO_2026-12-24.md`](docs/AUDITORIA_PRODUCAO_2026-12-24.md).
 
 - Toda a lógica sensível está em funções `security definer` com verificação de permissões e `search_path` fixo; RLS ativo em todas as tabelas de negócio.
 - Decisões de assinatura, moderação, renovação, recebimentos e risco ficam em `audit_logs` com autor, motivo e data. A leitura direta da tabela está revogada; o RPC `admin_audit_logs` aplica o filtro financeiro.
