@@ -58,10 +58,19 @@ end $$;
 
 -- Compra --------------------------------------------------------------------
 
+insert into storage.objects (bucket_id, name, owner)
+values
+  ('participation-proofs', '00000000-0000-0000-0000-000000000011/proof.pdf',
+   '00000000-0000-0000-0000-000000000011'),
+  ('declaration-proofs', '00000000-0000-0000-0000-000000000011/proof.pdf',
+   '00000000-0000-0000-0000-000000000011'),
+  ('declaration-proofs', '00000000-0000-0000-0000-000000000011/proof2.pdf',
+   '00000000-0000-0000-0000-000000000011');
+
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000011', false);
 select public.purchase_participation_plan(
   (select id from public.participation_plans where code = 'plano_teste'),
-  'PART-REF-001', current_date, 'participation-proofs/participant/proof.pdf', true
+  'PART-REF-001', current_date, '00000000-0000-0000-0000-000000000011/proof.pdf', true
 );
 
 do $$
@@ -130,7 +139,7 @@ select public.submit_participation_declaration(
   (now() at time zone 'Africa/Luanda')::date,
   'DECL-REF-001',
   (now() at time zone 'Africa/Luanda')::date,
-  'declaration-proofs/participant/proof.pdf'
+  '00000000-0000-0000-0000-000000000011/proof.pdf'
 );
 
 do $$
@@ -203,7 +212,7 @@ begin
       (now() at time zone 'Africa/Luanda')::date,
       'DECL-REF-002',
       (now() at time zone 'Africa/Luanda')::date,
-      'declaration-proofs/participant/proof2.pdf'
+      '00000000-0000-0000-0000-000000000011/proof2.pdf'
     );
   exception when others then
     v_failed := true;

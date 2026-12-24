@@ -90,6 +90,7 @@ $DOCKER cp "$ROOT/supabase/tests/137_perfil_legal_empresa.sql" "$CONTAINER":/tmp
 $DOCKER cp "$ROOT/supabase/tests/138_auditoria_pontos_feed_afiliados.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/139_auditoria_feed_pago.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/140_auditoria_dados_bancarios.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/142_auditoria_comprovativos_cofres.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -291,3 +292,6 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/139_aud
 
 echo "→ teste dados bancários opcionais 140"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/140_auditoria_dados_bancarios.sql
+
+echo "→ teste comprovativos/cofres 142"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/142_auditoria_comprovativos_cofres.sql

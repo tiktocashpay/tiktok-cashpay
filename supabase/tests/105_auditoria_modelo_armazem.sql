@@ -212,10 +212,18 @@ end $$;
 
 select public.admin_update_store_vault_settings(15, 60, 25, 2, 0.5);
 
+insert into storage.objects (bucket_id, name, owner)
+values (
+  'participation-proofs',
+  '00000000-0000-0000-0000-000000000704/comprovativo-105.pdf',
+  '00000000-0000-0000-0000-000000000704'
+);
+
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000704', false);
 select public.purchase_participation_plan(
   (select id from public.participation_plans where code = 'armazem_105'),
-  'REF-DIRECT-105', current_date, 'pending/direto-105.pdf', true
+  'REF-DIRECT-105', current_date,
+  '00000000-0000-0000-0000-000000000704/comprovativo-105.pdf', true
 );
 
 do $$

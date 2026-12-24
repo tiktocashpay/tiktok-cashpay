@@ -44,18 +44,19 @@ export function BuyPackage() {
         if (!active) return;
         setStore(row);
         if (!row) return;
-        const [packageRows, offerRows, accountRow, adRows, cooldownRows, termRow] = await Promise.all([
+        const [packageRows, offerRows, accountRow, adRows, cooldownRows, termRow, companyRow] = await Promise.all([
           api.packages(),
           api.storePackageOffers(row.id),
           api.storePaymentAccount(row.id),
           api.myAds(),
           api.myPackageCooldowns().catch(() => []),
           api.publicPlatformTerms().catch(() => null),
+          api.companyPaymentAccount(row.country).catch(() => null),
         ]);
         if (!active) return;
         setPack(packageRows.find((item) => item.id === packageId) ?? null);
         setOffer(offerRows.find((item) => item.package_id === packageId && item.is_active) ?? null);
-        setAccount(accountRow);
+        setAccount(termRow?.company_model_enabled === false ? accountRow : companyRow);
         setCooldowns(cooldownRows);
         setTerms(termRow);
         setAds(adRows);
@@ -222,8 +223,8 @@ export function BuyPackage() {
               </div>
             ) : (
               <p className="mt-2 text-sm text-[#be123c]">
-                A loja ainda não tem uma conta de recebimento verificada. A compra fica indisponível até a conta ser
-                validada.
+                {terms?.company_model_enabled === false ? 'A loja' : 'A plataforma'} ainda não tem uma conta de
+                recebimento ativa. A compra fica indisponível até a conta ser configurada.
               </p>
             )}
           </div>

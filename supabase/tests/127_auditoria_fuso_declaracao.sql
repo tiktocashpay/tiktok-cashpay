@@ -38,10 +38,20 @@ select public.admin_save_participation_plan(
   100, 10, 420, 15, 18, 10, 100, 365, '2026-12-15', true, 1
 );
 
+insert into storage.objects (bucket_id, name, owner)
+values
+  ('participation-proofs', '00000000-0000-0000-0000-000000012701/proof.pdf',
+   '00000000-0000-0000-0000-000000012701'),
+  ('declaration-proofs', '00000000-0000-0000-0000-000000012701/proof.pdf',
+   '00000000-0000-0000-0000-000000012701'),
+  ('declaration-proofs', '00000000-0000-0000-0000-000000012701/future.pdf',
+   '00000000-0000-0000-0000-000000012701');
+
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000012701', false);
 select public.purchase_participation_plan(
   (select id from public.participation_plans where code = 'qa_127_plan'),
-  'QA-127-REF', current_date, 'participation-proofs/qa-127/proof.pdf', true
+  'QA-127-REF', current_date,
+  '00000000-0000-0000-0000-000000012701/proof.pdf', true
 );
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000012702', false);
@@ -70,7 +80,7 @@ begin
   begin
     perform public.submit_participation_declaration(
       v_purchase, v_start, v_end, 'QA-127-FUTURO', v_end + 1,
-      'declaration-proofs/qa-127/future.pdf'
+      '00000000-0000-0000-0000-000000012701/future.pdf'
     );
     raise exception 'a data de pagamento futura foi aceite';
   exception
@@ -80,7 +90,7 @@ begin
 
   perform public.submit_participation_declaration(
     v_purchase, v_start, v_end, 'QA-127-HOJE', v_end,
-    'declaration-proofs/qa-127/proof.pdf'
+    '00000000-0000-0000-0000-000000012701/proof.pdf'
   );
 
   if not exists (

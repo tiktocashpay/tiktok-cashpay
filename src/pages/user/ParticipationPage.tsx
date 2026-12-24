@@ -7,10 +7,13 @@ import type {
   ParticipationStoreOffer,
   ParticipationPurchase,
   ParticipationSummary,
+  PayoutAccount,
 } from '../../types';
 import { api } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
+import { formatAccountNumber } from '../../lib/masks';
 import {
   BENEFIT_STATUS,
   DECLARATION_UI_STATUS,
@@ -37,7 +40,26 @@ import {
   TextInput,
 } from '../../components/ui';
 
+function PaymentAccountDetails({ account, label }: { account: PayoutAccount | null; label: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+      <p className="font-semibold text-navy-900">{label}</p>
+      {account ? (
+        <div className="mt-2 grid gap-1 text-slate-700">
+          <p><span className="text-slate-500">Banco:</span> <strong>{account.bank_name}</strong></p>
+          <p><span className="text-slate-500">Titular:</span> {account.account_holder}</p>
+          <p className="break-all"><span className="text-slate-500">Conta:</span> {formatAccountNumber(account.account_number)}</p>
+          <p><span className="text-slate-500">Moeda:</span> {account.currency}</p>
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-[#be123c]">A conta de destino ainda não está disponível. Contacte o suporte antes de transferir.</p>
+      )}
+    </div>
+  );
+}
+
 export function ParticipationPage() {
+  const { user } = useAuth();
   const { push } = useToast();
   const [summary, setSummary] = useState<ParticipationSummary | null>(null);
   const [plans, setPlans] = useState<ParticipationPlan[]>([]);
@@ -48,6 +70,7 @@ export function ParticipationPage() {
   const [purchaseReference, setPurchaseReference] = useState('');
   const [purchasePaidOn, setPurchasePaidOn] = useState(new Date().toISOString().slice(0, 10));
   const [purchaseFile, setPurchaseFile] = useState<File | null>(null);
+  const [purchaseAccount, setPurchaseAccount] = useState<PayoutAccount | null>(null);
   const [purchaseError, setPurchaseError] = useState('');
   const [purchaseSaving, setPurchaseSaving] = useState(false);
   const [declarationOpen, setDeclarationOpen] = useState(false);
@@ -57,6 +80,7 @@ export function ParticipationPage() {
   const [declarationReference, setDeclarationReference] = useState('');
   const [declarationPaidOn, setDeclarationPaidOn] = useState(new Date().toISOString().slice(0, 10));
   const [declarationFile, setDeclarationFile] = useState<File | null>(null);
+  const [declarationAccount, setDeclarationAccount] = useState<PayoutAccount | null>(null);
   const [declarationError, setDeclarationError] = useState('');
   const [declarationSaving, setDeclarationSaving] = useState(false);
 
@@ -75,11 +99,32 @@ export function ParticipationPage() {
     reload().catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar a participação.'));
   }, []);
 
+  async function loadPurchaseAccount(value: string) {
+    const [kind, id] = value.split(':');
+    if (kind === 'offer') {
+      const offer = offers.find((row) => row.id === id);
+      setPurchaseAccount(offer ? await api.storePaymentAccount(offer.store_id).catch(() => null) : null);
+      return;
+    }
+    if (kind === 'plan') {
+      setPurchaseAccount(await api.companyPaymentAccount(user?.country ?? 'Angola').catch(() => null));
+      return;
+    }
+    setPurchaseAccount(null);
+  }
+
+  async function loadDeclarationAccount() {
+    setDeclarationAccount(await api.companyPaymentAccount(user?.country ?? 'Angola').catch(() => null));
+  }
+
   function openPurchase() {
     if (!isAppRuntime) return;
     const firstOffer = offers[0];
     const firstPlan = plans.find((plan) => plan.is_active);
-    setSelection(firstOffer ? `offer:${firstOffer.id}` : firstPlan ? `plan:${firstPlan.id}` : '');
+    const nextSelection = firstOffer ? `offer:${firstOffer.id}` : firstPlan ? `plan:${firstPlan.id}` : '';
+    setSelection(nextSelection);
+    setPurchaseAccount(null);
+    void loadPurchaseAccount(nextSelection);
     setPurchaseReference('');
     setPurchasePaidOn(new Date().toISOString().slice(0, 10));
     setPurchaseFile(null);
@@ -96,6 +141,8 @@ export function ParticipationPage() {
     setDeclarationReference('');
     setDeclarationPaidOn(new Date().toISOString().slice(0, 10));
     setDeclarationFile(null);
+    setDeclarationAccount(null);
+    void loadDeclarationAccount();
     setDeclarationError('');
     setDeclarationOpen(true);
   }
@@ -105,6 +152,7 @@ export function ParticipationPage() {
     if (!isAppRuntime) return setPurchaseError('Pagamentos disponíveis apenas na app instalada.');
     setPurchaseError('');
     if (!selection) return setPurchaseError('Escolha um plano ou uma oferta de loja.');
+    if (!purchaseAccount) return setPurchaseError('A conta de destino ainda não está disponível.');
     if (!purchaseFile) return setPurchaseError('Anexe o comprovativo de pagamento.');
     const fileError = validateProofFile(purchaseFile);
     if (fileError) return setPurchaseError(fileError);
@@ -144,6 +192,7 @@ export function ParticipationPage() {
     if (!isAppRuntime) return setDeclarationError('Pagamentos disponíveis apenas na app instalada.');
     setDeclarationError('');
     if (!declarationPurchaseId) return setDeclarationError('Escolha a participação.');
+    if (!declarationAccount) return setDeclarationError('A conta de destino ainda não está disponível.');
     if (!declarationFile) return setDeclarationError('Anexe o comprovativo do pagamento da taxa.');
     const fileError = validateProofFile(declarationFile);
     if (fileError) return setDeclarationError(fileError);
@@ -455,14 +504,14 @@ export function ParticipationPage() {
         footer={
           <>
             <Button variant="ghost" onClick={() => setPurchaseOpen(false)}>Cancelar</Button>
-            <Button type="submit" form="purchase-participation-form" loading={purchaseSaving}>Submeter comprovativo</Button>
+            <Button type="submit" form="purchase-participation-form" loading={purchaseSaving} disabled={!purchaseAccount}>Submeter comprovativo</Button>
           </>
         }
       >
         <form id="purchase-participation-form" className="space-y-4" onSubmit={submitPurchase}>
           {purchaseError && <Alert tone="danger">{purchaseError}</Alert>}
           <Field label="Plano ou loja" htmlFor="participation-plan">
-            <Select id="participation-plan" value={selection} onChange={(event) => setSelection(event.target.value)} required>
+            <Select id="participation-plan" value={selection} onChange={(event) => { setSelection(event.target.value); void loadPurchaseAccount(event.target.value); }} required>
               <option value="">Escolha um plano ou loja</option>
               {offers.length > 0 && (
                 <optgroup label="Ofertas de lojas">
@@ -480,6 +529,10 @@ export function ParticipationPage() {
               )}
             </Select>
           </Field>
+          <PaymentAccountDetails
+            account={purchaseAccount}
+            label={selection.startsWith('offer:') ? 'Conta da loja para transferência' : 'Conta da plataforma para transferência'}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Referência da transferência" htmlFor="participation-reference">
               <TextInput id="participation-reference" value={purchaseReference} onChange={(event) => setPurchaseReference(event.target.value)} required />
@@ -504,7 +557,7 @@ export function ParticipationPage() {
         footer={
           <>
             <Button variant="ghost" onClick={() => setDeclarationOpen(false)}>Cancelar</Button>
-            <Button type="submit" form="declaration-form" loading={declarationSaving}>Submeter declaração</Button>
+            <Button type="submit" form="declaration-form" loading={declarationSaving} disabled={!declarationAccount}>Submeter declaração</Button>
           </>
         }
       >
@@ -519,6 +572,7 @@ export function ParticipationPage() {
               ))}
             </Select>
           </Field>
+          <PaymentAccountDetails account={declarationAccount} label="Conta da plataforma para a taxa" />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Início do período" htmlFor="declaration-start">
               <TextInput id="declaration-start" type="date" value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} required />

@@ -74,10 +74,17 @@ select public.admin_save_participation_plan(
   100, 10, 420, 15, 18, 10, 100, 365, '2026-12-15', true, 1
 );
 
+insert into storage.objects (bucket_id, name, owner)
+values
+  ('participation-proofs', '00000000-0000-0000-0000-000000000014/proof.pdf',
+   '00000000-0000-0000-0000-000000000014'),
+  ('declaration-proofs', '00000000-0000-0000-0000-000000000014/proof.pdf',
+   '00000000-0000-0000-0000-000000000014');
+
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000014', false);
 select public.purchase_participation_plan(
   (select id from public.participation_plans where code = 'plano_073'),
-  'PART-073', current_date, 'participation-proofs/p073/proof.pdf', true
+  'PART-073', current_date, '00000000-0000-0000-0000-000000000014/proof.pdf', true
 );
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
@@ -97,7 +104,7 @@ select public.submit_participation_declaration(
   (now() at time zone 'Africa/Luanda')::date,
   'DECL-073',
   (now() at time zone 'Africa/Luanda')::date,
-  'declaration-proofs/p073/proof.pdf'
+  '00000000-0000-0000-0000-000000000014/proof.pdf'
 );
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
