@@ -46,6 +46,11 @@ values
   ('00000000-0000-0000-0000-0000000135a1', '00000000-0000-0000-0000-000000013501',
    'Loja UID 135', 'loja-uid-135', 'Loja do teste de atribuição.', 'Angola', 'active', 10, 100000, true);
 
+select public._post_store_vault_entry(
+  '00000000-0000-0000-0000-0000000135a1', 'clients', 'credit', 1000, 'AOA',
+  'test_seed', null, 'Fundo de clientes do teste 135', null
+);
+
 insert into public.ads
   (id, store_id, title, description, video_url, category, price, currency, status)
 values

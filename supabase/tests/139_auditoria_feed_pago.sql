@@ -43,6 +43,11 @@ values ('00000000-0000-0000-0000-000000001392', '00000000-0000-0000-0000-0000000
         'Loja Feed Pago', 'loja-feed-pago-139', 'active', 'Angola')
 on conflict (id) do nothing;
 
+select public._post_store_vault_entry(
+  '00000000-0000-0000-0000-000000001392', 'clients', 'credit', 1000, 'AOA',
+  'test_seed', null, 'Fundo de clientes do teste 139', null
+);
+
 insert into public.ads (id, store_id, title, description, video_url, category, status)
 values ('00000000-0000-0000-0000-000000001393', '00000000-0000-0000-0000-000000001392',
         'Anúncio Feed Pago', 'Teste', 'https://example.test/feed-pago.mp4', 'teste', 'active')

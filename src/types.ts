@@ -1112,6 +1112,37 @@ export interface StoreDebtNotice {
   whatsapp_url: string | null;
 }
 
+export interface StoreRevenueSummary {
+  gross_usd: number;
+  subscription_usd: number;
+  threshold_usd: number;
+  declaration_started_at: string | null;
+  bonus_applied: boolean;
+  ad_limit: number;
+  daily_start_cap: number;
+}
+
+export interface StoreDeclaration {
+  id: string;
+  amount: number;
+  currency: string;
+  amount_usd: number;
+  status: 'pending' | 'paid' | 'cancelled';
+  source_type: string;
+  source_id: string | null;
+  due_date: string | null;
+  reference: string | null;
+  paid_on?: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface AdminStoreDeclaration extends StoreDeclaration {
+  store_id: string;
+  store_name: string;
+  country: string;
+}
+
 export interface StoreFinance {
   store_id: string;
   store_name: string;
@@ -1122,6 +1153,9 @@ export interface StoreFinance {
     confirmed_usd: number;
     payments: Pick<JoinPayment, 'id' | 'amount_usd' | 'currency' | 'reference' | 'paid_on' | 'status' | 'period_start' | 'period_end' | 'created_at'>[];
   };
+  revenue: StoreRevenueSummary;
+  vaults: StoreVaultSummary;
+  declarations: StoreDeclaration[];
   obligations: StoreFinancialObligation[];
 }
 

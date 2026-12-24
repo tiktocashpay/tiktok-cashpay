@@ -135,7 +135,8 @@ export function StorePackagePurchases() {
     <Shell>
       <h1 className="text-2xl font-bold text-navy-900">Compras de pacotes</h1>
       <p className="mt-1 max-w-2xl text-sm text-slate-600">
-        Confirme os comprovativos recebidos. Ao confirmar, as visualizações do pacote ficam ativas para o comprador.
+        Confirme os comprovativos recebidos. Ao confirmar, o valor entra na loja, é repartido 15/60/25 e as
+        visualizações ficam ativas para o comprador.
       </p>
 
       {rows.length === 0 ? (

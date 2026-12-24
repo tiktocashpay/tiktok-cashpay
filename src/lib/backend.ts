@@ -10,6 +10,7 @@ import type {
   CompanyVaultBalance,
   AdminOverview,
   AdminReports,
+  AdminStoreDeclaration,
   AuditLog,
   DistributionEvent,
   DistributionEventRow,
@@ -568,6 +569,9 @@ export interface TikTokCashPayApi {
 
   adminFinanceSummary(): Promise<FinanceSummary>;
   adminPackageFinanceReport(from?: string, to?: string): Promise<PackageFinanceReport>;
+  adminStoreDeclarations(status?: 'pending' | 'paid' | 'cancelled'): Promise<AdminStoreDeclaration[]>;
+  adminPayStoreDeclaration(id: string, reference: string): Promise<void>;
+  adminFundStoreClients(storeId: string, amount: number, currency: string, reference: string): Promise<void>;
   adminStoreDebtNotice(storeId: string): Promise<StoreDebtNotice>;
   transferToReserve(amount: number, reason: string, currency?: string): Promise<void>;
   createStoreObligation(payload: StoreObligationPayload): Promise<void>;

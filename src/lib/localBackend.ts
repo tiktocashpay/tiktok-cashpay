@@ -10,6 +10,7 @@ import type {
   CompanyVaultBalance,
   AdminOverview,
   AdminReports,
+  AdminStoreDeclaration,
   AuditLog,
   DistributionEvent,
   DistributionEventRow,
@@ -4822,6 +4823,25 @@ export class LocalBackend implements TikTokCashPayApi {
     };
   }
 
+  async adminStoreDeclarations(_status?: 'pending' | 'paid' | 'cancelled'): Promise<AdminStoreDeclaration[]> {
+    const db = readDb();
+    requireFinance(db);
+    return [];
+  }
+
+  async adminPayStoreDeclaration(_id: string, _reference: string): Promise<void> {
+    throw new ApiError('As declarações das lojas exigem o backend Supabase.', 'not_supported');
+  }
+
+  async adminFundStoreClients(
+    _storeId: string,
+    _amount: number,
+    _currency: string,
+    _reference: string,
+  ): Promise<void> {
+    throw new ApiError('O fundo de clientes exige o backend Supabase.', 'not_supported');
+  }
+
   async adminStoreDebtNotice(storeId: string): Promise<StoreDebtNotice> {
     const db = readDb();
     requireFinance(db);
@@ -4994,6 +5014,7 @@ export class LocalBackend implements TikTokCashPayApi {
         created_at: row.created_at,
       }));
     const confirmed = payments.filter((row) => row.status === 'confirmed');
+    const confirmedUsd = confirmed.reduce((sum, row) => sum + row.amount_usd, 0);
     return {
       store_id: store.id,
       store_name: store.name,
@@ -5001,9 +5022,20 @@ export class LocalBackend implements TikTokCashPayApi {
       sales: salesTotals(db, store.id),
       subscriptions: {
         confirmed_count: confirmed.length,
-        confirmed_usd: confirmed.reduce((sum, row) => sum + row.amount_usd, 0),
+        confirmed_usd: confirmedUsd,
         payments,
       },
+      revenue: {
+        gross_usd: 0,
+        subscription_usd: confirmedUsd,
+        threshold_usd: confirmedUsd * 4.2,
+        declaration_started_at: null,
+        bonus_applied: false,
+        ad_limit: store.ad_limit ?? 0,
+        daily_start_cap: store.daily_start_cap ?? 0,
+      },
+      vaults: { store_id: store.id, vaults: [] },
+      declarations: [],
       obligations: db.obligations
         .filter((row) => row.store_id === store.id)
         .sort((a, b) => b.created_at.localeCompare(a.created_at)),

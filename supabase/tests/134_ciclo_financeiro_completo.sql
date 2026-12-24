@@ -119,13 +119,15 @@ begin
   select * into v_purchase from public.package_purchases where reference = 'REF-CICLO-134';
   assert v_purchase.status = 'confirmed', 'compra não confirmada';
   assert v_purchase.views_remaining = 100, 'pacote não ativado com 100 visualizações';
-  select amount into v_revenue from public.company_revenues
-  where source_type = 'package_purchase' and source_id = v_purchase.id;
-  assert v_revenue = 60000, 'receita da empresa devia ser 60000, foi ' || v_revenue;
-  assert public._company_vault_balance('company_tax', 'AOA') = 12000, 'cofre de imposto errado';
-  assert public._company_vault_balance('company_participants', 'AOA') = 36000, 'cofre de participantes errado';
-  assert public._company_vault_balance('company_profit', 'AOA') = 6000, 'cofre de lucro da empresa errado';
-  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'profit', 'AOA') = 6000, 'comissão de parceiro errada';
+  select amount into v_revenue from public.store_revenues
+  where source_type = 'viewer_package' and source_id = v_purchase.id;
+  assert v_revenue = 60000, 'receita da loja devia ser 60000, foi ' || v_revenue;
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'declaration', 'AOA') = 9000,
+    'cofre de declaração errado';
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'clients', 'AOA') = 36000,
+    'cofre de clientes errado';
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'profit', 'AOA') = 15000,
+    'cofre de lucro errado';
 end $$;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000013403', false);
@@ -156,7 +158,8 @@ begin
     and source_type = 'distribution'
   order by created_at desc limit 1;
   assert v_earning = 460, 'recompensa devia ser 460 AOA, foi ' || v_earning;
-  assert public._company_vault_balance('company_participants', 'AOA') = 35540, 'cofre de participantes não pagou a recompensa';
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'clients', 'AOA') = 35540,
+    'cofre de clientes não pagou a recompensa';
   v_balance := public._user_wallet_balance('00000000-0000-0000-0000-000000013403');
   assert coalesce((v_balance ->> 'available')::numeric, 0) >= 460, 'carteira não refletiu a recompensa';
   select * into v_purchase from public.package_purchases where reference = 'REF-CICLO-134';

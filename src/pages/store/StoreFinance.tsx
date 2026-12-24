@@ -13,6 +13,18 @@ const OBLIGATION_KIND: Record<string, string> = {
   adjustment: 'Ajuste',
 };
 
+const VAULT_KIND: Record<string, string> = {
+  declaration: 'Declaração (15%)',
+  clients: 'Clientes (60%)',
+  profit: 'Lucro da loja (25%)',
+};
+
+const DECLARATION_STATUS: Record<string, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }> = {
+  pending: { label: 'Pendente', tone: 'warning' },
+  paid: { label: 'Paga', tone: 'success' },
+  cancelled: { label: 'Cancelada', tone: 'neutral' },
+};
+
 const OBLIGATION_STATUS: Record<string, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }> = {
   pending: { label: 'Pendente', tone: 'warning' },
   approved: { label: 'Aprovada', tone: 'info' },
@@ -23,17 +35,6 @@ const OBLIGATION_STATUS: Record<string, { label: string; tone: 'neutral' | 'info
 function salesLabel(rows: StoreFinanceModel['sales']) {
   if (rows.length === 0) return '—';
   return rows.map((row) => formatMoney(row.confirmed_total, row.currency)).join(' · ');
-}
-
-function obligationsLabel(rows: StoreFinanceModel['obligations'], status: 'pending' | 'paid') {
-  const grouped = new Map<string, number>();
-  for (const row of rows) {
-    if (status === 'pending' && row.status !== 'pending' && row.status !== 'approved') continue;
-    if (status === 'paid' && row.status !== 'paid') continue;
-    grouped.set(row.currency, (grouped.get(row.currency) ?? 0) + row.amount);
-  }
-  if (grouped.size === 0) return '—';
-  return [...grouped.entries()].map(([currency, amount]) => formatMoney(amount, currency)).join(' · ');
 }
 
 export function StoreFinance() {
@@ -100,34 +101,117 @@ export function StoreFinance() {
     );
   }
 
-  const pendingCount = finance.obligations.filter(
-    (row) => row.status === 'pending' || row.status === 'approved',
-  ).length;
-  const paidCount = finance.obligations.filter((row) => row.status === 'paid').length;
-
   return (
     <Shell>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Finanças da loja</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Valores gerados pelas vendas, assinatura da plataforma e obrigações registadas. As vendas são
-            pagas diretamente à loja; a TikTok CashPay não intermedeia esse pagamento.
+            A loja recebe os pacotes e a publicidade, reparte 15/60/25 e paga as visualizações pelo cofre de
+            clientes. A declaração de 15% só começa depois dos 420% da assinatura.
           </p>
         </div>
         <Badge label={STORE_STATUS[finance.status].label} tone={STORE_STATUS[finance.status].tone} />
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Vendas confirmadas" value={salesLabel(finance.sales)} hint="Registo da loja" />
+        <Stat label="Vendas confirmadas" value={salesLabel(finance.sales)} hint="Pacotes e vendas da loja" />
+        <Stat
+          label="Receita acumulada"
+          value={formatMoney(finance.revenue.gross_usd, 'USD')}
+          hint={`Limiar 420%: ${formatMoney(finance.revenue.threshold_usd, 'USD')}`}
+        />
         <Stat
           label="Assinatura confirmada"
           value={formatMoney(finance.subscriptions.confirmed_usd, 'USD')}
           hint={`${finance.subscriptions.confirmed_count} pagamento(s)`}
         />
-        <Stat label="Obrigações pendentes" value={obligationsLabel(finance.obligations, 'pending')} hint={`${pendingCount} registo(s)`} />
-        <Stat label="Obrigações pagas" value={obligationsLabel(finance.obligations, 'paid')} hint={`${paidCount} registo(s)`} />
+        <Stat
+          label={finance.revenue.declaration_started_at ? 'Declaração ativa' : 'Declaração reservada'}
+          value={finance.revenue.declaration_started_at ? '15%' : 'Aguarda 420%'}
+          hint={`Limite: ${finance.revenue.ad_limit} anúncios · ${finance.revenue.daily_start_cap}/dia`}
+        />
       </div>
+
+      <Card className="mt-6 overflow-hidden">
+        <div className="px-5 pt-5">
+          <SectionTitle
+            title="Cofres da loja"
+            description="Cada receita da loja é repartida em 15% declaração, 60% clientes e 25% lucro."
+          />
+        </div>
+        {finance.vaults.vaults.length === 0 ? (
+          <div className="p-5">
+            <EmptyState title="Sem movimentos" description="Ainda não existem receitas registadas nos cofres." />
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="w-full min-w-[520px]">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="th">Cofre</th>
+                  <th className="th">Moeda</th>
+                  <th className="th text-right">Saldo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {finance.vaults.vaults.map((vault) => (
+                  <tr key={`${vault.kind}-${vault.currency}`}>
+                    <td className="td font-medium">{VAULT_KIND[vault.kind] ?? vault.kind}</td>
+                    <td className="td">{vault.currency}</td>
+                    <td className="td text-right font-semibold">{formatMoney(vault.balance, vault.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card className="mt-6 overflow-hidden">
+        <div className="px-5 pt-5">
+          <SectionTitle
+            title="Declarações"
+            description="Valores de 15% que passam para a plataforma depois de a loja atingir 420% da assinatura."
+          />
+        </div>
+        {finance.declarations.length === 0 ? (
+          <div className="p-5">
+            <EmptyState
+              title="Sem declarações"
+              description="A loja ainda não atingiu o limiar ou ainda não existem valores declarados."
+            />
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="w-full min-w-[680px]">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="th">Criada</th>
+                  <th className="th">Vencimento</th>
+                  <th className="th">Estado</th>
+                  <th className="th">Referência</th>
+                  <th className="th text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {finance.declarations.map((declaration) => {
+                  const status = DECLARATION_STATUS[declaration.status];
+                  return (
+                    <tr key={declaration.id}>
+                      <td className="td">{formatDate(declaration.created_at)}</td>
+                      <td className="td">{declaration.due_date ? formatDate(declaration.due_date) : '—'}</td>
+                      <td className="td"><Badge label={status?.label ?? declaration.status} tone={status?.tone ?? 'neutral'} /></td>
+                      <td className="td font-mono text-xs">{declaration.reference || '—'}</td>
+                      <td className="td text-right font-medium">{formatMoney(declaration.amount, declaration.currency)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       <Card className="mt-6 overflow-hidden">
         <div className="px-5 pt-5">

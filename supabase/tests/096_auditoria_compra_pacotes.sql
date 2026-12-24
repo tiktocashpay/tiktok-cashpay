@@ -199,25 +199,30 @@ select public.review_package_purchase(
 do $$
 declare
   v_purchase public.package_purchases;
-  v_earning numeric;
   v_revenue numeric;
-  v_obligation numeric;
+  v_declaration numeric;
+  v_clients numeric;
+  v_profit numeric;
 begin
   select * into v_purchase from public.package_purchases
   where buyer_id = '00000000-0000-0000-0000-000000000303';
   if v_purchase.status <> 'confirmed' then raise exception 'compra não foi confirmada'; end if;
 
-  select amount into v_earning from public.user_earnings
-  where source_type = 'package_sale' and source_id = v_purchase.id;
-  if v_earning <> 240 then raise exception 'comissão devia ser 240, foi %', v_earning; end if;
+  select amount into v_revenue from public.store_revenues
+  where source_type = 'viewer_package' and source_id = v_purchase.id;
+  if v_revenue <> 1200 then raise exception 'receita da loja devia ser 1200, foi %', v_revenue; end if;
 
-  select amount into v_revenue from public.company_revenues
-  where source_type = 'package_purchase' and source_id = v_purchase.id;
-  if v_revenue <> 960 then raise exception 'receita devia ser 960, foi %', v_revenue; end if;
+  v_declaration := public._store_vault_balance('00000000-0000-0000-0000-0000000003a1', 'declaration', 'AOA');
+  v_clients := public._store_vault_balance('00000000-0000-0000-0000-0000000003a1', 'clients', 'AOA');
+  v_profit := public._store_vault_balance('00000000-0000-0000-0000-0000000003a1', 'profit', 'AOA');
+  if v_declaration <> 180 or v_clients <> 720 or v_profit <> 300 then
+    raise exception 'split 15/60/25 errado: % / % / %', v_declaration, v_clients, v_profit;
+  end if;
 
-  select amount into v_obligation from public.store_financial_obligations
-  where source_type = 'package_purchase' and source_id = v_purchase.id;
-  if v_obligation <> 960 then raise exception 'obrigação devia ser 960, foi %', v_obligation; end if;
+  if exists (
+    select 1 from public.company_revenues
+    where source_type = 'package_purchase' and source_id = v_purchase.id
+  ) then raise exception 'pacote ainda criou receita da empresa'; end if;
 end $$;
 
 -- 5. Confirmação sem comprovativo submetido é bloqueada ----------------------

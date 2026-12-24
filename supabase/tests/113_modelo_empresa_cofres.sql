@@ -111,34 +111,36 @@ select public.review_package_purchase(
 do $$
 declare
   v_purchase public.package_purchases;
-  v_revenue public.company_revenues;
-  v_balance numeric;
+  v_revenue public.store_revenues;
   v_store_profit numeric;
 begin
   select * into v_purchase from public.package_purchases
   where buyer_id = '00000000-0000-0000-0000-000000001303';
   assert v_purchase.status = 'confirmed', 'compra confirmada';
 
-  select * into v_revenue from public.company_revenues
-  where source_type = 'package_purchase' and source_id = v_purchase.id;
-  assert v_revenue.id is not null, 'receita da empresa registada';
-  assert v_revenue.amount = 1000, 'receita total';
+  select * into v_revenue from public.store_revenues
+  where source_type = 'viewer_package' and source_id = v_purchase.id;
+  assert v_revenue.id is not null, 'receita da loja registada';
+  assert v_revenue.amount = 1000, 'receita total da loja';
 
-  assert public._company_vault_balance('company_tax', 'AOA') = 200, 'cofre de imposto';
-  assert public._company_vault_balance('company_participants', 'AOA') = 5600, 'cofre de participantes';
-  assert public._company_vault_balance('company_profit', 'AOA') = 100, 'cofre de lucro após comissão';
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'declaration', 'AOA') = 150,
+    'cofre de declaração';
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'clients', 'AOA') = 600,
+    'cofre de clientes';
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'profit', 'AOA') = 250,
+    'cofre de lucro';
 
   select coalesce(sum(case when direction = 'credit' then amount else -amount end), 0)
   into v_store_profit
   from public.store_vault_entries
   where store_id = '00000000-0000-0000-0000-0000000013a1' and kind = 'profit';
-  assert v_store_profit = 100, 'comissão da loja parceira creditada';
+  assert v_store_profit = 250, 'lucro da loja creditado';
 
   assert not exists (
     select 1 from public.store_financial_obligations
     where store_id = '00000000-0000-0000-0000-0000000013a1'
       and source_type = 'package_purchase'
-  ), 'sem obrigação antiga no modelo empresa';
+  ), 'pacote não cria obrigação antiga';
 end $$;
 
 insert into storage.objects (bucket_id, name)
@@ -178,7 +180,7 @@ begin
   where source_type = 'ad_task' and user_id = '00000000-0000-0000-0000-000000001304';
   assert v_earning.id is not null, 'tarefa paga';
   assert v_earning.amount = 110.40, 'valor convertido para AOA';
-  assert public._company_vault_balance('company_participants', 'AOA') = 5489.60, 'cofre pagou a tarefa';
+  assert public._company_vault_balance('company_participants', 'AOA') = 4889.60, 'cofre pagou a tarefa';
 end $$;
 
 do $$

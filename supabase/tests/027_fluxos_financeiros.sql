@@ -63,6 +63,12 @@ select
 from public.ad_packages p
 where p.code = 'basic';
 
+-- A loja financia o cofre de clientes que paga a visualização.
+select public._post_store_vault_entry(
+  'a0270270-1000-0000-0000-000000000001', 'clients', 'credit', 1000, 'AOA',
+  'test_seed', null, 'Fundo de clientes do teste 027', null
+);
+
 -- A recompensa é atribuída ao UID autenticado; o teste representa o viewer.
 select set_config('request.jwt.claim.sub', 'a0270270-0000-0000-0000-000000000001', false);
 
@@ -71,7 +77,7 @@ declare
   v_next jsonb;
   v_token uuid;
   v_earning public.user_earnings;
-  v_obligation public.store_financial_obligations;
+  v_store_balance numeric;
   v_ledger numeric;
 begin
   v_next := public.next_ad('viewer-test-027');
@@ -98,13 +104,9 @@ begin
   assert v_earning.amount = 87.40, 'recompensa convertida para AOA';
   assert v_earning.user_id = 'a0270270-0000-0000-0000-000000000001', 'recompensa do utilizador';
 
-  select * into v_obligation from public.store_financial_obligations
-  where source_type = 'ad_distribution' and source_id = (
-    select id from public.ad_distributions
-    where session_token = v_token and event = 'complete'
-  );
-  assert v_obligation.id is not null, 'obrigação da loja criada';
-  assert v_obligation.amount = 18.40, 'cobrança convertida para AOA';
+  v_store_balance := public._store_vault_balance(
+    'a0270270-1000-0000-0000-000000000001', 'clients', 'AOA');
+  assert v_store_balance = 912.60, 'cofre de clientes devia pagar 87.40, ficou ' || v_store_balance;
 
   select coalesce(sum(case when direction = 'debit' then amount else -amount end), 0)
   into v_ledger from public.financial_ledger_entries;
@@ -127,6 +129,12 @@ insert into public.user_withdrawals
   (user_id, amount, currency, amount_usd, status, payout_method, payout_details, due_at)
 values ('a0270270-0000-0000-0000-000000000004', 50, 'AOA', 0.05, 'requested',
         'Transferência', 'AO00 027', now() + interval '2 days');
+
+insert into public.store_financial_obligations
+  (store_id, kind, amount, currency, status, due_date, description)
+values
+  ('a0270270-1000-0000-0000-000000000001', 'adjustment', 1, 'AOA', 'pending',
+   current_date + 7, 'Obrigação manual do teste 027');
 
 select set_config('request.jwt.claim.sub', 'a0270270-0000-0000-0000-000000000003', false);
 

@@ -30,6 +30,7 @@ type Dialog =
   | { type: 'renew'; store: Store }
   | { type: 'distribution'; store: Store }
   | { type: 'debt'; store: Store }
+  | { type: 'fund'; store: Store }
   | { type: 'house' }
   | null;
 
@@ -46,6 +47,9 @@ export function AdminStores() {
   const [limit, setLimit] = useState('5');
   const [months, setMonths] = useState('6');
   const [dailyCap, setDailyCap] = useState('50');
+  const [fundAmount, setFundAmount] = useState('');
+  const [fundCurrency, setFundCurrency] = useState('AOA');
+  const [fundReference, setFundReference] = useState('');
   const [houseName, setHouseName] = useState('');
   const [houseDescription, setHouseDescription] = useState('');
   const [houseCountry, setHouseCountry] = useState(DEFAULT_COUNTRY);
@@ -106,6 +110,14 @@ export function AdminStores() {
     }
   }
 
+  function openFund(store: Store) {
+    setDialog({ type: 'fund', store });
+    setError('');
+    setFundAmount('');
+    setFundCurrency(store.country === 'Angola' ? 'AOA' : 'USD');
+    setFundReference('');
+  }
+
   function openHouse() {
     setDialog({ type: 'house' });
     setReason('');
@@ -132,6 +144,9 @@ export function AdminStores() {
       } else if (dialog.type === 'distribution') {
         await api.setStoreDistribution(dialog.store.id, Number(dailyCap), Boolean(dialog.store.is_house), reason);
         push('Distribuição atualizada.', 'success');
+      } else if (dialog.type === 'fund') {
+        await api.adminFundStoreClients(dialog.store.id, Number(fundAmount), fundCurrency, fundReference);
+        push('Cofre de clientes financiado.', 'success');
       } else {
         await api.createHouseStore({ name: houseName, description: houseDescription, country: houseCountry });
         push('Loja da plataforma criada.', 'success');
@@ -203,6 +218,11 @@ export function AdminStores() {
         {canFinance && !store.is_house && (
           <RowAction icon={<RefreshCw className="h-4 w-4" />} onSelect={() => openRenew(store)}>
             Renovar assinatura
+          </RowAction>
+        )}
+        {canFinance && store.is_house && (
+          <RowAction icon={<CreditCard className="h-4 w-4" />} onSelect={() => openFund(store)}>
+            Fundar clientes
           </RowAction>
         )}
         {isAdminRole && (
@@ -393,7 +413,9 @@ export function AdminStores() {
                 ? 'Distribuição da loja'
                 : dialog?.type === 'debt'
                   ? 'Cobrança da loja'
-                  : dialog?.type === 'house'
+                  : dialog?.type === 'fund'
+                    ? 'Fundar cofre de clientes'
+                    : dialog?.type === 'house'
                     ? 'Nova loja da plataforma'
                     : 'Alterar estado da loja'
         }
@@ -473,6 +495,9 @@ export function AdminStores() {
             ) : (
               <p className="text-sm text-slate-600">
                 Loja <span className="font-semibold text-navy-900">{dialog.store.name}</span>
+                {dialog.type === 'fund' && (
+                  <> recebe um aporte no cofre de clientes.</>
+                )}
                 {dialog.type === 'status' && (
                   <>
                     {' '}passa para{' '}
@@ -482,13 +507,43 @@ export function AdminStores() {
               </p>
             )}
             {error && <p className="text-sm font-medium text-rose-700">{error}</p>}
+            {dialog.type === 'fund' && (
+              <>
+                <Field label="Valor" htmlFor="fund-amount">
+                  <TextInput
+                    id="fund-amount"
+                    type="number"
+                    min={1}
+                    step="0.01"
+                    value={fundAmount}
+                    onChange={(event) => setFundAmount(event.target.value)}
+                  />
+                </Field>
+                <Field label="Moeda" htmlFor="fund-currency">
+                  <TextInput
+                    id="fund-currency"
+                    value={fundCurrency}
+                    maxLength={3}
+                    onChange={(event) => setFundCurrency(event.target.value.toUpperCase())}
+                  />
+                </Field>
+                <Field label="Referência" htmlFor="fund-reference">
+                  <TextInput
+                    id="fund-reference"
+                    value={fundReference}
+                    onChange={(event) => setFundReference(event.target.value)}
+                    placeholder="Aporte de capital da loja"
+                  />
+                </Field>
+              </>
+            )}
             {dialog.type === 'limit' && (
-              <Field label="Máximo de anúncios ativos" htmlFor="ad-limit" hint="Entre 1 e 100. Conta apenas anúncios ativos.">
+              <Field label="Máximo de anúncios ativos" htmlFor="ad-limit" hint="Entre 1 e 1000. Conta apenas anúncios ativos.">
                 <TextInput
                   id="ad-limit"
                   type="number"
                   min={1}
-                  max={100}
+                  max={1000}
                   value={limit}
                   onChange={(event) => setLimit(event.target.value)}
                 />
@@ -525,7 +580,7 @@ export function AdminStores() {
                 )}
               </>
             )}
-            {dialog.type !== 'house' && (
+            {dialog.type !== 'house' && dialog.type !== 'fund' && (
               <Field label="Motivo (obrigatório)" htmlFor="reason">
                 <TextArea
                   id="reason"

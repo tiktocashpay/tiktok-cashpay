@@ -1,10 +1,22 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, RefreshCw } from 'lucide-react';
-import type { PackageFinanceReport } from '../../types';
+import type { AdminStoreDeclaration, PackageFinanceReport } from '../../types';
 import { api } from '../../lib/api';
 import { formatDate, formatMoney, formatUsd } from '../../lib/format';
 import { Shell } from '../../components/Shell';
-import { Alert, Badge, Button, Card, Field, PageHeader, SectionTitle, Spinner, Stat } from '../../components/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Field,
+  Modal,
+  PageHeader,
+  SectionTitle,
+  Spinner,
+  Stat,
+  TextInput,
+} from '../../components/ui';
 
 function salesLabel(count: number) {
   return `${count} ${count === 1 ? 'venda' : 'vendas'}`;
@@ -21,20 +33,49 @@ function Money({ amount, currency }: { amount: number; currency: string }) {
 
 export function AdminFinanceReports() {
   const [report, setReport] = useState<PackageFinanceReport | null>(null);
+  const [declarations, setDeclarations] = useState<AdminStoreDeclaration[]>([]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [paying, setPaying] = useState<AdminStoreDeclaration | null>(null);
+  const [reference, setReference] = useState('');
+  const [saving, setSaving] = useState(false);
 
   async function load(nextFrom = from, nextTo = to) {
     setLoading(true);
     setError('');
     try {
-      setReport(await api.adminPackageFinanceReport(nextFrom || undefined, nextTo || undefined));
+      const [nextReport, nextDeclarations] = await Promise.all([
+        api.adminPackageFinanceReport(nextFrom || undefined, nextTo || undefined),
+        api.adminStoreDeclarations(),
+      ]);
+      setReport(nextReport);
+      setDeclarations(nextDeclarations);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível carregar o relatório.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function payDeclaration() {
+    if (!paying) return;
+    if (reference.trim().length < 3) {
+      setError('Indique a referência da declaração.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await api.adminPayStoreDeclaration(paying.id, reference.trim());
+      setPaying(null);
+      setReference('');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível pagar a declaração.');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -47,7 +88,7 @@ export function AdminFinanceReports() {
       <PageHeader
         eyebrow="Financeiro"
         title="Relatórios de pacotes"
-        description="Receita reconhecida, receita recebida e comissões das vendas de pacotes, por período, loja e pacote."
+        description="Vendas de pacotes, receita da loja e declarações de 15% por período, loja e pacote."
         actions={
           <Button variant="secondary" size="sm" onClick={() => load()} loading={loading}>
             <RefreshCw className="h-4 w-4" /> Atualizar
@@ -94,11 +135,73 @@ export function AdminFinanceReports() {
           <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
             <Stat label="Vendas" value={report.totals.sales_count} hint="Pacotes confirmados" />
             <Stat label="Valor bruto" value={formatUsd(report.totals.gross_usd)} />
-            <Stat label="Comissões" value={formatUsd(report.totals.commission_usd)} hint="Crédito das lojas" />
-            <Stat label="Receita reconhecida" value={formatUsd(report.totals.revenue_recognized_usd)} />
-            <Stat label="Receita recebida" value={formatUsd(report.totals.revenue_received_usd)} hint="Obrigações pagas" />
-            <Stat label="Por receber" value={formatUsd(report.totals.pending_usd)} hint="Pendente ou aprovada" />
+            <Stat label="Receita da loja" value={formatUsd(report.totals.commission_usd)} hint="Pacotes confirmados" />
+            <Stat label="Declaração registada" value={formatUsd(report.totals.revenue_recognized_usd)} />
+            <Stat label="Declaração paga" value={formatUsd(report.totals.revenue_received_usd)} />
+            <Stat label="Declaração pendente" value={formatUsd(report.totals.pending_usd)} />
           </div>
+
+          <Card className="mt-6 overflow-hidden">
+            <div className="p-5">
+              <SectionTitle
+                title="Declarações das lojas"
+                description="15% declarado depois de a loja atingir 420% da assinatura. O pagamento debita o cofre de declaração."
+              />
+            </div>
+            {declarations.length === 0 ? (
+              <p className="px-5 pb-5 text-sm text-slate-500">Sem declarações registadas.</p>
+            ) : (
+              <div className="table-wrap">
+                <table className="w-full min-w-[760px]">
+                  <thead className="bg-slate-50">
+                    <tr>
+                      <th className="th">Loja</th>
+                      <th className="th">Criada</th>
+                      <th className="th">Vencimento</th>
+                      <th className="th">Estado</th>
+                      <th className="th text-right">Valor</th>
+                      <th className="th text-right">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {declarations.map((declaration) => (
+                      <tr key={declaration.id}>
+                        <td className="td">
+                          <p className="font-semibold text-navy-900">{declaration.store_name}</p>
+                          <p className="text-xs text-slate-500">{declaration.country}</p>
+                        </td>
+                        <td className="td">{formatDate(declaration.created_at)}</td>
+                        <td className="td">{declaration.due_date ? formatDate(declaration.due_date) : '—'}</td>
+                        <td className="td">
+                          <Badge
+                            label={declaration.status === 'paid' ? 'Paga' : declaration.status === 'pending' ? 'Pendente' : 'Cancelada'}
+                            tone={declaration.status === 'paid' ? 'success' : declaration.status === 'pending' ? 'warning' : 'neutral'}
+                          />
+                        </td>
+                        <td className="td text-right font-medium">
+                          {formatMoney(declaration.amount, declaration.currency)}
+                        </td>
+                        <td className="td text-right">
+                          {declaration.status === 'pending' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => {
+                                setPaying(declaration);
+                                setReference(`DECL-${declaration.store_id.slice(0, 8)}`);
+                              }}
+                            >
+                              Pagar
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
 
           <Card className="mt-6 overflow-hidden">
             <div className="p-5">
@@ -114,10 +217,10 @@ export function AdminFinanceReports() {
                       <th className="th text-left">Loja</th>
                       <th className="th text-right">Vendas</th>
                       <th className="th text-right">Bruto</th>
-                      <th className="th text-right">Comissão</th>
-                      <th className="th text-right">Plataforma</th>
-                      <th className="th text-right">Recebido</th>
-                      <th className="th text-right">Por receber</th>
+                      <th className="th text-right">Loja</th>
+                      <th className="th text-right">Declaração</th>
+                      <th className="th text-right">Decl. paga</th>
+                      <th className="th text-right">Decl. pendente</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -155,19 +258,19 @@ export function AdminFinanceReports() {
                       <dd className="mt-1"><Money amount={row.gross} currency={row.currency} /></dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Comissão</dt>
+                      <dt className="text-slate-500">Loja</dt>
                       <dd className="mt-1"><Money amount={row.commission} currency={row.currency} /></dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Plataforma</dt>
+                      <dt className="text-slate-500">Declaração</dt>
                       <dd className="mt-1"><Money amount={row.recognized} currency={row.currency} /></dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Recebido</dt>
+                      <dt className="text-slate-500">Decl. paga</dt>
                       <dd className="mt-1"><Money amount={row.received} currency={row.currency} /></dd>
                     </div>
                     <div className="col-span-2">
-                      <dt className="text-slate-500">Por receber</dt>
+                      <dt className="text-slate-500">Decl. pendente</dt>
                       <dd className="mt-1"><Money amount={row.pending} currency={row.currency} /></dd>
                     </div>
                   </dl>
@@ -228,7 +331,7 @@ export function AdminFinanceReports() {
                         <dd className="mt-1"><Money amount={row.gross} currency={row.currency} /></dd>
                       </div>
                       <div>
-                        <dt className="text-slate-500">Receita</dt>
+                        <dt className="text-slate-500">Declaração</dt>
                         <dd className="mt-1"><Money amount={row.recognized} currency={row.currency} /></dd>
                       </div>
                     </dl>
@@ -252,7 +355,7 @@ export function AdminFinanceReports() {
                         <th className="th text-right">Vendas</th>
                         <th className="th text-right">Bruto</th>
                         <th className="th text-right">Receita</th>
-                        <th className="th text-right">Recebido</th>
+                        <th className="th text-right">Decl. paga</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -282,11 +385,11 @@ export function AdminFinanceReports() {
                         <dd className="mt-1 font-semibold text-navy-900">{formatUsd(row.gross_usd)}</dd>
                       </div>
                       <div>
-                        <dt className="text-slate-500">Receita</dt>
+                        <dt className="text-slate-500">Declaração</dt>
                         <dd className="mt-1 font-semibold text-navy-900">{formatUsd(row.revenue_usd)}</dd>
                       </div>
                       <div>
-                        <dt className="text-slate-500">Recebido</dt>
+                        <dt className="text-slate-500">Decl. paga</dt>
                         <dd className="mt-1 font-semibold text-navy-900">{formatUsd(row.received_usd)}</dd>
                       </div>
                     </dl>
@@ -297,11 +400,39 @@ export function AdminFinanceReports() {
           </div>
 
           <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-            <BarChart3 className="h-4 w-4" /> A receita reconhecida é a receita registada na venda; a recebida é a
-            obrigação da loja já marcada como paga. Os totais em USD usam as taxas de câmbio atuais.
+            <BarChart3 className="h-4 w-4" /> A receita reconhecida é a declaração de 15% já registada; a recebida
+            é a declaração paga. Os totais em USD usam as taxas de câmbio atuais.
           </p>
         </>
       )}
+
+      <Modal
+        open={Boolean(paying)}
+        onClose={() => setPaying(null)}
+        title="Pagar declaração"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setPaying(null)}>Cancelar</Button>
+            <Button loading={saving} onClick={() => void payDeclaration()}>Confirmar pagamento</Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {paying && (
+            <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+              {paying.store_name} · {formatMoney(paying.amount, paying.currency)}
+            </p>
+          )}
+          <Field label="Referência" htmlFor="declaration-reference" hint="Referência do pagamento da declaração.">
+            <TextInput
+              id="declaration-reference"
+              value={reference}
+              onChange={(event) => setReference(event.target.value)}
+              placeholder="DECL-2026-001"
+            />
+          </Field>
+        </div>
+      </Modal>
     </Shell>
   );
 }

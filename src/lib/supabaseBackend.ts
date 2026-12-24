@@ -11,6 +11,7 @@ import type {
   CompanyVaultBalance,
   AdminOverview,
   AdminReports,
+  AdminStoreDeclaration,
   AuditLog,
   DistributionEvent,
   DistributionEventRow,
@@ -1792,6 +1793,33 @@ export class SupabaseBackend implements TikTokCashPayApi {
     });
     if (error) fail(error);
     return data as PackageFinanceReport;
+  }
+
+  async adminStoreDeclarations(status?: 'pending' | 'paid' | 'cancelled'): Promise<AdminStoreDeclaration[]> {
+    const { data, error } = await this.client.rpc('admin_store_declarations', {
+      p_status: status ?? null,
+    });
+    if (error) fail(error);
+    return (data ?? []) as AdminStoreDeclaration[];
+  }
+
+  async adminPayStoreDeclaration(id: string, reference: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_pay_store_declaration', {
+      p_declaration_id: id,
+      p_reference: reference,
+      p_paid_on: new Date().toISOString().slice(0, 10),
+    });
+    if (error) fail(error);
+  }
+
+  async adminFundStoreClients(storeId: string, amount: number, currency: string, reference: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_fund_store_clients', {
+      p_store_id: storeId,
+      p_amount: amount,
+      p_currency: currency,
+      p_reference: reference,
+    });
+    if (error) fail(error);
   }
 
   async adminStoreDebtNotice(storeId: string): Promise<StoreDebtNotice> {
