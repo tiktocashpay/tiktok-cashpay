@@ -503,7 +503,7 @@ export function CreateStore() {
             ) : (
               <>
                 <p className="mt-2 text-sm text-slate-500">
-                  A conta de destino é atribuída ao seu pedido depois de submeter os dados da loja. No passo seguinte
+                  A conta de destino da plataforma é atribuída ao seu pedido depois de submeter os dados da loja. No passo seguinte
                   encontra o IBAN e a referência para a transferência.
                 </p>
                 <p className="mt-3 text-xs text-slate-500">

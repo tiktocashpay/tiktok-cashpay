@@ -128,7 +128,7 @@ export function JoinPayment() {
         <div className="mt-6">
           <EmptyState
             title="Sem pedido de assinatura"
-            description="Crie primeiro a sua loja para receber os dados bancários e enviar o comprovativo."
+            description="Crie primeiro a sua loja para receber os dados da conta de destino da assinatura e enviar o comprovativo."
             action={
               <Link to="/app/criar-loja">
                 <Button>Criar loja</Button>

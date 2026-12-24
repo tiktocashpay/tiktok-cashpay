@@ -128,7 +128,7 @@ export function Plans() {
           <div className="container-wide grid gap-4 sm:grid-cols-3">
             {[
               ['1. Escolha o plano', 'Veja o valor na moeda do seu país e a capacidade incluída.'],
-              ['2. Pague por transferência', 'Use a conta de destino atribuída ao pedido e envie o comprovativo.'],
+              ['2. Pague por transferência', 'Use a conta de destino da plataforma atribuída ao pedido e envie o comprovativo.'],
               ['3. Receba a ativação', 'A equipa confirma a evidência e a loja fica disponível no marketplace.'],
             ].map(([title, text]) => (
               <div key={title} className="border-t border-black/10 pt-5">

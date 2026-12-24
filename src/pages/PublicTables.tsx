@@ -68,7 +68,7 @@ const FAQ = [
   {
     question: 'Como é feito o pagamento?',
     answer:
-      'O comprador transfere para a conta bancária indicada, envia a referência e o comprovativo e aguarda a validação. A loja só deve iniciar a campanha depois da confirmação.',
+      'O comprador transfere para a conta de recepção da loja indicada na oferta, envia a referência e o comprovativo e aguarda a validação. A loja só deve iniciar a campanha depois da confirmação.',
   },
   {
     question: 'Em que moeda aparecem os valores?',
