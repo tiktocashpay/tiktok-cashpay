@@ -166,7 +166,7 @@ begin
   from public.user_earnings
   where user_id = '00000000-0000-0000-0000-000000000702'
     and source_type = 'participation_return';
-  if v_earning <> 20 then raise exception 'ganho do cliente errado: %', v_earning; end if;
+  if v_earning <> 1850 then raise exception 'ganho do cliente errado: %', v_earning; end if;
 end $$;
 
 do $$

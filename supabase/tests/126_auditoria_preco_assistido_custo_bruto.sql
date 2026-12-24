@@ -30,7 +30,7 @@ declare
 begin
   begin
     perform public.admin_save_package(
-      null, 'qa_126_unsafe', 'QA 126 inseguro', '', 8739.99, 'AOA', 100, 100, 7, 0.095,
+      null, 'qa_126_unsafe', 'QA 126 inseguro', '', 14566.66, 'AOA', 100, 100, 7, 0.095,
       true, 0, true
     );
     raise exception 'o assistente aceitou preço abaixo do custo bruto';
@@ -40,11 +40,11 @@ begin
   end;
 
   v_package := public.admin_save_package(
-    null, 'qa_126_safe', 'QA 126 seguro', '', 8740, 'AOA', 100, 100, 7, 0.095,
+    null, 'qa_126_safe', 'QA 126 seguro', '', 14566.67, 'AOA', 100, 100, 7, 0.095,
     true, 0, true
   );
 
-  if (v_package ->> 'price_amount')::numeric <> 8740 then
+  if (v_package ->> 'price_amount')::numeric <> 14566.67 then
     raise exception 'pacote seguro não foi guardado com o preço esperado';
   end if;
 end $$;

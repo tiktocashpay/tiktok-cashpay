@@ -20,6 +20,10 @@ begin
 end
 $$;
 
+insert into storage.objects (bucket_id, name)
+values ('kyc-documents', '66666666-6666-6666-6666-666666666666/documento.pdf')
+on conflict do nothing;
+
 select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
 set role authenticated;
 

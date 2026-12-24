@@ -50,9 +50,9 @@ begin
   exception when sqlstate '23514' then null;
   end;
 
-  -- O preço mínimo bruto para o Starter é 8 740 AOA (100 * 0.095 * 920).
+  -- O preço mínimo para o Starter é 14 566,67 AOA (100 * 0.095 * 920 / 60%).
   select (public.admin_save_package(
-    null, 'assist-safe', 'Pacote seguro', 'Teste 085', 8740, 'AOA', 100, 20, 7, 0.095, true, 0, true
+    null, 'assist-safe', 'Pacote seguro', 'Teste 085', 15000, 'AOA', 100, 20, 7, 0.095, true, 0, true
   ))->>'id' into v_id;
   if v_id is null then
     raise exception 'O pacote com o preço mínimo seguro não foi criado.';
@@ -85,9 +85,9 @@ begin
   set auto_reward_enabled = true, reward_per_complete_usd = 0.095
   where id = 1;
 
-  select ceil((100 * 0.095) * 920 * 100) / 100 into v_min;
-  if v_min <> 8740 then
-    raise exception 'O mínimo esperado era 8740, mas o cálculo deu %.', v_min;
+  select ceil(((100 * 0.095) / 0.6) * 920 * 100) / 100 into v_min;
+  if v_min <> 14566.67 then
+    raise exception 'O mínimo esperado era 14566.67, mas o cálculo deu %.', v_min;
   end if;
 end
 $$;

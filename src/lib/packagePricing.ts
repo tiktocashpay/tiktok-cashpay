@@ -4,6 +4,7 @@ export interface PackagePricingInput {
   totalViews: number;
   rewardPerViewUsd: number;
   storeChargePerViewUsd: number;
+  clientsVaultPct?: number;
   platformSharePct?: number;
   targetMarginPct?: number;
 }
@@ -38,15 +39,16 @@ export function calculatePackagePricing(input: PackagePricingInput): PackagePric
   const charge = finiteNonNegative(input.storeChargePerViewUsd);
   const price = finiteNonNegative(input.priceAmount);
   const platformShare = Math.min(100, Math.max(0, input.platformSharePct ?? 100)) / 100;
+  const clientsShare = Math.min(100, Math.max(0, input.clientsVaultPct ?? 60)) / 100;
   const targetMargin = finiteNonNegative(input.targetMarginPct ?? 10);
 
   const rewardCostUsd = Math.round(views * reward * 100) / 100;
   const storeChargeUsd = Math.round(views * charge * 100) / 100;
-  const breakEvenRevenueUsd = platformShare > 0 ? rewardCostUsd / platformShare : Number.POSITIVE_INFINITY;
+  const breakEvenRevenueUsd = clientsShare > 0 ? rewardCostUsd / clientsShare : Number.POSITIVE_INFINITY;
   const breakEvenPriceUsd =
-    platformShare > 0 ? ceilMoney(breakEvenRevenueUsd) : Number.POSITIVE_INFINITY;
+    clientsShare > 0 ? ceilMoney(breakEvenRevenueUsd) : Number.POSITIVE_INFINITY;
   const recommendedPriceUsd =
-    platformShare > 0 ? ceilMoney(breakEvenPriceUsd * (1 + targetMargin / 100)) : Number.POSITIVE_INFINITY;
+    clientsShare > 0 ? ceilMoney(breakEvenPriceUsd * (1 + targetMargin / 100)) : Number.POSITIVE_INFINITY;
 
   const rate = input.unitsPerUsd;
   const hasRate = Number.isFinite(rate) && (rate ?? 0) > 0;

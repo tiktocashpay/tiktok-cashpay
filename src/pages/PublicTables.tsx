@@ -148,6 +148,7 @@ export function PublicTables() {
         totalViews: pack.total_views,
         rewardPerViewUsd: terms.reward_per_complete_usd,
         storeChargePerViewUsd: terms.store_charge_per_complete_usd,
+        clientsVaultPct: terms.store_vault_clients_pct ?? 60,
       }).safe;
     });
     if (!term) return safePackages;

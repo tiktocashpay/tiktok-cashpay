@@ -17,7 +17,7 @@ insert into public.ad_packages
   (code, name, price_amount, currency, total_views, duration_days, reward_per_view_usd, is_active)
 values
   ('qa_below_cost', 'QA abaixo do custo', 100, 'AOA', 100, 7, 0.095, true),
-  ('qa_valid_cost', 'QA custo válido', 10000, 'AOA', 100, 7, 0.095, true),
+  ('qa_valid_cost', 'QA custo válido', 20000, 'AOA', 100, 7, 0.095, true),
   ('qa_no_rate', 'QA sem câmbio', 10000, 'ZZZ', 100, 7, 0.095, true);
 
 select public.deactivate_unsafe_ad_packages();

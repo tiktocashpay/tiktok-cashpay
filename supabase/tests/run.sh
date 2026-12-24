@@ -92,6 +92,11 @@ $DOCKER cp "$ROOT/supabase/tests/139_auditoria_feed_pago.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/140_auditoria_dados_bancarios.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/142_auditoria_comprovativos_cofres.sql" "$CONTAINER":/tmp/
 $DOCKER cp "$ROOT/supabase/tests/143_modelo_loja_central.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/144_auditoria_economia_pacotes.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/145_auditoria_liquidacao_multi_moeda.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/146_auditoria_publicidade_externa.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/147_auditoria_contas_termos.sql" "$CONTAINER":/tmp/
+$DOCKER cp "$ROOT/supabase/tests/148_auditoria_kyc_storage.sql" "$CONTAINER":/tmp/
 
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_bootstrap.sql
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/000_app_header.sql
@@ -299,3 +304,18 @@ $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/142_aud
 
 echo "→ teste modelo loja central 143"
 $DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/143_modelo_loja_central.sql
+
+echo "→ teste economia dos pacotes 144"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/144_auditoria_economia_pacotes.sql
+
+echo "→ teste liquidação multi-moeda 145"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/145_auditoria_liquidacao_multi_moeda.sql
+
+echo "→ teste publicidade externa 146"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/146_auditoria_publicidade_externa.sql
+
+echo "→ teste contas e termos 147"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/147_auditoria_contas_termos.sql
+
+echo "→ teste KYC storage 148"
+$DOCKER exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 -f /tmp/148_auditoria_kyc_storage.sql

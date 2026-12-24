@@ -96,9 +96,9 @@ insert into public.store_package_offers
   (store_id, package_id, resale_amount, currency, commission_pct, is_active)
 values
   ('00000000-0000-0000-0000-0000000143a1', '00000000-0000-0000-0000-0000000143c1',
-   100000, 'AOA', 20, true),
+   100000, 'AOA', 0, true),
   ('00000000-0000-0000-0000-0000000143a1', '00000000-0000-0000-0000-0000000143c2',
-   1000, 'AOA', 20, true);
+   1000, 'AOA', 0, true);
 
 insert into public.package_purchases
   (buyer_id, store_id, package_id, ad_id, buyer_name, store_name, store_slug,

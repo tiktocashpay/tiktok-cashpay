@@ -76,13 +76,13 @@ insert into public.ad_packages
   (id, code, name, description, price_amount, currency, total_views, daily_views, duration_days, reward_per_view_usd, is_active)
 values
   ('00000000-0000-0000-0000-0000000134b2', 'qa-ciclo-134', 'Pacote Ciclo',
-   'Pacote do ciclo financeiro.', 50000, 'AOA', 100, 20, 7, 0.5, true);
+   'Pacote do ciclo financeiro.', 80000, 'AOA', 100, 20, 7, 0.5, true);
 
 insert into public.store_package_offers
   (store_id, package_id, resale_amount, currency, commission_pct, is_active)
 values
   ('00000000-0000-0000-0000-0000000134a1', '00000000-0000-0000-0000-0000000134b2',
-   60000, 'AOA', 20, true);
+   80000, 'AOA', 0, true);
 
 insert into storage.objects (bucket_id, name)
 values ('package-proofs', '00000000-0000-0000-0000-000000013402/proof.pdf');
@@ -121,12 +121,12 @@ begin
   assert v_purchase.views_remaining = 100, 'pacote não ativado com 100 visualizações';
   select amount into v_revenue from public.store_revenues
   where source_type = 'viewer_package' and source_id = v_purchase.id;
-  assert v_revenue = 60000, 'receita da loja devia ser 60000, foi ' || v_revenue;
-  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'declaration', 'AOA') = 9000,
+  assert v_revenue = 80000, 'receita da loja devia ser 80000, foi ' || v_revenue;
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'declaration', 'AOA') = 12000,
     'cofre de declaração errado';
-  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'clients', 'AOA') = 36000,
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'clients', 'AOA') = 48000,
     'cofre de clientes errado';
-  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'profit', 'AOA') = 15000,
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'profit', 'AOA') = 20000,
     'cofre de lucro errado';
 end $$;
 
@@ -158,7 +158,7 @@ begin
     and source_type = 'distribution'
   order by created_at desc limit 1;
   assert v_earning = 460, 'recompensa devia ser 460 AOA, foi ' || v_earning;
-  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'clients', 'AOA') = 35540,
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000134a1', 'clients', 'AOA') = 47540,
     'cofre de clientes não pagou a recompensa';
   v_balance := public._user_wallet_balance('00000000-0000-0000-0000-000000013403');
   assert coalesce((v_balance ->> 'available')::numeric, 0) >= 460, 'carteira não refletiu a recompensa';

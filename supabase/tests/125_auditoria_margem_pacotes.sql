@@ -45,7 +45,7 @@ end $$;
 -- 3. Um pacote com margem válida continua a poder ficar ativo.
 insert into public.ad_packages
   (code, name, price_amount, currency, total_views, duration_days, reward_per_view_usd, is_active)
-values ('qa_margin_safe', 'QA margem válida', 10000, 'AOA', 100, 7, 0.095, true);
+values ('qa_margin_safe', 'QA margem válida', 20000, 'AOA', 100, 7, 0.095, true);
 
 -- 4. Uma atualização de um pacote ativo para um preço inseguro é bloqueada.
 do $$

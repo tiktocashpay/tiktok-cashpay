@@ -55,14 +55,14 @@ describe('preço assistido e câmbio manual no backend local', () => {
     );
     expect(inactive.price_amount).toBe(500);
 
-    const safe = await backend.savePackage(packagePayload({ code: 'starter-seguro', price_amount: 8740 }));
-    expect(safe.price_amount).toBe(8740);
+    const safe = await backend.savePackage(packagePayload({ code: 'starter-seguro', price_amount: 15000 }));
+    expect(safe.price_amount).toBe(15000);
   });
 
   it('sincroniza a recompensa do pacote com a configuração global', async () => {
     await signInAsFinance(backend);
     const pack = await backend.savePackage(
-      packagePayload({ code: 'starter-sync', price_amount: 9000, reward_per_view_usd: 0.5 }),
+      packagePayload({ code: 'starter-sync', price_amount: 16000, reward_per_view_usd: 0.5 }),
     );
     expect(pack.reward_per_view_usd).toBe(0.095);
   });
@@ -78,8 +78,8 @@ describe('preço assistido e câmbio manual no backend local', () => {
       backend.savePackage(packagePayload({ code: 'starter-cambio-baixo', price_amount: 7000 })),
     ).rejects.toThrow(/Preço abaixo do mínimo seguro/);
 
-    const safe = await backend.savePackage(packagePayload({ code: 'starter-cambio-seguro', price_amount: 9500 }));
-    expect(safe.price_amount).toBe(9500);
+    const safe = await backend.savePackage(packagePayload({ code: 'starter-cambio-seguro', price_amount: 17000 }));
+    expect(safe.price_amount).toBe(17000);
   });
 
   it('não deixa alterar o câmbio sem permissão financeira', async () => {

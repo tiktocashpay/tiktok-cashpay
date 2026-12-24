@@ -126,7 +126,7 @@ describe('assistente de preços do admin', () => {
     fireEvent.click(screen.getByRole('button', { name: /editar/i }));
 
     expect(await screen.findByText('Cálculo de segurança')).toBeInTheDocument();
-    expect(screen.getByText(/8\s*740/)).toBeInTheDocument();
+    expect(screen.getByText(/14\s*572/)).toBeInTheDocument();
     expect(screen.getAllByText(/abaixo do custo/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -177,12 +177,12 @@ describe('assistente de preços do admin', () => {
     fireEvent.click(await screen.findByRole('button', { name: /editar/i }));
     expect(await screen.findByText('Cálculo de segurança')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '8740' } });
+    fireEvent.change(screen.getByLabelText('Preço'), { target: { value: '15000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(mocks.savePackage).toHaveBeenCalledTimes(1));
     expect(mocks.savePackage).toHaveBeenCalledWith(
-      expect.objectContaining({ price_amount: 8740, price_assistant: true }),
+      expect.objectContaining({ price_amount: 15000, price_assistant: true }),
     );
   });
 });

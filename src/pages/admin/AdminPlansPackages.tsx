@@ -149,6 +149,7 @@ export function AdminPlansPackages() {
       totalViews,
       rewardPerViewUsd: rewardSettings ? rewardSettings.reward_per_complete_usd : fallbackReward,
       storeChargePerViewUsd: rewardSettings?.store_charge_per_complete_usd ?? 0,
+      clientsVaultPct: rewardSettings?.store_vault_clients_pct ?? 60,
     };
     return calculatePackagePricing(input);
   }
@@ -349,7 +350,7 @@ export function AdminPlansPackages() {
               Política de margem dos pacotes
             </p>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
-              Ativa: o servidor impede ativar pacotes abaixo do custo bruto das recompensas. Desativada: o admin pode
+              Ativa: o servidor impede ativar pacotes que não financiam a recompensa a partir dos 60% do cofre de clientes. Desativada: o admin pode
               ativar qualquer preço; a alteração fica registada na auditoria.
             </p>
           </div>
@@ -884,7 +885,7 @@ export function AdminPlansPackages() {
                         </Alert>
                       ) : (
                         <Alert tone="danger">
-                          Este preço fica abaixo do custo bruto das recompensas. Use o preço recomendado, aumente o
+                          Este preço não financia a recompensa a partir dos 60% do cofre de clientes. Use o preço recomendado, aumente o
                           preço ou guarde o pacote como inativo.
                         </Alert>
                       )}

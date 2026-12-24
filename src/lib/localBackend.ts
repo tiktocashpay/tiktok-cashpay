@@ -4081,6 +4081,7 @@ export class LocalBackend implements TikTokCashPayApi {
         totalViews: payload.total_views,
         rewardPerViewUsd: db.financeSettings.reward_per_complete_usd,
         storeChargePerViewUsd: db.financeSettings.store_charge_per_complete_usd,
+        clientsVaultPct: db.financeSettings.store_vault_clients_pct ?? 60,
       });
       if (pricing.breakEvenPriceLocal === null) {
         throw new ApiError(`Câmbio não configurado para ${currency}.`, 'invalid_input');

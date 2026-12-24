@@ -57,13 +57,13 @@ insert into public.ad_packages
   (id, code, name, description, price_amount, currency, total_views, daily_views, duration_days, reward_per_view_usd, is_active)
 values
   ('00000000-0000-0000-0000-0000000013b1', 'empresa-113', 'Pacote Empresa 113',
-   'Pacote de teste.', 1000, 'AOA', 10, 10, 7, 0.001, true);
+   'Pacote de teste.', 2000, 'AOA', 10, 10, 7, 0.001, true);
 
 insert into public.store_package_offers
   (store_id, package_id, resale_amount, currency, commission_pct, is_active)
 values
   ('00000000-0000-0000-0000-0000000013a1', '00000000-0000-0000-0000-0000000013b1',
-   1000, 'AOA', 10, true);
+   2000, 'AOA', 10, true);
 
 insert into public.ads
   (id, store_id, title, description, video_url, category, price, currency, status, task_type, task_reward_usd)
@@ -97,7 +97,7 @@ values
   ('00000000-0000-0000-0000-000000001303', '00000000-0000-0000-0000-0000000013a1',
    '00000000-0000-0000-0000-0000000013b1', '00000000-0000-0000-0000-0000000013c2',
    'Company Buyer', 'Loja Parceira 113', 'loja-parceira-113',
-   'Pacote Empresa 113', 'empresa-113', 1000, 'AOA', 'proof_submitted', 'purged:113',
+   'Pacote Empresa 113', 'empresa-113', 2000, 'AOA', 'proof_submitted', 'purged:113',
    100, 100, 7, null, null)
 returning id;
 
@@ -121,20 +121,20 @@ begin
   select * into v_revenue from public.store_revenues
   where source_type = 'viewer_package' and source_id = v_purchase.id;
   assert v_revenue.id is not null, 'receita da loja registada';
-  assert v_revenue.amount = 1000, 'receita total da loja';
+  assert v_revenue.amount = 2000, 'receita total da loja';
 
-  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'declaration', 'AOA') = 150,
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'declaration', 'AOA') = 300,
     'cofre de declaração';
-  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'clients', 'AOA') = 600,
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'clients', 'AOA') = 1200,
     'cofre de clientes';
-  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'profit', 'AOA') = 250,
+  assert public._store_vault_balance('00000000-0000-0000-0000-0000000013a1', 'profit', 'AOA') = 500,
     'cofre de lucro';
 
   select coalesce(sum(case when direction = 'credit' then amount else -amount end), 0)
   into v_store_profit
   from public.store_vault_entries
   where store_id = '00000000-0000-0000-0000-0000000013a1' and kind = 'profit';
-  assert v_store_profit = 250, 'lucro da loja creditado';
+  assert v_store_profit = 500, 'lucro da loja creditado';
 
   assert not exists (
     select 1 from public.store_financial_obligations
