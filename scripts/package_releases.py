@@ -131,6 +131,11 @@ def clear_old() -> None:
         path.unlink(missing_ok=True)
     for name in ('SHA256SUMS.txt', 'LEIA-ME_ENTREGA.txt'):
         (OUT / name).unlink(missing_ok=True)
+    DOWNLOADS.mkdir(parents=True, exist_ok=True)
+    for path in DOWNLOADS.glob('TikTok_CashPay_*.zip'):
+        path.unlink(missing_ok=True)
+    for name in ('SHA256SUMS.txt', 'LEIA-ME_ENTREGA.txt'):
+        (DOWNLOADS / name).unlink(missing_ok=True)
     for name in ('_site', '_htmltoapp', '_source.zip'):
         shutil.rmtree(OUT / name, ignore_errors=True)
 
