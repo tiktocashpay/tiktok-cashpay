@@ -9,7 +9,7 @@ import { AuthLayout } from '../components/AuthLayout';
 import { FacebookAuthButton } from '../components/FacebookAuthButton';
 import { Alert, Button, Field, TextInput } from '../components/ui';
 
-const DEFAULT_AUTHENTICATED_PATH = '/app/visao-geral';
+const DEFAULT_AUTHENTICATED_PATH = '/app';
 
 function safeNext(value: string | null): string {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\u0000-\u001f]/.test(value)) {

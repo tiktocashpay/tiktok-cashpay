@@ -58,7 +58,7 @@ export function Register() {
   }
 
   useEffect(() => {
-    if (!authLoading && user) navigate(user.isStaff ? '/admin' : '/app/visao-geral', { replace: true });
+    if (!authLoading && user) navigate(user.isStaff ? '/admin' : '/app', { replace: true });
   }, [authLoading, navigate, user]);
 
   async function onSubmit(event: FormEvent) {
@@ -96,7 +96,7 @@ export function Register() {
         age_confirmed: ageConfirmed,
         terms_version: LEGAL_VERSION,
       });
-      navigate('/app/visao-geral', { replace: true });
+      navigate('/app', { replace: true });
     } catch (err) {
       const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
       if (code === 'confirm_email') {
